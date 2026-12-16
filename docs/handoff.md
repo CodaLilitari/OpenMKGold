@@ -22,7 +22,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 ## Open questions for Andrei
 
 1. **The release.** Proposed: the US red re-release. Phase 0's hashes will say which pressing the CHD in `E:\OpenMKGold-work` is; if it is the gold first pressing, decide whether to start with it or find the re-release.
-2. **Goals.** [Proposed](game-plan.md#phase-4-goals): online play with rollback first, then HD texture packs, gamepad and arcade stick input, higher resolutions and widescreen if the camera allows it. None are agreed yet.
+2. **Goals: set.** Andrei set them on 16 December 2026: SDL3, modern netcode for online play, higher resolutions and widescreen, custom textures, mouse and keyboard ([game plan](game-plan.md#phase-4-goals)).
 3. **ZKaiMods.** Whether to send him a direct message about his announced recomp and his texture work (Andrei prefers a direct message to an unsolicited GitHub issue).
 
 ## Next, in order

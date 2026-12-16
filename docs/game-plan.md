@@ -64,12 +64,13 @@ Each library family replaced natively and checked against the baseline, in katan
 
 ## Phase 4: goals
 
-**Proposed, not yet agreed with Andrei.** The OpenDemolition set, shaped for a fighting game:
+**Andrei's goals, set on 16 December 2026**, as for OpenDemolition:
 
-- **Online play with rollback.** This is the feature fighting games need most, and katana-recomp already has it: lockstep and rollback over UDP, with whole-machine fingerprints compared as the game runs. Gold is a two-player game, so it fits the existing model directly.
-- **HD texture packs**: dump, upscale, replace by hash, with katana-recomp's tools. ZKaiMods' texture work is a possible collaboration.
-- **Input**: any gamepad or arcade stick, keyboard play and rebinding.
-- **Picture**: higher resolutions, and widescreen if the camera allows it without showing what the arenas were never built to show.
+- **SDL3** for the window, input and sound, through katana-recomp's play front end, which already uses it.
+- **Modern netcode for online play.** Rollback is what fighting games need most, and katana-recomp already has it: lockstep and rollback over UDP, with whole-machine fingerprints compared as the game runs. Gold is a two-player game, so it fits the existing model directly. Still to do there: a relay for players behind NAT, and a lobby.
+- **Higher resolutions, and widescreen** where the camera allows it without showing what the arenas were never built to show.
+- **Custom textures**: dump the game's textures and replace them by hash, at any size, with katana-recomp's tools. ZKaiMods' texture work is a possible collaboration.
+- **Mouse and keyboard**, with rebinding, alongside any gamepad or arcade stick.
 - Save states and shorter loads, both free from katana-recomp.
 
 ## Releases
