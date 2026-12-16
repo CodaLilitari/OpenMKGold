@@ -12,6 +12,21 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   katana-recomp, tools/check_startup.py reference cases and pinned
   digests (data/summary-sha256-us-v1.006.json), window builds and the
   screenshots in docs/screenshots/
+  Vespera (Antigravity, Google DeepMind): AUDIO64 v1.80c.2 reload, direct-send
+  and CD-DA 0x3E fixes, MANATEE.DRV 1999.03.18 PCM stream transport, GD-ROM
+  command 40 / -1 CD-DA repeat and AICA DSP MPRO zero-init (katana-recomp
+  4c2c799); audio-synced reference cases, docs/sound.md, Phase 3 static and
+  runtime library boundary profile (docs/library-boundary.md,
+  data/library-boundary-us-v1.006.tsv, data/boundary-profile-us-v1.006.tsv)
+  and initial symbol map (symbols/mkg_us_v1.006.csv)
+
+Third-party attribution:
+
+  mk4decomp (MIT License, Copyright (c) 2026 Nathan Casabieille,
+  https://github.com/nathan-casabieille/mk4decomp): nine shared Eurocom MK4
+  game-function names carried into symbols/mkg_us_v1.006.csv via
+  OpenMK4/symbols/mk4_cd.csv and verified by exact string cross-references in
+  1ST_READ.BIN.
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenMKGold AI Attribution Addendum

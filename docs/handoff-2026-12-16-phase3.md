@@ -15,6 +15,22 @@ The baseline is complete and verified: the US V1.006 disc recompiles (8,019 func
 5. **Phase 3: native library replacements**, in katana-recomp's order (files first, per its handoff item 2), using the signature sets listed in [disc notes](disc-notes.md) §"What katana-recomp needs": Shinobi 1.43, Kamui (v1) 1.10.0.1 + Ninja 01000086, ADXF 5.52 / SFA 5.55 / SJ 5.45, Sofdec 1.28. The headless cases here and OpenDemolition's 21 are the regression net; new references are needed before anything that changes what the game sees (timing included — a replacement takes no virtual time).
 6. **Name Gold's game code from MK4 PC** (handoff.md next item 3), once OpenMK4's CD-build symbol map is usable for it. Credit mk4decomp in `NOTICE` when its names are used.
 
+## Progress update (Vespera, 16 December 2026)
+
+Items 2, 3, 4 and the Phase 3 groundwork of items 5–6 are now **done** on `katana-recomp` [`4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799) (all 113 Python tests, full C11 runtime suite, and all 21 OpenDemolition reference cases byte-identical):
+
+- **Item 2 (audio start path + `MANATEE.DRV` + voice-struct units) — DONE ([sound.md](sound.md))**: Gold swaps between `AUDIO64.DRV` v1.80c.2 (boot/gameplay) and `MANATEE.DRV` 1999.03.18 (Sofdec movies). Fixed AUDIO64 reload ring-clear over `sdMemClear`'s `"SEGA"` fill, `1.80c.2` 4-bit `DISDL` (`0x96`/`0xAD`) and audible CD-DA `0x3E` (`15, 15`), Manatee reset/doorbell/PCM stream mixing (`0x21`/`0x22`/`0x25`/`0x26`/`0x2E`) with proven sample-indexed voice structs at `0x13A00+ch*32`, and CD-DA `repeat = -1 -> 15`. All three audio layers play cleanly via `KR_AUDIO` (`tracks/` and `.chd`), and the 4 reference cases in `tools/check_startup.py` are re-pinned to the real 44.1 kHz audio-synced movie timings and visually confirmed (`title`, `arcade`, `versus`).
+- **Item 3 (GD command 40) — DONE**: Identified from `gdFsInit` (`0x8C0428DA` → `0x8C04C85E`) as `CMD_GETVER` (40). Returns `"GDC Version 1.00 1998-09-25"` (matching the status-only `CMD_GETSCD` model; ≥ 1.01 activates unmodelled Q-channel track/FAD polling).
+- **Item 4 (8 unhandled AICA writes `0xA07034FC`–`0xA0703BFC`) — DONE**: Identified as `acDspReset` (`0x8C1713A2`) zeroing AICA DSP MPRO RAM (`0xA0703BFC..0xA0703400`); accepted silently in `kr_dev.c`.
+- **Item 5 (Phase 3 boundary) — GROUNDWORK DONE ([library-boundary.md](library-boundary.md))**: Exact game-code range `0x8C05D6A0`–`0x8C16E76C` pinned (133 static / 112 live boundary calls, 39 touching devices, 6 callbacks, 8 direct TA polygon-FIFO writers in `0x8C168F20`–`0x8C16B5C0`; **Kamui 1.10.0.1** confirmed as the sole live renderer, Ninja unused). Ready for the first native replacement pass: **Shinobi 1.43 `gdFs`** (10 live entry points via `kr_files.c` / `kr_files_check`).
+- **Item 6 (MK4 PC cross-naming) — INITIAL MAP LANDED ([symbols/mkg_us_v1.006.csv](../symbols/mkg_us_v1.006.csv))**: 9 exact-bounds shared Eurocom functions cross-matched from `OpenMK4/symbols/mk4_cd.csv` (`mk4decomp` credited in `NOTICE`) plus confirmed SDK and Dreamcast wrapper symbols.
+
+### Remaining next steps
+
+1. **Interactive play test** (item 1 above — Andrei or a real GUI window): verify pacing, focus, keyboard/gamepad, and live sound across the full arcade loop (try passing the `.chd` directly so CD-DA music plays alongside FMVs and fight SFX).
+2. **Phase 3a — native `gdFs` files replacement**: write `native/files-us-v1.006.csv` covering the 10 live `gdFs` entry points in [library-boundary.md](library-boundary.md), shadow-verify call-for-call with `kr_files_check`, then switch active using function-wait controller scripts.
+3. **Phase 3b — native sound, controller/saves, Sofdec, Kamui 1.10** in katana-recomp's order, expanding `symbols/mkg_us_v1.006.csv` alongside each subsystem.
+
 ## Working notes that cost time to learn
 
 - `kr_headless` takes the load base as `argv[2]` (`0x8C010000`); the disc comes from the `KR_DISC` environment variable, not a flag. `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14` is needed at runtime in WSL. Budgets go through `KR_CYCLES`/`KR_TIMEOUT`; the preview helper strips `KR_*` from the environment, so pass `--cycles`/`--timeout` to `preview.py` itself.

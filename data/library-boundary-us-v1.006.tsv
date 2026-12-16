@@ -1,0 +1,134 @@
+address	name	callers	functions	code	indirect	hardware
+0x8c0100a0		1	3	37	0	
+0x8c010144	mwPlyCreateSofdec	1	157	8955	29	cache-op,priv
+0x8c010e0c	mwPlyInitSofdec	1	107	7077	12	aica-ram,cache-array,ccn,holly-sb,intc,priv,sci,sq,ta-poly
+0x8c010f68	mwPlyFinishSofdec	1	122	4608	20	aica-ram,cache-array,cache-op,ccn,holly-sb,priv
+0x8c0111c0		1	2	175	0	cache-array,sq
+0x8c011426		1	5	262	0	
+0x8c011a4e		1	10	234	1	
+0x8c025eac		1	2	27	1	
+0x8c025eb2		1	4	43	0	priv
+0x8c025eb8		1	2	27	1	
+0x8c026268		1	1	3	0	
+0x8c027554	sdDrvInit	1	46	2164	7	aica,aica-ram,cache-array,cache-op,ccn,holly-sb,priv
+0x8c027654		1	13	655	0	priv
+0x8c027680		1	3	91	0	
+0x8c027700		1	2	45	0	
+0x8c027814		1	7	113	0	
+0x8c027ab0	sdMultiUnitDownload	1	41	2044	5	aica-ram,cache-array,cache-op,ccn,holly-sb,priv
+0x8c02aa40		10	1	23	0	
+0x8c02b14c	kmInitDevice	1	35	2605	35	aica-ram,bootrom,cache-array,ccn,dmac,flash,holly-sb,priv,pvr,ta-poly,vram32
+0x8c02b1dc	kmSetDisplayMode	2	17	2260	15	pvr
+0x8c02b98e		1	2	13	0	pvr
+0x8c02b9f0		1	2	57	0	pvr
+0x8c02ba58		1	2	17	0	pvr
+0x8c02bb76		2	2	13	0	pvr
+0x8c02bb86		1	1	74	0	
+0x8c02bc40		1	1	18	1	
+0x8c02bfa6		2	1	5	0	
+0x8c02c336		1	33	3605	15	bootrom,cache-array,flash,g2-ext,pvr,ta-poly,vram32,vram64
+0x8c02c620	kmRender	1	7	583	3	cache-array,cache-op,ccn,dmac,holly-sb,priv,pvr,sq,ta-poly,tmu
+0x8c02cb60	kmFlipFrameBuffer	1	8	837	10	cache-array,cache-op,ccn,sq
+0x8c02dc2c	kmCreateTextureSurface	2	26	1928	1	ta-poly
+0x8c02de7a	kmLoadTexture	1	11	560	0	cache-array,cache-op,dmac,holly-sb,priv,ta-tex,vram64
+0x8c02e2a8	kmFreeTexture	2	12	656	0	
+0x8c02f0a0		1	1	24	0	
+0x8c02f400		3	2	683	0	intc,sci,sq,ta-poly
+0x8c02fbc0		5	1	315	0	
+0x8c030d92		1	9	381	0	bsc
+0x8c030ee0	kmSetSystemConfiguration	1	43	4746	18	bootrom,cache-array,flash,g2-ext,pvr,ta-poly,vram32,vram64
+0x8c032d9c		1	40	2222	17	cache-array,cache-op,ccn,dmac,holly-sb,priv,pvr,sq,ta-poly,tmu
+0x8c0419b8	gdFsClose	3	6	271	9	priv,tmu
+0x8c0419f0	gdFsGetFileSize	2	1	13	0	
+0x8c041a3e		1	1	38	0	
+0x8c041ae2	gdFsRead	2	6	382	8	priv,tmu
+0x8c04220e		2	1	15	1	
+0x8c04229a	gdFsOpen	3	1	11	1	
+0x8c042322	gdFsSetErrFunc	1	1	11	1	
+0x8c042350	gdFsGetDrvStat	1	1	12	1	
+0x8c042368		1	1	12	1	
+0x8c042380	gdFsDaPlay	1	1	12	1	
+0x8c0423b0	gdFsDaStop	1	1	12	1	
+0x8c0423c8	gdFsDaPause	1	1	12	1	
+0x8c0423ea		1	1	12	1	
+0x8c042aaa	gdFsInit	1	2	17	1	
+0x8c043768		1	82	6690	12	pvr
+0x8c043818		1	5	141	0	
+0x8c0438cc		1	3	61	0	
+0x8c043de0		1	27	1450	0	holly-sb,maple,priv
+0x8c0441d6		1	24	708	0	
+0x8c044306		2	1	6	0	
+0x8c044330		1	13	524	4	holly-sb,priv,tmu
+0x8c0444d4		1	4	38	0	
+0x8c04453e		1	77	6542	12	pvr
+0x8c04456c		1	77	6540	12	pvr
+0x8c044a54		2	1	4	1	bios-vector
+0x8c045ca0		1	7	345	0	holly-sb,priv
+0x8c045fa8		1	7	307	0	holly-sb,priv
+0x8c046114		1	8	339	0	cache-array,cache-op,ccn,intc,priv,tmu
+0x8c04613e		1	13	717	0	g2,holly-sb,priv
+0x8c04614e		1	4	53	0	cache-array,ccn,priv
+0x8c04682e		2	1	2	0	
+0x8c046c48		1	17	868	9	priv
+0x8c046d2a		1	7	92	0	
+0x8c046eba		1	2	17	0	
+0x8c046ec0		1	2	17	0	
+0x8c04703c		1	20	621	2	
+0x8c047372		1	5	131	0	
+0x8c047464		1	18	462	3	
+0x8c0474c4		1	2	21	0	
+0x8c0475e8		1	5	137	0	
+0x8c047640		1	7	248	0	
+0x8c04bec0		1	4	385	1	
+0x8c04c10c		1	2	192	0	
+0x8c16e76c	crt0_start	1	11	426	0	priv
+0x8c16e860		1	11	332	3	bios-vector,cache-array,cache-op,ccn,priv
+0x8c16e8ec		1	2	15	0	bsc
+0x8c16e910		1	21	863	1	aica-rtc,holly-sb,priv
+0x8c16e93a		1	8	314	0	holly-sb,priv
+0x8c16e972		1	21	1135	1	aica-rtc,holly-sb,priv
+0x8c16fa9c		7	6	200	1	
+0x8c16fb26		1	1	3	0	
+0x8c16fb2c		1	1	9	0	
+0x8c16fb74		1	1	10	0	
+0x8c16fb88		1	1	10	0	
+0x8c16fbcc		1	1	3	0	
+0x8c170014	acDigiPlay	1	29	1543	3	aica-ram,holly-sb,priv
+0x8c170484	acDigiOpen	1	27	1408	4	aica-ram,holly-sb,priv
+0x8c170862	acDigiClose	1	19	628	3	aica-ram,holly-sb,priv
+0x8c170a0e	acDigiSetVolume	1	19	642	3	aica-ram,holly-sb,priv
+0x8c170a8c	acDigiSetPan	1	19	642	3	aica-ram,holly-sb,priv
+0x8c170b46	acDigiStop	1	19	628	3	aica-ram,holly-sb,priv
+0x8c1711aa		1	19	634	3	aica-ram,holly-sb,priv
+0x8c1713a2	acDspReset	2	8	270	1	aica,holly-sb
+0x8c171730		1	8	254	1	holly-sb
+0x8c1718e8	amErrorSet	2	6	200	1	
+0x8c171972		1	1	3	0	
+0x8c171978		1	1	9	0	
+0x8c171a60	amHeapAlloc	1	17	1033	6	aica-ram,holly-sb,priv
+0x8c171cdc	amHeapFree	1	7	406	3	
+0x8c1727a4		1	1	3	0	
+0x8c17282c	amSelectDriver	1	7	247	1	
+0x8c17288a	amShutdown	1	28	971	5	aica,aica-ram,holly-sb,priv
+0x8c172902	amInit	1	39	1523	12	aica,aica-ram,holly-sb,priv
+0x8c172ad0	amFileLoad	1	7	228	2	
+0x8c172bdc	amFileGetSize	2	7	228	2	
+0x8c172c14		1	1	7	0	
+0x8c172c8c		1	1	10	0	
+0x8c172ec6	amSoundFetchSample	1	22	1006	8	aica-ram,holly-sb,priv
+0x8c1738cc		1	1	7	0	
+0x8c175418		1	5	277	0	
+0x8c1755b0		3	1	95	0	
+0x8c175670		24	1	12	0	
+0x8c1756d8		1	5	550	0	
+0x8c1757bc		1	5	285	0	
+0x8c17580c		2	43	4807	8	
+0x8c175848		1	1	15	0	
+0x8c175890		1	1	8	0	
+0x8c1758ec		2	43	4797	8	
+0x8c178c00		1	4	174	1	priv
+0x8c178c40		1	1	20	0	
+0x8c178cb2		1	1	21	0	
+0x8c178cce		2	1	12	0	
+0x8c178d08		3	1	23	0	
+0x8c179240		1	3	31	0	

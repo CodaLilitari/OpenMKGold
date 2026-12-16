@@ -1,0 +1,102 @@
+# Mortal Kombat Gold (US V1.006, T-9701N) 1ST_READ.BIN SHA-256 05185248d04df8e72a49bf35664eb12be36d6e8f64b07e04d734b804bad1e37a base 0x8C010000
+# Game-code range: 0x8C05D6A0..0x8C16E76C (32-byte aligned Eurocom code).
+# SDK/wrapper names are read directly from 1ST_READ.BIN error strings and call sites.
+# Shared MK4 game-function names cross-matched via OpenMK4/symbols/mk4_cd.csv (seeded from mk4decomp, MIT — see NOTICE).
+address,name,kind,confidence,comment
+0x8c010144,mwPlyCreateSofdec,func,confirmed,1ST_READ.BIN string: W2000 mwPlyCreateSofdec:can't create handle
+0x8c0103fe,mwPlyStartFname,func,confirmed,1ST_READ.BIN string: W2001 mwPlyStartFname:can't open '%s'
+0x8c010e0c,mwPlyInitSofdec,func,confirmed,1ST_READ.BIN string: E2005 mwPlyInitSofdec: can't init GSC
+0x8c010f68,mwPlyFinishSofdec,func,likely,paired with mwPlyInitSofdec (0x8c010e0c) via teardown 0x8c05e2c0
+0x8c0110c8,mwSfdPause,func,confirmed,1ST_READ.BIN string: E2007 mwSfdPause; can't pause (%s)
+0x8c025d42,mwMngRegister,func,confirmed,1ST_READ.BIN string: mwMng:too many libarary
+0x8c027554,sdDrvInit,func,confirmed,Manatee sound driver installer (clears AICA RAM with SEGA and uploads MANATEE.DRV)
+0x8c027ab0,sdMultiUnitDownload,func,confirmed,Manatee multi-unit downloader (loads STREAM.MLT bank table to AICA 0x14180)
+0x8c0281b0,sdMemClear,func,confirmed,fills AICA RAM 0xA0800000..0xA09FFFFF with 0x41474553 (SEGA)
+0x8c028518,sdSysServer,func,confirmed,Manatee per-frame host server (polls doorbell 0x13400)
+0x8c02b14c,kmInitDevice,func,confirmed,1ST_READ.BIN strings: KAMUI / VideoMode
+0x8c02b1dc,kmSetDisplayMode,func,confirmed,1ST_READ.BIN strings: DisplayMode / KAMUI / AntiAlias / Dither
+0x8c02c620,kmRender,func,confirmed,Kamui 1.10 scene render submission (10659 calls across 4 runs)
+0x8c02cb60,kmFlipFrameBuffer,func,confirmed,Kamui 1.10 frame flip paired with kmRender
+0x8c02dc2c,kmCreateTextureSurface,func,confirmed,called from DCDRAW.cpp 0x8c05ee00 with error string kmCreateTextureSurface
+0x8c02de7a,kmLoadTexture,func,confirmed,called from DCDRAW.cpp 0x8c05f2c0 with error string kmLoadTexture (ta-tex DMA)
+0x8c02e2a8,kmFreeTexture,func,confirmed,called from DCDRAW.cpp 0x8c05f0a0 with error string kmFreeTexture
+0x8c030ee0,kmSetSystemConfiguration,func,confirmed,1ST_READ.BIN strings: HARDWARE / EnableTexture16MB
+0x8c0419b8,gdFsClose,func,confirmed,Shinobi 1.43 gdFsClose (called from MyFileClose 0x8c061260 and MyFileGetSize 0x8c0612e0)
+0x8c0419f0,gdFsGetFileSize,func,confirmed,Shinobi 1.43 gdFsGetFileSize (called from MyFileGetSize 0x8c0612e0)
+0x8c041ae2,gdFsRead,func,confirmed,Shinobi 1.43 gdFsRead (called from MyFileRead 0x8c061000; 27871 sectors across 4 runs)
+0x8c0421dc,gdFsInit_impl,func,confirmed,target of gdFsInit thunk 0x8c042aaa (submits GD cmd 40 and reads ISO root)
+0x8c04229a,gdFsOpen,func,confirmed,Shinobi 1.43 gdFsOpen thunk -> 0x8c042f4c (called from MyFileOpen/MyFileGetSize)
+0x8c042322,gdFsSetErrFunc,func,confirmed,Shinobi 1.43 gdFsSetErrFunc thunk -> 0x8c0431c8
+0x8c042350,gdFsGetDrvStat,func,confirmed,Shinobi 1.43 gdFsGetDrvStat thunk -> 0x8c043100
+0x8c042380,gdFsDaPlay,func,confirmed,Shinobi 1.43 gdFsDaPlay thunk -> 0x8c043208
+0x8c0423b0,gdFsDaStop,func,confirmed,Shinobi 1.43 gdFsDaStop thunk -> 0x8c04340c
+0x8c0423c8,gdFsDaPause,func,confirmed,Shinobi 1.43 gdFsDaPause thunk -> 0x8c0434b6
+0x8c042aaa,gdFsInit,func,confirmed,Shinobi 1.43 gdFsInit entry -> 0x8c0421dc
+0x8c042f4c,gdFsOpen_impl,func,confirmed,target of gdFsOpen thunk 0x8c04229a
+0x8c043100,gdFsGetDrvStat_impl,func,confirmed,target of gdFsGetDrvStat thunk 0x8c042350
+0x8c0431c8,gdFsSetErrFunc_impl,func,confirmed,target of gdFsSetErrFunc thunk 0x8c042322
+0x8c043208,gdFsDaPlay_impl,func,confirmed,target of gdFsDaPlay thunk 0x8c042380 (submits GD CMD_PLAY 20)
+0x8c04340c,gdFsDaStop_impl,func,confirmed,target of gdFsDaStop thunk 0x8c0423b0
+0x8c0434b6,gdFsDaPause_impl,func,confirmed,target of gdFsDaPause thunk 0x8c0423c8
+0x8c04c77a,gdGdcReqPlay,func,confirmed,GD-ROM syscall wrapper for CMD_PLAY (20)
+0x8c04c85e,gdGdcReqGetVer,func,confirmed,GD-ROM syscall wrapper for CMD_GETVER (40)
+0x8c05d6a0,DcSystem_InitFirst,func,likely,first 32-byte-aligned Eurocom game function (calls kmInitDevice/kmSetDisplayMode)
+0x8c05d960,DcGdrom_ErrorString,func,confirmed,1ST_READ.BIN strings: INVALID PARAMETER / ILLEGAL DISK / UNKNOWN DISK / NO DISK
+0x8c05dca0,DcVmu_StatusString,func,confirmed,1ST_READ.BIN strings: CONNECTED / DISCONNECTED / FORMATDISK / DELETEFILE
+0x8c05e440,main,func,confirmed,game entry point called by crt0 0x8c16e76c
+0x8c05e720,DcMovie_InitManatee,func,confirmed,1ST_READ.BIN strings: manatee.drv / stream.mlt (loads MANATEE.DRV + STREAM.MLT for Sofdec)
+0x8c05ea20,DcVmu_InitHeader,func,confirmed,1ST_READ.BIN strings: MK GOLD / MORTAL KOMBAT GOLD / MKGOLD___SYS
+0x8c05ee00,DcDraw_CreateTextureSurface,func,confirmed,1ST_READ.BIN strings: .\code\system\dc\DCDRAW.cpp / kmCreateTextureSurface
+0x8c05f0a0,DcDraw_FreeTexture,func,confirmed,1ST_READ.BIN strings: .\code\system\dc\DCDRAW.cpp / kmFreeTexture
+0x8c05f2c0,DcDraw_LoadTexture,func,confirmed,1ST_READ.BIN strings: .\code\system\dc\DCDRAW.cpp / kmLoadTexture
+0x8c05fd20,DcCdda_PlayTrack,func,confirmed,Eurocom CD-DA wrapper calling gdFsDaPlay(track, track, loop ? -1 : 0)
+0x8c05fd80,DcCdda_StopTrack,func,confirmed,Eurocom CD-DA wrapper calling gdFsDaStop
+0x8c05ffe0,amSoundPlayRaw,func,confirmed,1ST_READ.BIN string: amSoundPlayRaw - aicaAudioType is out of range
+0x8c060a60,Menu_Dispatch,func,confirmed,menu/input byte jump-table dispatch (watched by tools/check_startup.py)
+0x8c060f00,MyFileLoad,func,confirmed,1ST_READ.BIN string: MyFileLoad - fileName of buffer is NULL
+0x8c060fa0,MyFileRewind,func,confirmed,1ST_READ.BIN strings: MyFileRewind - fd is NULL / gdFsSeek fail
+0x8c061000,MyFileRead,func,confirmed,1ST_READ.BIN strings: MyFileRead - fd is NULL / buffer is not 32 byte aligned
+0x8c061180,MyFileOpen,func,confirmed,1ST_READ.BIN strings: MyFileOpen - fileName is NULL / file not found
+0x8c061260,MyFileClose,func,confirmed,1ST_READ.BIN string: MyFileClose - fd is 0
+0x8c0612e0,MyFileGetSize,func,confirmed,1ST_READ.BIN strings: MyFileGetSize - gdFsOpen fail / gdFsGetFileSize fail
+0x8c061420,acPrintf,func,confirmed,1ST_READ.BIN string: acPrintf - format is NULL
+0x8c061560,_amVoiceIssueCallback,func,confirmed,1ST_READ.BIN string: _amVoiceIssueCallback - voiceChannel is out of range
+0x8c064320,Screen_BestKombatants,func,confirmed,matched MK4 PC 0x00403670 (mk4decomp) via shared strings: BEST KOMBATANTS / WINS IN A ROW
+0x8c08a900,MkIntroFsm,func,confirmed,matched MK4 PC 0x004218b0 (mk4decomp) via shared string: TIME IS UP !
+0x8c08d480,Screen_CreditsDesignTeam,func,confirmed,1ST_READ.BIN string: MORTAL KOMBAT GOLD DESIGN TEAM
+0x8c08db60,Screen_CreditsEurocom,func,confirmed,1ST_READ.BIN string: EUROCOM TEAM
+0x8c08dce0,Screen_CreditsMidway,func,confirmed,1ST_READ.BIN string: Midway Home Entertainment
+0x8c091a40,Screen_VmuMenu,func,confirmed,1ST_READ.BIN strings: MEMORY CARD / LOAD CONFIGURATION DATA
+0x8c09c300,RoundEndFsm,func,confirmed,matched MK4 PC 0x0042b2e0 (mk4decomp) via shared string: Flawless Victory
+0x8c0dafc0,Screen_EnterInitials,func,confirmed,matched MK4 PC 0x00458090 (mk4decomp) via 4 shared strings: GREAT WINNING STREAK / ENTER INITIALS
+0x8c0ebbe0,Screen_LadderSelect,func,confirmed,1ST_READ.BIN strings: BEGINNER / WARRIOR / MASTER / MASTER II
+0x8c15cca0,Screen_Options,func,confirmed,1ST_READ.BIN strings: Difficulty / Rounds To Win %d / Continues %d / Vs Screen
+0x8c15d720,Screen_CheatMenu,func,confirmed,1ST_READ.BIN strings: Easy Endings / Fatal 1 (HP) / Fatal 2 (LP) / Pit Fatal (D+HP)
+0x8c15e360,Screen_ConfigureController,func,confirmed,1ST_READ.BIN strings: Configure Controller 1 / Configure Controller 2
+0x8c15e8e0,CharSelect_CpuBattlesToggle,func,confirmed,matched MK4 PC 0x004a5110 (mk4decomp) via shared strings: SHOW CPU BATTLES / SKIP CPU BATTLES
+0x8c15ee00,CharSelect_HelpPrompts,func,confirmed,matched MK4 PC 0x004a54f0 (mk4decomp) via 10 shared strings (CHOOSE CHARACTER. / PRESS PUNCH TO TOGGLE...)
+0x8c160960,Match_ChampionScreen,func,confirmed,matched MK4 PC 0x004a70a0 (mk4decomp) via shared strings: CONGRATULATIONS / IS TODAY'S CHAMPION.
+0x8c1610e0,Screen_TeamSize,func,confirmed,1ST_READ.BIN strings: TEAM 1 SIZE / TEAM 2 SIZE
+0x8c161ca0,CharSelect_Team,func,confirmed,matched MK4 PC 0x004a7f00 (mk4decomp) via 6 shared strings (Team 1 Select Fighter...)
+0x8c162920,CharSelect_1v1,func,confirmed,matched MK4 PC 0x004a8920 (mk4decomp) via 6 shared strings (Player 1 Select Fighter...)
+0x8c16e76c,crt0_start,func,confirmed,C runtime entry calling main (0x8c05e440); marks end of game-code range 0x8C05D6A0..0x8C16E76C
+0x8c16fbd2,acIntHandler,func,confirmed,Audio64 AICA interrupt handler registered via syInt
+0x8c170014,acDigiPlay,func,confirmed,1ST_READ.BIN string: acDigiPlay - port is out of range
+0x8c170484,acDigiOpen,func,confirmed,1ST_READ.BIN string: acDigiOpen - port is out of range
+0x8c170862,acDigiClose,func,confirmed,1ST_READ.BIN string: acDigiClose - port is out of range
+0x8c170a0e,acDigiSetVolume,func,confirmed,1ST_READ.BIN string: acDigiSetVolume - port is out of range
+0x8c170a8c,acDigiSetPan,func,confirmed,1ST_READ.BIN string: acDigiSetPan - port is out of range
+0x8c170b46,acDigiStop,func,confirmed,1ST_READ.BIN string: acDigiStop - port is out of range
+0x8c1712d2,_acSetHostCommand,func,confirmed,writes Audio64 request ring slot at 0xB200 and doorbell 0xB400
+0x8c1713a2,acDspReset,func,confirmed,zeroes AICA DSP MPRO RAM 0xA0703BFC..0xA0703400
+0x8c171756,acSystemInstallDriver,func,confirmed,installs AUDIO64.DRV into AICA RAM and polls 0xEC
+0x8c1718e8,amErrorSet,func,confirmed,Audio64/AM error recorder
+0x8c171a60,amHeapAlloc,func,confirmed,1ST_READ.BIN string: amHeapAlloc - audio heap not initialized
+0x8c171cdc,amHeapFree,func,confirmed,1ST_READ.BIN string: amHeapFree - buffer is NULL
+0x8c17282c,amSelectDriver,func,confirmed,1ST_READ.BIN string: amSelectDriver - Driver already installed
+0x8c17288a,amShutdown,func,confirmed,1ST_READ.BIN string: amShutdown - Driver not installed
+0x8c172902,amInit,func,confirmed,1ST_READ.BIN strings: amInit - Driver already installed / audio64.drv
+0x8c172ad0,amFileLoad,func,confirmed,1ST_READ.BIN string: amFileLoad - load fail
+0x8c172bdc,amFileGetSize,func,confirmed,1ST_READ.BIN string: amFileGetSize - get size fail
+0x8c172ec6,amSoundFetchSample,func,confirmed,1ST_READ.BIN string: amSoundFetchSample - theSound is NULL
+0x8c173f14,amSoundCallback,func,confirmed,Audio64 voice-completion callback invoked from acIntHandler
