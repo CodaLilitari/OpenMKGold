@@ -12,6 +12,8 @@ Register-level handling belongs in the product only where the game's own code by
 
 ## Generic or game-specific
 
+Andrei decided on 16 December 2026 that work for Gold may change katana-recomp directly, as long as katana-recomp's own tests and OpenDemolition's pinned reference cases still pass.
+
 Anything every Katana game can use goes to [katana-recomp](https://github.com/CodaLilitari/katana-recomp), a submodule here: the recompiler, the runtime, the baseline's device models, the library replacements and the generic tools. Its own rules are in `katana-recomp/AGENTS.md`. This repository keeps what is Mortal Kombat Gold's own: hashes, notes, config, symbol names, patches and feature glue. Change the toolkit in its own repository, then update the submodule here.
 
 ## Never commit game files
@@ -33,12 +35,13 @@ The project is Apache-2.0 with an attribution addendum.
 
 ## Addresses
 
-Settled once the disc is identified ([handoff](docs/handoff.md)). Until then, and after:
+Settled on 16 December 2026: Andrei chose the US V1.006 disc (`T-9701N`, IP.BIN date 19990909) as the project's first release ([disc notes](docs/disc-notes.md)).
 
-- Plain addresses will be SH-4 virtual addresses in the chosen release's `1ST_READ.BIN`, named with its SHA-256 the first time a document uses them.
+- Plain addresses are SH-4 virtual addresses in that release's `1ST_READ.BIN` (SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`, loaded at `0x8C010000`). Name the hash the first time a document uses them.
+- Addresses in any other release get its version as a prefix (`v1.xxx:0x8C010000`), once we have one.
 - Addresses inside other files get the file as a prefix (`FILE.EXT+0x1234`, a file offset) until we know how and where the file is loaded.
 - Addresses in MK4 PC are always prefixed with the file and marked as PC: `MK4.EXE 0x00401000 (PC)`. Never leave a PC address bare.
-- Disc positions are LBAs of the chosen release's GD-ROM.
+- Disc positions are LBAs of the V1.006 GD-ROM.
 
 ## Evidence
 
