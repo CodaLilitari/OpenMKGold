@@ -8,6 +8,14 @@ OpenMKGold is a native PC port in the making of **Mortal Kombat Gold** (Eurocom 
 
 [Game plan](docs/game-plan.md) · [Developer handoff](docs/handoff.md) · [Disc notes](docs/disc-notes.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Rules for contributors](AGENTS.md)
 
+## Screenshots
+
+| Title (SDL3 / OpenGL window) | Sofdec intro FMV (Shinnok & Quan Chi) |
+| :---: | :---: |
+| ![Mortal Kombat Gold title screen in katana-recomp's SDL3/OpenGL window](docs/screenshots/play-title.png) | ![Sofdec intro FMV showing Shinnok and Quan Chi](docs/screenshots/attract.png) |
+| **Arcade fight (Cyrax vs Tanya)** | **2P Versus fight (Cyrax vs Baraka)** |
+| ![Scripted Arcade fight: Cyrax vs Tanya in the snowy arena](docs/screenshots/arcade-fight.png) | ![Scripted 2P Versus fight: Cyrax vs Baraka in the church arena](docs/screenshots/versus.png) |
+
 ## Why this game, and why it should go quickly
 
 - **It was never released again.** Mortal Kombat Gold is MK4 with six returning fighters, new arenas and a weapon selection system, and it has only ever been on the Dreamcast.
@@ -32,7 +40,11 @@ No disc images, no files from the disc, nothing converted from them, no recompil
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
 ```
 
-The toolkit comes in as the `katana-recomp` submodule. The one game-specific tool so far is the read-only disc checker: `python tools/mkg_disc.py identify <image.chd>` (also `ls` / `hashes`); the [handoff](docs/handoff.md) says what comes next.
+The toolkit comes in as the `katana-recomp` submodule. Game-specific tools so far:
+- `python tools/mkg_disc.py identify <image.chd>` (also `ls` / `hashes`): read-only disc identification and SHA-256 verification.
+- `python tools/check_startup.py <runner> <1ST_READ.BIN> <tracks-or-chd> --suite all`: deterministic headless verification of `logos`, `title`, `arcade`, `versus` and `nodisc`.
+
+See the [handoff](docs/handoff.md) and [Phase 3 handoff](docs/handoff-2026-12-16-phase3.md) for what comes next.
 
 ## Credits
 
