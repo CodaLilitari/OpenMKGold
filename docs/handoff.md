@@ -27,6 +27,8 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 ## Next, in order
 
+Steps 1 and 2, and the wrapper below, are handed to Muse Code in [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md).
+
 1. **Phase 0 on the disc** ([game plan](game-plan.md#phase-0-know-the-disc)), all with katana-recomp's tools, outputs outside the checkout:
    ```sh
    python -B katana-recomp/tools/dcdisc.py identify "../dc-work/Mortal Kombat Gold (USA).chd"
