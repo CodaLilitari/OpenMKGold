@@ -42,7 +42,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 ## Publishing
 
-Not published yet. The repository exists as one commit, with `katana-recomp` pinned as a submodule. To publish: create `CodaLilitari/OpenMKGold` on GitHub, public and empty (no README or licence from GitHub), add it as `origin`, push `main`, then run `git submodule init` (the toolkit's address in `.gitmodules` is relative to the remote). A GitLab mirror, as OpenDemolition and katana-recomp have, is optional.
+Published on 16 December 2026: [CodaLilitari/OpenMKGold](https://github.com/CodaLilitari/OpenMKGold), public. Red created the repository through Andrei's browser and pushed from the cloud workspace; a fresh `git clone --recurse-submodules` brings in katana-recomp at `74b664a`. No GitLab mirror yet; add one as OpenDemolition and katana-recomp have, if wanted.
 
 ## Setting up
 
