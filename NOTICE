@@ -5,6 +5,9 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
 
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation
+  Muse Code (muse-wonder-full-1.0, by Meta): Phase 0 disc survey
+  (data/known-files.json, data/disc-files-us.tsv, docs/disc-notes.md,
+  tools/mkg_disc.py)
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenMKGold AI Attribution Addendum

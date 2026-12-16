@@ -1,0 +1,40 @@
+{
+  "builds": [
+    {
+      "name": "Mortal Kombat Gold, Dreamcast, USA, V1.006 (T-9701N)",
+      "images": [
+        {
+          "format": "chd",
+          "name": "Mortal Kombat Gold (USA).chd",
+          "size": 596038019,
+          "sha256": "db850a50fe7a1e950229935b10ca469366b3aef2af580ebf6940a3694b634b30",
+          "chd_sha1": "1717cba72b32760619ef8a31c4f2a9f283b78734",
+          "chd_raw_sha1": "3276664cbdf4d03319ef7e0d98c1231e9ead14ef",
+          "note": "CHD v5 using cdlz, cdzl and cdfl"
+        }
+      ],
+      "ipbin": {
+        "sha256": "aaa5c2f6a9fe6e03049c7a520b8bb69d0d57084125c8a8425687369b57729aa0",
+        "product_number": "T-9701N",
+        "product_version": "V1.006",
+        "release_date": "19990909",
+        "area_symbols": " U",
+        "boot_filename": "1ST_READ.BIN",
+        "hardware_id": "SEGA SEGAKATANA",
+        "maker_id": "SEGA ENTERPRISES",
+        "device_info": "2F0A GD-ROM1/1",
+        "peripherals": "0799A10",
+        "company": "MIDWAY",
+        "title": "MORTAL KOMBAT GOLD"
+      },
+      "boot_file": {
+        "path": "/1ST_READ.BIN",
+        "lba": 545910,
+        "size": 6326337,
+        "sha256": "0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a",
+        "load_address": "0x8C010000"
+      },
+      "file_table": "disc-files-us.tsv"
+    }
+  ]
+}

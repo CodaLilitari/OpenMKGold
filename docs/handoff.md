@@ -15,32 +15,24 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 ## Where things stand
 
-- **The repository**: README, rules, licence, `.gitignore` (Dreamcast file types, plus MK4 PC's installer and executables), the submodule, the [game plan](game-plan.md) and this note. No tools, data or code of Gold's own yet.
-- **The disc image is on Andrei's PC but not yet read**: `E:\OpenMKGold-work\Mortal Kombat Gold (USA).chd`, 596,038,019 bytes (16 December). Nothing about Gold's executable, library versions or file layout is known here beyond what other projects published, and none of that has been checked.
-- **MK4 PC:** Andrei has the 1998 PC CD and GOG's release (bought 16 December), both in `E:\OpenMK4-work`, for [OpenMK4](https://github.com/CodaLilitari/OpenMK4), our own reimplementation of the PC game, started the same day. Its handoff lists them. Nothing from either is in any repository.
+- **The repository**: README, rules, licence, `.gitignore`, the submodule, the [game plan](game-plan.md), this note, and now `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` and `tests/` (Phase 0, below). Still no recompiled code.
+- **Phase 0 done by Muse Code (16 December 2026), per [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) tasks 1–7:** the CHD is US V1.006 (`T-9701N`, 19990909; 596,038,019 bytes; SHA-256 and CHD SHA-1s in `data/known-files.json`), with 375 files hashed (`data/disc-files-us.tsv`) and `1ST_READ.BIN` (6,326,337 bytes at `0x8C010000`) surveyed — Shinobi 1.43, Kamui (v1) 1.10.0.1 and Ninja 01000086 both linked, ADXF 5.52 (+ SFA 5.55 / SJ 5.45; ADX core version stringless), Sofdec 1.28, Manatee/AUDIO64 AICA drivers as the only post-boot code, no SH-4 overlays, candidate game-code TA-FIFO writers listed — all in [disc-notes.md](disc-notes.md). Pressing: **guess only** (launch-dated V1.006 reads like the first pressing; nothing on the disc settles it). Toolkit task 1: `python -B -m unittest discover katana-recomp/tests` passes (112 tests, 7 skipped); `tools/test_runtime.py` fails with its bare default on this PC (`clang` not on PATH) and passes with an explicit `--cc` — recorded, not fixed here. katana-recomp untouched at `74b664a`; its Gold needs (new signature sets et al.) are listed in disc notes §"What katana-recomp needs". CDDA audio extraction still needs a libFLAC DLL (none on this PC); all 375 data files hashed without it.
+- **MK4 PC:** Andrei has the 1998 PC CD and GOG's release (bought 16 December), both in `E:\OpenMK4-work`, for [OpenMK4](https://github.com/CodaLilitari/OpenMK4), our own reimplementation of the PC game, started the same day. Its handoff lists them. Nothing from either is in any repository. OpenMK4's Phase 0 (same night) hashed both: neither PC executable is mk4decomp's build, so PC-side names will need re-derivation there too.
 
 ## Open questions for Andrei
 
-1. **The release.** Proposed: the US red re-release. Phase 0's hashes will say which pressing the CHD in `E:\OpenMKGold-work` is; if it is the gold first pressing, decide whether to start with it or find the re-release.
+1. **The release.** Proposed: the US red re-release. Phase 0 could not settle it: the CHD's IP.BIN is V1.006 dated 19990909, which only *guesses* toward the first (gold-tinted) pressing ([disc notes](disc-notes.md#which-pressing-guess)); confirms needs the other pressing's hashes to compare. Decide whether to start with this disc or find the re-release first.
 2. **Goals: set.** Andrei set them on 16 December 2026: SDL3, modern netcode for online play, higher resolutions and widescreen, custom textures, mouse and keyboard ([game plan](game-plan.md#phase-4-goals)).
 3. **ZKaiMods.** Whether to send him a direct message about his announced recomp and his texture work (Andrei prefers a direct message to an unsolicited GitHub issue).
 
 ## Next, in order
 
-Steps 1 and 2, and the wrapper below, are handed to Muse Code in [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md).
+Steps 1 and 2, and the wrapper below, were handed to Muse Code in [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) and are done (Phase 0, above).
 
-1. **Phase 0 on the disc** ([game plan](game-plan.md#phase-0-know-the-disc)), all with katana-recomp's tools, outputs outside the checkout:
-   ```sh
-   python -B katana-recomp/tools/dcdisc.py identify "../dc-work/Mortal Kombat Gold (USA).chd"
-   python -B katana-recomp/tools/dcdisc.py extract "../dc-work/Mortal Kombat Gold (USA).chd" ../dc-work/boot /1ST_READ.BIN
-   python -B katana-recomp/tools/sh4scan.py ../dc-work/boot/1ST_READ.BIN --json ../dc-work/functions.json
-   python -B katana-recomp/tools/strxref.py ../dc-work/boot/1ST_READ.BIN --names ../dc-work/names.csv
-   python -B katana-recomp/tools/hwscan.py ../dc-work/boot/1ST_READ.BIN --names ../dc-work/names.csv --tsv ../dc-work/hardware.tsv
-   ```
-   Then `data/known-files.json` with the hashes, `docs/disc-notes.md`, and a game-specific `tools/mkg_disc.py identify` wrapper like OpenDemolition's `tools/swd_disc.py`.
-2. **The library survey.** Which Shinobi, graphics library (Kamui, Kamui2 or Ninja) and CRI versions Gold links. This decides whether katana-recomp's Demolition signature sets match or new ones are needed, and so how fast the rest goes.
-3. **MK4 PC, side by side.** Use the reference executable OpenMK4 chooses, and mk4decomp's names for it, to name what Gold shares with the PC game. Credit mk4decomp in `NOTICE` when its names are used.
-4. **Phase 1**: recompile, build headless with logged library stubs, run to the first device wait.
+1. ~~**Phase 0 on the disc**~~ — done: `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` (read-only `identify`/`ls`/`hashes`) + tests, all verified against the CHD. Survey outputs live in `E:\OpenMKGold-work\dc-work`, outside the checkout.
+2. ~~**The library survey.**~~ — done ([disc notes](disc-notes.md#libraries-version-strings-in-1st_readbin)): Shinobi 1.43, Kamui 1.10.0.1 + Ninja 01000086 (live renderer unresolved), ADXF 5.52 / SFA 5.55 / SJ 5.45 (ADX core unversioned), Sofdec 1.28, Manatee AICA. **Verdict: no exact Demolition matches — new signature sets in katana-recomp are the next real task, in its own repository.**
+3. **MK4 PC, side by side.** Use the reference executable OpenMK4 chooses (Andrei's pending decision there), and mk4decomp's names for it, to name what Gold shares with the PC game. Credit mk4decomp in `NOTICE` when its names are used.
+4. **Phase 1**: recompile, build headless with logged library stubs, run to the first device wait. (Also outstanding from Phase 0, toolkit-side: a libFLAC DLL for CDDA audio, and `test_runtime.py`'s bare-`clang` PATH default.)
 
 ## Publishing
 

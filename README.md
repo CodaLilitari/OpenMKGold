@@ -4,9 +4,9 @@ OpenMKGold is a native PC port in the making of **Mortal Kombat Gold** (Eurocom 
 
 **A port, not an emulator.** The game's own code is recompiled. Calls into the Dreamcast's libraries (graphics, files, input, sound, saves, movies) land in native code. No BIOS, and no model of the console's chips in the product. Andrei set this direction for [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition) and [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF), and this project follows it.
 
-**Can I play it yet?** No. This is day one (16 December 2026): the repository, the [game plan](docs/game-plan.md) and the [handoff](docs/handoff.md) exist, and nothing has been read from a disc yet. As far as we found, nobody has made a true recomp of this game. The closest project is a reverse-engineering effort that has chosen a reconstructed decompilation and no recompiled code ([prior art](docs/game-plan.md#prior-art)).
+**Can I play it yet?** No. Phase 0 (know the disc) is done (16 December 2026): Andrei's US CHD is identified as V1.006 (`T-9701N`, 19990909) with all 375 files hashed, and `1ST_READ.BIN` surveyed in [disc notes](docs/disc-notes.md) — check your own image with `python tools/mkg_disc.py identify <image.chd>`. Headline findings: no library version matches OpenDemolition's sets (Shinobi 1.43, original Kamui 1.10 plus Ninja 01000086, ADXF 5.52, Sofdec 1.28), so katana-recomp needs new signature sets before Phase 1; and which pressing this disc is stays a guess (see disc notes) for Andrei to settle. As far as we found, nobody has made a true recomp of this game ([prior art](docs/game-plan.md#prior-art)).
 
-[Game plan](docs/game-plan.md) · [Developer handoff](docs/handoff.md) · [Rules for contributors](AGENTS.md)
+[Game plan](docs/game-plan.md) · [Developer handoff](docs/handoff.md) · [Disc notes](docs/disc-notes.md) · [Rules for contributors](AGENTS.md)
 
 ## Why this game, and why it should go quickly
 
@@ -32,12 +32,13 @@ No disc images, no files from the disc, nothing converted from them, no recompil
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
 ```
 
-The toolkit comes in as the `katana-recomp` submodule. There are no game-specific tools yet; the [handoff](docs/handoff.md) says what comes first.
+The toolkit comes in as the `katana-recomp` submodule. The one game-specific tool so far is the read-only disc checker: `python tools/mkg_disc.py identify <image.chd>` (also `ls` / `hashes`); the [handoff](docs/handoff.md) says what comes next.
 
 ## Credits
 
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
+- **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey — identification and file hashes, library survey, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py` and its tests
 
 ## License
 
