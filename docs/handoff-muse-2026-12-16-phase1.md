@@ -56,3 +56,7 @@ Push katana-recomp first, then move OpenMKGold's submodule pointer to that commi
 ## When you finish, or stop
 
 Bring this repository's [handoff.md](handoff.md) and README up to date, and katana-recomp's handoff and roadmap too if you changed it. Add your credits to both `NOTICE` files. Write the next handoff, then push. Tell Andrei in a few lines how far Gold got and what you saw on screen.
+
+## Progress log (Muse Code, 16 December 2026)
+
+**M1 done — clean first build, no katana-recomp changes needed.** In WSL (gcc, `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14`, which is all `dcdisc.py` needs — it loads libFLAC by ctypes): `dcdisc.py identify` confirms the CHD as US V1.006 (`T-9701N`, boot file SHA-256 `05185248…e37a`); `tracks --require-cdfl` exported the three data tracks (1, 3, 53) plus `disc.toc` (53 tracks total, 50 of them audio) to `E:\OpenMKGold-work\tracks\`, and `1ST_READ.BIN` to `E:\OpenMKGold-work\boot\` (hash re-verified after extraction). Then `headless.py 1ST_READ.BIN --scratch E:\OpenMKGold-work\builds --cc gcc --build-only` succeeded outright: **8,019 functions → 28 C files (48.5 MB) in 29.5 s, 50 files compiled, runner at `builds\kr-headless-e4dt15p3\kr_headless`** (ELF x86-64). No unresolved-indirect-jump failures and no recompiler gaps at build stage, so katana-recomp stays untouched at `74b664a` and the Demolition guardrail is not yet in play. (OpenMK4's M4 is blocked meanwhile on one HKLM registry value that only Andrei can approve — recorded in that repo.)
