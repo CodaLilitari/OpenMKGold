@@ -11,6 +11,16 @@
           "chd_sha1": "1717cba72b32760619ef8a31c4f2a9f283b78734",
           "chd_raw_sha1": "3276664cbdf4d03319ef7e0d98c1231e9ead14ef",
           "note": "CHD v5 using cdlz, cdzl and cdfl"
+        },
+        {
+          "format": "cue/bin",
+          "name": "Mortal Kombat Gold (USA) (Rev 1).cue",
+          "note": "Redump-style set, 53 tracks: track 1 and 3 and 53 MODE1/2352 data, the rest audio. Its IP.BIN and all 375 files (LBA, size and SHA-256) are identical to the CHD above, so both images carry the same game build. Audio tracks 2 and 4 to 52 were not hashed.",
+          "cue_sha256": "b1a969025f25e1b8f971f0644e4750955f603029e54417e47538aa83baa1415e",
+          "track03_sha256": "7d091bd674d10ddf2d099e45ab22bfb8d48136e3259aa1cfdbab45cbc291d462",
+          "track03_size": 80539536,
+          "track53_sha256": "ac9e10aa9863ebd874052bcb5e18c6b718ab3954dda245bf6a52f13d0d7e9d9e",
+          "track53_size": 777705264
         }
       ],
       "ipbin": {

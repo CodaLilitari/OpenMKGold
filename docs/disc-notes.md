@@ -38,9 +38,13 @@ The 32,768-byte boot area at LBA 45000 hashes to SHA-256 `aaa5c2f6…729aa0` (fu
 | Company (`0x70`) | `MIDWAY` |
 | Title (`0x80`) | `MORTAL KOMBAT GOLD` |
 
-### Which pressing? (guess)
+### Which pressing? (likely the bug-fixed one)
 
-Gold was first pressed on a gold-tinted disc and re-released about a month later, with fixes, on a red-tinted one ([game plan](game-plan.md#which-disc)). This image is `V1.006` dated `19990909` — the US Dreamcast launch date itself. **Guess:** a version as high as 1.006 stamped with launch day reads more like a launch-window pressing than a later bug-fix re-release, which would be expected (guess) to carry a later date and a higher version. Nothing on the disc settles it: no second pressing's hashes, version or date are on hand to compare against, and the tint of a physical disc cannot be read from a CHD. This assessment is a guess from the two IP.BIN fields above only; it does not choose a release for the project — that stays Andrei's decision ([handoff](handoff.md#open-questions-for-andrei)).
+Gold was first pressed on a gold-tinted disc and re-released about a month later, with fixes, on a red-tinted one ([game plan](game-plan.md#which-disc)). Both images Andrei has say `V1.006`, dated `19990909`, the US launch day.
+
+On 16 December 2026 Andrei added a second image, a Redump-style set named `Mortal Kombat Gold (USA) (Rev 1)` (hashes in [data/known-files.json](../data/known-files.json)). Red compared it with the CHD: its IP.BIN has the same SHA-256 (`aaa5c2f6…729aa0`), and **all 375 files have the same LBA, size and SHA-256**, `1ST_READ.BIN` included. The two images carry the same game build.
+
+Redump labels a later release of a disc "Rev 1", and the later release was the red bug-fix one, so this build is **likely the red re-release**. Then the CHD is the same release, and the earlier guess (the gold first pressing, from the launch-day date) was probably wrong. The bug fixes left the version and date in IP.BIN unchanged. Not certain until an image of the first pressing turns up: if its files differ from these, this is settled.
 
 ## File system
 
