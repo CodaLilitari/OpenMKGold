@@ -1,0 +1,16 @@
+address,function
+8c046c48,mkg_backup_start
+8c046d2a,mkg_backup_stop
+8c046d98,kr_backup_serve
+8c046eba,kr_backup_on_complete
+8c046ec0,kr_backup_on_progress
+8c046f54,kr_backup_unmount
+8c04703c,kr_backup_info
+8c047098,kr_backup_find_first
+8c0470c6,kr_backup_find_next
+8c047372,kr_backup_delete
+8c047464,kr_backup_exists
+8c0474c4,kr_backup_stat
+8c0475e8,kr_backup_load
+8c047640,kr_backup_save
+8c04783c,kr_backup_mount

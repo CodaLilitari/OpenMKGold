@@ -1,57 +1,75 @@
 ﻿# OpenMKGold
 
-OpenMKGold is a native PC port in the making of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast. You will build it locally from your own disc image. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) will translate the game's SH-4 code into C ahead of time and replace Sega's and CRI's libraries with native code.
+OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast, built locally from your own disc image. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time and replaces Dreamcast Katana SDK / CRI libraries with native code.
 
-**A port, not an emulator.** The game's own code is recompiled. Calls into the Dreamcast's libraries (graphics, files, input, sound, saves, movies) land in native code. No BIOS, and no model of the console's chips in the product. Andrei set this direction for [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition) and [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF), and this project follows it.
+**A port, not an emulator.** The game's own code is recompiled, and library calls (files, VMU saves, audio mixing, display/input, netplay) land in native code. No Dreamcast BIOS and no retail game data are shipped in this repository.
 
-**Can I play it yet?** Almost — the baseline runs in a window with full audio, built locally from your own disc. Phase 0 (know the disc) is done (16 December 2026): Andrei's US CHD is identified as V1.006 (`T-9701N`, 19990909) with all 375 files hashed, and `1ST_READ.BIN` surveyed in [disc notes](docs/disc-notes.md) — check your own image with `python tools/mkg_disc.py identify <image.chd>`. Phases 1 and 2 landed the same day: 8,019 functions recompiled; the game **boots through the logos to the title and attract** ([title](docs/screenshots/title.png), [attract](docs/screenshots/attract.png)), runs **scripted arcade and two-player fights** headless ([arcade](docs/screenshots/arcade-fight.png), [versus](docs/screenshots/versus.png)) pinned as repeatable reference cases (`tools/check_startup.py`, identical on both `tracks/` and direct `.chd`), and **plays in katana-recomp's SDL3/OpenGL window** on Linux and Windows ([play title](docs/screenshots/play-title.png)), including texture dumping. **All three audio layers now work with zero runtime warnings** ([sound notes](docs/sound.md)): `MANATEE.DRV` (1999.03.18) stereo PCM16 movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM gameplay SFX & voice IRQs, and all 50 Red Book CD-DA music tracks directly from the CHD. Phase 3 groundwork is underway: the exact game-code boundary (`0x8C05D6A0`–`0x8C16E76C`) is mapped and profiled ([library boundary](docs/library-boundary.md), confirming **Kamui 1.10.0.1** is the live renderer and `gdFs` is a 10-function files-first replacement target) and initial shared Eurocom symbols are seeded from [OpenMK4](https://github.com/CodaLilitari/OpenMK4) (`symbols/mkg_us_v1.006.csv`). Andrei chose this disc as the first release; its files match Redump's `(USA) (Rev 1)` byte for byte, so it is likely the red bug-fix release (see disc notes). As far as we found, nobody has made a true recomp of this game ([prior art](docs/game-plan.md#prior-art)).
+## Current status
 
-[Game plan](docs/game-plan.md) · [Developer handoff](docs/handoff.md) · [Disc notes](docs/disc-notes.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Rules for contributors](AGENTS.md)
+**Playable today — locally built from your own US V1.006 (`T-9701N`) `.chd`, `.gdi`, or tracks folder:**
+
+- **One-command local builder (`tools/build_gold.py`):** Extracts and verifies `1ST_READ.BIN` (`0518524820d8a24d...`), compiles `OpenMKGold` on SDL3 + OpenGL 3.3 with native files and native VMU saves enabled, and stages `controls.txt`, `controls-2p.txt`, `options.txt`, and `disc.txt` outside the checkout.
+- **Native `gdFs` 1.07B files library ([`docs/files.md`](docs/files.md)):** All 35 Shinobi 1.43 file-system functions replaced natively (`native/files-us-v1.006.csv`, `native/mkg_files.c`). Call-by-call shadow verification across all 7 scripted cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`): **2,467,813 calls compared, 0 differences**; **0 GD-ROM drive calls** in native builds.
+- **Native VMU `bu*` saves library ([`docs/saves.md`](docs/saves.md)):** All 15 Shinobi 1.43 backup functions replaced natively (`native/backup-us-v1.006.csv`, `native/mkg_backup.c`). Verified by `tools/check_saves.py` across **Save, Load, and Erase** (`MKGOLD___SYS`, 5 blocks): **100% byte-for-byte identical 128 KiB `A1.bin`** to baseline with **0 Maple storage bus frames**.
+- **Full 3-layer audio ([`docs/sound.md`](docs/sound.md)):** `MANATEE.DRV` stereo PCM16 Sofdec movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM fight SFX & announcer voices, and all 50 Red Book CD-DA music tracks streamed directly from `.chd`.
+- **HD scaling, custom texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode at `--scale 2` (1280×960) and higher, `--dump-textures` / `--textures` replacement packs verified with identical gameplay hashes, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
+- **2-player local & online rollback netplay ([`docs/controls.md`](docs/controls.md), [`docs/online.md`](docs/online.md)):** Fighting-game keyboard, gamepad, and fight-stick bindings (`play/controls.txt`, `play/controls-2p.txt`) and live 2-player UDP rollback netplay (`--host` / `--join` / `--rollback 8`) verified across a full 6,900-frame Cyrax vs Baraka match at 105 ms RTT (**12 rollbacks, 0 stall frames, 0 desyncs, 6,900/6,900 bit-identical safe points**).
+- **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
+
+[Play guide](docs/play.md) · [Online rollback](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
 
 ## Screenshots
 
-| Title (SDL3 / OpenGL window) | Sofdec intro FMV (Shinnok & Quan Chi) |
+| Title screen (`--scale 2`, 1280×960 HD) | Character Select — 20-fighter MK Gold roster (1280×960 HD) |
 | :---: | :---: |
-| ![Mortal Kombat Gold title screen in katana-recomp's SDL3/OpenGL window](docs/screenshots/play-title.png) | ![Sofdec intro FMV showing Shinnok and Quan Chi](docs/screenshots/attract.png) |
-| **Arcade fight (Cyrax vs Tanya)** | **2P Versus fight (Cyrax vs Baraka)** |
-| ![Scripted Arcade fight: Cyrax vs Tanya in the snowy arena](docs/screenshots/arcade-fight.png) | ![Scripted 2P Versus fight: Cyrax vs Baraka in the church arena](docs/screenshots/versus.png) |
+| ![Mortal Kombat Gold title screen at 1280x960 HD](docs/screenshots/title-hd.png) | ![Mortal Kombat Gold 20-fighter character select at 1280x960 HD](docs/screenshots/charsel-hd.png) |
+| **Arcade fight — Cyrax vs Tanya, Ice Pit (1280×960 HD)** | **2P Versus — Cyrax vs Baraka, The Church (1280×960 HD)** |
+| ![Cyrax vs Tanya in the Ice Pit at 1280x960 HD](docs/screenshots/arcade-hd.png) | ![Cyrax vs Baraka in The Church at 1280x960 HD](docs/screenshots/versus-hd.png) |
+| **2P Online Rollback Netplay (105 ms RTT, 0 desyncs)** | **Practice Mode with live input history (`LP → LP HP`)** |
+| ![Live 2P online rollback netplay match: Cyrax landing hit on Baraka](docs/screenshots/online-rollback.png) | ![Practice Mode showing live input history](docs/screenshots/practice.png) |
 
-## Why this game, and why it should go quickly
-
-- **It was never released again.** Mortal Kombat Gold is MK4 with six returning fighters, new arenas and a weapon selection system, and it has only ever been on the Dreamcast.
-- **The toolkit already exists.** katana-recomp brought *Star Wars: Demolition* from disc to a playable window with sound, saves, two-player split screen and online play with rollback. A second Katana game is the test of how much of that carries over.
-- **There is a reference on the PC.** Gold runs on MK4's engine, and Eurocom also made MK4's Windows port. That port has a complete matching decompilation, [mk4decomp](https://github.com/nathan-casabieille/mk4decomp), and our own reimplementation of it, [OpenMK4](https://github.com/CodaLilitari/OpenMK4), started the same day ([game plan](docs/game-plan.md#mk4-pc-as-a-reference)).
-
-## Goals
-
-- A native build for Windows and Linux (macOS later), made from your own disc image, on **SDL3**.
-- **Online play** with modern netcode: rollback, as katana-recomp already does for OpenDemolition.
-- **Higher resolutions** and, where the camera allows it, **widescreen**.
-- **Custom textures**: dump the game's textures and replace them by hash.
-- **Mouse and keyboard** with rebinding, as well as gamepads and arcade sticks.
-
-## No game data in this repository
-
-No disc images, no files from the disc, nothing converted from them, no recompiled code, and nothing from MK4 PC either. Hashes, addresses, sizes and short identifying strings are fine. Screenshots of the port running will be welcome once there is something to show. Details in [AGENTS.md](AGENTS.md).
-
-## Getting the code
+## Quick start (build from your own disc)
 
 ```sh
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
+cd OpenMKGold
+
+# Identify and verify your Mortal Kombat Gold (US V1.006, T-9701N) disc image:
+python3 -B tools/mkg_disc.py identify "/path/to/Mortal Kombat Gold (USA).chd"
+
+# Build a ready-to-play OpenMKGold folder outside the checkout:
+python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist
+
+# Play (loads options.txt, controls.txt, saves/, and disc.txt automatically):
+/tmp/openmkgold-dist/OpenMKGold
+
+# Local 2P Versus (Keyboard = P1, Gamepad = P2):
+/tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2p.txt
+
+# Online 2P Rollback Netplay:
+/tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2 --rollback 8
+/tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845 --rollback 8
 ```
 
-The toolkit comes in as the `katana-recomp` submodule. Game-specific tools so far:
-- `python tools/mkg_disc.py identify <image.chd>` (also `ls` / `hashes`): read-only disc identification and SHA-256 verification.
-- `python tools/check_startup.py <runner> <1ST_READ.BIN> <tracks-or-chd> --suite all`: deterministic headless verification of `logos`, `title`, `arcade`, `versus` and `nodisc`.
+On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14` (or install your distro's `libflac`). On Windows, pass `--sdl PATH/TO/SDL3-devel` to `tools/build_gold.py`.
 
-See the [handoff](docs/handoff.md) and [Phase 3 handoff](docs/handoff-2026-12-16-phase3.md) for what comes next.
+## Verification tools
+
+- `python3 -B -m unittest discover tests` — offline unit tests (disc wrapper, VMU save parser, symbol map, native override CSVs, and local builder).
+- `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` — verifies all 7 deterministic baseline cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc` (pass `--native` for native-library runners, asserting 0 GD-ROM calls).
+- `python3 -B tools/check_saves.py [--native] RUNNER 1ST_READ.BIN TRACKS` — verifies VMU Save, Load, and Erase byte-for-byte against `data/saves-us-v1.006.json` (with 0 Maple storage frames under `--native`).
+- `python3 -B tools/check_play.py PLAY 1ST_READ.BIN DISC.chd --online` — verifies 1280×960 HD rendering, texture dumping, custom texture pack replacement, save-state reload parity, and 2P UDP rollback netplay.
+
+## No game data in this repository
+
+No disc images, no extracted retail files, no generated C, no compiled game binaries, and no MK4 PC files are committed here. Hashes, addresses, metadata, and own-build screenshots only. See [AGENTS.md](AGENTS.md).
 
 ## Credits
 
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
-- **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (identification and file hashes, library survey, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in katana-recomp, scripted fights, `tools/check_startup.py` reference cases, window builds and screenshots
-- **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & verified sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init in `katana-recomp` `4c2c799`), audio-synced reference cases and [sound notes](docs/sound.md), exact Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), and initial symbol map (`symbols/mkg_us_v1.006.csv`) cross-named with OpenMK4 / `mk4decomp`
+- **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots
+- **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), SDL3/OpenGL HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), and one-command local builder (`tools/build_gold.py`)
 
 ## License
 

@@ -27,6 +27,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 FRAME_CYCLES = 200_000_000 // 60  # KR_FRAME_CYCLES in kr/kr.h
 DIGESTS = ROOT / "data" / "summary-sha256-us-v1.006.json"
+NATIVE_DIGESTS = ROOT / "data" / "summary-sha256-native-us-v1.006.json"
 WATCH = "8c060a60"  # the menu/input dispatch with the byte jump table
 
 ARCADE = ("2200:0008,2212:0000,2550:0004,2562:0000,3000:0004,3012:0000,"
@@ -36,12 +37,23 @@ VERSUS = ("2200:0008,2212:0000,2550:0004,2562:0000,3000:0004,3012:0000,"
           "3800:0004,3812:0000,4400:0004,4412:0000,5000:0004,5012:0000,"
           "B5300:0008,B5312:0000,5900:0004,5912:0000,"
           "B6000:0004,B6012:0000,6400:0080,B6450:0040")
+OPTIONS = ("2200:0008,2212:0000,2550:0010,2562:0000,2620:0004,2632:0000,"
+           "2950:0020,2962:0000,3020:0004,3032:0000")
+PRACTICE = ("2200:0008,2212:0000,2550:0010,2562:0000,2610:0010,2622:0000,"
+            "2700:0004,2712:0000,3200:0080,3212:0000,3300:0004,3312:0000,"
+            "3700:0080,3712:0000,3770:0080,3782:0000,3850:0004,3862:0000,"
+            "4300:0004,4312:0000,4800:0080,5000:0084,5020:0080,5100:0400,5120:0000")
+COMBAT = (VERSUS + ",6550:0480,6570:0080,B6580:0042,B6600:0040,"
+          "6620:0280,6640:0000,B6650:0440,B6670:0000")
 
 CASES = {
     "logos": (6_000_000_000, ""),
     "title": (7_500_000_000, ""),
+    "options": (12_000_000_000, OPTIONS),
+    "practice": (19_000_000_000, PRACTICE),
     "arcade": (20_000_000_000, ARCADE),
     "versus": (23_000_000_000, VERSUS),
+    "combat": (24_000_000_000, COMBAT),
 }
 
 ERRORS = ("unresolved jump", "gdrom read failed", "call to unknown function",
@@ -115,7 +127,7 @@ def summarize(case, target, script, code, log):
     got = presses(script, log)
     if not renders or not blocks:
         raise ValueError("expected graphics activity")
-    if case in ("arcade", "versus") and not hits:
+    if case in ("options", "practice", "arcade", "versus", "combat") and not hits:
         raise ValueError("menu dispatch was never entered")
     return {
         "case": case,
@@ -152,13 +164,16 @@ def main():
     parser.add_argument("tracks", type=Path, help="directory containing disc.toc")
     parser.add_argument("--suite", default="all",
                         help="case name, 'nodisc', or 'all' (default)")
+    parser.add_argument("--native", action="store_true",
+                        help="verify against native-library digests (data/summary-sha256-native-us-v1.006.json)")
     parser.add_argument("--record", action="store_true",
                         help="pin the computed digests instead of verifying")
     args = parser.parse_args()
 
+    digest_path = NATIVE_DIGESTS if args.native else DIGESTS
     pinned = {}
-    if DIGESTS.exists():
-        pinned = json.loads(DIGESTS.read_text()).get("cases", {})
+    if digest_path.exists():
+        pinned = json.loads(digest_path.read_text()).get("cases", {})
     names = list(CASES) if args.suite == "all" else [args.suite]
     failures = 0
     recorded = {}
@@ -168,6 +183,10 @@ def main():
             continue
         target, script = CASES[name]
         code, log = run_runner(args.runner, args.boot, args.tracks, target, script)
+        if args.native and "gdrom" in log.lower():
+            print(f"{name}: FAIL native build touched GD-ROM drive")
+            failures += 1
+            continue
         try:
             summary = summarize(name, target, script, code, log)
         except ValueError as err:
@@ -189,10 +208,10 @@ def main():
     if args.record:
         merged = dict(pinned)
         merged.update(recorded)
-        DIGESTS.parent.mkdir(parents=True, exist_ok=True)
-        DIGESTS.write_text(json.dumps(
+        digest_path.parent.mkdir(parents=True, exist_ok=True)
+        digest_path.write_text(json.dumps(
             {"version": "us-v1.006", "cases": merged}, indent=2, sort_keys=True) + "\n")
-        print(f"recorded {len(recorded)} digest(s) in {DIGESTS.name}")
+        print(f"recorded {len(recorded)} digest(s) in {digest_path.name}")
     return 1 if failures else 0
 
 

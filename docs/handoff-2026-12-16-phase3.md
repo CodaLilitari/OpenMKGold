@@ -25,11 +25,33 @@ Items 2, 3, 4 and the Phase 3 groundwork of items 5–6 are now **done** on `kat
 - **Item 5 (Phase 3 boundary) — GROUNDWORK DONE ([library-boundary.md](library-boundary.md))**: Exact game-code range `0x8C05D6A0`–`0x8C16E76C` pinned (133 static / 112 live boundary calls, 39 touching devices, 6 callbacks, 8 direct TA polygon-FIFO writers in `0x8C168F20`–`0x8C16B5C0`; **Kamui 1.10.0.1** confirmed as the sole live renderer, Ninja unused). Ready for the first native replacement pass: **Shinobi 1.43 `gdFs`** (10 live entry points via `kr_files.c` / `kr_files_check`).
 - **Item 6 (MK4 PC cross-naming) — INITIAL MAP LANDED ([symbols/mkg_us_v1.006.csv](../symbols/mkg_us_v1.006.csv))**: 9 exact-bounds shared Eurocom functions cross-matched from `OpenMK4/symbols/mk4_cd.csv` (`mk4decomp` credited in `NOTICE`) plus confirmed SDK and Dreamcast wrapper symbols.
 
+## Progress update 2 — Phase 3a/3b native libraries & Phase 4 player stack (Vespera, 16–17 December 2026)
+
+1. **Native Shinobi 1.43 `gdFs` 1.07B files library — DONE ([files.md](files.md)):**
+   - Added `native/mkg_files.c`, `native/files-us-v1.006.csv` (35 replaced functions + 8 unreached vtable slots mapped to `kr_files_unsupported`), `native/mkg_files_check.c`, and `native/files-check-us-v1.006.csv`.
+   - Extended `katana-recomp/runtime/lib/kr_files.c` (`kr_files_check` shadow verifier only) to verify reads targeting non-RAM buffers (e.g. `fx.kat`/`menu.kat` streamed straight to AICA sound RAM) without mutating real hardware and to flush 1-deep `c->resume`-interrupted blocking calls cleanly on the next non-ISR file call.
+   - Shadow check passed across all 7 cases with **2,467,813 calls compared, 0 differences** (`logos`: 346,718; `title`: 347,588; `options`: 350,215; `practice`: 354,432; `arcade`: 354,973; `versus`: 356,658; `combat`: 357,229). Active native runner executes with **0 GD-ROM drive calls** and handles `MKG_INSTANT_FILES=1` and `nodisc` cleanly.
+
+2. **Native Shinobi 1.43 VMU `bu*` saves library — DONE ([saves.md](saves.md)):**
+   - Added `kr_backup_exists` (`buIsExistFile`, `0x8C047464`) and `kr_backup_stat` (`buStat`, `0x8C0474C4`) to `katana-recomp/runtime/include/kr/kr_backup.h`, `katana-recomp/runtime/lib/kr_backup.c`, and `katana-recomp/tests/test_backup.c`.
+   - Added `native/mkg_backup.c`, `native/backup-us-v1.006.csv` (15 functions), `data/saves-us-v1.006.json`, `tools/check_saves.py`, and `tests/test_saves.py`.
+   - Verified `SAVE`/`LOAD`/`ERASE` of `MKGOLD___SYS` (5 blocks, `"MK GOLD"` / `"MORTAL KOMBAT GOLD"`) across baseline, native-saves-only, and combined native files + saves runners: **exact byte-for-byte identical 128 KiB `A1.bin`** (`unit_sha256 = 3fe0a173b42f5ab61d6d0ac6c32940966b9dfb3984b6eac9b498451608be6261`, `file_sha256 = c562ffa380015047096fb6b0f94fde700ca2622b9b5e81723eaf12439959492c`) and **0 Maple storage frames** on the bus under `--native`.
+
+3. **Controls, HD SDL3/OpenGL player, texture packs, save states, rewind & 2P online rollback — DONE ([controls.md](controls.md), [play.md](play.md), [online.md](online.md)):**
+   - Added `play/controls.txt` (1P) and `play/controls-2p.txt` (2P shared keyboard) matching MK Gold's `CONFIGURE CONTROLLER 1` layout (`L`=Block, `R`=Run, `X`=HP, `Y`=HK, `A`=LP, `B`=LK) and verified `DcPad_Poll` (`0x8C05F9B0`) has zero input-ring lag. Both files pass `katana-recomp/tools/bindings.py`.
+   - Added `tools/check_play.py` (`--online`) verifying: direct `.chd` HD `--scale 2` (1280×960) rendering & texture dumping (23 textures, 0 unsupported), save-state round-trip (`KR_STATE_TEST=5300:5800`), dirty-page rewind (`KR_STATE_REWIND=500:8 KR_STATE_VERIFY_PAGES=1`: 5 rewinds × 8 safe points = 40 replayed points, 0 unmarked pages), custom 2× texture pack replacement (100% identical `KR_STATE_HASHES`), and a live 6,900-frame 2P UDP rollback match (`--input-delay 2 --rollback 8`, `KR_NET_LAG=40:10`, 12 rollbacks, 20 replayed frames, max 2 at once, 0 stalls, 6,900/6,900 bit-identical `KR_STATE_HASHES`, byte-identical Versus screenshots).
+
+4. **Expanded regression suite, symbols, screenshots & one-command builder — DONE:**
+   - Expanded `tools/check_startup.py` from 4 to **7 reference cases** (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) + `nodisc`, with `--native` mode asserting 0 GD-ROM calls against `data/summary-sha256-native-us-v1.006.json` while preserving all 4 original baseline digests unchanged in `data/summary-sha256-us-v1.006.json`.
+   - Expanded `symbols/mkg_us_v1.006.csv` from 97 to **295 confirmed symbols**.
+   - Added `tools/build_gold.py` (with unit tests in `tests/test_build_gold.py` and `tests/test_symbols_and_startup.py`) to build and stage a zero-argument `OpenMKGold` player folder directly from a user's `.chd` or `.gdi`.
+   - Added 6 visually verified HD/rollback/practice screenshots in `docs/screenshots/`.
+
 ### Remaining next steps
 
-1. **Interactive play test** (item 1 above — Andrei or a real GUI window): verify pacing, focus, keyboard/gamepad, and live sound across the full arcade loop (try passing the `.chd` directly so CD-DA music plays alongside FMVs and fight SFX).
-2. **Phase 3a — native `gdFs` files replacement**: write `native/files-us-v1.006.csv` covering the 10 live `gdFs` entry points in [library-boundary.md](library-boundary.md), shadow-verify call-for-call with `kr_files_check`, then switch active using function-wait controller scripts.
-3. **Phase 3b — native sound, controller/saves, Sofdec, Kamui 1.10** in katana-recomp's order, expanding `symbols/mkg_us_v1.006.csv` alongside each subsystem.
+1. **Interactive play test on a live monitor** (item 1 above — Andrei or a real GUI window): confirm live pacing, focus behaviour, audio latency, and keyboard/gamepad feel across a full Arcade ladder and 2P Versus set.
+2. **Phase 3c — remaining native library replacements:** native sound (`AUDIO64.DRV` / `MANATEE.DRV`), native Sofdec 1.28 FMV decoding, and native Kamui 1.10.0.1 rendering (plus `0x8C168F20`–`0x8C16B5C0` direct TA writers), continuing to expand `symbols/mkg_us_v1.006.csv`.
+3. **Phase 4b — widescreen and disc variants:** true 16:9 horizontal camera/projection widescreen (keeping 2D HUD intact) and support for the Gold first pressing (`Rev 0`) and PAL release.
 
 ## Working notes that cost time to learn
 

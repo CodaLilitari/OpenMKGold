@@ -1,0 +1,53 @@
+# OpenMKGold: keyboard, gamepad, and fight-stick bindings for Mortal Kombat Gold (Dreamcast).
+# Pass to the play build with --bindings play/controls.txt (see docs/controls.md).
+# Check a modified file with:
+#   python3 -B katana-recomp/tools/bindings.py play/controls.txt
+#
+# Verified from MK Gold US V1.006 CONFIGURE CONTROLLER 1 and 0x8C05F9B0:
+#   D-Pad / Analog Stick   Move, Jump, Crouch, Menus
+#   X                      High Punch (HP)
+#   Y                      High Kick  (HK)
+#   A                      Low Punch  (LP) / Menu Select
+#   B                      Low Kick   (LK) / Menu Cancel
+#   L (left-trigger)       Block
+#   R (right-trigger)      Run
+#   Start                  Start / Pause / 2P Join
+
+# Movement & menus: WASD or Arrow keys, plus gamepad D-Pad.
+up    = key:W key:Up    pad:dpad-up
+down  = key:S key:Down  pad:dpad-down
+left  = key:A key:Left  pad:dpad-left
+right = key:D key:Right pad:dpad-right
+
+# Analog stick mirrors left stick on gamepads (MK Gold reads both D-Pad and stick).
+stick-up    = pad:lstick-up
+stick-down  = pad:lstick-down
+stick-left  = pad:lstick-left
+stick-right = pad:lstick-right
+
+# Four attack buttons in Dreamcast diamond / fighting-game layout:
+#   U = X (High Punch)   I = Y (High Kick)
+#   J = A (Low Punch)    K = B (Low Kick)
+x = key:U pad:west
+y = key:I pad:north
+a = key:J key:Space pad:south
+b = key:K pad:east
+
+# Block (L) and Run (R): triggers AND bumpers on gamepads/fight-sticks,
+# plus ergonomic right-hand (L/O) and left-hand (Q/E, Shift/Ctrl) keys.
+left-trigger  = key:L key:LShift key:Q pad:left-trigger  pad:left-shoulder
+right-trigger = key:O key:LCtrl  key:E pad:right-trigger pad:right-shoulder
+
+# Start / Pause / 2P Join
+start = key:Enter pad:start
+
+# Hold Tab to fast-forward through intro logos and loading screens.
+fast = key:Tab
+
+# Fighting games use digital precision; disable mouse steering so pointer is never captured.
+mouse-steer = off
+pad-deadzone = 0.20
+
+# For local 2-player Versus, use --bindings play/controls.txt --bindings play/controls-2p.txt
+# (or uncomment `players = 2` below).
+# players = 2

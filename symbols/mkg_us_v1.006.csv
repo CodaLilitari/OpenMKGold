@@ -1,12 +1,15 @@
-# Mortal Kombat Gold (US V1.006, T-9701N) 1ST_READ.BIN SHA-256 05185248d04df8e72a49bf35664eb12be36d6e8f64b07e04d734b804bad1e37a base 0x8C010000
+# Mortal Kombat Gold (US V1.006, T-9701N) 1ST_READ.BIN SHA-256 0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a base 0x8C010000
 # Game-code range: 0x8C05D6A0..0x8C16E76C (32-byte aligned Eurocom code).
 # SDK/wrapper names are read directly from 1ST_READ.BIN error strings and call sites.
 # Shared MK4 game-function names cross-matched via OpenMK4/symbols/mk4_cd.csv (seeded from mk4decomp, MIT — see NOTICE).
 address,name,kind,confidence,comment
 0x8c010144,mwPlyCreateSofdec,func,confirmed,1ST_READ.BIN string: W2000 mwPlyCreateSofdec:can't create handle
 0x8c0103fe,mwPlyStartFname,func,confirmed,1ST_READ.BIN string: W2001 mwPlyStartFname:can't open '%s'
+0x8c01057c,mwSfdStop,func,confirmed,1ST_READ.BIN string: E2003 mwSfdStop:can't stop SFD
+0x8c0105f8,mwSfdGetStat,func,confirmed,1ST_READ.BIN string: W2004 mwSfdGetStat: handle is NULL
 0x8c010e0c,mwPlyInitSofdec,func,confirmed,1ST_READ.BIN string: E2005 mwPlyInitSofdec: can't init GSC
 0x8c010f68,mwPlyFinishSofdec,func,likely,paired with mwPlyInitSofdec (0x8c010e0c) via teardown 0x8c05e2c0
+0x8c011012,mwSfdGetTime,func,confirmed,1ST_READ.BIN string: E2006 mwSfdGetTime; can't get time
 0x8c0110c8,mwSfdPause,func,confirmed,1ST_READ.BIN string: E2007 mwSfdPause; can't pause (%s)
 0x8c025d42,mwMngRegister,func,confirmed,1ST_READ.BIN string: mwMng:too many libarary
 0x8c027554,sdDrvInit,func,confirmed,Manatee sound driver installer (clears AICA RAM with SEGA and uploads MANATEE.DRV)
@@ -21,36 +24,111 @@ address,name,kind,confidence,comment
 0x8c02de7a,kmLoadTexture,func,confirmed,called from DCDRAW.cpp 0x8c05f2c0 with error string kmLoadTexture (ta-tex DMA)
 0x8c02e2a8,kmFreeTexture,func,confirmed,called from DCDRAW.cpp 0x8c05f0a0 with error string kmFreeTexture
 0x8c030ee0,kmSetSystemConfiguration,func,confirmed,1ST_READ.BIN strings: HARDWARE / EnableTexture16MB
+0x8c0418b4,gdFsWait,func,confirmed,Shinobi 1.43 gdFs 1.07B wait loop (replaced by kr_files_wait)
+0x8c041946,gdFsResetRecord,func,confirmed,Shinobi 1.43 gdFs internal file-record reset helper
+0x8c041994,gdFsCreateDirHn,func,confirmed,Shinobi 1.43 gdFs directory handle initializer (replaced by kr_files_dir_prepare)
+0x8c0419a0,gdFsChangeDir,func,confirmed,Shinobi 1.43 gdFsChangeDir stub -> 0x8c042242 with r5=0
 0x8c0419b8,gdFsClose,func,confirmed,Shinobi 1.43 gdFsClose (called from MyFileClose 0x8c061260 and MyFileGetSize 0x8c0612e0)
 0x8c0419f0,gdFsGetFileSize,func,confirmed,Shinobi 1.43 gdFsGetFileSize (called from MyFileGetSize 0x8c0612e0)
+0x8c041a0a,gdFsGetSctSize,func,confirmed,Shinobi 1.43 gdFs file sector count getter (replaced by kr_files_sectors)
+0x8c041a24,gdFsGetFad,func,confirmed,Shinobi 1.43 gdFs file start FAD getter
+0x8c041a3e,gdFsSeek,func,confirmed,Shinobi 1.43 gdFsSeek (replaced by kr_files_seek; called by MyFileRewind)
+0x8c041a8a,gdFsTell,func,confirmed,Shinobi 1.43 gdFsTell (replaced by kr_files_tell)
+0x8c041aa0,gdFsIsEof,func,confirmed,Shinobi 1.43 gdFsIsEof (replaced by kr_files_at_end)
+0x8c041ac8,gdFsSetTransMode,func,confirmed,Shinobi 1.43 gdFs transfer mode setter (writes field +78)
 0x8c041ae2,gdFsRead,func,confirmed,Shinobi 1.43 gdFsRead (called from MyFileRead 0x8c061000; 27871 sectors across 4 runs)
+0x8c041b70,gdFsReqRdUnaligned,func,confirmed,Shinobi 1.43 gdFs unaligned read request (replaced by kr_files_read_unaligned)
+0x8c041c48,gdFsReqRd32,func,confirmed,Shinobi 1.43 gdFs 32-byte-aligned async read (replaced by kr_files_read)
+0x8c041f68,gdFsGetStat,func,confirmed,Shinobi 1.43 gdFs file state getter (replaced by kr_files_state)
+0x8c041f80,gdFsGetNumTr,func,confirmed,Shinobi 1.43 gdFs transferred-bytes getter (replaced by kr_files_transferred)
+0x8c041f96,gdFsStop,func,confirmed,Shinobi 1.43 gdFs stop transfer (replaced by kr_files_stop)
+0x8c0420c4,gdFsGetErr,func,confirmed,Shinobi 1.43 gdFs file error getter (replaced by kr_files_error)
+0x8c0420ec,gdFsEntryTransFunc,func,confirmed,Shinobi 1.43 gdFs per-file transfer completion callback setter (+36/+40)
+0x8c042124,gdFsEntryDmaEndFunc,func,confirmed,Shinobi 1.43 gdFs per-file DMA completion callback setter (+44/+48)
+0x8c04215c,gdFsEntryErrFunc,func,confirmed,Shinobi 1.43 gdFs per-file error callback setter (replaced by kr_files_on_file_error)
 0x8c0421dc,gdFsInit_impl,func,confirmed,target of gdFsInit thunk 0x8c042aaa (submits GD cmd 40 and reads ISO root)
+0x8c04220e,gdFsFinish,func,confirmed,Shinobi 1.43 gdFsFinish stub -> vtable[+20] 0x8c042cb8
+0x8c042242,gdFsLoadDir,func,confirmed,Shinobi 1.43 gdFsLoadDir stub -> vtable[+32] 0x8c042d1a
+0x8c04226e,gdFsSetDir,func,confirmed,Shinobi 1.43 gdFsSetDir stub -> vtable[+40] 0x8c042e2a
+0x8c042284,gdFsGetDirInfo,func,confirmed,Shinobi 1.43 gdFsGetDirInfo stub -> vtable[+44] 0x8c042e92
 0x8c04229a,gdFsOpen,func,confirmed,Shinobi 1.43 gdFsOpen thunk -> 0x8c042f4c (called from MyFileOpen/MyFileGetSize)
+0x8c0422c8,gdFsOpenFad,func,confirmed,Shinobi 1.43 gdFsOpenFad stub -> vtable[+68] 0x8c042fc8
+0x8c04230c,gdFsExecServer,func,confirmed,Shinobi 1.43 gdFsExecServer stub -> vtable[+72] 0x8c04303a
 0x8c042322,gdFsSetErrFunc,func,confirmed,Shinobi 1.43 gdFsSetErrFunc thunk -> 0x8c0431c8
 0x8c042350,gdFsGetDrvStat,func,confirmed,Shinobi 1.43 gdFsGetDrvStat thunk -> 0x8c043100
+0x8c042368,gdFsGetScd,func,confirmed,Shinobi 1.43 gdFsGetScd stub -> vtable[+88] 0x8c043138
 0x8c042380,gdFsDaPlay,func,confirmed,Shinobi 1.43 gdFsDaPlay thunk -> 0x8c043208
 0x8c0423b0,gdFsDaStop,func,confirmed,Shinobi 1.43 gdFsDaStop thunk -> 0x8c04340c
 0x8c0423c8,gdFsDaPause,func,confirmed,Shinobi 1.43 gdFsDaPause thunk -> 0x8c0434b6
+0x8c0423ea,gdFsDaContinue,func,confirmed,Shinobi 1.43 gdFsDaContinue stub -> vtable[+108] 0x8c043572
+0x8c04274e,gdFsDriveIrqHandler,func,confirmed,Shinobi 1.43 gdFs drive IRQ handler registered on event 0x0A40 (replaced by kr_files_interrupt)
+0x8c042768,gdFsVblankHandler,func,confirmed,Shinobi 1.43 gdFs per-frame handler registered on event 0x0900 (replaced by kr_files_frame)
 0x8c042aaa,gdFsInit,func,confirmed,Shinobi 1.43 gdFsInit entry -> 0x8c0421dc
+0x8c042ab0,gdFsInit_vtable,func,confirmed,Shinobi 1.43 gdFsInit vtable[+12] implementation (replaced by mkg_files_start)
+0x8c042cb8,gdFsFinish_impl,func,confirmed,Shinobi 1.43 gdFsFinish vtable[+20] implementation (replaced by mkg_files_finish)
+0x8c042d1a,gdFsLoadDir_impl,func,confirmed,Shinobi 1.43 gdFsLoadDir implementation (replaced by kr_files_dir_load)
+0x8c042e2a,gdFsSetDir_impl,func,confirmed,Shinobi 1.43 gdFsSetDir implementation (replaced by kr_files_dir_set)
+0x8c042e92,gdFsGetDirInfo_impl,func,confirmed,Shinobi 1.43 gdFsGetDirInfo implementation (replaced by kr_files_info)
 0x8c042f4c,gdFsOpen_impl,func,confirmed,target of gdFsOpen thunk 0x8c04229a
+0x8c042fc8,gdFsOpenFad_impl,func,confirmed,Shinobi 1.43 gdFsOpenFad implementation (replaced by kr_files_open_range)
+0x8c04303a,gdFsExecServer_impl,func,confirmed,Shinobi 1.43 gdFsExecServer implementation (replaced by kr_files_serve)
+0x8c043066,gdFsGetActiveHn_impl,func,confirmed,Shinobi 1.43 gdFs active handle getter (replaced by kr_files_busy)
+0x8c04306e,gdFsGetDrvHn_impl,func,confirmed,Shinobi 1.43 gdFs drive handle getter (replaced by kr_files_drive)
 0x8c043100,gdFsGetDrvStat_impl,func,confirmed,target of gdFsGetDrvStat thunk 0x8c042350
+0x8c043138,gdFsGetScd_impl,func,confirmed,Shinobi 1.43 gdFs CD-DA subcode poll (replaced by kr_files_audio_poll)
 0x8c0431c8,gdFsSetErrFunc_impl,func,confirmed,target of gdFsSetErrFunc thunk 0x8c042322
 0x8c043208,gdFsDaPlay_impl,func,confirmed,target of gdFsDaPlay thunk 0x8c042380 (submits GD CMD_PLAY 20)
 0x8c04340c,gdFsDaStop_impl,func,confirmed,target of gdFsDaStop thunk 0x8c0423b0
 0x8c0434b6,gdFsDaPause_impl,func,confirmed,target of gdFsDaPause thunk 0x8c0423c8
+0x8c043572,gdFsDaContinue_impl,func,confirmed,Shinobi 1.43 gdFs CD-DA resume (replaced by kr_files_audio_resume)
+0x8c044306,pdGetPeripheral,func,confirmed,Shinobi 1.43 Maple peripheral state reader called per frame by DcPad_Poll (0x8c05f9b0)
+0x8c045ca0,syChainAddHandler,func,confirmed,Shinobi 1.43 event chain handler registrar (called by gdFsInit for 0x0900/0x0A40)
+0x8c045fa8,syChainDeleteHandler,func,confirmed,Shinobi 1.43 event chain handler remover (called by gdFsFinish)
+0x8c046c48,buInit,func,confirmed,Shinobi 1.43 VMU backup library init (replaced by mkg_backup_start)
+0x8c046d2a,buExit,func,confirmed,Shinobi 1.43 VMU backup library shutdown (replaced by mkg_backup_stop)
+0x8c046d98,buServe,func,confirmed,Shinobi 1.43 VMU per-frame service task (replaced by kr_backup_serve)
+0x8c046eba,buSetCompleteCallback,func,confirmed,Shinobi 1.43 VMU completion callback registrar (replaced by kr_backup_on_complete)
+0x8c046ec0,buSetProgressCallback,func,confirmed,Shinobi 1.43 VMU progress callback registrar (replaced by kr_backup_on_progress)
+0x8c046f54,buUnmount,func,confirmed,Shinobi 1.43 VMU unmount (replaced by kr_backup_unmount)
+0x8c04703c,buGetDiskInfo,func,confirmed,Shinobi 1.43 VMU disk info getter (replaced by kr_backup_info)
+0x8c047098,buFindFirst,func,confirmed,Shinobi 1.43 VMU directory find first (replaced by kr_backup_find_first)
+0x8c0470c6,buFindNext,func,confirmed,Shinobi 1.43 VMU directory find next (replaced by kr_backup_find_next)
+0x8c047372,buDeleteFile,func,confirmed,Shinobi 1.43 VMU delete file op 7 (replaced by kr_backup_delete)
+0x8c047464,buIsExistFile,func,confirmed,Shinobi 1.43 VMU file existence check (replaced by kr_backup_exists)
+0x8c0474c4,buStat,func,confirmed,Shinobi 1.43 VMU drive busy status (replaced by kr_backup_stat)
+0x8c0475e8,buLoadFile,func,confirmed,Shinobi 1.43 VMU load file op 11 (replaced by kr_backup_load)
+0x8c047640,buSaveFile,func,confirmed,Shinobi 1.43 VMU save file op 12 (replaced by kr_backup_save)
+0x8c04783c,buMount,func,confirmed,Shinobi 1.43 VMU mount op 1 (replaced by kr_backup_mount)
 0x8c04c77a,gdGdcReqPlay,func,confirmed,GD-ROM syscall wrapper for CMD_PLAY (20)
 0x8c04c85e,gdGdcReqGetVer,func,confirmed,GD-ROM syscall wrapper for CMD_GETVER (40)
+0x8c04def6,sySetServiceSlot,func,confirmed,Shinobi 1.43 per-frame system service slot registrar used by buInit/buExit
 0x8c05d6a0,DcSystem_InitFirst,func,likely,first 32-byte-aligned Eurocom game function (calls kmInitDevice/kmSetDisplayMode)
+0x8c05d860,DcVmu_Init,func,confirmed,Eurocom VMU subsystem init (clears 8x76 drive table 0x8c1a4ad4 and calls buInit)
+0x8c05d8a0,DcVmu_Exit,func,confirmed,Eurocom VMU shutdown polling buExit until 0
+0x8c05d8c0,DcVmu_GetDriveRecord,func,confirmed,Returns 76-byte drive status record at 0x8c1a4ad4 + 76*drive
+0x8c05d8e0,DcVmu_LoadFile,func,confirmed,Eurocom wrapper calling buLoadFile(drive, name, buf, 0)
+0x8c05d900,DcVmu_SaveFile,func,confirmed,Eurocom wrapper calling buSaveFile with verify flag 0x80000000
+0x8c05d940,DcVmu_DeleteFile,func,confirmed,Eurocom wrapper calling buDeleteFile
 0x8c05d960,DcGdrom_ErrorString,func,confirmed,1ST_READ.BIN strings: INVALID PARAMETER / ILLEGAL DISK / UNKNOWN DISK / NO DISK
 0x8c05dca0,DcVmu_StatusString,func,confirmed,1ST_READ.BIN strings: CONNECTED / DISCONNECTED / FORMATDISK / DELETEFILE
+0x8c05dde0,DcVmu_InitCallback,func,confirmed,buInit completion callback registering DcVmu_CompleteCallback and DcVmu_ProgressCallback
+0x8c05de20,DcVmu_CompleteCallback,func,confirmed,buSetCompleteCallback handler calling buGetDiskInfo on mount/save/load
+0x8c05dee0,DcVmu_ProgressCallback,func,confirmed,buSetProgressCallback handler updating drive progress fields
 0x8c05e440,main,func,confirmed,game entry point called by crt0 0x8c16e76c
 0x8c05e720,DcMovie_InitManatee,func,confirmed,1ST_READ.BIN strings: manatee.drv / stream.mlt (loads MANATEE.DRV + STREAM.MLT for Sofdec)
 0x8c05ea20,DcVmu_InitHeader,func,confirmed,1ST_READ.BIN strings: MK GOLD / MORTAL KOMBAT GOLD / MKGOLD___SYS
+0x8c05eb60,DcVmu_ExistsSave,func,confirmed,Checks drive 0 for MKGOLD___SYS via buIsExistFile
+0x8c05eb80,DcVmu_CheckFreeBlocks,func,confirmed,Verifies drive 0 is mounted and has at least 5 free blocks
+0x8c05ebc0,DcVmu_StateMachine,func,confirmed,Save/Load/Erase async state machine operating on MKGOLD___SYS
 0x8c05ee00,DcDraw_CreateTextureSurface,func,confirmed,1ST_READ.BIN strings: .\code\system\dc\DCDRAW.cpp / kmCreateTextureSurface
 0x8c05f0a0,DcDraw_FreeTexture,func,confirmed,1ST_READ.BIN strings: .\code\system\dc\DCDRAW.cpp / kmFreeTexture
 0x8c05f2c0,DcDraw_LoadTexture,func,confirmed,1ST_READ.BIN strings: .\code\system\dc\DCDRAW.cpp / kmLoadTexture
+0x8c05f9b0,DcPad_Poll,func,confirmed,Per-frame Dreamcast controller poller reading pdGetPeripheral into MK Gold bitmasks
 0x8c05fd20,DcCdda_PlayTrack,func,confirmed,Eurocom CD-DA wrapper calling gdFsDaPlay(track, track, loop ? -1 : 0)
 0x8c05fd80,DcCdda_StopTrack,func,confirmed,Eurocom CD-DA wrapper calling gdFsDaStop
+0x8c05fde0,DcCdda_PauseTrack,func,confirmed,Eurocom CD-DA wrapper calling gdFsDaPause
+0x8c05fe80,DcCdda_ResumeTrack,func,confirmed,Eurocom CD-DA wrapper calling gdFsDaContinue
+0x8c05fee0,DcCdda_PollStatus,func,confirmed,Eurocom CD-DA status poller calling gdFsGetDrvStat and gdFsGetScd
 0x8c05ffe0,amSoundPlayRaw,func,confirmed,1ST_READ.BIN string: amSoundPlayRaw - aicaAudioType is out of range
 0x8c060a60,Menu_Dispatch,func,confirmed,menu/input byte jump-table dispatch (watched by tools/check_startup.py)
 0x8c060f00,MyFileLoad,func,confirmed,1ST_READ.BIN string: MyFileLoad - fileName of buffer is NULL
@@ -66,37 +144,157 @@ address,name,kind,confidence,comment
 0x8c08d480,Screen_CreditsDesignTeam,func,confirmed,1ST_READ.BIN string: MORTAL KOMBAT GOLD DESIGN TEAM
 0x8c08db60,Screen_CreditsEurocom,func,confirmed,1ST_READ.BIN string: EUROCOM TEAM
 0x8c08dce0,Screen_CreditsMidway,func,confirmed,1ST_READ.BIN string: Midway Home Entertainment
+0x8c090f80,Screen_VmuPromptNoVmu,func,confirmed,1ST_READ.BIN strings: A VMU IS NOT INSERTED IN / PORT A EXTENSION 1
+0x8c091160,Screen_VmuLoadData,func,confirmed,1ST_READ.BIN strings: LOADING / NO FILE FOUND / ERROR - FILE CORRUPTED
+0x8c091340,Screen_VmuConfirmOverwrite,func,confirmed,1ST_READ.BIN strings: OVERWRITE EXISTING FILE? / ARE YOU SURE?
+0x8c091500,Screen_VmuSaveData,func,confirmed,1ST_READ.BIN strings: A VMU WITH AT LEAST 5 BLOCKS IS REQUIRED FOR SAVE / SAVING
+0x8c0917a0,Screen_VmuEraseData,func,confirmed,1ST_READ.BIN strings: ERASING / NO FILE FOUND / PRESS A TO RETURN TO MENU
 0x8c091a40,Screen_VmuMenu,func,confirmed,1ST_READ.BIN strings: MEMORY CARD / LOAD CONFIGURATION DATA
+0x8c0990a0,Mkbgnd_InitStage,func,confirmed,1ST_READ.BIN source path: .\code\game\Mkbgnd.cpp
 0x8c09c300,RoundEndFsm,func,confirmed,matched MK4 PC 0x0042b2e0 (mk4decomp) via shared string: Flawless Victory
 0x8c0dafc0,Screen_EnterInitials,func,confirmed,matched MK4 PC 0x00458090 (mk4decomp) via 4 shared strings: GREAT WINNING STREAK / ENTER INITIALS
+0x8c0eb3e0,Mkladder_BuildTower,func,confirmed,1ST_READ.BIN source path: .\code\game\Mkladder.cpp
 0x8c0ebbe0,Screen_LadderSelect,func,confirmed,1ST_READ.BIN strings: BEGINNER / WARRIOR / MASTER / MASTER II
+0x8c1511e0,Particle_AllocSystem,func,confirmed,1ST_READ.BIN source path: .\code\game\Particle.cpp
+0x8c1585c0,Hud_DrawDemoMode,func,confirmed,1ST_READ.BIN strings: DEMO MODE / Press Start
+0x8c159b80,Hud_DrawComboDamageP1,func,confirmed,1ST_READ.BIN string: Hit %d Dmg %d%% ( %d%%)
+0x8c159ce0,Hud_DrawComboDamageP2,func,confirmed,1ST_READ.BIN string: Hit %d Dmg %d%% ( %d%%)
+0x8c15a1e0,Screen_PracticeMenu,func,confirmed,1ST_READ.BIN strings: Player 1 / Player 2 / Difficulty / Opponent
+0x8c15af80,Screen_VersusGameOver,func,confirmed,1ST_READ.BIN strings: Game Over / Player 1 Wins / Player 2 Wins
+0x8c15b220,Screen_ArcadeGameOver,func,confirmed,1ST_READ.BIN string: Game Over
+0x8c15bc80,Screen_ControllerRemovedOverlay,func,confirmed,1ST_READ.BIN strings: A CONTROLLER WAS REMOVED OR A / MEMORY CARD IS BEING RECOGNIZED
 0x8c15cca0,Screen_Options,func,confirmed,1ST_READ.BIN strings: Difficulty / Rounds To Win %d / Continues %d / Vs Screen
 0x8c15d720,Screen_CheatMenu,func,confirmed,1ST_READ.BIN strings: Easy Endings / Fatal 1 (HP) / Fatal 2 (LP) / Pit Fatal (D+HP)
 0x8c15e360,Screen_ConfigureController,func,confirmed,1ST_READ.BIN strings: Configure Controller 1 / Configure Controller 2
+0x8c15e600,Screen_UltimateKombatRating,func,confirmed,1ST_READ.BIN strings: Ultimate Kombat Rating / Body Count %d / Perfect Kills %d
 0x8c15e8e0,CharSelect_CpuBattlesToggle,func,confirmed,matched MK4 PC 0x004a5110 (mk4decomp) via shared strings: SHOW CPU BATTLES / SKIP CPU BATTLES
 0x8c15ee00,CharSelect_HelpPrompts,func,confirmed,matched MK4 PC 0x004a54f0 (mk4decomp) via 10 shared strings (CHOOSE CHARACTER. / PRESS PUNCH TO TOGGLE...)
 0x8c160960,Match_ChampionScreen,func,confirmed,matched MK4 PC 0x004a70a0 (mk4decomp) via shared strings: CONGRATULATIONS / IS TODAY'S CHAMPION.
 0x8c1610e0,Screen_TeamSize,func,confirmed,1ST_READ.BIN strings: TEAM 1 SIZE / TEAM 2 SIZE
 0x8c161ca0,CharSelect_Team,func,confirmed,matched MK4 PC 0x004a7f00 (mk4decomp) via 6 shared strings (Team 1 Select Fighter...)
 0x8c162920,CharSelect_1v1,func,confirmed,matched MK4 PC 0x004a8920 (mk4decomp) via 6 shared strings (Player 1 Select Fighter...)
+0x8c163640,Screen_TeamGameOver,func,confirmed,1ST_READ.BIN strings: GAME OVER / TEAM 1 WINS / TEAM 2 LOSES
 0x8c16e76c,crt0_start,func,confirmed,C runtime entry calling main (0x8c05e440); marks end of game-code range 0x8C05D6A0..0x8C16E76C
 0x8c16fbd2,acIntHandler,func,confirmed,Audio64 AICA interrupt handler registered via syInt
+0x8c16fd10,acIntInit,func,confirmed,1ST_READ.BIN string: acIntInit - failed to add the ARM interrupt handler to the chain
+0x8c16fd98,acDigiGetCurrentReadPosition,func,confirmed,1ST_READ.BIN string: acDigiGetCurrentReadPosition - Driver not installed
 0x8c170014,acDigiPlay,func,confirmed,1ST_READ.BIN string: acDigiPlay - port is out of range
+0x8c1702a8,acSystemRequestArmInterrupt,func,confirmed,1ST_READ.BIN string: acSystemRequestArmInterrupt - port is out of range
+0x8c1702ee,acSetMultiPlayMask,func,confirmed,1ST_READ.BIN string: acSetMultiPlayMask - port is out of range
+0x8c170368,acDigiMultiPlay,func,confirmed,1ST_READ.BIN string: acDigiMultiPlay - Warning: aicaLoopFlag is out of range; set to AC_LOOP_OFF
+0x8c1703f8,acDigiMultiStop,func,confirmed,1ST_READ.BIN string: acDigiMultiStop - masks are 0
 0x8c170484,acDigiOpen,func,confirmed,1ST_READ.BIN string: acDigiOpen - port is out of range
+0x8c1705ac,acDigiSetSampleRate,func,confirmed,1ST_READ.BIN string: acDigiSetSampleRate - port is out of range
+0x8c170674,acDigiSetQSoundAngle,func,confirmed,1ST_READ.BIN string: acDigiSetQSoundAngle - Warning: angle is out of range; has been set to 127
+0x8c1706f8,acDspLoadPrograms,func,confirmed,1ST_READ.BIN string: acDspLoadPrograms - address is NULL
+0x8c170772,acDspLoadOutputMixer,func,confirmed,1ST_READ.BIN string: acDspLoadOutputMixer - address is NULL
+0x8c170810,acDspSetMixerChannel,func,confirmed,1ST_READ.BIN string: acDspSetMixerChannel - port is out of range
 0x8c170862,acDigiClose,func,confirmed,1ST_READ.BIN string: acDigiClose - port is out of range
+0x8c1708a6,acDigiSetPitch,func,confirmed,1ST_READ.BIN string: acDigiSetPitch - port is out of range
 0x8c170a0e,acDigiSetVolume,func,confirmed,1ST_READ.BIN string: acDigiSetVolume - port is out of range
 0x8c170a8c,acDigiSetPan,func,confirmed,1ST_READ.BIN string: acDigiSetPan - port is out of range
+0x8c170aec,acDigiRequestEvent,func,confirmed,1ST_READ.BIN string: acDigiRequestEvent - port is out of range
 0x8c170b46,acDigiStop,func,confirmed,1ST_READ.BIN string: acDigiStop - port is out of range
+0x8c170bac,acMidiOpen,func,confirmed,1ST_READ.BIN string: acMidiOpen - Warning: gmMode is out of range; set to AC_GM_OFF
+0x8c170c80,acMidiSetTonebank,func,confirmed,1ST_READ.BIN string: acMidiSetTonebank - address is NULL
+0x8c170d7c,acMidiClose,func,confirmed,1ST_READ.BIN string: acMidiClose - port is out of range
+0x8c170dc0,acMidiPlay,func,confirmed,1ST_READ.BIN string: acMidiPlay - Warning: aicaLoopFlag is out of range; set to AC_LOOP_OFF
+0x8c170e8e,acMidiStop,func,confirmed,1ST_READ.BIN string: acMidiStop - port is out of range
+0x8c170ed2,acMidiRequestEvent,func,confirmed,1ST_READ.BIN string: acMidiRequestEvent - port is out of range
+0x8c170f52,acMidiPause,func,confirmed,1ST_READ.BIN string: acMidiPause - port is out of range
+0x8c170f96,acMidiResume,func,confirmed,1ST_READ.BIN string: acMidiResume - port is out of range
+0x8c170fda,acMidiSetVolume,func,confirmed,1ST_READ.BIN string: acMidiSetVolume - Warning: portMasterVolume is out of range; set to AC_MAX_VOLUME
+0x8c171056,acMidiReset,func,confirmed,1ST_READ.BIN string: acMidiReset - port is out of range
+0x8c17109a,acMidiSetTempo,func,confirmed,1ST_READ.BIN string: acMidiSetTempo - port is out of range
+0x8c1711aa,acCdSetVolume,func,confirmed,1ST_READ.BIN string: acCdSetVolume - volume is out of range
+0x8c1711fa,acCdSetPan,func,confirmed,1ST_READ.BIN string: acCdSetPan - pan is out of range
 0x8c1712d2,_acSetHostCommand,func,confirmed,writes Audio64 request ring slot at 0xB200 and doorbell 0xB400
 0x8c1713a2,acDspReset,func,confirmed,zeroes AICA DSP MPRO RAM 0xA0703BFC..0xA0703400
+0x8c17153a,acSystemCheckDriverRevision,func,confirmed,1ST_READ.BIN string: acSystemCheckDriverRevision - driver is NULL
+0x8c1715d0,acSystemGetDriverRevision,func,confirmed,1ST_READ.BIN string: acSystemGetDriverRevision - driver is NULL
+0x8c171654,acSystemInit,func,confirmed,1ST_READ.BIN string: acSystemInit - Driver already installed
+0x8c1716a2,acSystemGetFirstFreeSoundMemory,func,confirmed,1ST_READ.BIN string: acSystemGetFirstFreeSoundMemory - Driver not installed
+0x8c1716c6,acSystemGetCommandFlag,func,confirmed,1ST_READ.BIN string: acSystemGetCommandFlag - Driver not installed
+0x8c171730,acSystemResetArmInterrupt,func,confirmed,1ST_READ.BIN string: acSystemResetArmInterrupt - Driver not installed
 0x8c171756,acSystemInstallDriver,func,confirmed,installs AUDIO64.DRV into AICA RAM and polls 0xEC
 0x8c1718e8,amErrorSet,func,confirmed,Audio64/AM error recorder
+0x8c1719ca,amHeapGetInfo,func,confirmed,1ST_READ.BIN string: amHeapGetInfo - freeSoundMemory is NULL
+0x8c171a2e,amHeapGetFree,func,confirmed,1ST_READ.BIN string: amHeapGetFree - audio heap not initialized
 0x8c171a60,amHeapAlloc,func,confirmed,1ST_READ.BIN string: amHeapAlloc - audio heap not initialized
+0x8c171b2e,amHeapGetMaxPurgable,func,confirmed,1ST_READ.BIN string: amHeapGetMaxPurgable - audio heap not initialized
+0x8c171bb8,amHeapPurge,func,confirmed,1ST_READ.BIN string: amHeapPurge - Heap is not initialized
 0x8c171cdc,amHeapFree,func,confirmed,1ST_READ.BIN string: amHeapFree - buffer is NULL
+0x8c172232,amHeapInit,func,confirmed,1ST_READ.BIN string: amHeapInit - heap is already initialized
+0x8c1722e8,amHeapClear,func,confirmed,1ST_READ.BIN string: amHeapClear - memoryType must be AM_FIXED_MEMORY or AM_PURGABLE_MEMORY
+0x8c1726dc,amHeapCheck,func,confirmed,1ST_READ.BIN string: amHeapCheck - the bottom heap zone (PURGABLE) is corrupt
 0x8c17282c,amSelectDriver,func,confirmed,1ST_READ.BIN string: amSelectDriver - Driver already installed
 0x8c17288a,amShutdown,func,confirmed,1ST_READ.BIN string: amShutdown - Driver not installed
 0x8c172902,amInit,func,confirmed,1ST_READ.BIN strings: amInit - Driver already installed / audio64.drv
+0x8c172a94,amFileRewind,func,confirmed,1ST_READ.BIN string: amFileRewind - rewind fail; see gAcError for more info
 0x8c172ad0,amFileLoad,func,confirmed,1ST_READ.BIN string: amFileLoad - load fail
+0x8c172b08,amFileRead,func,confirmed,1ST_READ.BIN string: amFileRead - read fail; see gAcError for more info
+0x8c172b4a,amFileOpen,func,confirmed,1ST_READ.BIN string: amFileOpen - open fail; see gAcError for more info
+0x8c172b78,amFileClose,func,confirmed,1ST_READ.BIN string: amFileClose - close fail; see gAcError for more info
 0x8c172bdc,amFileGetSize,func,confirmed,1ST_READ.BIN string: amFileGetSize - get size fail
+0x8c172d2a,amSoundSetQChannels,func,confirmed,1ST_READ.BIN string: amSoundSetQChannels - firstQChannel is out of range (0-15)
+0x8c172d72,amSoundSetEffectsBuss,func,confirmed,1ST_READ.BIN string: amSoundSetEffectsBuss - dspMixerChannel is out of range (0-15)
 0x8c172ec6,amSoundFetchSample,func,confirmed,1ST_READ.BIN string: amSoundFetchSample - theSound is NULL
+0x8c173018,amSoundIsLooping,func,confirmed,1ST_READ.BIN string: amSoundIsLooping - loopFlag is NULL
+0x8c173050,amSoundAllocateVoiceChannel,func,confirmed,1ST_READ.BIN string: amSoundAllocateVoiceChannel - theSound is NULL
+0x8c173086,amSoundGetSampleRate,func,confirmed,1ST_READ.BIN string: amSoundGetSampleRate - realWorldSampleRate is NULL
+0x8c1730dc,amSoundGetVolume,func,confirmed,1ST_READ.BIN string: amSoundGetVolume - aicaVolume is NULL
+0x8c173110,amSoundGetPan,func,confirmed,1ST_READ.BIN string: amSoundGetPan - pan is NULL
+0x8c173144,amSoundGetVoiceChannel,func,confirmed,1ST_READ.BIN string: amSoundGetVoiceChannel - theSound is NULL
+0x8c173178,amSoundGetCallback,func,confirmed,1ST_READ.BIN string: amSoundGetCallback - *theCallback is NULL
+0x8c1731ae,amSoundSetCurrentPlaybackRate,func,confirmed,1ST_READ.BIN string: amSoundSetCurrentPlaybackRate - can't send command to driver
+0x8c173222,amSoundSetVolume,func,confirmed,1ST_READ.BIN string: amSoundSetVolume - Warning: newVolume is out of range; reset to AM_MAX_VOLUME
+0x8c173274,amSoundSetPan,func,confirmed,1ST_READ.BIN string: amSoundSetPan - Warning: newPan is out of range; reset to AM_MAX_PAN
+0x8c17334a,amSoundIsPlaying,func,confirmed,1ST_READ.BIN string: amSoundIsPlaying - theSound is NULL
+0x8c173370,amSoundStop,func,confirmed,1ST_READ.BIN string: amSoundStop - can't send driver command
+0x8c17347a,_amSoundCloseVoiceChannel,func,confirmed,1ST_READ.BIN string: _amSoundCloseVoiceChannel - can't send driver command
+0x8c1734b4,amSoundPlay,func,confirmed,1ST_READ.BIN string: amSoundPlay - theSound is NULL
+0x8c1737ac,_amStreamIoRewind,func,confirmed,1ST_READ.BIN string: _amStreamIoRewind - rewind fail; see gAcError for more details
+0x8c1737e8,_amStreamIoRead,func,confirmed,1ST_READ.BIN string: _amStreamIoRead - read fail; see gAcError for more details
+0x8c17382a,_amStreamIoOpen,func,confirmed,1ST_READ.BIN string: _amStreamIoOpen - open fail; see gAcError for more details
+0x8c173858,_amStreamIoClose,func,confirmed,1ST_READ.BIN string: _amStreamIoClose - close fail; see gAcError for more details
+0x8c173894,_amStreamIoGetSize,func,confirmed,1ST_READ.BIN string: _amStreamIoGetSize - get size fail (file not found); see gAcError for more details
+0x8c173900,amUtilGetAicaVolume,func,confirmed,1ST_READ.BIN string: amUtilGetAicaVolume - Warning: midiVolume is out of range; truncated to 127
+0x8c17393e,amUtilAlignNumber,func,confirmed,1ST_READ.BIN string: amUtilAlignNumber - theAlignment is 0; cant divide by 0
+0x8c17397a,amUtilGetLengthInFrames,func,confirmed,1ST_READ.BIN string: amUtilGetLengthInFrames - channels is 0; can't divide by 0
+0x8c1739d2,amUtilGetNibblesPerFrame,func,confirmed,1ST_READ.BIN string: amUtilGetNibblesPerFrame - nibblesPerFrame is NULL
+0x8c173a52,amUtilGetSampleRate,func,confirmed,1ST_READ.BIN string: amUtilGetSampleRate - sampleRate is NULL
+0x8c173b00,amUtilGetLengthInMs,func,confirmed,1ST_READ.BIN string: amUtilGetLengthInMs - channels is 0; can't divide by 0
+0x8c173bca,amUtilGetMsPerIrq,func,confirmed,1ST_READ.BIN string: amUtilGetMsPerIrq - msPerIrq is NULL
+0x8c173c90,amUtilGetAicaSampleType,func,confirmed,1ST_READ.BIN string: amUtilGetAicaSampleType - aicaSampleType is NULL
+0x8c173d10,amUtilGetAicaSampleRate,func,confirmed,1ST_READ.BIN string: amUtilGetAicaSampleRate - aicaSampleRate is NULL
+0x8c173ebe,_amVoiceIssueOneShotSystemCallback,func,confirmed,1ST_READ.BIN string: _amVoiceIssueOneShotSystemCallback - voiceChannel is out of range
+0x8c173ee8,_amVoiceIssueOneShotUserCallback,func,confirmed,1ST_READ.BIN string: _amVoiceIssueOneShotUserCallback - voiceChannel is out of range
 0x8c173f14,amSoundCallback,func,confirmed,Audio64 voice-completion callback invoked from acIntHandler
+0x8c1740dc,_amVoiceSetStreamIsr,func,confirmed,1ST_READ.BIN string: _amVoiceSetStreamIsr - voiceChannel is out of range
+0x8c17410a,amVoiceAllocate,func,confirmed,1ST_READ.BIN string: amVoiceAllocate - TOTAL CACAPHONY&@*&@*&^@$ all voices are in use
+0x8c1741fc,_amVoiceDefaultSystemCallbackProc,func,confirmed,1ST_READ.BIN string: _amVoiceDefaultSystemCallbackProc - can't send driver command
+0x8c1742ec,_amVoiceGetType,func,confirmed,1ST_READ.BIN string: _amVoiceGetType - voiceChannel is out of range
+0x8c174334,acG2FifoCheck,func,confirmed,1ST_READ.BIN string: acG2FifoCheck - Warning: fifoType is out of range; FIFO mask set to read/write
+0x8c17437a,acG2Fill,func,confirmed,1ST_READ.BIN string: acG2Fill - sizeInBytes must be >= 4
+0x8c174480,acG2Read,func,confirmed,1ST_READ.BIN string: acG2Read - sizeInBytes must be >= 4
+0x8c17480c,amBankAssetTypeIs,func,confirmed,1ST_READ.BIN string: amBankAssetTypeIs - Bank does not contain this many assets
+0x8c174870,amBankTransfer,func,confirmed,1ST_READ.BIN string: amBankTransfer - source is not a 32 byte aligned address
+0x8c174908,amBankGetSize,func,confirmed,1ST_READ.BIN string: amBankGetSize - bankSize or filename is NULL
+0x8c174952,amBankLoad,func,confirmed,1ST_READ.BIN string: amBankLoad - can't read an asset into aica memory using gdfs
+0x8c174b6a,amBankFetchMidiVolume,func,confirmed,1ST_READ.BIN string: amBankFetchMidiVolume - assetNumber out of range
+0x8c174be8,amBankFetchMidiGmModeFlag,func,confirmed,1ST_READ.BIN string: amBankFetchMidiGmModeFlag - assetNumber out of range
+0x8c174c8a,amBankFetchAssetParameters,func,confirmed,1ST_READ.BIN string: amBankFetchAssetParameters - assetNumber out of range
+0x8c174cee,amBankFetchWaveLoopFlag,func,confirmed,1ST_READ.BIN string: amBankFetchWaveLoopFlag - assetNumber out of range
+0x8c174d9a,amBankFetchWaveRandomPitch,func,confirmed,1ST_READ.BIN string: amBankFetchWaveRandomPitch - assetNumber out of range
+0x8c174e18,amBankFetchWaveSampleRate,func,confirmed,1ST_READ.BIN string: amBankFetchWaveSampleRate - assetNumber out of range
+0x8c174eba,amBankFetchWaveBitDepth,func,confirmed,1ST_READ.BIN string: amBankFetchWaveBitDepth - assetNumber out of range
+0x8c174f38,amBankFetchUnknownParameters,func,confirmed,1ST_READ.BIN string: amBankFetchUnknownParameters - assetNumber out of range
+0x8c174ff2,amBankFetchAsset,func,confirmed,1ST_READ.BIN string: amBankFetchAsset - assetNumber out of range
+0x8c1750c0,amBankGetAssetSize,func,confirmed,1ST_READ.BIN string: amBankGetAssetSize - assetNumber out of range
+0x8c175122,amBankGetNumberOfAssets,func,confirmed,1ST_READ.BIN string: amBankGetNumberOfAssets - numberOfAssets is NULL
+0x8c175164,amBankGetHeaderSize,func,confirmed,1ST_READ.BIN string: amBankGetHeaderSize - headerSize is NULL
+0x8c175204,acDmaInstallAlternateTransferManager,func,confirmed,1ST_READ.BIN string: acDmaInstallAlternateTransferManager - DMA handler already installed
+0x8c175228,acDmaInit,func,confirmed,1ST_READ.BIN string: acDmaInit - DMA handler not installed
+0x8c17525c,acDmaShutdown,func,confirmed,1ST_READ.BIN string: acDmaShutdown - DMA handler not installed
+0x8c175290,acDmaMemCpy,func,confirmed,1ST_READ.BIN string: acDmaMemCpy - DMA handler not installed
+0x8c1752d8,acDmaIsBusy,func,confirmed,1ST_READ.BIN string: acDmaIsBusy - DMA handler not installed

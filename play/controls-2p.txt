@@ -1,0 +1,11 @@
+# OpenMKGold: 2-player local Versus overlay.
+# Layer on top of play/controls.txt:
+#   kr_play ... --bindings play/controls.txt --bindings play/controls-2p.txt
+#
+# By default, Keyboard plays Port A (Player 1) and Gamepad 1 plays Port B (Player 2).
+# If two gamepads are plugged in and you want Gamepad 1 = P1 and Gamepad 2 = P2,
+# uncomment `pads = A B` below.
+
+players = 2
+keyboard = A
+# pads = A B

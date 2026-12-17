@@ -1,0 +1,50 @@
+# Playing OpenMKGold (SDL3 / OpenGL GPU Front End)
+
+OpenMKGold builds into a standalone native SDL3 + OpenGL 3.3 window (`OpenMKGold` / `kr_play`) using Katana's play front end (`katana-recomp/tools/play.py`), with native `gdFs` disc reads (`native/files-us-v1.006.csv`), native VMU saves (`native/backup-us-v1.006.csv`), 3-layer native audio mixing (`MANATEE.DRV` stereo movie PCM, `AUDIO64.DRV` fight SFX/voices, and Red Book CD-DA music tracks), HD internal resolution scaling (`--scale`), save states (`F5`/`F9`), texture packs (`--dump-textures` / `--textures`), and 2-player online rollback netplay (`--host` / `--join` / `--rollback`).
+
+## One-command local build
+
+Point [`tools/build_gold.py`](../tools/build_gold.py) at your own Mortal Kombat Gold (US V1.006, `T-9701N`) `.chd`, `.gdi`, or extracted tracks directory:
+
+```sh
+python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist
+```
+
+That extracts `1ST_READ.BIN`, verifies its SHA-256 (`0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`), builds `OpenMKGold` with native files and native VMU saves, copies `play/controls.txt` and `play/controls-2p.txt`, and writes a ready-to-launch `options.txt` beside the binary. All generated C and binaries stay outside the Git checkout.
+
+## Running directly from a `.chd` or `.gdi` (Player mode)
+
+```sh
+/tmp/openmkgold-dist/OpenMKGold "/path/to/Mortal Kombat Gold (USA).chd" \
+    --bindings play/controls.txt --memory /tmp/openmkgold-saves --scale 2
+```
+
+- **HD internal scaling (`--scale N`):** Default `--scale 2` renders at 1280×960; `--scale 3` renders at 1920×1440.
+- **VMU saves (`--memory FOLDER`):** Stores `A1.bin` directly via Katana's native backup library (`MKGOLD___SYS`, 5 blocks, byte-identical to Dreamcast VMU hardware).
+- **Controls (`--bindings play/controls.txt`):** See [`docs/controls.md`](controls.md). Add `--bindings play/controls-2p.txt` for local 2-player Versus.
+- **Save states:** Press `F5` to quick-save (`states/quick.state`), `F9` to quick-load, or pass `--save-state N:FILE` / `--load-state FILE`.
+- **Full screen & screenshots:** `F11` toggles fullscreen; `F12` saves a screenshot (`katana-frame-NNN.ppm`); `Esc` exits.
+
+## Texture packs
+
+Dump textures as MK Gold draws them (with `textures.tsv` format/wrap/alpha/filter metadata):
+
+```sh
+OpenMKGold "Mortal Kombat Gold (USA).chd" --dump-textures /tmp/mkg-dump
+```
+
+Place upscaled or custom PNGs (matching the 16-hex-digit digest suffix) in a folder and launch with `--textures`:
+
+```sh
+OpenMKGold "Mortal Kombat Gold (USA).chd" --textures /tmp/mkg-pack
+```
+
+## Measured verification (Linux, GCC, Mesa OpenGL 4.6 llvmpipe under Xvfb)
+
+Verified on MK Gold US V1.006 (`Mortal Kombat Gold (USA).chd`) with native `gdFs` + native `bu*`:
+
+- **Direct `.chd` player mode (`--scale 2`, 1280×960):** 6,000 frames, 5,159/5,159 render requests drawn, 19,765,475 triangles, 0 unsupported, 23 textures dumped with `textures.tsv`, exact boot SHA-256 verified from IP.BIN.
+- **2-Player Local Versus (`--scale 2`, 1280×960):** 6,900 frames (Cyrax vs Baraka in The Church), 6,024/6,024 render requests drawn, 20,044,843 triangles, 0 unsupported.
+- **Custom 2× texture pack round-trip:** 16 pack images indexed, 4 title textures replaced (226,358 / 307,200 pixels visibly altered), 100% identical `KR_STATE_HASHES` across all 2,250 frames.
+- **Save states & dirty-page rewind:** `KR_STATE_TEST=5300:5800` passed across 500 live fighting frames; `KR_STATE_REWIND=500:8` with `KR_STATE_VERIFY_PAGES=1` completed 5 rewinds of 8 safe points (40 replayed safe points, all bit-identical, **0 unmarked dirty pages**).
+- **Automated check:** `python3 -B tools/check_play.py PATH/kr_play PATH/1ST_READ.BIN PATH/disc.chd --online` runs all of the above end-to-end.

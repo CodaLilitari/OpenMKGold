@@ -10,15 +10,23 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   tools/mkg_disc.py); Phases 1-2 baseline: headless boot and scripted
   fights, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in
   katana-recomp, tools/check_startup.py reference cases and pinned
-  digests (data/summary-sha256-us-v1.006.json), window builds and the
+  digests (data/summary-sha256-us-v1.006.json), window builds and baseline
   screenshots in docs/screenshots/
   Vespera (Antigravity, Google DeepMind): AUDIO64 v1.80c.2 reload, direct-send
   and CD-DA 0x3E fixes, MANATEE.DRV 1999.03.18 PCM stream transport, GD-ROM
   command 40 / -1 CD-DA repeat and AICA DSP MPRO zero-init (katana-recomp
   4c2c799); audio-synced reference cases, docs/sound.md, Phase 3 static and
   runtime library boundary profile (docs/library-boundary.md,
-  data/library-boundary-us-v1.006.tsv, data/boundary-profile-us-v1.006.tsv)
-  and initial symbol map (symbols/mkg_us_v1.006.csv)
+  data/library-boundary-us-v1.006.tsv, data/boundary-profile-us-v1.006.tsv);
+  native Shinobi 1.43 gdFs 1.07B files library integration (native/mkg_files.c,
+  native/files-us-v1.006.csv, shadow-check support in katana-recomp), native
+  Shinobi 1.43 VMU bu* saves library integration (native/mkg_backup.c,
+  native/backup-us-v1.006.csv, kr_backup_exists/kr_backup_stat,
+  tools/check_saves.py), fighting-game control bindings (play/controls.txt,
+  play/controls-2p.txt), HD GPU / texture pack / save-state / 2P UDP rollback
+  netplay verification (tools/check_play.py), expanded 7-case reference suite,
+  295-symbol map (symbols/mkg_us_v1.006.csv), one-command local builder
+  (tools/build_gold.py), and HD / rollback documentation and screenshots
 
 Third-party attribution:
 
