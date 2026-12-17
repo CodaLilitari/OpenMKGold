@@ -33,6 +33,9 @@ BACKUP_CSV = ROOT / "native" / "backup-us-v1.006.csv"
 BACKUP_C = ROOT / "native" / "mkg_backup.c"
 PAD_CSV = ROOT / "native" / "pad-us-v1.006.csv"
 PAD_C = ROOT / "native" / "mkg_pad.c"
+ENH_CSV = ROOT / "native" / "enhancements-us-v1.006.csv"
+MENU_C = ROOT / "native" / "mkg_menu_online.c"
+ROSTER_C = ROOT / "native" / "mkg_roster.c"
 CONTROLS_TXT = ROOT / "play" / "controls.txt"
 CONTROLS_2P_TXT = ROOT / "play" / "controls-2p.txt"
 
@@ -63,6 +66,9 @@ def sha256_file(path: Path) -> str:
 
 def extract_boot(disc: Path, boot_dir: Path) -> Path:
     boot_dir.mkdir(parents=True, exist_ok=True)
+    boot = boot_dir / "1ST_READ.BIN"
+    if boot.is_file():
+        boot.unlink()
     cmd = [
         sys.executable,
         "-B",
@@ -108,6 +114,8 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
         cmd.extend(["--overrides", str(BACKUP_CSV), "--native", str(BACKUP_C)])
     if not getattr(args, "no_native_pad", False):
         cmd.extend(["--overrides", str(PAD_CSV), "--native", str(PAD_C)])
+    if not getattr(args, "no_enhancements", False):
+        cmd.extend(["--overrides", str(ENH_CSV), "--native", str(MENU_C), "--native", str(ROSTER_C)])
     return cmd
 
 
@@ -184,6 +192,11 @@ def main(argv=None) -> int:
     parser.add_argument("--no-native-files", action="store_true", help="disable native gdFs files library")
     parser.add_argument("--no-native-saves", action="store_true", help="disable native VMU bu* saves library")
     parser.add_argument("--no-native-pad", action="store_true", help="disable native Shinobi pd* controller library")
+    parser.add_argument(
+        "--no-enhancements",
+        action="store_true",
+        help="disable enhanced Main Menu ONLINE entry and expanded Hidden Character Select roster",
+    )
     parser.add_argument("--keep-build", action="store_true", help="keep generated C and object files in out/build")
     args = parser.parse_args(argv)
     args.discard_intermediates = not args.keep_build

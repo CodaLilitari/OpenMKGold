@@ -2,7 +2,31 @@
 
 OpenMKGold supports deterministic 2-player online Versus over UDP using Katana's rollback netplay engine (`katana-recomp/runtime/play/kr_net.c`). Both machines run the full recompiled game and exchange only 6-byte controller readings per frame, verified every 30 frames with 64-bit full-machine GAME state fingerprints (`kr_state_hash`).
 
-## Hosting and joining a match
+## In-game `ONLINE` menu & lobbies
+
+On Mortal Kombat Gold's Main Menu, select **`ONLINE`** (directly underneath **`TOURNAMENT`**) to open the in-window **Online Kombat Lobbies** GUI (`native/mkg_menu_online.c`):
+
+- **Lobbies tab:** Automatically discovers hosts on your local network via UDP broadcast (`7846`) and queries the configured Lobby/Relay Server (`default 127.0.0.1:7847`). Highlight any open room and press `Enter`/`A` (or click) to join as Player 2 with matching delay and rollback settings.
+- **Create Lobby tab:** Name your room, pick **Direct / LAN P2P** or **Relay Server (NAT-friendly)** with a 4-digit room code, set input delay (`1–12`) and rollback window (`0–16`), and host a 2-player match.
+- **Direct Join tab:** Connect directly to any `HOST:PORT` or join a Relay room code.
+- **Live ping badge:** While playing online, a subtle top-right pill displays your player slot and measured RTT (`ONLINE P1 18MS`).
+
+### Running your own Lobby & NAT-friendly UDP Relay Server
+
+```sh
+python3 -B tools/lobby_server.py --bind 0.0.0.0 --port 7847
+```
+
+Both Lobby Directory (`MKLB`) and NAT-friendly UDP Rollback Relay (`KRRL`/`KRNP`) run on the same UDP port with zero third-party dependencies. You can also connect from the command line:
+
+```sh
+# Host (P1) via relay room 1999:
+OpenMKGold "Mortal Kombat Gold (USA).chd" --relay SERVER_IP:7847 --room 1999 --relay-host --input-delay 2 --rollback 8
+# Guest (P2) via relay room 1999:
+OpenMKGold "Mortal Kombat Gold (USA).chd" --relay SERVER_IP:7847 --room 1999 --rollback 8
+```
+
+## Direct CLI host & join (P2P)
 
 Player 1 (Host, Port A) opens a UDP port (forward it on your router for internet play; no forwarding needed on LAN):
 
@@ -41,6 +65,7 @@ Tested live between two independent `OpenMKGold` processes over `127.0.0.1` UDP 
 | Average rewind cost | **0.29 ms** |
 | Safe-point fingerprint parity | **6,900 / 6,900 bit-identical** (`diff -q` clean, 0 desyncs) |
 | Final Versus frame parity | **Byte-for-byte identical** (`cmp -s` clean) |
+| UDP Relay Lobby verification (`tools/lobby_server.py`) | **2,700 / 2,700 bit-identical safe points, 0 desyncs** |
 
 Reproduce anytime with:
 

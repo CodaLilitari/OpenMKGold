@@ -30,7 +30,13 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   pack / save-state / 2P UDP rollback netplay verification (tools/check_play.py),
   expanded 7-case reference suite, 295-symbol map (symbols/mkg_us_v1.006.csv),
   one-command local builder (tools/build_gold.py), desktop GUI launcher
-  (tools/gold_launcher.py), and HD / 16:9 / rollback documentation and screenshots
+  (tools/gold_launcher.py), kr_overlay 2D overlay and kr_net_relay UDP relay
+  transport in katana-recomp, in-game Main Menu ONLINE option and Lobbies GUI
+  (native/mkg_menu_online.c, tools/lobby_server.py), expanded Row 5 Hidden
+  Character roster for Goro, Noob Saibot and Sektor (native/mkg_roster.c),
+  original SDL3/OpenGL One-Time Asset Setup GUI (launcher/mkg_setup.c),
+  multi-platform CI/release workflows, and HD / 16:9 / rollback documentation
+  and screenshots
 
 Third-party attribution:
 

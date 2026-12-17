@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Clean-room UDP Lobby Directory & NAT-Friendly Rollback Relay Server for OpenMKGold.
+
+Runs on a single UDP port (default 7847) with zero third-party dependencies and handles:
+  1. Lobby Directory ("MKLB" packets):
+     - ANNOUNCE (type 1): host registers/refreshes an open lobby room (code, name,
+       direct UDP port, relay flag, input delay, rollback window, build identity).
+     - LIST     (type 2): client requests active rooms -> server responds with
+       ROOM_LIST (type 3) listing open rooms and their public host IP/port or relay code.
+     - REMOVE   (type 4): host removes room immediately on cancel or match start.
+  2. Rollback UDP Relay ("KRRL" / "KRNP" packets):
+     - KRRL (12 bytes): registers host (role=0) or guest (role=1) UDP endpoint for room_code.
+     - KRNP (any size): forwarded verbatim between the paired host and guest endpoints.
+
+Usage:
+    python3 -B tools/lobby_server.py --bind 0.0.0.0 --port 7847
+
+SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import socket
+import struct
+import sys
+import time
+
+MKLB_MAGIC = b"MKLB"
+KRRL_MAGIC = b"KRRL"
+KRNP_MAGIC = b"KRNP"
+
+MKLB_ANNOUNCE = 1
+MKLB_LIST = 2
+MKLB_ROOM_LIST = 3
+MKLB_REMOVE = 4
+
+ROOM_TTL_SEC = 18.0
+RELAY_TTL_SEC = 45.0
+
+
+@dataclass
+class LobbyRoom:
+    room_code: int
+    room_name: str
+    host_ip: str
+    direct_port: int
+    relay_mode: int
+    delay: int
+    rollback: int
+    players: int
+    identity: int
+    owner: tuple[str, int]
+    updated_at: float
+
+
+@dataclass
+class RelaySlot:
+    host: tuple[str, int] | None = None
+    guest: tuple[str, int] | None = None
+    updated_at: float = 0.0
+
+
+class LobbyRelayServer:
+    def __init__(self, bind_addr: str = "0.0.0.0", port: int = 7847) -> None:
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind((bind_addr, port))
+        self.sock.setblocking(False)
+        self.port = self.sock.getsockname()[1]
+        self.rooms: dict[int, LobbyRoom] = {}
+        self.relays: dict[int, RelaySlot] = {}
+        self.endpoint_to_room: dict[tuple[str, int], tuple[int, int]] = {}
+        self.relayed_packets = 0
+
+    def close(self) -> None:
+        self.sock.close()
+
+    def prune(self, now: float) -> None:
+        stale_rooms = [k for k, r in self.rooms.items() if now - r.updated_at > ROOM_TTL_SEC]
+        for k in stale_rooms:
+            del self.rooms[k]
+        stale_relays = [k for k, s in self.relays.items() if now - s.updated_at > RELAY_TTL_SEC]
+        for k in stale_relays:
+            slot = self.relays.pop(k)
+            if slot.host:
+                self.endpoint_to_room.pop(slot.host, None)
+            if slot.guest:
+                self.endpoint_to_room.pop(slot.guest, None)
+
+    def _encode_room_list(self, now: float) -> bytes:
+        self.prune(now)
+        active = sorted(self.rooms.values(), key=lambda r: r.updated_at, reverse=True)[:12]
+        # Header: "MKLB" (4) + type=3 (1) + count (1) + reserved (2)
+        # Each entry (64 bytes):
+        #   room_code(u32), direct_port(u16), relay_mode(u8), delay(u8),
+        #   rollback(u8), players(u8), pad(u16), identity(u64),
+        #   host_ip(16 bytes NUL-padded), room_name(28 bytes NUL-padded)
+        out = bytearray(struct.pack("<4sBBH", MKLB_MAGIC, MKLB_ROOM_LIST, len(active), 0))
+        for r in active:
+            ip_b = r.host_ip.encode("ascii", "ignore")[:15].ljust(16, b"\x00")
+            name_b = r.room_name.encode("ascii", "ignore")[:27].ljust(28, b"\x00")
+            out.extend(
+                struct.pack(
+                    "<IHBBBBHQ16s28s",
+                    r.room_code & 0xFFFFFFFF,
+                    r.direct_port & 0xFFFF,
+                    r.relay_mode & 0xFF,
+                    r.delay & 0xFF,
+                    r.rollback & 0xFF,
+                    r.players & 0xFF,
+                    0,
+                    r.identity & 0xFFFFFFFFFFFFFFFF,
+                    ip_b,
+                    name_b,
+                )
+            )
+        return bytes(out)
+
+    def handle_packet(self, data: bytes, addr: tuple[str, int], now: float | None = None) -> None:
+        if now is None:
+            now = time.monotonic()
+        if len(data) < 4:
+            return
+        magic = data[:4]
+        if magic == MKLB_MAGIC and len(data) >= 8:
+            ptype = data[4]
+            if ptype == MKLB_ANNOUNCE and len(data) >= 56:
+                code, dport, rmode, delay, rb, players, _pad, ident, name_b = struct.unpack_from(
+                    "<IHBBBBHQ28s", data, 8
+                )
+                name = name_b.split(b"\x00", 1)[0].decode("ascii", "replace").strip() or f"ROOM {code}"
+                self.rooms[code] = LobbyRoom(
+                    room_code=code,
+                    room_name=name,
+                    host_ip=addr[0],
+                    direct_port=dport,
+                    relay_mode=rmode,
+                    delay=max(1, min(30, delay)),
+                    rollback=min(30, rb),
+                    players=max(1, min(2, players)),
+                    identity=ident,
+                    owner=addr,
+                    updated_at=now,
+                )
+            elif ptype == MKLB_LIST:
+                self.sock.sendto(self._encode_room_list(now), addr)
+            elif ptype == MKLB_REMOVE and len(data) >= 12:
+                (code,) = struct.unpack_from("<I", data, 8)
+                room = self.rooms.get(code)
+                if room and room.owner == addr:
+                    del self.rooms[code]
+        elif magic == KRRL_MAGIC and len(data) >= 12:
+            room_code, role = struct.unpack_from("<IB", data, 4)
+            slot = self.relays.setdefault(room_code, RelaySlot())
+            slot.updated_at = now
+            if role == 0:
+                if slot.host and slot.host != addr:
+                    self.endpoint_to_room.pop(slot.host, None)
+                slot.host = addr
+                self.endpoint_to_room[addr] = (room_code, 0)
+            else:
+                if slot.guest and slot.guest != addr:
+                    self.endpoint_to_room.pop(slot.guest, None)
+                slot.guest = addr
+                self.endpoint_to_room[addr] = (room_code, 1)
+                # Mark lobby room full once guest pairs
+                if room_code in self.rooms:
+                    self.rooms[room_code].players = 2
+                    self.rooms[room_code].updated_at = now
+        elif magic == KRNP_MAGIC:
+            mapping = self.endpoint_to_room.get(addr)
+            if not mapping:
+                return
+            room_code, role = mapping
+            slot = self.relays.get(room_code)
+            if not slot:
+                return
+            slot.updated_at = now
+            peer = slot.guest if role == 0 else slot.host
+            if peer:
+                self.sock.sendto(data, peer)
+                self.relayed_packets += 1
+
+    def poll_once(self, timeout: float = 0.05) -> int:
+        import select
+
+        r, _, _ = select.select([self.sock], [], [], timeout)
+        count = 0
+        now = time.monotonic()
+        if r:
+            while True:
+                try:
+                    data, addr = self.sock.recvfrom(2048)
+                except BlockingIOError:
+                    break
+                self.handle_packet(data, addr, now)
+                count += 1
+        self.prune(now)
+        return count
+
+    def serve_forever(self) -> None:
+        print(f"OpenMKGold Lobby & Relay Server listening on UDP port {self.port}", flush=True)
+        try:
+            while True:
+                self.poll_once(0.1)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            self.close()
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bind", default="0.0.0.0", help="bind IPv4 address (default: 0.0.0.0)")
+    parser.add_argument("--port", type=int, default=7847, help="UDP port (default: 7847)")
+    args = parser.parse_args(argv)
+    LobbyRelayServer(args.bind, args.port).serve_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

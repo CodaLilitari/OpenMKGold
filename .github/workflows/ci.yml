@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  SDL3_VERSION: "3.4.22"
+
+jobs:
+  test-linux:
+    name: Linux x64 (tests + setup GUI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build pkg-config xvfb libflac-dev \
+            libgl-dev libegl-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxfixes-dev libxss-dev libxtst-dev libxinerama-dev \
+            libwayland-dev libxkbcommon-dev libdecor-0-dev \
+            libdbus-1-dev libudev-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            python3
+
+      - name: Cache SDL3 ${{ env.SDL3_VERSION }}
+        id: cache-sdl3
+        uses: actions/cache@v4
+        with:
+          path: /tmp/sdl3-install
+          key: sdl3-linux-x64-${{ env.SDL3_VERSION }}
+
+      - name: Build SDL3 ${{ env.SDL3_VERSION }}
+        if: steps.cache-sdl3.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch release-${{ env.SDL3_VERSION }} https://github.com/libsdl-org/SDL.git /tmp/sdl3-src
+          cmake -S /tmp/sdl3-src -B /tmp/sdl3-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/tmp/sdl3-install \
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DBUILD_SHARED_LIBS=ON
+          cmake --build /tmp/sdl3-build -j
+          cmake --install /tmp/sdl3-build
+
+      - name: Run OpenMKGold & katana-recomp tests
+        run: |
+          python3 -B -m unittest discover -s tests
+          python3 -B -m unittest discover -s katana-recomp/tests
+          python3 -B katana-recomp/tools/test_runtime.py --cc gcc
+
+      - name: Build native One-Time Setup GUI
+        run: |
+          PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" \
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --cflags sdl3) \
+            launcher/mkg_setup.c \
+            $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --libs sdl3) -lm \
+            -Wl,-rpath,'$ORIGIN' -o /tmp/OpenMKGold
+          ls -lh /tmp/OpenMKGold
+
+  test-windows:
+    name: Windows x64 (setup GUI)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-sdl3
+
+      - name: Build Windows One-Time Setup GUI
+        shell: msys2 {0}
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -mwindows \
+            $(pkg-config --cflags sdl3) \
+            launcher/mkg_setup.c \
+            $(pkg-config --libs sdl3) -static-libgcc -o /tmp/OpenMKGold.exe
+          ls -lh /tmp/OpenMKGold.exe
+
+  test-macos:
+    name: macOS arm64 (setup GUI)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install SDL3 via Homebrew
+        run: brew install sdl3 pkg-config
+
+      - name: Build macOS One-Time Setup GUI
+        run: |
+          clang -std=c11 -O2 -Wall -Wextra -Werror \
+            $(pkg-config --cflags sdl3) \
+            launcher/mkg_setup.c \
+            $(pkg-config --libs sdl3) -lm -o /tmp/OpenMKGold
+          ls -lh /tmp/OpenMKGold

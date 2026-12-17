@@ -29,6 +29,8 @@ That extracts `1ST_READ.BIN`, verifies its SHA-256 (`0518524820d8a24d6978b494cf7
 - **VMU saves (`--memory FOLDER`):** Stores `A1.bin` directly via Katana's native backup library (`MKGOLD___SYS`, 5 blocks, byte-identical to Dreamcast VMU hardware).
 - **Controls (`--bindings play/controls.txt`):** See [`docs/controls.md`](controls.md). Add `--bindings play/controls-2p.txt` for local 2-player Versus.
 - **Save states:** Press `F5` to quick-save (`states/quick.state`), `F9` to quick-load, or pass `--save-state N:FILE` / `--load-state FILE`.
+- **Original One-Time Setup GUI (`launcher/mkg_setup.c`):** Shipped in release archives as `OpenMKGold` / `OpenMKGold.exe`. On first run, pick or drag-and-drop your US V1.006 `.chd`, `.gdi`, or disc folder once to extract assets and compile locally; every subsequent launch boots straight into the game (pass `--setup` anytime to reopen).
+- **In-game `ONLINE` menu & Hidden Character Select Row 5:** Enabled by default (`native/mkg_menu_online.c`, `native/mkg_roster.c`) — adds `ONLINE` directly underneath `TOURNAMENT` for LAN/Relay/P2P lobbies and places **Goro**, **Noob Saibot**, and **Sektor** in dedicated Row 5 portrait slots below the original 20-fighter grid. Pass `--classic` (or `KR_CLASSIC_MODE=1`) anytime for unmodified 1999 6-item menu & 20-slot roster behavior.
 - **Full screen & screenshots:** `F11` toggles fullscreen; `F12` saves a screenshot (`katana-frame-NNN.ppm`); `Esc` exits.
 
 ## Texture packs
