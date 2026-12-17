@@ -21,13 +21,13 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 
 ## Screenshots
 
-| **True 16:9 Widescreen + MSAA 4× (`--scale 2 --msaa 4 --wide`, 1708×960)** | **Title screen (`--wide --msaa 4`, unstretched 4:3 menus)** |
+| **Active Combat — Cyrax vs Baraka, The Church (16:9 MSAA 4×, 1708×960)** | **Arcade — Cyrax vs Tanya, The Ice Pit (16:9 MSAA 4×, 1708×960)** |
 | :---: | :---: |
-| ![Cyrax vs Baraka in The Church at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/versus-wide-msaa4.png) | ![Mortal Kombat Gold title screen at 1708x960 16:9 MSAA 4x](docs/screenshots/title-wide-msaa4.png) |
-| **Arcade fight — Cyrax vs Tanya, Ice Pit (1280×960 HD)** | **Character Select — 20-fighter MK Gold roster (1280×960 HD)** |
-| ![Cyrax vs Tanya in the Ice Pit at 1280x960 HD](docs/screenshots/arcade-hd.png) | ![Mortal Kombat Gold 20-fighter character select at 1280x960 HD](docs/screenshots/charsel-hd.png) |
-| **2P Online Rollback Netplay (105 ms RTT, 0 desyncs)** | **Practice Mode with live input history (`LP → LP HP`)** |
-| ![Live 2P online rollback netplay match: Cyrax landing hit on Baraka](docs/screenshots/online-rollback.png) | ![Practice Mode showing live input history](docs/screenshots/practice.png) |
+| ![Cyrax vs Baraka mid-exchange in The Church at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/combat-wide-msaa4.png) | ![Cyrax vs Tanya mid-air jump kick in The Ice Pit at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/arcade-wide-msaa4.png) |
+| **Practice Mode — live input history `LP → LP HP` (16:9 MSAA 4×, 1708×960)** | **Character Select — 20-fighter MK Gold roster (unstretched 4:3, MSAA 4×)** |
+| ![Practice Mode in The Church showing live input history at 1708x960 16:9 MSAA 4x](docs/screenshots/practice-wide-msaa4.png) | ![Mortal Kombat Gold 20-fighter character select at 1708x960 MSAA 4x](docs/screenshots/charsel-wide-msaa4.png) |
+| **Title screen (`--wide --msaa 4`, unstretched 4:3 menus)** | **2P Online Rollback Netplay (105 ms RTT, 0 desyncs)** |
+| ![Mortal Kombat Gold title screen at 1708x960 16:9 MSAA 4x](docs/screenshots/title-wide-msaa4.png) | ![Live 2P online rollback netplay match: Cyrax landing hit on Baraka](docs/screenshots/online-rollback.png) |
 
 ## Quick start (build from your own disc)
 
@@ -73,7 +73,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots
-- **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), SDL3/OpenGL HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), and one-command local builder (`tools/build_gold.py`)
+- **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), native Shinobi 1.43 `pd*` controller replacement ([`native/mkg_pad.c`](native/mkg_pad.c), `kr_maple_port_read`), hardware MSAA (`--msaa 0|2|4|8`) + true unstretched 16:9 widescreen (`--wide`), `kr_state` FPSCR rounding restore, fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), SDL3/OpenGL HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), one-command local builder (`tools/build_gold.py`), and desktop GUI launcher (`tools/gold_launcher.py`)
 
 ## License
 

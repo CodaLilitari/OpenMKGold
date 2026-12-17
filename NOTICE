@@ -22,11 +22,15 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   native/files-us-v1.006.csv, shadow-check support in katana-recomp), native
   Shinobi 1.43 VMU bu* saves library integration (native/mkg_backup.c,
   native/backup-us-v1.006.csv, kr_backup_exists/kr_backup_stat,
-  tools/check_saves.py), fighting-game control bindings (play/controls.txt,
-  play/controls-2p.txt), HD GPU / texture pack / save-state / 2P UDP rollback
-  netplay verification (tools/check_play.py), expanded 7-case reference suite,
-  295-symbol map (symbols/mkg_us_v1.006.csv), one-command local builder
-  (tools/build_gold.py), and HD / rollback documentation and screenshots
+  tools/check_saves.py), native Shinobi 1.43 controller library (native/mkg_pad.c,
+  native/pad-us-v1.006.csv, kr_maple_port_read), hardware MSAA (--msaa) and
+  unstretched 16:9 widescreen (--wide) in katana-recomp kr_gl/kr_play, FPSCR
+  rounding-mode restoration in kr_state_load/kr_state_rewind, fighting-game
+  control bindings (play/controls.txt, play/controls-2p.txt), HD GPU / texture
+  pack / save-state / 2P UDP rollback netplay verification (tools/check_play.py),
+  expanded 7-case reference suite, 295-symbol map (symbols/mkg_us_v1.006.csv),
+  one-command local builder (tools/build_gold.py), desktop GUI launcher
+  (tools/gold_launcher.py), and HD / 16:9 / rollback documentation and screenshots
 
 Third-party attribution:
 

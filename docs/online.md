@@ -22,6 +22,8 @@ OpenMKGold "Mortal Kombat Gold (USA).chd" \
 
 - Both players must use the exact same US V1.006 disc and build (checked automatically on handshake via dispatch-table digest).
 - Memory units (`--memory`) and `--load-state` are disabled online so both machines start from identical state.
+- Presentation options (`--scale`, `--msaa`, `--wide`, `--textures`) do **not** affect deterministic game state, so a 16:9 MSAA 4× player and a 4:3 player stay 100% synchronized.
+- You can also configure Host / Join matches visually from the desktop GUI launcher (`python3 -B tools/gold_launcher.py`).
 - On the Character Select screen, Player 2 presses **Start** (`Enter` or gamepad Start) to join the Versus match.
 
 ## Measured verification on Mortal Kombat Gold
