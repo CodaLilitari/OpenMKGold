@@ -19,7 +19,7 @@ Searched on 16 December 2026. Nobody has published a static recompilation of Mor
 
 Gold was released twice in North America: the first pressing on a gold-tinted disc, then a re-release on a red-tinted one about a month later that fixed bugs ([Wikipedia](https://en.wikipedia.org/wiki/Mortal_Kombat_Gold), [Giant Bomb](https://www.giantbomb.com/mortal-kombat-gold/61-4652/)). There was also a European release.
 
-**Decided, 16 December 2026: Andrei's disc, US V1.006, first.** Phase 0 found it to be `T-9701N` version 1.006, dated 9 September 1999, the launch day itself. Its files match Redump's `(USA) (Rev 1)` byte for byte, so it is likely the red re-release ([disc notes](disc-notes.md#which-pressing-likely-the-bug-fixed-one)). The red re-release, the PAL release and the [late PAL prototype that Hidden Palace preserves](https://hiddenpalace.org/Mortal_Kombat_Gold_(Aug_28,_1999_prototype)) can follow as variants, named by release the way OpenDemolition names everything.
+**Decided, 16–17 December 2026: US V1.006 (`T-9701N`, Redump Rev 1) is the canonical US target.** Phase 0 found Andrei's disc to be `T-9701N` version 1.006, whose files match Redump's `(USA) (Rev 1)` byte for byte (the bug-fixed red re-release, [disc notes](disc-notes.md#which-pressing-likely-the-bug-fixed-one)). On 17 December 2026 Andrei confirmed we have **no interest in supporting the buggy original US gold first pressing (Rev 0)** — US V1.006 (Rev 1) is the sole US release supported, with the PAL release as the only optional future regional variant.
 
 ## MK4 PC as a reference
 

@@ -1,0 +1,7 @@
+address,function
+8c043de0,mkg_pad_init
+8c0441d6,mkg_pad_exec
+8c044306,mkg_pad_get
+8c044330,mkg_pad_exit
+8c0444d4,mkg_pad_vib_ready
+8c04d30c,mkg_pad_vblank

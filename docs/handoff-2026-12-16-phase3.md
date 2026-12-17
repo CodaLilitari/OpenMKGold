@@ -47,11 +47,17 @@ Items 2, 3, 4 and the Phase 3 groundwork of items 5–6 are now **done** on `kat
    - Added `tools/build_gold.py` (with unit tests in `tests/test_build_gold.py` and `tests/test_symbols_and_startup.py`) to build and stage a zero-argument `OpenMKGold` player folder directly from a user's `.chd` or `.gdi`.
    - Added 6 visually verified HD/rollback/practice screenshots in `docs/screenshots/`.
 
+5. **Native Shinobi 1.43 controller library (`pd*`), hardware MSAA, true 16:9 widescreen & GUI launcher — DONE (17 December 2026):**
+   - Added `kr_maple_port_read` to `katana-recomp/runtime/include/kr/kr_maple.h` & `runtime/src/kr_maple.c` (with unit tests in `tests/test_maple.c`) and implemented `native/mkg_pad.c` + `native/pad-us-v1.006.csv` replacing all 5 `pd*` entry points plus VBlank-In sampling & peripheral service dispatch (`0x8C04D30C`). Combined native `gdFs` + `bu*` + `pd*` runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
+   - Added hardware MSAA (`--msaa 0|2|4|8`) and true unstretched 16:9 widescreen (`--wide`, `854×480 × scale`) to `katana-recomp/runtime/play/kr_gl.h`, `kr_gl.c`, and `kr_play.c`. Verified `1708×960` MSAA 4× 16:9 captures (`docs/screenshots/versus-wide-msaa4.png`, `title-wide-msaa4.png`) with edge-to-edge 3D arenas, unstretched 4:3 HUD, and 100% bit-identical `KR_STATE_HASHES` against 4:3.
+   - Added cross-platform desktop GUI launcher `tools/gold_launcher.py` (`tests/test_gold_launcher.py`) and wired `--msaa`, `--wide`, `--windows`, and native `pd*` into `tools/build_gold.py`.
+   - Recorded Andrei's decision dropping the buggy US Rev 0 first pressing (US V1.006 / Redump Rev 1 is the sole US target).
+
 ### Remaining next steps
 
 1. **Interactive play test on a live monitor** (item 1 above — Andrei or a real GUI window): confirm live pacing, focus behaviour, audio latency, and keyboard/gamepad feel across a full Arcade ladder and 2P Versus set.
 2. **Phase 3c — remaining native library replacements:** native sound (`AUDIO64.DRV` / `MANATEE.DRV`), native Sofdec 1.28 FMV decoding, and native Kamui 1.10.0.1 rendering (plus `0x8C168F20`–`0x8C16B5C0` direct TA writers), continuing to expand `symbols/mkg_us_v1.006.csv`.
-3. **Phase 4b — widescreen and disc variants:** true 16:9 horizontal camera/projection widescreen (keeping 2D HUD intact) and support for the Gold first pressing (`Rev 0`) and PAL release.
+3. **Optional PAL regional variant** (buggy US Rev 0 first pressing explicitly excluded).
 
 ## Working notes that cost time to learn
 

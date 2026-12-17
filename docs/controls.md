@@ -30,6 +30,10 @@ kr_play ... --bindings play/controls.txt --bindings play/controls-2p.txt
 
 Keyboard controls Player 1 (Port A) and the first gamepad controls Player 2 (Port B). Press Player 2's **Start** on the character select screen to join a Versus match. For two gamepads, uncomment `pads = A B` in `play/controls-2p.txt`.
 
+## Native Shinobi 1.43 Controller Library (`native/mkg_pad.c`)
+
+`native/pad-us-v1.006.csv` and `native/mkg_pad.c` replace all five Shinobi 1.43 peripheral functions (`pdInitPeripheral` `0x8C043DE0`, `pdExecPeripheralServer` `0x8C0441D6`, `pdGetPeripheral` `0x8C044306`, `pdExitPeripheral` `0x8C044330`, `pdVibMxIsReady` `0x8C0444D4`) directly on `kr_maple_port_read`. Combined with native `gdFs` and native `bu*`, MK Gold runs with **0 GD-ROM drive calls, 0 Maple storage frames, and 0 Maple controller DMA frames**, while keeping all 24 `PDS_PERIPHERAL` slots in guest RAM so save states, dirty-page rewind, and 2P online rollback work identically.
+
 ## Validating Custom Bindings
 
 Check any modified bindings file without rebuilding `kr_play`:

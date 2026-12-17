@@ -6,13 +6,14 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 
 ## Current status
 
-**Playable today — locally built from your own US V1.006 (`T-9701N`) `.chd`, `.gdi`, or tracks folder:**
+**Playable today — locally built from your own US V1.006 / Redump Rev 1 (`T-9701N`) `.chd`, `.gdi`, or tracks folder:**
 
-- **One-command local builder (`tools/build_gold.py`):** Extracts and verifies `1ST_READ.BIN` (`0518524820d8a24d...`), compiles `OpenMKGold` on SDL3 + OpenGL 3.3 with native files and native VMU saves enabled, and stages `controls.txt`, `controls-2p.txt`, `options.txt`, and `disc.txt` outside the checkout.
+- **One-command local builder & desktop GUI launcher (`tools/build_gold.py`, `tools/gold_launcher.py`):** Extracts and verifies `1ST_READ.BIN` (`0518524820d8a24d...`), compiles `OpenMKGold` on SDL3 + OpenGL 3.3 with native files, native VMU saves, and native controllers enabled, and stages `controls.txt`, `controls-2p.txt`, `options.txt`, and `disc.txt` outside the checkout (including `--windows` cross-compile and a zero-dep `tkinter` GUI launcher for graphics, texture packs, and online rollback).
 - **Native `gdFs` 1.07B files library ([`docs/files.md`](docs/files.md)):** All 35 Shinobi 1.43 file-system functions replaced natively (`native/files-us-v1.006.csv`, `native/mkg_files.c`). Call-by-call shadow verification across all 7 scripted cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`): **2,467,813 calls compared, 0 differences**; **0 GD-ROM drive calls** in native builds.
 - **Native VMU `bu*` saves library ([`docs/saves.md`](docs/saves.md)):** All 15 Shinobi 1.43 backup functions replaced natively (`native/backup-us-v1.006.csv`, `native/mkg_backup.c`). Verified by `tools/check_saves.py` across **Save, Load, and Erase** (`MKGOLD___SYS`, 5 blocks): **100% byte-for-byte identical 128 KiB `A1.bin`** to baseline with **0 Maple storage bus frames**.
+- **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
 - **Full 3-layer audio ([`docs/sound.md`](docs/sound.md)):** `MANATEE.DRV` stereo PCM16 Sofdec movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM fight SFX & announcer voices, and all 50 Red Book CD-DA music tracks streamed directly from `.chd`.
-- **HD scaling, custom texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode at `--scale 2` (1280×960) and higher, `--dump-textures` / `--textures` replacement packs verified with identical gameplay hashes, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
+- **True 16:9 widescreen, hardware MSAA, HD scaling, texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode with `--scale N` (1280×960 / 1708×960 / 2562×1440), hardware `--msaa 2|4|8`, unstretched `--wide` 16:9 3D arenas with centered 4:3 HUD (verified bit-identical `KR_STATE_HASHES` to 4:3), `--dump-textures` / `--textures` replacement packs, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
 - **2-player local & online rollback netplay ([`docs/controls.md`](docs/controls.md), [`docs/online.md`](docs/online.md)):** Fighting-game keyboard, gamepad, and fight-stick bindings (`play/controls.txt`, `play/controls-2p.txt`) and live 2-player UDP rollback netplay (`--host` / `--join` / `--rollback 8`) verified across a full 6,900-frame Cyrax vs Baraka match at 105 ms RTT (**12 rollbacks, 0 stall frames, 0 desyncs, 6,900/6,900 bit-identical safe points**).
 - **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
 
@@ -20,11 +21,11 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 
 ## Screenshots
 
-| Title screen (`--scale 2`, 1280×960 HD) | Character Select — 20-fighter MK Gold roster (1280×960 HD) |
+| **True 16:9 Widescreen + MSAA 4× (`--scale 2 --msaa 4 --wide`, 1708×960)** | **Title screen (`--wide --msaa 4`, unstretched 4:3 menus)** |
 | :---: | :---: |
-| ![Mortal Kombat Gold title screen at 1280x960 HD](docs/screenshots/title-hd.png) | ![Mortal Kombat Gold 20-fighter character select at 1280x960 HD](docs/screenshots/charsel-hd.png) |
-| **Arcade fight — Cyrax vs Tanya, Ice Pit (1280×960 HD)** | **2P Versus — Cyrax vs Baraka, The Church (1280×960 HD)** |
-| ![Cyrax vs Tanya in the Ice Pit at 1280x960 HD](docs/screenshots/arcade-hd.png) | ![Cyrax vs Baraka in The Church at 1280x960 HD](docs/screenshots/versus-hd.png) |
+| ![Cyrax vs Baraka in The Church at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/versus-wide-msaa4.png) | ![Mortal Kombat Gold title screen at 1708x960 16:9 MSAA 4x](docs/screenshots/title-wide-msaa4.png) |
+| **Arcade fight — Cyrax vs Tanya, Ice Pit (1280×960 HD)** | **Character Select — 20-fighter MK Gold roster (1280×960 HD)** |
+| ![Cyrax vs Tanya in the Ice Pit at 1280x960 HD](docs/screenshots/arcade-hd.png) | ![Mortal Kombat Gold 20-fighter character select at 1280x960 HD](docs/screenshots/charsel-hd.png) |
 | **2P Online Rollback Netplay (105 ms RTT, 0 desyncs)** | **Practice Mode with live input history (`LP → LP HP`)** |
 | ![Live 2P online rollback netplay match: Cyrax landing hit on Baraka](docs/screenshots/online-rollback.png) | ![Practice Mode showing live input history](docs/screenshots/practice.png) |
 
@@ -37,8 +38,11 @@ cd OpenMKGold
 # Identify and verify your Mortal Kombat Gold (US V1.006, T-9701N) disc image:
 python3 -B tools/mkg_disc.py identify "/path/to/Mortal Kombat Gold (USA).chd"
 
-# Build a ready-to-play OpenMKGold folder outside the checkout:
-python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist
+# Launch the desktop GUI launcher (disc picker, build, HD/MSAA/16:9, online rollback):
+python3 -B tools/gold_launcher.py
+
+# Or build a ready-to-play OpenMKGold folder directly from CLI (with 16:9 + MSAA 4x):
+python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist --scale 2 --msaa 4 --wide
 
 # Play (loads options.txt, controls.txt, saves/, and disc.txt automatically):
 /tmp/openmkgold-dist/OpenMKGold
