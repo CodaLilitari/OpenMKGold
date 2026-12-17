@@ -282,6 +282,7 @@ jobs:
       - name: Compute SHA256SUMS and publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             TAG="${{ github.event.inputs.tag }}"
@@ -291,15 +292,19 @@ jobs:
           cd /tmp/all-artifacts
           sha256sum openmkgold-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release create "$TAG" openmkgold-* SHA256SUMS.txt \
-            --title "OpenMKGold ${TAG}" \
-            --notes "Native PC port of Mortal Kombat Gold (Dreamcast US V1.006, T-9701N) built via katana-recomp.
+          cat > /tmp/release-notes.md <<'EOF'
+          Native PC port of Mortal Kombat Gold (Dreamcast US V1.006, T-9701N) built via katana-recomp.
 
-          ### Highlights in ${TAG}
+          ### Highlights
           - **Original One-Time Asset Setup GUI (`OpenMKGold` / `OpenMKGold.exe`):** Clean-room native SDL3/OpenGL setup wizard on first launch — pick or drag-and-drop your own US V1.006 `.chd`, `.gdi`, or disc folder once to extract assets and build locally; every launch afterward boots straight into Mortal Kombat Gold.
           - **In-Game `ONLINE` Menu & Lobbies (underneath `TOURNAMENT`):** Authentic MK Gold Main Menu `ONLINE` entry opening an in-window Netplay & Lobbies GUI with LAN auto-discovery, Lobby Directory & NAT-friendly UDP Relay Server (`tools/lobby_server.py`), Create Lobby, and Direct IP:Port rollback netplay.
           - **Expanded Character Select Roster (Row 5):** Adds **Goro**, **Noob Saibot**, and **Sektor** in their own dedicated stone-beveled portrait slots directly below the original 20-fighter grid (portraits decoded at runtime from your own disc).
           - **True 16:9 Widescreen (`--wide`), Hardware MSAA (`--msaa 4`), Native `gdFs`/`bu*`/`pd*`, 3-Layer Audio, Texture Packs & Save States.**
 
-          > **Clean-room notice:** No retail game data, disc images, or recompiled game binaries are shipped in these archives. Bring your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) disc or image." \
-            --latest || gh release upload "$TAG" openmkgold-* SHA256SUMS.txt --clobber
+          > **Clean-room notice:** No retail game data, disc images, or recompiled game binaries are shipped in these archives. Bring your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) disc or image.
+          EOF
+          gh release create "$TAG" openmkgold-* SHA256SUMS.txt \
+            --repo "$REPO" \
+            --title "OpenMKGold ${TAG}" \
+            --notes-file /tmp/release-notes.md \
+            --latest || gh release upload "$TAG" openmkgold-* SHA256SUMS.txt --repo "$REPO" --clobber
