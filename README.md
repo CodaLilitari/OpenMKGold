@@ -1,8 +1,10 @@
 ﻿# OpenMKGold
 
-OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast, built locally from your own disc image. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time and replaces Dreamcast Katana SDK / CRI libraries with native code.
+OpenMKGold is a PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast, built locally from your own disc image. **The goal is a true native port, not merely a static recompilation:** a standalone native program, written clean-room in C, that runs Mortal Kombat Gold from your own disc's assets with no recompiled SH-4 binary and no model of the Dreamcast's hardware underneath it.
 
-**A port, not an emulator.** The game's own code is recompiled, and library calls (files, VMU saves, audio mixing, display/input, netplay) land in native code. No Dreamcast BIOS and no retail game data are shipped in this repository.
+**Where it stands today.** The playable build is a **deterministic static-recompilation baseline**. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time; the Shinobi 1.43 file (`gdFs` 1.07B), VMU save (`bu*`) and controller (`pd*`) libraries are already replaced with native code, and the remaining SDK and CRI middleware still run recompiled over katana-recomp's device models. That baseline is the working reference and the shadow-verification oracle. From here, the project replaces the remaining Dreamcast SDK / CRI middleware libraries, and then Eurocom's own recompiled SH-4 game code, subsystem by subsystem, with clean-room native code, until neither the recompiled SH-4 binary nor the Dreamcast hardware model is needed. See the [Roadmap](#roadmap) and the [game plan](docs/game-plan.md).
+
+**A port, not an emulator.** No Dreamcast BIOS and no retail game data are shipped in this repository.
 
 ## Current status
 
@@ -20,6 +22,22 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 - **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
 
 [Play guide](docs/play.md) · [Online rollback](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
+
+## Roadmap
+
+Full details, decisions and evidence are in the [game plan](docs/game-plan.md). In short:
+
+| Stage | Status | What it covers |
+| --- | :---: | --- |
+| **Phases 0–2: disc survey and static-recompilation baseline** | Done | US V1.006 (`T-9701N`, Redump Rev 1) identified as the sole US target; all 8,019 functions of `1ST_READ.BIN` recompiled; headless and window builds with full three-layer audio; 7 scripted reference cases pinned ([handoff](docs/handoff.md)). |
+| **Phase 3: native SDK libraries** | In progress | **Done:** Shinobi 1.43 `gdFs` 1.07B files, `bu*` VMU saves and `pd*` controllers, shadow-verified against the baseline. **Remaining:** Audio64 `ac*`/`am*` sound and Manatee `sd*`, CRI Sofdec 1.28 `mwPly*` movies (with ADX/ADXF/SFA/SJ used inside them), Kamui 1.10.0.1 `km*` graphics, and Shinobi core/system/timing (`syChain*`, `sy*`, `crt0`), per the [library boundary](docs/library-boundary.md). |
+| **Phase 4: player goals** | Mostly done | SDL3 player, HD scaling, hardware MSAA, unstretched 16:9 widescreen, texture packs, save states and rewind, fighting-game keyboard/gamepad/fight-stick controls with rebinding, 2-player rollback netplay with UDP relay, the in-game `ONLINE` lobbies menu, the Row 5 hidden roster, the One-Time Setup GUI and multi-platform release workflow. Still open: the interactive live-monitor play test. |
+| **True port 1: finish SDK and middleware independence** | Next | Complete the remaining Phase 3 replacements so that no Dreamcast device model is needed for files, saves, controllers, sound, movies, graphics or timing. |
+| **True port 2: name and map Eurocom's game code** | Planned | Extend `symbols/mkg_us_v1.006.csv` across the game-code range `0x8C05D6A0`–`0x8C16E76C` and split it into subsystems, cross-referenced with [OpenMK4](https://github.com/CodaLilitari/OpenMK4) and [mk4decomp](https://github.com/nathan-casabieille/mk4decomp) names and notes (credited, never copied). |
+| **True port 3: clean-room native game engine, subsystem by subsystem** | Planned | Native reimplementation of formats and loaders, renderer and camera, the fight state machine and combat script interpreter, animation, menus and UI, and rollback-ready game state, each run beside the baseline and shadow-verified against it the way native `gdFs` was, accounting for Gold's additions over MK4 (six extra fighters, new arenas, revised weapon system, Dreamcast assets). |
+| **True port 4: retire the recompiled SH-4 executable** | Planned | The native engine takes over completely; OpenMKGold builds and runs as a standalone native port from the user's own disc assets, with zero recompiled SH-4 code and no Dreamcast hardware model. Publishing remains Andrei's decision. |
+
+All native game code is written clean-room under the [project rules](AGENTS.md#clean-room): no retail game data and no retail-derived decompiled source are committed.
 
 ## Screenshots
 
@@ -78,6 +96,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots
 - **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), native Shinobi 1.43 `pd*` controller replacement ([`native/mkg_pad.c`](native/mkg_pad.c), `kr_maple_port_read`), hardware MSAA (`--msaa 0|2|4|8`) + true unstretched 16:9 widescreen (`--wide`), `kr_overlay` 2D overlay & UDP relay netplay (`kr_net_relay`) in `katana-recomp`, in-game Main Menu `ONLINE` entry & Lobbies GUI ([`native/mkg_menu_online.c`](native/mkg_menu_online.c), [`tools/lobby_server.py`](tools/lobby_server.py)), expanded Row 5 Hidden Character roster for Goro, Noob Saibot & Sektor ([`native/mkg_roster.c`](native/mkg_roster.c)), original SDL3/OpenGL One-Time Setup GUI & multi-platform CI/release workflow ([`launcher/mkg_setup.c`](launcher/mkg_setup.c)), `kr_state` FPSCR rounding restore, fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), and one-command local builder (`tools/build_gold.py`)
+- **Wren (AI collaborator, via Grok Bot)**: true-port direction in this README and the [game plan](docs/game-plan.md) roadmap (18 December 2026)
 
 ## License
 
