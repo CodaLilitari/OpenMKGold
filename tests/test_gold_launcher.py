@@ -32,8 +32,21 @@ class TestGoldLauncher(unittest.TestCase):
         self.assertIn("--fullscreen", text)
         self.assertIn("--no-vsync", text)
         self.assertIn("--mute", text)
-        self.assertIn("--textures /tmp/pack", text)
-        self.assertIn("--dump-textures /tmp/dump", text)
+        self.assertIn(f"--textures {cfg.textures_dir}", text)
+        self.assertIn(f"--dump-textures {cfg.dump_textures_dir}", text)
+
+    def test_control_profiles_preserve_gold_bindings_and_route_local_players(self):
+        for mode in ("offline", "host", "join"):
+            for local, pads in ((False, False), (True, False), (True, True)):
+                with self.subTest(mode=mode, local=local, pads=pads):
+                    cfg = gold_launcher.LaunchConfig(install_dir=ROOT, net_mode=mode,
+                                                     controls_2p=local, two_gamepads=pads)
+                    text = gold_launcher.build_options_text(cfg)
+                    bindings = [line for line in text.splitlines() if line.startswith("--bindings ")]
+                    expected = ["--bindings controls.txt"]
+                    if mode == "offline" and local:
+                        expected.append("--bindings controls-2pads.txt" if pads else "--bindings controls-2p.txt")
+                    self.assertEqual(bindings, expected)
 
     def test_build_launch_command_offline_host_join(self):
         with tempfile.TemporaryDirectory() as td:

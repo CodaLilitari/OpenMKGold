@@ -30,7 +30,7 @@ That extracts `1ST_READ.BIN`, verifies its SHA-256 (`0518524820d8a24d6978b494cf7
 - **Controls (`--bindings play/controls.txt`):** See [`docs/controls.md`](controls.md). Add `--bindings play/controls-2p.txt` for local 2-player Versus.
 - **Save states:** Press `F5` to quick-save (`states/quick.state`), `F9` to quick-load, or pass `--save-state N:FILE` / `--load-state FILE`.
 - **Original One-Time Setup GUI (`launcher/mkg_setup.c`):** Shipped in release archives as `OpenMKGold` / `OpenMKGold.exe`. On first run, pick or drag-and-drop your US V1.006 `.chd`, `.gdi`, or disc folder once to extract assets and compile locally; every subsequent launch boots straight into the game (pass `--setup` anytime to reopen).
-- **In-game `ONLINE` menu & Hidden Character Select Row 5:** Enabled by default (`native/mkg_menu_online.c`, `native/mkg_roster.c`) — adds `ONLINE` directly underneath `TOURNAMENT` for LAN/Relay/P2P lobbies and places **Goro**, **Noob Saibot**, and **Sektor** in dedicated Row 5 portrait slots below the original 20-fighter grid. Pass `--classic` (or `KR_CLASSIC_MODE=1`) anytime for unmodified 1999 6-item menu & 20-slot roster behavior.
+- **In-game `ONLINE` menu & Hidden Character Select Row 5:** Enabled by default (`native/mkg_menu_online.c`, `native/mkg_roster.c`) — adds `ONLINE` directly underneath `TOURNAMENT` for LAN/Relay/P2P lobbies and places **Goro**, **Noob Saibot**, and **Sektor** in dedicated Row 5 portrait slots below the original 20-fighter grid. [Smoke and Cyber Sub-Zero](local-robots.md) occupy the outer cells offline. On Smoke, press Block to select the purple suit. Tap Run while browsing to switch cyborg blood between oil and red. Pass `--classic` (or `KR_CLASSIC_MODE=1`) anytime for unmodified 1999 6-item menu & 20-slot roster behavior.
 - **Full screen & screenshots:** `F11` toggles fullscreen; `F12` saves a screenshot (`katana-frame-NNN.ppm`); `Esc` exits.
 
 ## Texture packs
@@ -57,3 +57,7 @@ Verified on MK Gold US V1.006 (`Mortal Kombat Gold (USA).chd`) with native `gdFs
 - **Save states & dirty-page rewind:** `KR_STATE_TEST=5300:5800` passed across 500 live fighting frames; `KR_STATE_REWIND=500:8` with `KR_STATE_VERIFY_PAGES=1` completed 5 rewinds of 8 safe points (40 replayed safe points, all bit-identical, **0 unmarked dirty pages**).
 - **True 16:9 Widescreen + MSAA 4× (`--scale 2 --msaa 4 --wide`, 1708×960):** Verified across Versus (`docs/screenshots/versus-wide-msaa4.png`), live Combat (`docs/screenshots/combat-wide-msaa4.png`), Arcade Ice Pit (`docs/screenshots/arcade-wide-msaa4.png`), Practice Mode (`docs/screenshots/practice-wide-msaa4.png`), Character Select (`docs/screenshots/charsel-wide-msaa4.png`), and Title (`docs/screenshots/title-wide-msaa4.png`) with edge-to-edge 3D arena geometry, unstretched 2D HUD/menus, and **100% bit-identical `KR_STATE_HASHES`** against 4:3 `--scale 1`.
 - **Automated check:** `python3 -B tools/check_play.py PATH/kr_play PATH/1ST_READ.BIN PATH/disc.chd --online` runs all of the above end-to-end.
+
+## Local automation
+
+The [MCP guide](agent.md) covers running the player in a separate hidden session, inspecting the roster, stepping two virtual controllers and capturing game frames.

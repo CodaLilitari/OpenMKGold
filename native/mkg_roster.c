@@ -1,41 +1,47 @@
-/* OpenMKGold: Expanded Character Select Roster with Hidden Fighters (Goro, Noob Saibot, Sektor)
- * in their own dedicated Row 5 stone-beveled slots built directly upon the original 4x5 roster.
+/* OpenMKGold: Expanded Character Select roster with Goro, Noob Saibot and Sektor.
+ * The outer cells on Row 5 are Smoke and Cyber Sub-Zero in local enhanced play.
  *
  * Clean-room design:
  *   - ZERO retail artwork is shipped in the repository.
- *   - At runtime, Goro, Noob Saibot, and Sektor's authentic 64x64 Eurocom ARGB1555 mugshots are
- *     decoded directly from the player's own disc (/LADDER_G.IMG, LBA 234598) and framed in
- *     matching purple stone marble sampled from /SELECT_G.IMG (LBA 532222).
- *   - Row 5 sits cleanly between Row 4 (Kai..Quan Chi) and the bottom RANDOM/GROUP/HIDDEN/WEAPON
- *     action bar via kr_overlay_repack_vertical(416, 344, 424), working identically in 4:3 & 16:9.
- *   - State (hidden slot indices for P1 & P2) is registered in kr_state_block(KR_STATE_GAME) so
- *     save states, rewind, and online rollback remain 100% deterministic and bit-identical.
+ *   - At runtime, Goro, Noob Saibot, and Sektor's authentic Eurocom ARGB1555 mugshots are
+ *     decoded directly from the player's own disc (/LADDER_G.IMG, LBA 234598), while the
+ *     stepped Row 5 purple-stone bevel frames, outer marble wings, and P1 ("1") / P2 ("2")
+ *     cursor number sprites are composited directly from /SELECT_G.IMG (LBA 532222).
+ *   - Unused top/bottom overscan margins are reclaimed via kr_overlay_repack_bands so Rows 1-5
+ *     share matching cell proportions and pixel-aligned vertical stone ridges above the
+ *     unstretched RANDOM / GROUP / HIDDEN / WEAPON bar in both 4:3 and 16:9 widescreen.
+ *   - While a player hovers or locks onto Row 5, mkg_roster_update_cursors suppresses the
+ *     parked base-slot cursor on Rows 1-4 so only a single authentic cursor is ever drawn.
+ *   - State (hidden slot indices for P1 & P2) is registered in kr_state_block(KR_STATE_GAME) for
+ *     save states, rewind and online rollback. Drawing only reads this state.
  *
- * Character Select addresses verified against Mortal Kombat Gold US V1.006 (T-9701N):
+ * Character Select & Unlock addresses verified against Mortal Kombat Gold US V1.006 (T-9701N):
+ *   1ST_READ.BIN SHA-256 0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a
+ *   0x8C090C40              : VMU Load Configuration Data (restores unlock bytes from A1.bin)
  *   0x8C3361C0 / 0x8C3361C4 : P1 / P2 cursor slot (1..20 = grid, 21..24 = RANDOM/GROUP/HIDDEN/WEAPON)
  *   0x8C3361C8 / 0x8C3361CC : P1 / P2 select state (0 = choosing on grid, 1 = locked, 2 = submode)
- *   0x8C33620F / 6211 / 6212 / 6213 : Goro, Noob Saibot, Sektor unlock flags
+ *   0x8C3361D8 / 0x8C3361DC : P1 / P2 hidden-mode flag (suppresses standard grid border & flash)
+ *   0x8C3361E0 / 0x8C3361E4 : P1 / P2 number-hide flag (suppresses standard "1" / "2" sprite)
+ *   0x8C33620F / 6211..6213 : Goro, Noob Saibot (x2), and Sektor unlock flags (0x8C336210 = Goro used)
  *   0x8C3162B4 / 0x8C3162BC : P1 / P2 confirmed fighter ID (15 = Goro, 17 = Noob Saibot, 22 = Sektor)
- *   0x8C1537E0/B20/E00/0C0  : P1 Up / Down / Left / Right handlers
- *   0x8C1538A0/BE0/EC0/180  : P2 Up / Down / Left / Right handlers
- *   0x8C1548C0 / 0x8C154B60 : P1 / P2 per-frame Character Select tick
- *   0x8C155120 / 0x8C155560 : P1 / P2 fighter confirm handler
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "mkg_enhancements.h"
 #include "kr/kr_disc.h"
 #include "kr/kr_lib.h"
+#include "kr/kr_maple.h"
 #include "kr/kr_state.h"
 
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* Original recompiled Character Select functions (retained by recompile.py). */
+/* Original recompiled VMU & Character Select functions (retained by recompile.py). */
+extern void f_8c090c40(kr_ctx *c); /* VMU Load Configuration Data */
 extern void f_8c152200(kr_ctx *c); /* Character Select enter/init */
 extern void f_8c1528e0(kr_ctx *c); /* Character Select per-frame update loop */
+extern void f_8c152d40(kr_ctx *c); /* Character Select cursor border & 1/2 sprite builder */
 extern void f_8c1537e0(kr_ctx *c); /* P1 Up */
 extern void f_8c153b20(kr_ctx *c); /* P1 Down */
 extern void f_8c153e00(kr_ctx *c); /* P1 Left */
@@ -55,6 +61,10 @@ extern void f_8c155620(kr_ctx *c); /* P2 Confirm finish */
 #define RAM_P2_SLOT      0x8C3361C4u
 #define RAM_P1_STATE     0x8C3361C8u
 #define RAM_P2_STATE     0x8C3361CCu
+#define RAM_P1_HIDMODE   0x8C3361D8u
+#define RAM_P2_HIDMODE   0x8C3361DCu
+#define RAM_P1_NUMHIDE   0x8C3361E0u
+#define RAM_P2_NUMHIDE   0x8C3361E4u
 #define RAM_P1_FIGHTER   0x8C3162B4u
 #define RAM_P2_FIGHTER   0x8C3162BCu
 #define RAM_UNLOCK_GORO  0x8C33620Fu
@@ -65,53 +75,118 @@ extern void f_8c155620(kr_ctx *c); /* P2 Confirm finish */
 #define RAM_SFX_ID       0x8C2F3138u
 #define FN_PLAY_SFX      0x8C12FD80u
 
-/* Disc LBAs for US V1.006 (T-9701N) portrait sheets. */
+/* Disc LBAs for US V1.006 (T-9701N) portrait & select stone sheets. */
 #define LBA_LADDER_IMG   234598u
 #define LBA_SELECT_IMG   532222u
 #define IMG_SECTORS      257u     /* 524,352 bytes = 64B header + 512x512x2 */
 
+/* Row 5 texel geometry inside our 288x56 SELECT_G-matched composite strip:
+ *   SELECT_G's 4x5 stone panel is 288 texels wide mapped across virtual x=[1..639] (w=638).
+ *   Columns 2, 3, and 4 inner portrait recesses sit at exact SELECT_G texel X:
+ *     Col 2 (Goro):        sx =  69 .. 115 (47 texels)
+ *     Col 3 (Noob Saibot): sx = 121 .. 167 (47 texels)
+ *     Col 4 (Sektor):      sx = 172 .. 218 (47 texels)
+ *   Inner portrait Y sits at ty = 4 .. 46 (43 texels, matching Row 4 sy = 157 .. 199). */
+#define ROW5_TEX_W       288u
+#define ROW5_TEX_H       56u
+#define ROW5_DST_X       1.0f
+#define ROW5_DST_W       638.0f
+#define ROW5_DST_Y       350.0f
+#define ROW5_DST_H       94.0f
+
 typedef struct {
     uint32_t fighter_id;
     uint32_t base_slot;    /* safe valid slot 1..20 parked underneath while hovering */
-    uint32_t up_slot;      /* Row 4 slot when pressing Up */
-    uint32_t down_slot;    /* Bottom bar slot (21..24) when pressing Down */
-    unsigned img_x, img_y; /* 64x64 ARGB1555 origin inside LADDER_G.IMG */
-    const char *name;
+    uint32_t up_slot;      /* aligned Row 4 slot directly above (17=Shinnok, 18=Reiko, 19=Fujin) */
+    uint32_t down_slot;    /* aligned bottom bar slot directly below (21..24) */
+    unsigned img_x, img_y; /* 60x60 ARGB1555 origin inside LADDER_G.IMG */
+    unsigned cell_sx;      /* exact SELECT_G column texel X (69, 121, 172) */
 } hidden_fighter_def;
 
-static const hidden_fighter_def hidden_defs[3] = {
-    { 15u, 18u, 17u, 21u, 300u, 378u, "GORO"        }, /* slot 1: Goro        (60x60 in LADDER_G.IMG) */
-    { 17u, 11u, 18u, 22u, 420u, 378u, "NOOB SAIBOT" }, /* slot 2: Noob Saibot (60x60 in LADDER_G.IMG) */
-    { 22u,  1u, 19u, 23u, 240u, 438u, "SEKTOR"      }, /* slot 3: Sektor      (60x60 in LADDER_G.IMG) */
+enum { HIDDEN_COUNT = 3, EXTRA_SLOT = 4, SMOKE_SLOT = 5 };
+static const hidden_fighter_def hidden_defs[] = {
+    { 15u, 17u, 17u, 22u, 300u, 378u,  69u }, /* slot 1 (Col 2): Goro        */
+    { 17u, 18u, 18u, 22u, 420u, 378u, 121u }, /* slot 2 (Col 3): Noob Saibot */
+    { 22u, 19u, 19u, 23u, 240u, 438u, 172u }, /* slot 3 (Col 4): Sektor      */
+    {  4u, 20u, 20u, 24u, 240u, 438u, 223u }, /* Cyber Sub-Zero, offline only */
+    {  0u, 16u, 16u, 21u, 120u, 438u,  18u }, /* Smoke, offline only */
 };
+
+static unsigned row5_count(void) {
+    if (kr_overlay_classic_mode() || kr_overlay_is_online()) return HIDDEN_COUNT;
+#ifdef MKG_EXTRA_FIGHTER
+    return EXTRA_SLOT;
+#else
+    return SMOKE_SLOT;
+#endif
+}
 
 /* Deterministic roster state (saved in kr_state_block for save states & online rollback). */
 static struct {
-    uint32_t hidden_slot[2];   /* 0 = normal 4x5/bar, 1 = GORO, 2 = NOOB SAIBOT, 3 = SEKTOR */
+    uint32_t hidden_slot[2];   /* 0 = normal 4x5/bar, 1 = Goro, 2 = Noob Saibot, 3 = Sektor, 4 = Cyber, 5 = Smoke */
     uint32_t locked_hidden[2]; /* remembered when player locks in a hidden fighter */
-    uint32_t active_countdown; /* >0 while Character Select screen is ticking */
-    uint32_t p_state[2];       /* mirrored P1/P2 select state for HUD drawing */
+    uint32_t visible_until;    /* virtual frame, never decremented from a draw callback */
+    uint32_t p_state[2];       /* mirrored P1/P2 select state for cursor pulse vs lock */
+    uint8_t particle[200];
+    uint8_t red_blood, run_down[2], purple[2];
 } rs;
 
 static int roster_state_registered;
-static unsigned portrait_tex[3];
-static unsigned marble_tex;
+#include "mkg_cyber.h"
+
+static unsigned portrait_tex[SMOKE_SLOT];
+static unsigned purple_tex;
+static unsigned row5_stone_tex[2]; /* three or five cells, for online/offline transitions */
+static unsigned cursor_num_tex[2]; /* authentic "1" (red) and "2" (green) sprites from SELECT_G.IMG */
+static uint32_t roster_frame(void) {
+    return (uint32_t)(kr_cycles / KR_FRAME_CYCLES);
+}
+
 static int art_loaded;
+
+/* Only called by the player's offline stdio driver. Report the original
+ * gameplay IDs and the mod selections separately, including fighter 0. */
+void mkg_roster_agent_state(kr_ctx *c, char *out, unsigned capacity) {
+    uint32_t left = rs.visible_until - roster_frame();
+    const char *robot[2] = {"null", "null"};
+    for (unsigned p = 0; p < 2; ++p) {
+        if (cyber_player(c, p))
+            robot[p] = mkg_robot_id(p) == 4 ? "\"cyber_sub_zero\"" :
+                       rs.purple[p] ? "\"smoke_purple\"" : "\"smoke\"";
+    }
+    snprintf(out, capacity,
+        "{\"select_visible\":%s,\"cyborg_blood\":\"%s\","
+        "\"p1\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s},"
+        "\"p2\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s}}",
+        left && left <= 6u ? "true" : "false", rs.red_blood ? "red" : "oil",
+        kr_read32(c, RAM_P1_SLOT), rs.hidden_slot[0], kr_read32(c, RAM_P1_FIGHTER), robot[0],
+        kr_read32(c, RAM_P2_SLOT), rs.hidden_slot[1], kr_read32(c, RAM_P2_FIGHTER), robot[1]);
+}
+
+void mkg_ensure_hidden_unlocked(kr_ctx *c) {
+    if (!c || kr_overlay_classic_mode()) return;
+    kr_write8(c, RAM_UNLOCK_GORO, 1u);
+    kr_write8(c, RAM_UNLOCK_GUSE, 0u);
+    kr_write8(c, RAM_UNLOCK_NOOB1, 1u);
+    kr_write8(c, RAM_UNLOCK_NOOB2, 1u);
+    kr_write8(c, RAM_UNLOCK_SEKT, 1u);
+}
 
 static void ensure_roster_init(kr_ctx *c) {
     mkg_enhancements_ensure_registered();
     if (!roster_state_registered) {
         kr_state_block("mkg-roster", &rs, sizeof rs, KR_STATE_GAME);
+        mkg_robot_audio_init();
         roster_state_registered = 1;
     }
-    if (!kr_overlay_classic_mode()) {
-        /* Always keep Goro, Noob Saibot, and Sektor unlocked in enhanced mode. */
-        kr_write8(c, RAM_UNLOCK_GORO, 1u);
-        kr_write8(c, RAM_UNLOCK_GUSE, 0u);
-        kr_write8(c, RAM_UNLOCK_NOOB1, 1u);
-        kr_write8(c, RAM_UNLOCK_NOOB2, 1u);
-        kr_write8(c, RAM_UNLOCK_SEKT, 1u);
-    }
+    mkg_ensure_hidden_unlocked(c);
+}
+
+/* 0x8C090C40: VMU Load Configuration Data -> RAM. Re-asserts hidden fighter unlocks in enhanced
+ * player mode even if the user's saved A1.bin had Goro, Noob Saibot, or Sektor locked. */
+void mkg_roster_vmu_load(kr_ctx *c) {
+    f_8c090c40(c);
+    mkg_ensure_hidden_unlocked(c);
 }
 
 static uint32_t argb1555_to_rgba8888(uint16_t v) {
@@ -120,6 +195,14 @@ static uint32_t argb1555_to_rgba8888(uint16_t v) {
     uint32_t b = ((uint32_t)v & 31u) * 255u / 31u;
     /* OpenGL GL_UNSIGNED_BYTE GL_RGBA in little-endian u32: 0xAABBGGRR. */
     return 0xFF000000u | (b << 16) | (g << 8) | r;
+}
+
+static uint32_t sample_select_px(const uint8_t *pix, unsigned x, unsigned y) {
+    if (x >= 512u) x = 511u;
+    if (y >= 512u) y = 511u;
+    size_t off = ((size_t)y * 512u + (size_t)x) * 2u;
+    uint16_t v = (uint16_t)((unsigned)pix[off] | ((unsigned)pix[off + 1u] << 8));
+    return argb1555_to_rgba8888(v);
 }
 
 static uint32_t lerp_rgba(uint32_t c00, uint32_t c10, uint32_t c01, uint32_t c11, unsigned fx, unsigned fy) {
@@ -135,6 +218,76 @@ static uint32_t lerp_rgba(uint32_t c00, uint32_t c10, uint32_t c01, uint32_t c11
     return out;
 }
 
+/* Sample seamless outer purple marble from SELECT_G.IMG's clean bottom marble apron (y=205..214,
+ * x=18..269) using mirrored coordinates so there are zero tiling seams on the Row 5 side wings. */
+static uint32_t sample_outer_marble(const uint8_t *pix, unsigned x, unsigned y) {
+    if (x <= 13u || x >= 275u) {
+        /* Preserve exact left/right outer panel bevel edge of SELECT_G (sy = 154..209). */
+        unsigned sy = 154u + (y < 55u ? y : 55u);
+        return sample_select_px(pix, x, sy);
+    }
+    unsigned span_x = 240u;
+    unsigned mx = (x * 2u) % (span_x * 2u);
+    if (mx >= span_x) mx = span_x * 2u - 1u - mx;
+    unsigned span_y = 9u;
+    unsigned my = (y + (x / 29u)) % (span_y * 2u);
+    if (my >= span_y) my = span_y * 2u - 1u - my;
+    return sample_select_px(pix, 20u + mx, 205u + my);
+}
+
+#ifndef MKG_EXTRA_FIGHTER
+/* Frame the tilted helmet from VS_SE_GE against the storm sky on
+ * LADDER_G. Box-filter it to the same resolution as the ladder portraits
+ * before the shared resize. Keep the original dark visor and silver dome. */
+static int cyber_portrait(const uint8_t *ladder, uint32_t *dst) {
+    uint32_t lba, size;
+    if (!kr_disc_find("VS_SE_GE.IMG", &lba, &size) || size != 262208u) return 0;
+    uint8_t *img = malloc(129u * 2048u);
+    if (!img) return 0;
+    int ok = kr_disc_read(lba, 129, img) == 129 && !memcmp(img, "0.1v", 4);
+    if (ok) {
+        for (unsigned y = 0; y < 58; ++y) {
+            for (unsigned x = 0; x < 58; ++x) {
+                uint32_t taps[4];
+                for (unsigned k = 0; k < 4; ++k) {
+                    unsigned sx = 2 * x + (k & 1), sy = 2 * y + (k >> 1);
+                    unsigned u = 145 - sx * 104 / 116, v = 6 + sy * 90 / 116;
+                    unsigned offset = 64 + 2 * (v * 512 + u);
+                    uint16_t pixel = img[offset] | ((unsigned)img[offset + 1] << 8);
+                    if (pixel & 0x8000u)
+                        taps[k] = argb1555_to_rgba8888(cyber_vs_blue(pixel));
+                    else
+                        taps[k] = sample_select_px(ladder, 268 + sx * 2, 123 + sy);
+                }
+                dst[y * 58 + x] = lerp_rgba(taps[0], taps[1], taps[2], taps[3], 128, 128);
+            }
+        }
+    }
+    free(img);
+    return ok;
+}
+#endif
+
+/* Both the overlay and the arcade ladder use the same 58x58 crop. */
+static void read_portrait(const uint8_t *pix, unsigned i, uint32_t *src) {
+#ifndef MKG_EXTRA_FIGHTER
+    if (i == HIDDEN_COUNT && cyber_portrait(pix, src)) return;
+#endif
+    unsigned idx = i == SMOKE_SLOT ? SMOKE_SLOT - 1 : i;
+    unsigned ox = hidden_defs[idx].img_x + 1u, oy = hidden_defs[idx].img_y + 1u;
+    for (unsigned y = 0; y < 58u; y++) {
+        for (unsigned x = 0; x < 58u; x++) {
+            size_t off = ((size_t)(oy + y) * 512u + (size_t)(ox + x)) * 2u;
+            uint16_t v = (uint16_t)((unsigned)pix[off] | ((unsigned)pix[off + 1u] << 8));
+            if (i == HIDDEN_COUNT) v = cyber_blue(v);
+            if (i >= SMOKE_SLOT - 1) v = smoke_palette(v, i == SMOKE_SLOT, 1);
+            src[y * 58u + x] = argb1555_to_rgba8888(v);
+        }
+    }
+}
+
+#include "mkg_cyber_ladder.h"
+
 static void load_disc_portraits_once(void) {
     if (art_loaded || !kr_overlay_is_player()) return;
     art_loaded = 1;
@@ -142,73 +295,145 @@ static void load_disc_portraits_once(void) {
     uint8_t *buf = malloc((size_t)IMG_SECTORS * 2048u);
     if (!buf) return;
 
-    /* 1. Extract Goro, Noob Saibot, and Sektor 60x60 mugshots from /LADDER_G.IMG on user's disc,
-     *    bilinearly upscaled to 120x120 so they match the filtered Dreamcast portraits seamlessly. */
+    /* 1. Decode Goro, Noob Saibot, and Sektor 60x60 mugshots from /LADDER_G.IMG (inset by 1px to
+     *    58x58 and bilinearly upscaled to 116x116 so edges never bleed neighboring sheet texels). */
     if (kr_disc_read(LBA_LADDER_IMG, IMG_SECTORS, buf) == IMG_SECTORS &&
         memcmp(buf, "0.1v", 4) == 0) {
         const uint8_t *pix = buf + 64u;
-        uint32_t src[60u * 60u];
-        uint32_t up[120u * 120u];
-        for (int i = 0; i < 3; i++) {
-            unsigned ox = hidden_defs[i].img_x, oy = hidden_defs[i].img_y;
-            for (unsigned y = 0; y < 60u; y++) {
-                for (unsigned x = 0; x < 60u; x++) {
-                    size_t off = ((size_t)(oy + y) * 512u + (size_t)(ox + x)) * 2u;
-                    uint16_t v = (uint16_t)((unsigned)pix[off] | ((unsigned)pix[off + 1] << 8));
-                    src[y * 60u + x] = argb1555_to_rgba8888(v);
+        uint32_t src[58u * 58u];
+        uint32_t up[116u * 116u];
+        for (int i = 0; i <= SMOKE_SLOT; i++) {
+#ifdef MKG_EXTRA_FIGHTER
+            if (i >= HIDDEN_COUNT) continue;
+#endif
+            read_portrait(pix, i, src);
+            for (unsigned y = 0; y < 116u; y++) {
+                unsigned sy = (y * 57u) / 115u;
+                unsigned sy1 = sy + 1u < 58u ? sy + 1u : 57u;
+                unsigned fy = ((y * 57u * 256u) / 115u) & 255u;
+                for (unsigned x = 0; x < 116u; x++) {
+                    unsigned sx = (x * 57u) / 115u;
+                    unsigned sx1 = sx + 1u < 58u ? sx + 1u : 57u;
+                    unsigned fx = ((x * 57u * 256u) / 115u) & 255u;
+                    up[y * 116u + x] = lerp_rgba(src[sy * 58u + sx], src[sy * 58u + sx1],
+                                                 src[sy1 * 58u + sx], src[sy1 * 58u + sx1], fx, fy);
                 }
             }
-            for (unsigned y = 0; y < 120u; y++) {
-                unsigned sy = (y * 59u) / 119u;
-                unsigned sy1 = sy + 1u < 60u ? sy + 1u : 59u;
-                unsigned fy = ((y * 59u * 256u) / 119u) & 255u;
-                for (unsigned x = 0; x < 120u; x++) {
-                    unsigned sx = (x * 59u) / 119u;
-                    unsigned sx1 = sx + 1u < 60u ? sx + 1u : 59u;
-                    unsigned fx = ((x * 59u * 256u) / 119u) & 255u;
-                    up[y * 120u + x] = lerp_rgba(src[sy * 60u + sx], src[sy * 60u + sx1],
-                                                 src[sy1 * 60u + sx], src[sy1 * 60u + sx1], fx, fy);
-                }
-            }
-            portrait_tex[i] = kr_overlay_create_texture(120u, 120u, up);
+            unsigned tex = kr_overlay_create_texture(116u, 116u, up);
+            if (i == SMOKE_SLOT) purple_tex = tex;
+            else portrait_tex[i] = tex;
         }
     }
 
-    /* 2. Sample a pure 30x30 purple stone marble patch from /SELECT_G.IMG (289,422) for Row 5. */
+    /* 2. Synthesize the authentic 288x56 stepped Row 5 carved purple-stone frame + decode the
+     *    authentic P1 ("1") and P2 ("2") cursor sprites directly from /SELECT_G.IMG. */
     if (kr_disc_read(LBA_SELECT_IMG, IMG_SECTORS, buf) == IMG_SECTORS &&
         memcmp(buf, "0.1v", 4) == 0) {
         const uint8_t *pix = buf + 64u;
-        uint32_t tile[30u * 30u];
-        for (unsigned y = 0; y < 30u; y++) {
-            for (unsigned x = 0; x < 30u; x++) {
-                size_t off = ((size_t)(422u + y) * 512u + (size_t)(289u + x)) * 2u;
-                uint16_t v = (uint16_t)((unsigned)pix[off] | ((unsigned)pix[off + 1] << 8));
-                tile[y * 30u + x] = argb1555_to_rgba8888(v);
+        uint32_t *stone = malloc((size_t)ROW5_TEX_W * ROW5_TEX_H * sizeof(uint32_t));
+        if (stone) {
+            for (unsigned wide = 0; wide < 2; ++wide) {
+                unsigned right = wide ? 269u : 218u;
+                unsigned left = wide ? 14u : 65u;
+#ifdef MKG_EXTRA_FIGHTER
+                left = 65u;
+#endif
+                for (unsigned ty = 0; ty < ROW5_TEX_H; ty++) {
+                    for (unsigned sx = 0; sx < ROW5_TEX_W; sx++) {
+                        uint32_t out = 0u;
+                        if (sx < left || sx > right + 4u) {
+                            /* Side wings under Col 1 (Kai) & Col 5 (Quan Chi): leave ty=0..3 transparent
+                             * so Row 4's original bottom stone border stays completely intact, then fill
+                             * ty=4..55 with seamless SELECT_G outer purple marble. */
+                            if (ty >= 4u)
+                                out = sample_outer_marble(pix, sx, ty);
+                        } else if (ty < 4u) {
+                            /* Horizontal carved stone divider between Row 4 (Cols 2..4) and Row 5. */
+                            unsigned src_x = sx;
+                            if (sx < left + 4u) src_x = 14u + (sx - left);
+                            else if (sx > right) src_x = 270u + (sx - right - 1u);
+                            out = sample_select_px(pix, src_x, 153u + ty);
+                        } else if (ty < 47u) {
+                            /* Row 5 cells (Cols 2, 3, 4) + authentic carved vertical stone walls. */
+                            unsigned src_y = 157u + (ty - 4u);
+                            unsigned src_x = sx;
+                            if (sx < left + 4u) src_x = 14u + (sx - left);          /* outer left sunken wall */
+                            else if (sx > right) src_x = 270u + (sx - right - 1u); /* outer right wall */
+                            out = sample_select_px(pix, src_x, src_y);
+                        } else {
+                            /* Bottom outer carved stone wall + marble apron (SELECT_G sy = 200..208). */
+                            unsigned src_y = 200u + (ty - 47u);
+                            unsigned src_x = sx;
+                            if (sx < left + 4u) src_x = 14u + (sx - left);
+                            else if (sx > right) src_x = 270u + (sx - right - 1u);
+                            out = sample_select_px(pix, src_x, src_y);
+                        }
+                        stone[ty * ROW5_TEX_W + sx] = out;
+                    }
+                }
+                row5_stone_tex[wide] = kr_overlay_create_texture(ROW5_TEX_W, ROW5_TEX_H, stone);
+            }
+            free(stone);
+        }
+
+        /* Authentic Red "1" sprite (SELECT_G x=475..500, y=223..269 -> 26x47). */
+        uint32_t num1[26u * 47u];
+        for (unsigned y = 0; y < 47u; y++) {
+            for (unsigned x = 0; x < 26u; x++) {
+                uint32_t c = sample_select_px(pix, 475u + x, 223u + y);
+                unsigned r = c & 255u, g = (c >> 8) & 255u, b = (c >> 16) & 255u;
+                unsigned a = 0u;
+                if (r > 32u && r > g * 2u && r > b * 2u) {
+                    a = (r - 24u) * 255u / 110u;
+                    if (a > 255u) a = 255u;
+                }
+                num1[y * 26u + x] = (c & 0x00FFFFFFu) | (a << 24);
             }
         }
-        marble_tex = kr_overlay_create_texture(30u, 30u, tile);
+        cursor_num_tex[0] = kr_overlay_create_texture(26u, 47u, num1);
+
+        /* Authentic Green "2" sprite (SELECT_G x=359..392, y=359..399 -> 34x41). */
+        uint32_t num2[34u * 41u];
+        for (unsigned y = 0; y < 41u; y++) {
+            for (unsigned x = 0; x < 34u; x++) {
+                uint32_t c = sample_select_px(pix, 359u + x, 359u + y);
+                unsigned r = c & 255u, g = (c >> 8) & 255u, b = (c >> 16) & 255u;
+                unsigned a = 0u;
+                if (g > 32u && g > r * 2u && g > b * 2u) {
+                    a = (g - 24u) * 255u / 110u;
+                    if (a > 255u) a = 255u;
+                }
+                num2[y * 34u + x] = (c & 0x00FFFFFFu) | (a << 24);
+            }
+        }
+        cursor_num_tex[1] = kr_overlay_create_texture(34u, 41u, num2);
     }
     free(buf);
 }
 
-static void play_cursor_sfx(kr_ctx *c) {
+static void finish_cursor_move(kr_ctx *c) {
+    /* The intercepted direction bypassed the original movement epilogue.
+     * Rebuild both cursors, play a single sound and retire the input task.
+     * Otherwise that same task runs again on every subsequent update. */
+    kr_lib_call(c, 0x8C152D40u, 0, 0, 0, 0);
     kr_write32(c, RAM_SFX_ID, 0x0320u);
     kr_lib_call(c, FN_PLAY_SFX, 0, 0, 0, 0);
+    kr_lib_call(c, 0x8C088440u, 0, 0, 0, 0);
 }
 
 static void set_hidden_slot(kr_ctx *c, int player, uint32_t hslot) {
     rs.hidden_slot[player] = hslot;
     uint32_t slot_addr = player ? RAM_P2_SLOT : RAM_P1_SLOT;
-    if (hslot >= 1u && hslot <= 3u)
+    if (hslot >= 1u && hslot <= row5_count())
         kr_write32(c, slot_addr, hidden_defs[hslot - 1u].base_slot);
-    play_cursor_sfx(c);
+    finish_cursor_move(c);
 }
 
 static void leave_hidden_to(kr_ctx *c, int player, uint32_t grid_slot) {
     rs.hidden_slot[player] = 0u;
     uint32_t slot_addr = player ? RAM_P2_SLOT : RAM_P1_SLOT;
     kr_write32(c, slot_addr, grid_slot);
-    play_cursor_sfx(c);
+    finish_cursor_move(c);
 }
 
 /* ---- Direction navigation hooks (P1 & P2) --------------------------------------------------------- */
@@ -223,29 +448,37 @@ static int handle_dir(kr_ctx *c, int player, int dir) {
     uint32_t cur = kr_read32(c, player ? RAM_P2_SLOT : RAM_P1_SLOT);
     uint32_t hs = rs.hidden_slot[player];
 
-    if (hs >= 1u && hs <= 3u) {
+    unsigned count = row5_count();
+    if (hs >= 1u && hs <= count) {
         if (dir == 2) { /* Left */
-            set_hidden_slot(c, player, hs > 1u ? hs - 1u : 3u);
+            set_hidden_slot(c, player, hs > 1u ? hs - 1u : count);
         } else if (dir == 3) { /* Right */
-            set_hidden_slot(c, player, hs < 3u ? hs + 1u : 1u);
-        } else if (dir == 0) { /* Up -> back to Row 4 */
+            set_hidden_slot(c, player, hs < count ? hs + 1u : 1u);
+        } else if (dir == 0) { /* Up -> directly into aligned Row 4 column (17, 18, 19) */
             leave_hidden_to(c, player, hidden_defs[hs - 1u].up_slot);
-        } else if (dir == 1) { /* Down -> RANDOM / GROUP / HIDDEN bar */
+        } else if (dir == 1) { /* Down -> RANDOM / GROUP / HIDDEN / WEAPON bar */
             leave_hidden_to(c, player, hidden_defs[hs - 1u].down_slot);
         }
         return 1;
     }
 
-    /* Entering Row 5 from Row 4 (slots 16..20) by pressing Down: */
+    /* Entering Row 5 from Row 4 (slots 16..20) by pressing Down:
+     *   Col 1 (16 Kai) & Col 2 (17 Shinnok) -> Goro (Col 2)
+     *   Col 3 (18 Reiko)                    -> Noob Saibot (Col 3)
+     *   Col 4 (19 Fujin) -> Sektor. Col 5 (20 Quan Chi) -> offline slot if present */
     if (dir == 1 && cur >= 16u && cur <= 20u) {
-        uint32_t target = (cur <= 17u) ? 1u : (cur == 18u ? 2u : 3u);
+        uint32_t target = cur <= 17u ? 1u : cur - 16u;
+        if (cur == 16u && count == SMOKE_SLOT) target = SMOKE_SLOT;
+        if (target > count) target = count;
         set_hidden_slot(c, player, target);
         return 1;
     }
 
     /* Entering Row 5 from bottom action bar (slots 21..24) by pressing Up: */
     if (dir == 0 && cur >= 21u && cur <= 24u) {
-        uint32_t target = (cur == 21u) ? 1u : (cur == 22u ? 2u : 3u);
+        uint32_t target = cur - 20u;
+        if (cur == 21u && count == SMOKE_SLOT) target = SMOKE_SLOT;
+        if (target > count) target = count;
         set_hidden_slot(c, player, target);
         return 1;
     }
@@ -263,29 +496,112 @@ void mkg_roster_p2_down(kr_ctx *c)  { if (!handle_dir(c, 1, 1)) f_8c153be0(c); }
 void mkg_roster_p2_left(kr_ctx *c)  { if (!handle_dir(c, 1, 2)) f_8c153ec0(c); }
 void mkg_roster_p2_right(kr_ctx *c) { if (!handle_dir(c, 1, 3)) f_8c154180(c); }
 
-/* ---- Character Select enter & per-frame tick hooks (0x8C152200, 0x8C1528E0, 0x8C1548C0/B60) ------- */
+/* ---- Character Select enter, cursor suppression & per-frame tick hooks ---------------------------- */
 
 void mkg_roster_enter(kr_ctx *c) {
     ensure_roster_init(c);
-    if (!kr_overlay_classic_mode()) {
+    if (kr_overlay_classic_mode()) { f_8c152200(c); return; }
+    /* 0x8C152200 dispatches four task phases. The game consumes the phase
+     * at object + 0x84, so sample it before delegating. Only phase 0 is init. */
+    uint32_t obj = 0x8C000000u | ((kr_read32(c, 0x8C2F3120u) & 0x00FFFFFFu) << 2);
+    int entering = kr_read32(c, obj + 0x84u) == 0;
+    f_8c152200(c);
+    rs.visible_until = roster_frame() + 6u;
+    if (entering) {
+        /* 8C15228C skips the grid when the surviving player resumes the
+         * ladder after a challenge. Carry that player's skin only. */
+        unsigned a = kr_read32(c, 0x8c33619cu), b = kr_read32(c, 0x8c3361a0u);
+        unsigned ladder = kr_read32(c, 0x8c3249d4u);
+        int bypass = ladder && a != 2 && b != 2;
+        if (getenv("MKG_CYBER_TRACE"))
+            fprintf(stderr, "[cyber] selection %u ladder=%u players=%u,%u\n", roster_frame(), ladder, a, b);
+        mkg_ensure_hidden_unlocked(c);
         rs.hidden_slot[0] = 0u;
         rs.hidden_slot[1] = 0u;
-        rs.locked_hidden[0] = 0u;
-        rs.locked_hidden[1] = 0u;
+        for (unsigned p = 0; p < 2; ++p) {
+            if (bypass && (p ? b : a) == 1 && cyber_player(c, p)) continue;
+            rs.locked_hidden[p] = 0;
+            rs.purple[p] = 0;
+        }
+        memset(rs.run_down, 0, sizeof rs.run_down);
+        memset(rs.particle, 0, sizeof rs.particle);
+        if (bypass) return;
         const char *test_slot = getenv("KR_TEST_HIDDEN_SLOT");
-        if (test_slot && test_slot[0] >= '1' && test_slot[0] <= '3')
-            rs.hidden_slot[0] = (uint32_t)(test_slot[0] - '0');
-        rs.active_countdown = 6u;
+        if (test_slot && test_slot[0] >= '1' && test_slot[0] <= '0' + (int)row5_count()) {
+            uint32_t hs = (uint32_t)(test_slot[0] - '0');
+            rs.hidden_slot[0] = hs;
+            kr_write32(c, RAM_P1_SLOT, hidden_defs[hs - 1u].base_slot);
+        }
+        const char *test_p2 = getenv("KR_TEST_HIDDEN_SLOT_P2");
+        if (test_p2 && test_p2[0] >= '1' && test_p2[0] <= '0' + (int)row5_count()) {
+            uint32_t hs2 = (uint32_t)(test_p2[0] - '0');
+            rs.hidden_slot[1] = hs2;
+            kr_write32(c, RAM_P2_SLOT, hidden_defs[hs2 - 1u].base_slot);
+        }
     }
-    f_8c152200(c);
+}
+
+/* 0x8C152D40: Character Select cursor border (objects 7/8) & "1"/"2" sprite (0x266/0x267) builder.
+ * Temporarily asserting RAM_P*_HIDMODE and RAM_P*_NUMHIDE while a player is on Row 5 tells the
+ * engine's own cursor routine to hide the parked base-slot cursor on Rows 1-4 cleanly. */
+void mkg_roster_update_cursors(kr_ctx *c) {
+    ensure_roster_init(c);
+    if (kr_overlay_classic_mode() || (rs.hidden_slot[0] == 0u && rs.hidden_slot[1] == 0u)) {
+        f_8c152d40(c);
+        return;
+    }
+    uint32_t p1_hid = kr_read32(c, RAM_P1_HIDMODE);
+    uint32_t p1_num = kr_read32(c, RAM_P1_NUMHIDE);
+    uint32_t p2_hid = kr_read32(c, RAM_P2_HIDMODE);
+    uint32_t p2_num = kr_read32(c, RAM_P2_NUMHIDE);
+    if (rs.hidden_slot[0] >= 1u && rs.hidden_slot[0] <= row5_count()) {
+        kr_write32(c, RAM_P1_HIDMODE, 1u);
+        kr_write32(c, RAM_P1_NUMHIDE, 1u);
+    }
+    if (rs.hidden_slot[1] >= 1u && rs.hidden_slot[1] <= row5_count()) {
+        kr_write32(c, RAM_P2_HIDMODE, 1u);
+        kr_write32(c, RAM_P2_NUMHIDE, 1u);
+    }
+    f_8c152d40(c);
+    kr_write32(c, RAM_P1_HIDMODE, p1_hid);
+    kr_write32(c, RAM_P1_NUMHIDE, p1_num);
+    kr_write32(c, RAM_P2_HIDMODE, p2_hid);
+    kr_write32(c, RAM_P2_NUMHIDE, p2_num);
+}
+
+/* Sample both players on the emulated clock, never in a render callback.
+ * Read the same active-low Run bits as the select dispatcher so trigger
+ * thresholds and remapped controls agree with the events consumed below. */
+static void robot_controls(kr_ctx *c) {
+    if (kr_overlay_is_online()) return;
+    uint32_t presses = ~kr_read32(c, 0x8C2F307Cu);
+    int toggle = 0;
+    for (unsigned p = 0; p < 2; ++p) {
+        uint8_t block = 0;
+        int run = (presses & (p ? 0x40u : 0x04u)) != 0;
+        kr_maple_port_read(p, NULL, NULL, NULL, &block, NULL);
+        if (!rs.p_state[p]) {
+            rs.purple[p] = rs.hidden_slot[p] == SMOKE_SLOT && block >= 128;
+            if (run && !rs.run_down[p]) toggle = 1;
+        }
+        rs.run_down[p] = run;
+    }
+    if (toggle) {
+        rs.red_blood ^= 1;
+        if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] red blood %u\n", rs.red_blood);
+    }
 }
 
 void mkg_roster_frame_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
-        rs.active_countdown = 4u;
+        rs.visible_until = roster_frame() + 4u;
         rs.p_state[0] = kr_read32(c, RAM_P1_STATE);
         rs.p_state[1] = kr_read32(c, RAM_P2_STATE);
+        robot_controls(c);
+        /* If player entered a submode (GROUP / HIDDEN / WEAPON), clear Row 5 hover cleanly. */
+        if (rs.p_state[0] == 2u) rs.hidden_slot[0] = 0u;
+        if (rs.p_state[1] == 2u) rs.hidden_slot[1] = 0u;
     }
     f_8c1528e0(c);
 }
@@ -293,8 +609,11 @@ void mkg_roster_frame_tick(kr_ctx *c) {
 void mkg_roster_p1_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
-        rs.active_countdown = 4u;
+        rs.visible_until = roster_frame() + 4u;
         rs.p_state[0] = kr_read32(c, RAM_P1_STATE);
+        robot_controls(c);
+        /* Consume only the Run task. Other buttons and the timer still confirm. */
+        if (c->pr == 0x8C0E1E2Au && !rs.p_state[0] && !kr_overlay_is_online()) return;
     }
     f_8c1548c0(c);
 }
@@ -302,8 +621,10 @@ void mkg_roster_p1_tick(kr_ctx *c) {
 void mkg_roster_p2_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
-        rs.active_countdown = 4u;
+        rs.visible_until = roster_frame() + 4u;
         rs.p_state[1] = kr_read32(c, RAM_P2_STATE);
+        robot_controls(c);
+        if (c->pr == 0x8C0E298Au && !rs.p_state[1] && !kr_overlay_is_online()) return;
     }
     f_8c154b60(c);
 }
@@ -312,97 +633,160 @@ void mkg_roster_p2_tick(kr_ctx *c) {
 
 void mkg_roster_p1_confirm(kr_ctx *c) {
     ensure_roster_init(c);
-    if (!kr_overlay_classic_mode() && rs.hidden_slot[0] >= 1u && rs.hidden_slot[0] <= 3u) {
-        uint32_t fid = hidden_defs[rs.hidden_slot[0] - 1u].fighter_id;
-        rs.locked_hidden[0] = rs.hidden_slot[0];
-        kr_write32(c, RAM_P1_FIGHTER, fid);
-        kr_write8(c, RAM_UNLOCK_GUSE, 0u);
-        f_8c1551e0(c);
+#ifdef MKG_EXTRA_FIGHTER
+    if (rs.hidden_slot[0] == EXTRA_SLOT && row5_count() == EXTRA_SLOT) {
+        mkg_extra_confirm(c, 0);
         return;
     }
+#endif
+    if (!kr_overlay_classic_mode() && rs.hidden_slot[0] >= 1u && rs.hidden_slot[0] <= row5_count()) {
+        uint32_t fid = hidden_defs[rs.hidden_slot[0] - 1u].fighter_id;
+        uint32_t saved_hid = kr_read32(c, RAM_P1_HIDMODE);
+        uint8_t block = 0;
+        kr_maple_port_read(0, NULL, NULL, NULL, &block, NULL);
+        rs.purple[0] = rs.hidden_slot[0] == SMOKE_SLOT && block >= 128;
+        rs.locked_hidden[0] = rs.hidden_slot[0];
+        if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] lock P1 %u %u %u\n", roster_frame(), fid, block);
+        kr_write32(c, RAM_P1_FIGHTER, fid);
+        kr_write8(c, RAM_UNLOCK_GUSE, 0u);
+        kr_write32(c, RAM_P1_HIDMODE, 1u);
+        f_8c1551e0(c);
+        robot_announce(c, 0, 0);
+        kr_write32(c, RAM_P1_HIDMODE, saved_hid);
+        return;
+    }
+    rs.locked_hidden[0] = 0;
+    if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P1 %u\n", roster_frame());
     f_8c155120(c);
 }
 
 void mkg_roster_p2_confirm(kr_ctx *c) {
     ensure_roster_init(c);
-    if (!kr_overlay_classic_mode() && rs.hidden_slot[1] >= 1u && rs.hidden_slot[1] <= 3u) {
-        uint32_t fid = hidden_defs[rs.hidden_slot[1] - 1u].fighter_id;
-        rs.locked_hidden[1] = rs.hidden_slot[1];
-        kr_write32(c, RAM_P2_FIGHTER, fid);
-        kr_write8(c, RAM_UNLOCK_GUSE, 0u);
-        f_8c155620(c);
+#ifdef MKG_EXTRA_FIGHTER
+    if (rs.hidden_slot[1] == EXTRA_SLOT && row5_count() == EXTRA_SLOT) {
+        mkg_extra_confirm(c, 1);
         return;
     }
+#endif
+    if (!kr_overlay_classic_mode() && rs.hidden_slot[1] >= 1u && rs.hidden_slot[1] <= row5_count()) {
+        uint32_t fid = hidden_defs[rs.hidden_slot[1] - 1u].fighter_id;
+        uint32_t saved_hid = kr_read32(c, RAM_P2_HIDMODE);
+        uint8_t block = 0;
+        kr_maple_port_read(1, NULL, NULL, NULL, &block, NULL);
+        rs.purple[1] = rs.hidden_slot[1] == SMOKE_SLOT && block >= 128;
+        rs.locked_hidden[1] = rs.hidden_slot[1];
+        if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] lock P2 %u %u %u\n", roster_frame(), fid, block);
+        kr_write32(c, RAM_P2_FIGHTER, fid);
+        kr_write8(c, RAM_UNLOCK_GUSE, 0u);
+        kr_write32(c, RAM_P2_HIDMODE, 1u);
+        f_8c155620(c);
+        robot_announce(c, 1, 0);
+        kr_write32(c, RAM_P2_HIDMODE, saved_hid);
+        return;
+    }
+    rs.locked_hidden[1] = 0;
+    if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P2 %u\n", roster_frame());
     f_8c155560(c);
 }
 
-/* ---- Row 5 Stone-Beveled Hidden Fighters Overlay Drawing ------------------------------------------ */
+/* ---- Row 5 Stepped Stone-Beveled Hidden Fighters Overlay Drawing ---------------------------------- */
 
 int mkg_roster_event(const kr_overlay_event *ev) {
     (void)ev;
     return 0;
 }
 
+static uint32_t pulse_cursor_color(int player, int locked, unsigned tick) {
+    /* Approximate the pulsing red and green frames on the four main rows. */
+    unsigned phase = (tick * 4u) & 127u;
+    unsigned wave = phase < 64u ? phase : (127u - phase); /* 0..63 */
+    unsigned level = locked ? 228u : (76u + (wave * 179u) / 63u);
+    if (player == 0)
+        return (level << 24) | 0x000000FFu;                 /* P1: pulsing crimson red */
+    return (level << 16) | 0xFFu; /* P2: pulsing emerald green */
+}
+
 void mkg_roster_draw(void) {
-    if (kr_overlay_classic_mode() || rs.active_countdown == 0u) return;
-    rs.active_countdown--;
+    uint32_t anim_tick = roster_frame();
+    uint32_t remaining = rs.visible_until - anim_tick;
+    if (kr_overlay_classic_mode() || !remaining || remaining > 6u) return;
     load_disc_portraits_once();
 
-    /* Repack the original 640x480 Character Select frame cleanly:
-     *   - Top band    [0..414] (SELECT YOUR FIGHTER + 4x5 grid) -> [0..342]
-     *   - Row 5 band  (NEW! GORO, NOOB SAIBOT, SEKTOR)          -> [340..426]
-     *   - Bottom band [414..480] (RANDOM/GROUP/HIDDEN/WEAPON)   -> [424..480]
-     * Matches MK Gold's exact purple stone palette & works in both 4:3 and 16:9! */
-    kr_overlay_repack_vertical(414.0f, 342.0f, 424.0f);
+    /* Reclaim top [0..27] and bottom [445..480] overscan margins so all 5 rows share uniform
+     * aspect ratio & stone-wall alignment above the unstretched RANDOM/GROUP/HIDDEN/WEAPON bar:
+     *   - Top band    src [27..421] (SELECT YOUR FIGHTER + 4x5 grid) -> dst [8..357]
+     *   - Row 5 band  (Goro, Noob Saibot, Sektor under Cols 2..4)    -> dst [350..444]
+     *   - Bottom band src [421..445] (RANDOM/GROUP/HIDDEN/WEAPON)    -> dst [443..467] */
+    kr_overlay_repack_bands(27.0f, 421.0f, 8.0f, 357.0f,
+                            421.0f, 445.0f, 443.0f, 467.0f);
 
-    /* Purple stone marble backing strip matching SELECT_G.IMG borders (x=0..640, y=340..426). */
-    if (marble_tex) {
-        for (float tx = 0.0f; tx < 640.0f; tx += 64.0f) {
-            kr_overlay_blit(marble_tex, tx, 340.0f, 64.0f, 86.0f, 0xE2DCF0FFu);
-        }
+    const float scale_x = ROW5_DST_W / (float)ROW5_TEX_W; /* 2.215278 px/texel (exact SELECT_G match) */
+    const float scale_y = ROW5_DST_H / (float)ROW5_TEX_H; /* 1.678571 px/texel (matches Rows 1-4) */
+
+    /* 1. Composite SELECT_G purple-stone Row 5 frame & seamless outer marble wings. */
+    unsigned stone = row5_stone_tex[row5_count() > HIDDEN_COUNT];
+    if (stone) {
+        kr_overlay_blit(stone, ROW5_DST_X, ROW5_DST_Y, ROW5_DST_W, ROW5_DST_H, 0xFFFFFFFFu);
     } else {
-        kr_overlay_rect(0.0f, 340.0f, 640.0f, 86.0f, 0x625C7CFFu);
+        kr_overlay_rect(ROW5_DST_X, ROW5_DST_Y + 6.0f, ROW5_DST_W, ROW5_DST_H - 6.0f, 0x6E668CFFu);
     }
-    /* Subtle recessed stone tray frame matching the 4x5 grid walls (x=36..604). */
-    kr_overlay_rect(36.0f, 345.0f, 568.0f, 76.0f, 0x241E34C8u);
-    kr_overlay_frame(36.0f, 345.0f, 568.0f, 76.0f, 2.0f, 0x9C96B8FFu);
 
-    /* Subtle side labels flanking the 3 hidden fighter portrait slots */
-    kr_overlay_text_centered(92.0f, 369.0f, 1.35f, 0xE8C870FFu, "HIDDEN");
-    kr_overlay_text_centered(92.0f, 387.0f, 1.35f, 0xD0C8E0FFu, "ROSTER");
-    kr_overlay_text_centered(548.0f, 369.0f, 1.35f, 0xE8C870FFu, "MK GOLD");
-    kr_overlay_text_centered(548.0f, 387.0f, 1.35f, 0xD0C8E0FFu, "UNLOCKED");
+    /* 2. Draw Goro (Col 2), Noob Saibot (Col 3), and Sektor (Col 4) mugshots inside their carved
+     *    47x43-texel stone recesses — zero overlaid text, matching all 20 original portraits. */
+    for (unsigned i = 0; i < row5_count(); i++) {
+        float sx = ROW5_DST_X + (float)hidden_defs[i].cell_sx * scale_x;
+        float sy = ROW5_DST_Y + 4.0f * scale_y;
+        float sw = 47.0f * scale_x;
+        float sh = 43.0f * scale_y;
 
-    /* 3 centered portrait cells (106x68 each, spaced 118px apart: x=150, 268, 386). */
-    for (int i = 0; i < 3; i++) {
-        float sx = 150.0f + (float)i * 118.0f;
-        float sy = 349.0f;
-        float sw = 104.0f;
-        float sh = 68.0f;
-
-        /* Stone bevel surround */
-        kr_overlay_rect(sx - 2.0f, sy - 2.0f, sw + 4.0f, sh + 4.0f, 0x161224FFu);
+#ifdef MKG_EXTRA_FIGHTER
+        if (i == HIDDEN_COUNT) {
+            mkg_extra_draw(sx, sy, sw, sh);
+        } else
+#endif
         if (portrait_tex[i]) {
-            kr_overlay_blit(portrait_tex[i], sx, sy, sw, sh, 0xFFFFFFFFu);
+            int alt = i == SMOKE_SLOT - 1 && purple_tex && (rs.purple[0] || rs.purple[1]);
+            kr_overlay_blit(alt ? purple_tex : portrait_tex[i], sx, sy, sw, sh, 0xFFFFFFFFu);
         } else {
-            kr_overlay_rect(sx, sy, sw, sh, 0x2E1C28FFu);
+            kr_overlay_rect(sx, sy, sw, sh, 0x241828FFu);
         }
-        /* Subtle bottom name gradient bar */
-        kr_overlay_rect(sx, sy + sh - 15.0f, sw, 15.0f, 0x0A0610C0u);
-        kr_overlay_text_centered(sx + sw * 0.5f, sy + sh - 12.0f, 1.15f, 0xF8E090FFu, hidden_defs[i].name);
-        kr_overlay_frame(sx - 1.0f, sy - 1.0f, sw + 2.0f, sh + 2.0f, 1.5f, 0x8E88AAFFu);
+        /* Subtle 1px inner stone recession shadow along top & left edges matching SELECT_G cells. */
+        kr_overlay_rect(sx, sy, sw, 1.2f, 0x100C1A98u);
+        kr_overlay_rect(sx, sy, 1.2f, sh, 0x100C1A98u);
+    }
 
+    /* 3. Draw authentic MK Gold P1 (red "1") & P2 (green "2") selection borders & number sprites
+     *    over Row 5 in a second pass so borders cleanly overlap adjacent stone dividers. */
+    for (unsigned i = 0; i < row5_count(); i++) {
         uint32_t slot_num = (uint32_t)(i + 1);
         int p1_here = (rs.hidden_slot[0] == slot_num);
         int p2_here = (rs.hidden_slot[1] == slot_num);
+        if (!p1_here && !p2_here) continue;
+
+        float sx = ROW5_DST_X + (float)hidden_defs[i].cell_sx * scale_x;
+        float sy = ROW5_DST_Y + 4.0f * scale_y;
+        float sw = 47.0f * scale_x;
+        float sh = 43.0f * scale_y;
+        float cx = sx + sw * 0.5f;
+
         if (p1_here) {
-            kr_overlay_frame(sx - 4.0f, sy - 4.0f, sw + 8.0f, sh + 8.0f, 4.0f, 0xC81010FFu);
-            kr_overlay_text(sx + sw * 0.5f - 6.0f, sy + 4.0f, 2.2f, 0xFF2820FFu, "1");
+            uint32_t col = pulse_cursor_color(0, rs.p_state[0] == 1u, anim_tick);
+            kr_overlay_frame(sx - 6.5f, sy - 5.5f, sw + 13.0f, sh + 11.0f, 6.5f, col);
+            float nx = cx - 6.0f;
+            if (cursor_num_tex[0])
+                kr_overlay_blit(cursor_num_tex[0], nx, sy + 7.0f, 12.0f, 21.0f, 0xFFFFFFFFu);
         }
         if (p2_here) {
-            float inset = p1_here ? 2.0f : 4.0f;
-            kr_overlay_frame(sx - inset, sy - inset, sw + inset * 2.0f, sh + inset * 2.0f, 3.0f, 0x18D828FFu);
-            kr_overlay_text(sx + sw - 18.0f, sy + 4.0f, 2.2f, 0x38FF48FFu, "2");
+            uint32_t col = pulse_cursor_color(1, rs.p_state[1] == 1u, anim_tick);
+            float pad = p1_here ? 3.5f : 6.5f;
+            kr_overlay_frame(sx - pad, sy - (pad - 1.0f), sw + pad * 2.0f, sh + (pad - 1.0f) * 2.0f,
+                             p1_here ? 3.5f : 6.5f, col);
+            float nx = cx - 11.5f;
+            if (cursor_num_tex[1])
+                kr_overlay_blit(cursor_num_tex[1], nx, sy + sh - 25.0f, 23.0f, 19.0f, 0xFFFFFFFFu);
         }
     }
+    if (!kr_overlay_is_online())
+        mkg_roster_footer(rs.red_blood, rs.hidden_slot[0] == SMOKE_SLOT ||
+                          rs.hidden_slot[1] == SMOKE_SLOT);
 }

@@ -9,8 +9,10 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 **Playable today — locally built from your own US V1.006 / Redump Rev 1 (`T-9701N`) `.chd`, `.gdi`, or tracks folder:**
 
 - **Original One-Time Asset Setup GUI & Multi-Platform Releases (`launcher/mkg_setup.c`, `.github/workflows/release.yml`):** Clean-room native SDL3/OpenGL setup wizard on first launch (Windows, Linux, macOS). Select or drag-and-drop your own US V1.006 `.chd`, `.gdi`, or disc folder once to verify `1ST_READ.BIN` (`0518524820d8a24d...`), extract assets, and compile locally; every subsequent launch skips setup and boots straight into Mortal Kombat Gold (pass `--setup` anytime to re-open).
-- **In-Game `ONLINE` Menu & Netplay Lobbies (`native/mkg_menu_online.c`, `tools/lobby_server.py`, [`docs/online.md`](docs/online.md)):** Adds **`ONLINE`** directly underneath **`TOURNAMENT`** on MK Gold's original Main Menu (in MK Gold's native font & red highlight box), opening an in-window **Online Kombat Lobbies** GUI with LAN auto-discovery (UDP `7846`), Lobby Directory + NAT-friendly UDP Relay Server (`tools/lobby_server.py`, UDP `7847`), Create Lobby, and Direct IP:Port rollback netplay. Verified end-to-end across direct UDP (**6,900/6,900 bit-identical safe points at 105 ms RTT**) and UDP Relay (**2,700/2,700 bit-identical safe points, 0 desyncs**).
-- **Expanded Character Select Roster — Goro, Noob Saibot & Sektor (`native/mkg_roster.c`):** Adds all three hidden fighters in their own dedicated stone-beveled **Row 5** slots directly underneath the original 20-fighter grid (portraits and matching marble decoded at runtime straight from your own disc's `/LADDER_G.IMG` & `/SELECT_G.IMG` — zero retail art shipped). Playable by both P1 and P2 in Arcade, Versus, Practice, and Online Rollback (pass `--classic` anytime for original 1999 6-item menu & 20-slot roster).
+- **[Online Kombat](docs/online.md)** sits below Tournament. Find Lobby shows six rooms per page with connection mode, code, delay, rollback and player count. Use the tabs to create a room, join a host directly or open lobby chat. Chat supports typed messages and gamepad quick replies on the updated lobby server.
+- **[Controls](docs/controls.md)** support keyboard and SDL3 gamepads. The Python launcher offers solo play, keyboard versus gamepad and two gamepads. Online play uses each machine's local controls.
+- **[Character select](native/mkg_roster.c)** keeps the original twenty portraits and adds Goro, Noob Saibot and Sektor on a fifth row. Both players can use the row. In local enhanced play [Smoke and Cyber Sub-Zero](docs/local-robots.md) occupy the outer cells. Press Block on Smoke to select the purple suit. Tap Run while browsing to toggle cyborg blood between oil and red. The game reads portraits and stone borders from the player's disc at runtime. Use `--classic` for the original menu and twenty-slot grid.
+- **[Local MCP tools](docs/agent.md)** launch an isolated offline player. Inspect the roster, step two controllers, and capture game frames through stdio.
 - **Native `gdFs` 1.07B files library ([`docs/files.md`](docs/files.md)):** All 35 Shinobi 1.43 file-system functions replaced natively (`native/files-us-v1.006.csv`, `native/mkg_files.c`). Call-by-call shadow verification across all 7 scripted cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`): **2,467,813 calls compared, 0 differences**; **0 GD-ROM drive calls** in native builds.
 - **Native VMU `bu*` saves library ([`docs/saves.md`](docs/saves.md)):** All 15 Shinobi 1.43 backup functions replaced natively (`native/backup-us-v1.006.csv`, `native/mkg_backup.c`). Verified by `tools/check_saves.py` across **Save, Load, and Erase** (`MKGOLD___SYS`, 5 blocks): **100% byte-for-byte identical 128 KiB `A1.bin`** to baseline with **0 Maple storage bus frames**.
 - **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
@@ -22,6 +24,8 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 [Play guide](docs/play.md) · [Online rollback](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
 
 ## Screenshots
+
+These captures predate the updated Online Kombat pages and fifth-row cursors.
 
 | **In-Game `ONLINE` Menu (underneath `TOURNAMENT`, 16:9 MSAA 4×)** | **In-Window `ONLINE KOMBAT LOBBIES` GUI (LAN / Relay / P2P)** |
 | :---: | :---: |
@@ -74,6 +78,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

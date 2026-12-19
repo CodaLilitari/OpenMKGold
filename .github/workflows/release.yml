@@ -86,6 +86,8 @@ jobs:
           cp -a /tmp/sdl3-install/include/SDL3 "$STAGE/sdl3/include/"
           cp -a /tmp/sdl3-install/lib/libSDL3.so* "$STAGE/sdl3/lib/"
           cp -r data native play tools "$STAGE/"
+          mkdir -p "$STAGE/docs"
+          cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
           mkdir -p "$STAGE/katana-recomp"
           cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
             katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
@@ -97,18 +99,16 @@ jobs:
           1. Run ./OpenMKGold
           2. On first launch, the original MK Gold One-Time Asset Setup GUI opens
              automatically. Select (or drag and drop) your own Mortal Kombat Gold
-             (US V1.006 / Redump Rev 1) .chd, .gdi, or disc folder, choose your
+             (US V1.006 / Redump Rev 1) .chd or .gdi, choose your
              HD resolution / MSAA / 16:9 / Enhanced Roster & Online options, and
              click "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP".
              (Requires python3 and gcc or clang for the one-time local compile.)
           3. Every launch after that skips setup and boots straight into the game!
              Pass --setup anytime to re-open the Setup GUI.
           4. In-game:
-             - Select ONLINE underneath TOURNAMENT on the Main Menu for LAN
-               auto-discovery, Lobby Server browsing, Create Lobby, and Direct
-               IP:Port / NAT-friendly Relay rollback netplay.
-             - Goro, Noob Saibot, and Sektor have their own dedicated Row 5 slots
-               directly underneath the original 20-fighter Character Select grid.
+             - Choose Online under Tournament to browse or create a lobby, chat or connect directly.
+             - The fifth row includes Goro, Noob Saibot and Sektor. Enhanced offline
+               play also adds Smoke and Cyber Sub-Zero. Press Block for purple Smoke.
              - Host your own Lobby & UDP Relay server anytime with:
                python3 -B tools/lobby_server.py --port 7847
 
@@ -147,25 +147,35 @@ jobs:
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-pkgconf
-            mingw-w64-ucrt-x86_64-sdl3
+            curl
+            tar
 
       - name: Build & stage Windows x64 clean-room release
         shell: msys2 {0}
         run: |
           TAG="${{ steps.tag.outputs.name }}"
           STAGE="/tmp/pkg/openmkgold-${TAG}-windows-x64"
-          mkdir -p "$STAGE/sdl3/x86_64-w64-mingw32/include" "$STAGE/sdl3/x86_64-w64-mingw32/lib" "$STAGE/sdl3/x86_64-w64-mingw32/bin"
+          set -e
+          # Use the standalone SDL release for both setup and the local game build.
+          # The MSYS2 SDL3 DLL also imports libiconv-2.dll, absent on a clean PC.
+          ARCHIVE="SDL3-devel-${SDL3_VERSION}-mingw.tar.gz"
+          curl --fail --location --retry 3 -o "$ARCHIVE" \
+            "https://github.com/libsdl-org/SDL/releases/download/release-${SDL3_VERSION}/$ARCHIVE"
+          echo "ae41d22d9ce52214e9d691415caaa1205d9e3eedd0a903a87b0202dba73975c0  $ARCHIVE" | sha256sum -c -
+          TRIPLET=x86_64-w64-mingw32
+          PREFIX="SDL3-${SDL3_VERSION}/$TRIPLET"
+          SDK="$STAGE/sdl3/$TRIPLET"
+          mkdir -p "$STAGE/sdl3"
+          tar -xzf "$ARCHIVE" -C "$STAGE/sdl3" --strip-components=1 \
+            "$PREFIX/include/SDL3" "$PREFIX/lib/libSDL3.dll.a" "$PREFIX/bin/SDL3.dll" "SDL3-${SDL3_VERSION}/LICENSE.txt"
           gcc -std=c11 -O2 -Wall -Wextra -Werror -mwindows \
-            $(pkg-config --cflags sdl3) \
-            launcher/mkg_setup.c \
-            $(pkg-config --libs sdl3) -static-libgcc -o "$STAGE/OpenMKGold.exe"
+            -I"$SDK/include" launcher/mkg_setup.c "$SDK/lib/libSDL3.dll.a" \
+            -static-libgcc -o "$STAGE/OpenMKGold.exe"
           strip "$STAGE/OpenMKGold.exe"
-          cp /ucrt64/bin/SDL3.dll "$STAGE/SDL3.dll"
-          cp /ucrt64/bin/SDL3.dll "$STAGE/sdl3/x86_64-w64-mingw32/bin/SDL3.dll"
-          cp -r /ucrt64/include/SDL3 "$STAGE/sdl3/x86_64-w64-mingw32/include/"
-          cp /ucrt64/lib/libSDL3.dll.a "$STAGE/sdl3/x86_64-w64-mingw32/lib/"
+          cp "$SDK/bin/SDL3.dll" "$STAGE/SDL3.dll"
           cp -r data native play tools "$STAGE/"
+          mkdir -p "$STAGE/docs"
+          cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
           mkdir -p "$STAGE/katana-recomp"
           cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
             katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
@@ -177,19 +187,17 @@ jobs:
           1. Double-click OpenMKGold.exe.
           2. On first launch, the original MK Gold One-Time Asset Setup GUI opens
              automatically. Click "BROWSE DISC IMAGE (.CHD / .GDI)" or drag and
-             drop your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) disc image
-             or folder, choose your HD / MSAA / 16:9 / Enhanced options, and click
+             drop your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) .chd
+             or .gdi, choose your HD / MSAA / 16:9 / Enhanced options, and click
              "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP".
-             (Requires Python 3 and Clang/GCC on PATH for the one-time local build;
+             (Requires Python 3.10+ and x64 MinGW-w64 GCC on PATH for the one-time local build.
               SDL3 headers & DLL are already bundled inside sdl3\.)
           3. Every launch after that skips setup and boots straight into the game!
              Run OpenMKGold.exe --setup anytime to re-open the Setup GUI.
           4. In-game:
-             - Select ONLINE underneath TOURNAMENT on the Main Menu for LAN
-               auto-discovery, Lobby Server browsing, Create Lobby, and Direct
-               IP:Port / NAT-friendly Relay rollback netplay.
-             - Goro, Noob Saibot, and Sektor have their own dedicated Row 5 slots
-               directly underneath the original 20-fighter Character Select grid.
+             - Choose Online under Tournament to browse or create a lobby, chat or connect directly.
+             - The fifth row includes Goro, Noob Saibot and Sektor. Enhanced offline
+               play also adds Smoke and Cyber Sub-Zero. Press Block for purple Smoke.
 
           No copyrighted game files or recompiled retail code are shipped in this release.
           EOF
@@ -242,6 +250,8 @@ jobs:
           ln -sf libSDL3.0.dylib "$STAGE/sdl3/lib/libSDL3.dylib"
           install_name_tool -id "@rpath/libSDL3.0.dylib" "$STAGE/libSDL3.0.dylib" || true
           cp -r data native play tools "$STAGE/"
+          mkdir -p "$STAGE/docs"
+          cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
           mkdir -p "$STAGE/katana-recomp"
           cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
             katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
@@ -253,7 +263,7 @@ jobs:
           1. Run ./OpenMKGold
           2. On first launch, the original MK Gold One-Time Asset Setup GUI opens
              automatically. Select (or drag and drop) your own Mortal Kombat Gold
-             (US V1.006 / Redump Rev 1) .chd, .gdi, or disc folder and click
+             (US V1.006 / Redump Rev 1) .chd or .gdi and click
              "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP".
              (Requires Xcode Command Line Tools clang + python3; SDL3 is bundled.)
           3. Every launch after that skips setup and boots straight into the game!
@@ -296,9 +306,9 @@ jobs:
           Native PC port of Mortal Kombat Gold (Dreamcast US V1.006, T-9701N) built via katana-recomp.
 
           ### Highlights
-          - **Original One-Time Asset Setup GUI (`OpenMKGold` / `OpenMKGold.exe`):** Clean-room native SDL3/OpenGL setup wizard on first launch — pick or drag-and-drop your own US V1.006 `.chd`, `.gdi`, or disc folder once to extract assets and build locally; every launch afterward boots straight into Mortal Kombat Gold.
-          - **In-Game `ONLINE` Menu & Lobbies (underneath `TOURNAMENT`):** Authentic MK Gold Main Menu `ONLINE` entry opening an in-window Netplay & Lobbies GUI with LAN auto-discovery, Lobby Directory & NAT-friendly UDP Relay Server (`tools/lobby_server.py`), Create Lobby, and Direct IP:Port rollback netplay.
-          - **Expanded Character Select Roster (Row 5):** Adds **Goro**, **Noob Saibot**, and **Sektor** in their own dedicated stone-beveled portrait slots directly below the original 20-fighter grid (portraits decoded at runtime from your own disc).
+          - **Original One-Time Asset Setup GUI (`OpenMKGold` / `OpenMKGold.exe`):** Clean-room native SDL3/OpenGL setup wizard on first launch — pick or drag-and-drop your own US V1.006 `.chd` or `.gdi` once to extract assets and build locally; every launch afterward boots straight into Mortal Kombat Gold.
+          - **Online Kombat** includes LAN discovery, lobby chat, direct connections and relay rollback netplay.
+          - **Expanded roster** includes Goro, Noob Saibot and Sektor. Enhanced offline play adds Smoke and Cyber Sub-Zero with disc-based portraits.
           - **True 16:9 Widescreen (`--wide`), Hardware MSAA (`--msaa 4`), Native `gdFs`/`bu*`/`pd*`, 3-Layer Audio, Texture Packs & Save States.**
 
           > **Clean-room notice:** No retail game data, disc images, or recompiled game binaries are shipped in these archives. Bring your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) disc or image.

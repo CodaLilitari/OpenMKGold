@@ -1,0 +1,6 @@
+# Local Versus with two SDL gamepads. Load after controls.txt.
+# The first connected pad drives player 1 and the second drives player 2.
+# The keyboard also drives player 1. Use controls-2p.txt for keyboard vs pad.
+players = 2
+keyboard = A
+pads = A B
