@@ -12,15 +12,33 @@ In enhanced offline play the fifth row reads **Smoke · Goro · Noob Saibot · S
 | Pick purple Smoke | Press Q or L on Smoke | Press left shoulder or left trigger on Smoke |
 | Switch cyborg blood between oil and red | Tap E or O while browsing | Tap right shoulder or right trigger while browsing |
 
-Block can confirm a selection by itself. Use a full trigger pull for purple. The blood choice affects both sides for the current session. Oil is the default for hit effects on Cyrax, Sektor and the two new fighters. The original Blood Off option still controls whether the game creates those effects. Stage decorations and authored cinematics keep their original colors.
+Block can confirm a selection by itself. Use a full trigger pull for purple. The blood choice affects both sides for the current session. Oil is the default for hit effects on Cyrax, Sektor, cyborg Smoke and Cyber Sub-Zero. The original Blood Off option still controls whether the game creates those effects. Stage decorations and authored cinematics keep their original colors.
+
+## Human Smoke
+
+1. In enhanced offline play, select **Hidden** on the bottom bar and release Select.
+2. Tap **Up, Right, Right** to reach cyborg Smoke at the far left of row five.
+3. Press **Block + Run** together. Use **Q + E** or **L + O** on the default keyboard profile, both shoulder buttons, or both triggers. The combination confirms the fighter by itself. If the timing is tricky, hold Run first and press Block while still holding Run.
+
+The portrait changes to a gray masked ninja when the choice locks. Each player can use the trick independently. The combination leaves the oil setting alone. A single tap of Run on this cell while Hidden is active toggles the setting on release.
+
+Human Smoke has the same smoke trail, moves and fatalities as cyborg Smoke. His combat voice comes from Scorpion and he bleeds red even when cyborgs bleed oil. The announcer and fight labels still call him Smoke.
+
+| Human Smoke and Sub-Zero | Both forms of Smoke |
+| --- | --- |
+| ![Gray Human Smoke beside blue Sub-Zero, who retains his scar](screenshots/enhanced/human-versus.png) | ![Human Smoke and purple Smoke with rising gray vapor](screenshots/enhanced/human-smoke.png) |
 
 ## Arcade ladder
 
-The player tile follows the locked outfit. The tower still shows the regular portraits for CPU Scorpion and Sub-Zero. The three captures below use the same point in the climb so you can compare the helmets against the same background.
+The player tile follows the locked outfit. The tower still shows the regular portraits for CPU Scorpion and Sub-Zero.
 
 | Cyber Sub-Zero | Smoke | Smoke with Block |
 | --- | --- | --- |
 | ![Blue cyber helmet](screenshots/enhanced/ladder-cyber.png) | ![Charcoal helmet](screenshots/enhanced/ladder-charcoal.png) | ![Dark purple helmet](screenshots/enhanced/ladder-purple.png) |
+
+| Human Smoke selected | Human Smoke climbing |
+| --- | --- |
+| ![The ninja appears in Smoke's usual cell after confirmation](screenshots/enhanced/human-select.png) | ![Gray masked portrait on the arcade ladder](screenshots/enhanced/ladder-human.png) |
 
 ## In a match
 
@@ -36,7 +54,8 @@ The target is the US V1.006 release with `1ST_READ.BIN` SHA-256 `0518524820d8a24
 
 * [Character selection](../native/mkg_roster.c) records the chosen variant for each player. The original game still sees Scorpion for Smoke and Sub-Zero for Cyber Sub-Zero. This keeps their move lists, input timing and fatality routines. Some authored scenes may still show the original fighter. Neither variant has a new ending.
 * [Arcade ladder](../native/mkg_cyber_ladder.h) uses the same disc portraits as character select, including the purple Smoke alternate. On the US disc, the texture upload at `0x8C0618DC` supplies `LADDER_G.IMG` on page 12 with key `0x42`. The mod fills three unused areas and stores private sprites after `LADDER_G.GEO` in the same allocation. Only the climbing player at `0x8C0EAAC0` receives a replacement. Opponents at `0x8C0EB060` keep their original portraits. The [roster tests](../tests/test_roster.c) exercise both paths with synthetic data.
-* [Model and palette handling](../native/mkg_cyber.h) selects Sektor geometry and tints disc textures on upload. [Fight labels](../native/mkg_cyber_hud.h) use the game font and a separate winner caption.
+* The US Sektor checks at `0x8C15512A` and `0x8C15556A` read each player's Hidden flag and the active-low Block and Run bits. The enhanced selector checks those inputs on Smoke before applying its temporary cursor flags.
+* [Model and palette handling](../native/mkg_cyber.h) uses Sektor for the robots and masked Sub-Zero for Human Smoke. On the human's tagged pages only, the game maps blue cloth to gray and repairs the scar above and below the eye using clean skin from the same image. The two masked costumes in the appearance row at `0x8C32C7B8` keep separate model data in a mirror match. The climbing player uses the gray Smoke tile for either gray outfit. [Fight labels](../native/mkg_cyber_hud.h) use the game font and a separate winner caption.
 * [Particle handling](../native/mkg_cyber_effects.h) distinguishes the victim of each tagged hit. Smoke uses the game's joint emitter with rising, spreading gray vapor. Cyber Sub-Zero keeps Sub-Zero's frost.
 * [Audio](../native/mkg_cyber_voice.h) routes combat sounds and selection and win calls through the host mixer. The [sample cuts](../native/mkg_robot_speech.h) build the two names from recordings on the player's disc, so joins can be audible. In a fresh process a save made in the middle of a callout may lose the tail of that line.
 

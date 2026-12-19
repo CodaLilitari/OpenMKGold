@@ -171,7 +171,8 @@ static int mkg_cyber_voice_group(kr_ctx *c, unsigned *player) {
     }
     if (!actor || !mkg_cyber_actor(c, actor)) return -1;
     for (unsigned p = 0; p < 2; ++p)
-        if (actor == kr_read32(c, 0x8C3162F4u + 4 * p) && mkg_robot_id(p) == fighter) {
+        if (actor == kr_read32(c, 0x8C3162F4u + 4 * p) && mkg_robot_id(p) == fighter &&
+            !rs.human[p]) {
             *player = p;
             return fighter == 4 ? 3 : 0; /* 32BE18 + fighter, group 0 is Scorpion */
         }

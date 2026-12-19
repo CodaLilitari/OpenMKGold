@@ -1,6 +1,18 @@
 # OpenMKGold gameplay captures
 
-These 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The code for the features shown landed in [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each PNG shows the whole game frame. Click a frame to see it at its original size.
+These 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each PNG shows the whole game frame. Click a frame to see it at its original size.
+
+## Hidden Human Smoke
+
+The Windows player (SHA-256 `89efd2f4e5cd9535650539a0c36b9b5fe6da11c7de91cdc9d6743356fedfa2c2`) ran with the [offline MCP driver](../../agent.md). P1 selected Hidden, tapped Up, Right, Right and held Block + Run for 12 frames. P2 picked purple Smoke for the battle and spear captures. A separate run used regular Sub-Zero to check both faces side by side. The ladder capture comes from single-player arcade.
+
+| Locked portrait · 5,862 | Versus Sub-Zero · 6,172 |
+| --- | --- |
+| ![Human Smoke in the lower left cell](human-select.png) | ![Gray masked ninja beside blue Sub-Zero](human-versus.png) |
+| Vapor · 6,522 | Spear · 6,751 |
+| ![Both forms of Smoke in combat](human-smoke.png) | ![Human Smoke throws Scorpion's spear](human-spear.png) |
+
+[Human Smoke on the arcade ladder · 4,872](ladder-human.png)
 
 ## Local versus
 

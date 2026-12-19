@@ -26,6 +26,8 @@ The reference is MK Gold's **Configure Controller 1** menu and the Maple polling
 
 Window hotkeys reserved by `kr_play`: `Esc` quit, `F5` save state, `F9` load state, `F11` fullscreen, `F12` screenshot.
 
+For [Human Smoke](local-robots.md#human-smoke) in enhanced offline play, select Hidden and release Select. Tap Up, Right, Right to reach Smoke. Press **Block + Run** together (`Q` + `E`, `L` + `O`, or both shoulder buttons). Block by itself picks purple cyborg Smoke.
+
 Inside [Online Kombat](online.md), navigate with arrows, Enter and Escape or the D-pad, left stick and south/east buttons. Return the stick to center between steps. Typing goes to the highlighted text field. In Lobby Chat you can use Left and Right for preset messages. The menu consumes Tab, F5 and Escape while open.
 
 Gamepad directions refer to physical button positions. A PlayStation controller uses Cross for Select, Circle for Back, Square for High Punch and Triangle for High Kick. On an Xbox controller the same positions are A, B, X and Y. The left stick has a 20% dead zone. A fight stick can use the same bindings if SDL3 recognizes it as a gamepad.

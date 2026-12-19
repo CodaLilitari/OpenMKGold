@@ -16,13 +16,13 @@ You need your own US V1.006 / Redump Rev 1 (`T-9701N`) CHD or GDI. The game buil
 | Find Lobby | Lobby Chat |
 | ![Six demo rooms with connection mode, code, delay, rollback and player count](docs/screenshots/enhanced/lobbies.png) | ![Demo lobby conversation with the Say field selected](docs/screenshots/enhanced/chat.png) |
 
-[Full gallery and capture notes](docs/screenshots/enhanced/README.md) · [All three arcade portraits](docs/local-robots.md#arcade-ladder)
+[Full gallery and capture notes](docs/screenshots/enhanced/README.md) · [Arcade portraits](docs/local-robots.md#arcade-ladder)
 
 The lobby examples use test rooms and messages on a local server. The screenshots show development builds of the features on `main`. The published v1.0.0 archives predate these changes.
 
 ## Playing on the current branch
 
-- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. Press Block on Smoke for his purple suit. Tap Run while browsing to switch cyborg blood between black oil and red. Use `--classic` to restore the original menu and grid.
+- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. Press Block on Smoke for his purple suit. There's also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Tap Run while browsing to switch cyborg blood between black oil and red. Use `--classic` to restore the original menu and grid.
 - **Online Kombat** is below Tournament. Browse six rooms per page, create a lobby, join directly or use lobby chat. The updated lobby server supports typed messages and gamepad quick replies.
 - **Local controls** support a keyboard, one gamepad, keyboard versus gamepad, or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
 - **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.

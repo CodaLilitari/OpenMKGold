@@ -104,6 +104,8 @@ typedef struct {
 } hidden_fighter_def;
 
 enum { HIDDEN_COUNT = 3, EXTRA_SLOT = 4, SMOKE_SLOT = 5 };
+/* Portrait indices after the five selectable cells. */
+enum { PURPLE_PORTRAIT = SMOKE_SLOT, HUMAN_PORTRAIT };
 static const hidden_fighter_def hidden_defs[] = {
     { 15u, 17u, 17u, 22u, 300u, 378u,  69u }, /* slot 1 (Col 2): Goro        */
     { 17u, 18u, 18u, 22u, 420u, 378u, 121u }, /* slot 2 (Col 3): Noob Saibot */
@@ -128,14 +130,14 @@ static struct {
     uint32_t visible_until;    /* virtual frame, never decremented from a draw callback */
     uint32_t p_state[2];       /* mirrored P1/P2 select state for cursor pulse vs lock */
     uint8_t particle[200];
-    uint8_t red_blood, run_down[2], purple[2];
+    uint8_t red_blood, run_down[2], purple[2], human[2];
 } rs;
 
 static int roster_state_registered;
 #include "mkg_cyber.h"
 
 static unsigned portrait_tex[SMOKE_SLOT];
-static unsigned purple_tex;
+static unsigned purple_tex, human_tex;
 static unsigned row5_stone_tex[2]; /* three or five cells, for online/offline transitions */
 static unsigned cursor_num_tex[2]; /* authentic "1" (red) and "2" (green) sprites from SELECT_G.IMG */
 static uint32_t roster_frame(void) {
@@ -152,6 +154,7 @@ void mkg_roster_agent_state(kr_ctx *c, char *out, unsigned capacity) {
     for (unsigned p = 0; p < 2; ++p) {
         if (cyber_player(c, p))
             robot[p] = mkg_robot_id(p) == 4 ? "\"cyber_sub_zero\"" :
+                       rs.human[p] ? "\"smoke_human\"" :
                        rs.purple[p] ? "\"smoke_purple\"" : "\"smoke\"";
     }
     snprintf(out, capacity,
@@ -273,14 +276,18 @@ static void read_portrait(const uint8_t *pix, unsigned i, uint32_t *src) {
 #ifndef MKG_EXTRA_FIGHTER
     if (i == HIDDEN_COUNT && cyber_portrait(pix, src)) return;
 #endif
-    unsigned idx = i == SMOKE_SLOT ? SMOKE_SLOT - 1 : i;
+    unsigned idx = i >= SMOKE_SLOT ? SMOKE_SLOT - 1 : i;
     unsigned ox = hidden_defs[idx].img_x + 1u, oy = hidden_defs[idx].img_y + 1u;
+    /* Masked Sub-Zero, LADDER_G.GEO UVs at +0x8fd8. */
+    if (i == HUMAN_PORTRAIT) { ox = 125; oy = 317; }
     for (unsigned y = 0; y < 58u; y++) {
         for (unsigned x = 0; x < 58u; x++) {
             size_t off = ((size_t)(oy + y) * 512u + (size_t)(ox + x)) * 2u;
             uint16_t v = (uint16_t)((unsigned)pix[off] | ((unsigned)pix[off + 1u] << 8));
             if (i == HIDDEN_COUNT) v = cyber_blue(v);
-            if (i >= SMOKE_SLOT - 1) v = smoke_palette(v, i == SMOKE_SLOT, 1);
+            if (i == HUMAN_PORTRAIT)
+                v = human_portrait_pixel(pix, ox + x, oy + y, v);
+            else if (i >= SMOKE_SLOT - 1) v = smoke_palette(v, i == PURPLE_PORTRAIT, 1);
             src[y * 58u + x] = argb1555_to_rgba8888(v);
         }
     }
@@ -302,7 +309,7 @@ static void load_disc_portraits_once(void) {
         const uint8_t *pix = buf + 64u;
         uint32_t src[58u * 58u];
         uint32_t up[116u * 116u];
-        for (int i = 0; i <= SMOKE_SLOT; i++) {
+        for (int i = 0; i <= HUMAN_PORTRAIT; i++) {
 #ifdef MKG_EXTRA_FIGHTER
             if (i >= HIDDEN_COUNT) continue;
 #endif
@@ -320,7 +327,8 @@ static void load_disc_portraits_once(void) {
                 }
             }
             unsigned tex = kr_overlay_create_texture(116u, 116u, up);
-            if (i == SMOKE_SLOT) purple_tex = tex;
+            if (i == HUMAN_PORTRAIT) human_tex = tex;
+            else if (i == PURPLE_PORTRAIT) purple_tex = tex;
             else portrait_tex[i] = tex;
         }
     }
@@ -522,6 +530,7 @@ void mkg_roster_enter(kr_ctx *c) {
             if (bypass && (p ? b : a) == 1 && cyber_player(c, p)) continue;
             rs.locked_hidden[p] = 0;
             rs.purple[p] = 0;
+            rs.human[p] = 0;
         }
         memset(rs.run_down, 0, sizeof rs.run_down);
         memset(rs.particle, 0, sizeof rs.particle);
@@ -569,22 +578,56 @@ void mkg_roster_update_cursors(kr_ctx *c) {
     kr_write32(c, RAM_P2_NUMHIDE, p2_num);
 }
 
+/* US 8C15512A and 8C15556A check Hidden, Block and Run in the guest's
+ * active-low input words. Sample before we fake Hidden for row 5. */
+static int hidden_smoke(kr_ctx *c, unsigned p) {
+    return rs.hidden_slot[p] == SMOKE_SLOT && row5_count() == SMOKE_SLOT &&
+           kr_read32(c, RAM_P1_HIDMODE + 4 * p);
+}
+
+static int select_block(kr_ctx *c, unsigned p) {
+    return !(kr_read32(c, 0x8c2f3078u) & (p ? 0x2000u : 0x20u));
+}
+
+static int select_run(kr_ctx *c, unsigned p) {
+    return !(kr_read32(c, 0x8c2f307cu) & (p ? 0x40u : 0x04u));
+}
+
+static void lock_outfit(kr_ctx *c, unsigned p) {
+    uint8_t block = 0;
+    kr_maple_port_read(p, NULL, NULL, NULL, &block, NULL);
+    rs.human[p] = hidden_smoke(c, p) && select_block(c, p) && select_run(c, p);
+    rs.purple[p] = rs.hidden_slot[p] == SMOKE_SLOT && !rs.human[p] && block >= 128;
+    rs.locked_hidden[p] = rs.hidden_slot[p];
+    if (getenv("MKG_CYBER_TRACE"))
+        fprintf(stderr, "[cyber] lock P%u %u slot=%u block=%u human=%u\n",
+                p + 1, roster_frame(), rs.hidden_slot[p], block, rs.human[p]);
+}
+
 /* Sample both players on the emulated clock, never in a render callback.
  * Read the same active-low Run bits as the select dispatcher so trigger
  * thresholds and remapped controls agree with the events consumed below. */
 static void robot_controls(kr_ctx *c) {
     if (kr_overlay_is_online()) return;
-    uint32_t presses = ~kr_read32(c, 0x8C2F307Cu);
+    enum { RUN_UP, RUN_HELD, RUN_PENDING };
     int toggle = 0;
     for (unsigned p = 0; p < 2; ++p) {
         uint8_t block = 0;
-        int run = (presses & (p ? 0x40u : 0x04u)) != 0;
+        int run = select_run(c, p);
         kr_maple_port_read(p, NULL, NULL, NULL, &block, NULL);
-        if (!rs.p_state[p]) {
+        if (!rs.p_state[p] && !rs.locked_hidden[p]) {
             rs.purple[p] = rs.hidden_slot[p] == SMOKE_SLOT && block >= 128;
-            if (run && !rs.run_down[p]) toggle = 1;
+            /* Allow Run to arrive before Block. A lone tap on this cell
+             * changes the oil setting on release. The chord consumes it. */
+            if (run && hidden_smoke(c, p) && !select_block(c, p) &&
+                rs.run_down[p] != RUN_HELD) {
+                rs.run_down[p] = RUN_PENDING;
+                continue;
+            }
+            if ((!run && rs.run_down[p] == RUN_PENDING) ||
+                (run && !rs.run_down[p] && !hidden_smoke(c, p))) toggle = 1;
         }
-        rs.run_down[p] = run;
+        rs.run_down[p] = run ? RUN_HELD : RUN_UP;
     }
     if (toggle) {
         rs.red_blood ^= 1;
@@ -642,11 +685,7 @@ void mkg_roster_p1_confirm(kr_ctx *c) {
     if (!kr_overlay_classic_mode() && rs.hidden_slot[0] >= 1u && rs.hidden_slot[0] <= row5_count()) {
         uint32_t fid = hidden_defs[rs.hidden_slot[0] - 1u].fighter_id;
         uint32_t saved_hid = kr_read32(c, RAM_P1_HIDMODE);
-        uint8_t block = 0;
-        kr_maple_port_read(0, NULL, NULL, NULL, &block, NULL);
-        rs.purple[0] = rs.hidden_slot[0] == SMOKE_SLOT && block >= 128;
-        rs.locked_hidden[0] = rs.hidden_slot[0];
-        if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] lock P1 %u %u %u\n", roster_frame(), fid, block);
+        lock_outfit(c, 0);
         kr_write32(c, RAM_P1_FIGHTER, fid);
         kr_write8(c, RAM_UNLOCK_GUSE, 0u);
         kr_write32(c, RAM_P1_HIDMODE, 1u);
@@ -655,7 +694,7 @@ void mkg_roster_p1_confirm(kr_ctx *c) {
         kr_write32(c, RAM_P1_HIDMODE, saved_hid);
         return;
     }
-    rs.locked_hidden[0] = 0;
+    rs.locked_hidden[0] = rs.human[0] = 0;
     if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P1 %u\n", roster_frame());
     f_8c155120(c);
 }
@@ -671,11 +710,7 @@ void mkg_roster_p2_confirm(kr_ctx *c) {
     if (!kr_overlay_classic_mode() && rs.hidden_slot[1] >= 1u && rs.hidden_slot[1] <= row5_count()) {
         uint32_t fid = hidden_defs[rs.hidden_slot[1] - 1u].fighter_id;
         uint32_t saved_hid = kr_read32(c, RAM_P2_HIDMODE);
-        uint8_t block = 0;
-        kr_maple_port_read(1, NULL, NULL, NULL, &block, NULL);
-        rs.purple[1] = rs.hidden_slot[1] == SMOKE_SLOT && block >= 128;
-        rs.locked_hidden[1] = rs.hidden_slot[1];
-        if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] lock P2 %u %u %u\n", roster_frame(), fid, block);
+        lock_outfit(c, 1);
         kr_write32(c, RAM_P2_FIGHTER, fid);
         kr_write8(c, RAM_UNLOCK_GUSE, 0u);
         kr_write32(c, RAM_P2_HIDMODE, 1u);
@@ -684,7 +719,7 @@ void mkg_roster_p2_confirm(kr_ctx *c) {
         kr_write32(c, RAM_P2_HIDMODE, saved_hid);
         return;
     }
-    rs.locked_hidden[1] = 0;
+    rs.locked_hidden[1] = rs.human[1] = 0;
     if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P2 %u\n", roster_frame());
     f_8c155560(c);
 }
@@ -745,8 +780,12 @@ void mkg_roster_draw(void) {
         } else
 #endif
         if (portrait_tex[i]) {
-            int alt = i == SMOKE_SLOT - 1 && purple_tex && (rs.purple[0] || rs.purple[1]);
-            kr_overlay_blit(alt ? purple_tex : portrait_tex[i], sx, sy, sw, sh, 0xFFFFFFFFu);
+            unsigned tex = portrait_tex[i];
+            if (i == SMOKE_SLOT - 1) {
+                if (human_tex && (rs.human[0] || rs.human[1])) tex = human_tex;
+                else if (purple_tex && (rs.purple[0] || rs.purple[1])) tex = purple_tex;
+            }
+            kr_overlay_blit(tex, sx, sy, sw, sh, 0xFFFFFFFFu);
         } else {
             kr_overlay_rect(sx, sy, sw, sh, 0x241828FFu);
         }

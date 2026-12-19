@@ -88,7 +88,8 @@ void mkg_cyber_particle_spawn(kr_ctx *c) {
             uint32_t id = kr_read32(c, RAM_P1_FIGHTER + 8 * p);
             if (caller == 0x8c093ca6u) {
                 if (id == 0 && cyber_player(c, p)) rs.particle[slot] = ROBOT_SMOKE;
-            } else if (!rs.red_blood && (id == 20 || id == 22 || cyber_player(c, p))) {
+            } else if (!rs.red_blood && (id == 20 || id == 22 ||
+                                         (cyber_player(c, p) && !rs.human[p]))) {
                 rs.particle[slot] = ROBOT_OIL;
             }
         }

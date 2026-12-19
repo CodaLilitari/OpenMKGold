@@ -30,9 +30,12 @@ static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
     /* Blank regions below the tower art. Replicate a one-pixel border
      * so the stock filter can never sample a neighboring portrait. */
     static const unsigned tile_x[] = {0, 360, 424};
+    /* There is one climbing player. Both gray forms share a private tile. */
+    unsigned player = kr_read32(c, 0x8c33619cu) == 1 ? 0 : 1;
     uint32_t src[58 * 58];
     for (unsigned i = 0; i < 3; ++i) {
-        read_portrait(kr_ram + (pixels & 0xffffffu), HIDDEN_COUNT + i, src);
+        unsigned portrait = i == 1 && human_smoke(c, player) ? HUMAN_PORTRAIT : HIDDEN_COUNT + i;
+        read_portrait(kr_ram + (pixels & 0xffffffu), portrait, src);
         for (unsigned y = 0; y < 60; ++y) {
             unsigned sy = y == 0 ? 0 : y == 59 ? 57 : y - 1;
             for (unsigned x = 0; x < 60; ++x) {
