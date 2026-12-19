@@ -8,11 +8,27 @@ The Linux v1.1.0 preview uses [original flared capitals](../../../launcher/setup
 
 ![Setup with optional update checks disabled](../setup-gui.png)
 
+## Smoke and Options in v1.1.1
+
+These are whole frames from a Windows x64 player built locally with the v1.1.1 changes (SHA-256 `ca141af0a8d5d7b1c0c2e1b2c4c5adf7ce0fda6fe531ab3cf456373c51e6eb83`). The [offline MCP driver](../../agent.md) supplied the inputs. Frame numbers are local to each run.
+
+On Smoke, P1 held Start, tapped Low Punch and released both. Watch the bottom-left cell as the portrait turns. The top-left Cyrax portrait stays in its original orientation.
+
+| Charcoal · 3,742 | Flip · 3,782 | Purple · 3,870 |
+| --- | --- | --- |
+| ![Charcoal Smoke](smoke-gray.png) | ![Yin-yang on Smoke's cell](smoke-flip.png) | ![Purple Smoke](smoke-alt.png) |
+
+In Options, P1 moved up five rows from Exit and pressed Right twice. [Cyborg blood settings](../../local-robots.md#cyborg-blood) explain the scope of each choice.
+
+| Oil · 3,329 | Red · 3,386 | Disabled · 3,443 |
+| --- | --- | --- |
+| ![Cyborg Oil](options-oil.png) | ![Cyborg Red](options-red.png) | ![Blood Disabled](options-off.png) |
+
 ## Hidden Human Smoke
 
-The Windows player (SHA-256 `89efd2f4e5cd9535650539a0c36b9b5fe6da11c7de91cdc9d6743356fedfa2c2`) ran with the [offline MCP driver](../../agent.md). P1 selected Hidden, tapped Up, Right, Right and held Block + Run for 12 frames. P2 picked purple Smoke for the battle and spear captures. A separate run used regular Sub-Zero to check both faces side by side. The ladder capture comes from single-player arcade.
+For the v1.1.1 selection capture, P1 chose Hidden, tapped Up, Right, Right, then held Run for 11 frames and both Block and Run for 12. The remaining Human Smoke images came from an earlier Windows player (SHA-256 `89efd2f4e5cd9535650539a0c36b9b5fe6da11c7de91cdc9d6743356fedfa2c2`). P2 picked purple Smoke for the battle and spear captures. A separate run used regular Sub-Zero to check both faces side by side. The ladder capture comes from single-player arcade.
 
-| Locked portrait · 5,862 | Versus Sub-Zero · 6,172 |
+| Locked portrait · 5,873 | Versus Sub-Zero · 6,172 |
 | --- | --- |
 | ![Human Smoke in the lower left cell](human-select.png) | ![Gray masked ninja beside blue Sub-Zero](human-versus.png) |
 | Vapor · 6,522 | Spear · 6,751 |
@@ -22,9 +38,9 @@ The Windows player (SHA-256 `89efd2f4e5cd9535650539a0c36b9b5fe6da11c7de91cdc9d67
 
 ## Local versus
 
-The [offline MCP driver](../../agent.md) supplied two virtual controllers to the Windows player. Player 1 selected Cyber Sub-Zero. Player 2 used Block to confirm purple Smoke. A separate run paired both Smoke outfits.
+The v1.1.1 selection frame shows P1 on Cyber Sub-Zero and P2 on Smoke. P2 then used Start and Low Punch to flip to purple. The original versus and combat frames below show the same pairing and a separate match between both Smoke outfits.
 
-| Character select · frame 5,722 | Versus · frame 6,076 |
+| Character select · frame 5,700 | Versus · frame 6,076 |
 | --- | --- |
 | ![Fifth row with Smoke, Goro, Noob Saibot, Sektor and Cyber Sub-Zero](roster.png) | ![Blue Cyber Sub-Zero faces purple Smoke on the versus screen](versus.png) |
 | Combat · frame 6,336 | Smoke mirror match · frame 6,076 |
@@ -32,9 +48,9 @@ The [offline MCP driver](../../agent.md) supplied two virtual controllers to the
 
 ## Arcade ladder
 
-Three Windows runs followed the same arcade menu sequence. Each frame was captured at virtual frame 4,630 after the camera reached the tower. Only the player tile differs. See the [fighter guide](../../local-robots.md) for the selection inputs.
+P1 confirmed charcoal Smoke directly in one arcade run and purple Smoke after the flip in another. Both use the v1.1.1 build above. The Cyber Sub-Zero capture is from the earlier Windows build. See the [fighter guide](../../local-robots.md) for the selection inputs.
 
-| Cyber Sub-Zero | Charcoal Smoke | Purple Smoke |
+| Cyber Sub-Zero · 4,630 | Charcoal Smoke · 4,534 | Purple Smoke · 4,662 |
 | --- | --- | --- |
 | ![Cyber Sub-Zero on the tower](ladder-cyber.png) | ![Charcoal Smoke on the tower](ladder-charcoal.png) | ![Purple Smoke on the tower](ladder-purple.png) |
 

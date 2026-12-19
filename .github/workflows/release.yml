@@ -89,33 +89,36 @@ jobs:
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (Linux x64)
           ======================
-          1. Run ./OpenMKGold
-          2. On first launch, the original MK Gold One-Time Asset Setup GUI opens
-             automatically. Select (or drag and drop) your own Mortal Kombat Gold
-             (US V1.006 / Redump Rev 1) .chd or .gdi, choose your
-             HD resolution / MSAA / 16:9 / Enhanced Roster & Online options, and
-             click "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP".
-             (Requires python3 and gcc or clang for the one-time local compile.)
-          3. Every launch after that skips setup and boots straight into the game!
-             Pass --setup anytime to re-open the Setup GUI.
-          4. In-game:
-             - Choose Online under Tournament to browse or create a lobby, chat or connect directly.
-             - The fifth row includes Goro, Noob Saibot and Sektor. Enhanced offline
-               play also adds Smoke and Cyber Sub-Zero. Press Block for purple Smoke.
-             - Host your own Lobby & UDP Relay server anytime with:
-               python3 -B tools/lobby_server.py --port 7847
+          Install Python 3.10+ and GCC or Clang (cc).
 
-          Human Smoke (enhanced offline play)
-          Choose Hidden, release Select, then tap Up, Right, Right. On Smoke,
-          press Block + Run together (Q + E or both shoulder buttons).
-          Block alone selects purple Smoke.
+          1. Unpack everything into a new writable folder outside Git. Keep sdl3
+             beside the launcher. Run ./OpenMKGold from the top folder.
+          2. In the one-time setup window, click Browse Disc Image or drag in your
+             own Mortal Kombat Gold US V1.006 (Redump Rev 1) CHD or GDI. Keep all
+             GDI tracks together. Leave Online & Extra Fighters on for the new roster.
+          3. Click Extract Assets & Complete One-Time Setup. The launcher checks
+             your disc, builds the player automatically and starts the game.
+          4. Use the same launcher next time. Keep your image in its original location.
+             Run the launcher with --setup to reopen the setup window.
 
-          Updates are optional and off by default. Run the launcher with --setup
-          to toggle Auto Update Checks, then close the window. You can also run
-          the launcher with --check-updates for a single check after setup.
-          Install and play builds a new copy beside this one using your disc.
-          Start the new launcher from its new folder for future sessions.
-          See docs/updates.md for details, including how to upgrade from v1.0.0.
+          Enhanced offline play
+          - Options > Blood. Use Left or Right for Cyborg Oil, Cyborg Red or Blood
+            Disabled. Oil applies only to Cyrax, Sektor, cyborg Smoke and Cyber
+            Sub-Zero. Human Smoke bleeds red when blood is on.
+          - Smoke's costume. Hold Start, tap Low Punch and release both. Wait for
+            the portrait to turn, then confirm with Low Punch. On a keyboard use
+            Enter and J, then J. On a pad use Start/Menu and South, then South.
+          - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
+            On Smoke, press Block + Run together (Q + E or both shoulder buttons).
+
+          Online Kombat is below Tournament. See docs/online.md for lobbies and chat.
+          See docs/play.md for the illustrated setup guide and docs/controls.md for inputs.
+
+          Updates
+          Automatic checks start off. Use --check-updates after setup to check once.
+          Install and play builds a new copy beside this one using your disc. Open
+          that folder's launcher next time. Keep old quick states with the old game.
+          See docs/updates.md for VMU saves and manual upgrades from v1.0.0.
 
           No disc files or recompiled retail code are shipped in this release.
           EOF
@@ -190,32 +193,36 @@ jobs:
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (Windows x64)
           ========================
-          1. Double-click OpenMKGold.exe.
-          2. On first launch, the original MK Gold One-Time Asset Setup GUI opens
-             automatically. Click "BROWSE DISC IMAGE (.CHD / .GDI)" or drag and
-             drop your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) .chd
-             or .gdi, choose your HD / MSAA / 16:9 / Enhanced options, and click
-             "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP".
-             (Requires Python 3.10+ and x64 MinGW-w64 GCC on PATH for the one-time local build.
-              SDL3 headers & DLL are already bundled inside sdl3\.)
-          3. Every launch after that skips setup and boots straight into the game!
-             Run OpenMKGold.exe --setup anytime to re-open the Setup GUI.
-          4. In-game:
-             - Choose Online under Tournament to browse or create a lobby, chat or connect directly.
-             - The fifth row includes Goro, Noob Saibot and Sektor. Enhanced offline
-               play also adds Smoke and Cyber Sub-Zero. Press Block for purple Smoke.
+          Install Python 3.10+ and x64 MinGW-w64 GCC. Put python and gcc on PATH.
 
-          Human Smoke (enhanced offline play)
-          Choose Hidden, release Select, then tap Up, Right, Right. On Smoke,
-          press Block + Run together (Q + E or both shoulder buttons).
-          Block alone selects purple Smoke.
+          1. Unpack everything into a new writable folder outside Git. Keep sdl3
+             beside the launcher. Double-click OpenMKGold.exe from the top folder.
+          2. In the one-time setup window, click Browse Disc Image or drag in your
+             own Mortal Kombat Gold US V1.006 (Redump Rev 1) CHD or GDI. Keep all
+             GDI tracks together. Leave Online & Extra Fighters on for the new roster.
+          3. Click Extract Assets & Complete One-Time Setup. The launcher checks
+             your disc, builds the player automatically and starts the game.
+          4. Use the same launcher next time. Keep your image in its original location.
+             Run the launcher with --setup to reopen the setup window.
 
-          Updates are optional and off by default. Run the launcher with --setup
-          to toggle Auto Update Checks, then close the window. You can also run
-          the launcher with --check-updates for a single check after setup.
-          Install and play builds a new copy beside this one using your disc.
-          Start the new launcher from its new folder for future sessions.
-          See docs/updates.md for details, including how to upgrade from v1.0.0.
+          Enhanced offline play
+          - Options > Blood. Use Left or Right for Cyborg Oil, Cyborg Red or Blood
+            Disabled. Oil applies only to Cyrax, Sektor, cyborg Smoke and Cyber
+            Sub-Zero. Human Smoke bleeds red when blood is on.
+          - Smoke's costume. Hold Start, tap Low Punch and release both. Wait for
+            the portrait to turn, then confirm with Low Punch. On a keyboard use
+            Enter and J, then J. On a pad use Start/Menu and South, then South.
+          - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
+            On Smoke, press Block + Run together (Q + E or both shoulder buttons).
+
+          Online Kombat is below Tournament. See docs/online.md for lobbies and chat.
+          See docs/play.md for the illustrated setup guide and docs/controls.md for inputs.
+
+          Updates
+          Automatic checks start off. Use --check-updates after setup to check once.
+          Install and play builds a new copy beside this one using your disc. Open
+          that folder's launcher next time. Keep old quick states with the old game.
+          See docs/updates.md for VMU saves and manual upgrades from v1.0.0.
 
           No disc files or recompiled retail code are shipped in this release.
           EOF
@@ -304,25 +311,36 @@ jobs:
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (macOS arm64)
           ========================
-          1. Run ./OpenMKGold
-          2. On first launch, the original MK Gold One-Time Asset Setup GUI opens
-             automatically. Select (or drag and drop) your own Mortal Kombat Gold
-             (US V1.006 / Redump Rev 1) .chd or .gdi and click
-             "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP".
-             (Requires Xcode Command Line Tools clang + python3; SDL3 is bundled.)
-          3. Every launch after that skips setup and boots straight into the game!
+          Install Python 3.10+ and the Xcode Command Line Tools (Clang).
 
-          Human Smoke (enhanced offline play)
-          Choose Hidden, release Select, then tap Up, Right, Right. On Smoke,
-          press Block + Run together (Q + E or both shoulder buttons).
-          Block alone selects purple Smoke.
+          1. Unpack everything into a new writable folder outside Git. Keep sdl3
+             beside the launcher. Run ./OpenMKGold from the top folder.
+          2. In the one-time setup window, click Browse Disc Image or drag in your
+             own Mortal Kombat Gold US V1.006 (Redump Rev 1) CHD or GDI. Keep all
+             GDI tracks together. Leave Online & Extra Fighters on for the new roster.
+          3. Click Extract Assets & Complete One-Time Setup. The launcher checks
+             your disc, builds the player automatically and starts the game.
+          4. Use the same launcher next time. Keep your image in its original location.
+             Run the launcher with --setup to reopen the setup window.
 
-          Updates are optional and off by default. Run the launcher with --setup
-          to toggle Auto Update Checks, then close the window. You can also run
-          the launcher with --check-updates for a single check after setup.
-          Install and play builds a new copy beside this one using your disc.
-          Start the new launcher from its new folder for future sessions.
-          See docs/updates.md for details, including how to upgrade from v1.0.0.
+          Enhanced offline play
+          - Options > Blood. Use Left or Right for Cyborg Oil, Cyborg Red or Blood
+            Disabled. Oil applies only to Cyrax, Sektor, cyborg Smoke and Cyber
+            Sub-Zero. Human Smoke bleeds red when blood is on.
+          - Smoke's costume. Hold Start, tap Low Punch and release both. Wait for
+            the portrait to turn, then confirm with Low Punch. On a keyboard use
+            Enter and J, then J. On a pad use Start/Menu and South, then South.
+          - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
+            On Smoke, press Block + Run together (Q + E or both shoulder buttons).
+
+          Online Kombat is below Tournament. See docs/online.md for lobbies and chat.
+          See docs/play.md for the illustrated setup guide and docs/controls.md for inputs.
+
+          Updates
+          Automatic checks start off. Use --check-updates after setup to check once.
+          Install and play builds a new copy beside this one using your disc. Open
+          that folder's launcher next time. Keep old quick states with the old game.
+          See docs/updates.md for VMU saves and manual upgrades from v1.0.0.
 
           No disc files or recompiled retail code are shipped in this release.
           EOF
@@ -392,24 +410,20 @@ jobs:
           sha256sum openmkgold-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cat > /tmp/release-notes.md <<'EOF'
-          Build Mortal Kombat Gold on your computer from your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI image. Download the package for your platform below. Each includes SDL3 and the matching Katana sources. No game disc or prebuilt retail player is included.
+          ### Download and play
 
-          ### Installing or upgrading
+          1. Under **Assets**, download [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip), [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-linux-x64.tar.gz) or [macOS for Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-macos-arm64.tar.gz). Each package includes SDL3 and Katana. The source archives are for developers.
+          2. Install **Python 3.10+** and your platform's compiler. Use x64 MinGW-w64 GCC on Windows, GCC or Clang on Linux, or Xcode Command Line Tools on macOS. [Setup requirements](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-your-package)
+          3. Unpack the whole download into a fresh writable folder outside Git. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or Mac. In the [one-time setup window](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#one-time-setup), choose your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI. Click **Extract Assets & Complete One-Time Setup**. The launcher builds the player automatically and starts the game.
 
-          Unpack into a fresh folder outside Git. Run the top-level OpenMKGold launcher. First setup requires Python 3.10+ and a C compiler (x64 MinGW-w64 GCC on Windows, GCC or Clang on Linux, Xcode Command Line Tools on Apple silicon).
+          **Already on v1.1.0?** Run the top-level launcher with `--check-updates` after setup. The updater installs beside your old copy and carries over VMU saves. Make fresh quick states in v1.1.1. Keep v1.1.0 quick states with the old player. For v1.0.0 or manual upgrades, follow the [save transfer guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md).
 
-          **Upgrading from v1.0.0?** Keep your existing folder and install this version separately. That launcher predates automatic checks. After setup, close both players before copying your VMU saves. [Upgrade instructions](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md)
+          ### What's changed in v1.1.1
 
-          ### What's new
-
-          - **Human Smoke** joins enhanced offline play. Choose Hidden, release Select, tap Up, Right, Right, then press Block + Run together on Smoke. Both players can use this trick. [See the new portraits and fight captures](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/enhanced/README.md#hidden-human-smoke).
-          - Cyborg Smoke has charcoal and purple outfits. Cyber Sub-Zero has frost. Both have disc-derived voices and ladder portraits. Cyborgs bleed oil by default. Tap Run at character select to switch to red.
-          - Online Kombat adds lobby chat, room browsing, and direct and relay play. The new fighters stay offline.
-          - Updated keyboard, gamepad and two-player profiles, caret key aliases, offline MCP controls and a standalone Windows SDL3 runtime.
-          - The [one-time setup screen](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/setup-gui.png) now uses an original typeface inspired by the in-game menus.
-          - **Auto Update Checks** are off by default. Enable them in setup or use `--check-updates` once. New releases require your approval before download and local rebuild.
-
-          [Controls](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/controls.md) | [Fighter guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md)
+          - **Options → Blood** in enhanced offline play now offers Cyborg Oil, Cyborg Red and Blood Disabled. Only Cyrax, Sektor, cyborg Smoke and Cyber Sub-Zero use oil. Human Smoke still bleeds red when blood is on. Oil or red lasts for the session.
+          - **Smoke uses the regular costume flip.** Hold Start and tap Low Punch, release both, then confirm after the portrait turns. On a keyboard, hold Enter and tap J, release both, then press J. [Controls](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/controls.md)
+          - **Both cyborg Smoke outfits face the opposite way from Cyrax** on character select and the arcade ladder. The roster no longer shows blood or costume prompts. [See the portraits and Options screen](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md)
+          - The [illustrated player guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md) and all three quick starts now lead with the setup window and downloads.
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           gh release create "$TAG" openmkgold-* SHA256SUMS.txt \

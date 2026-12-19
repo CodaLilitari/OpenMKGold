@@ -36,7 +36,17 @@ To reach Smoke from a fresh `menu` preset, pass this sequence to `step` and chec
 ]}
 ```
 
-The expected P1 `row5` value is 5. To confirm the alternate, send `{"frames":12,"p1":["block"]}` and then `{"frames":130}`. Check for `"robot":"smoke_purple"`. The original fighting ID stays 0. Other robot values are `smoke`, `cyber_sub_zero` and `null`. Row 5 uses internal slot numbers 1 through 5 for Goro, Noob Saibot, Sektor, Cyber Sub-Zero and Smoke respectively. Value 0 means no added cell. The `game` object is empty before the menu registers its observer. Cursor fields are meaningful while `select_visible` is true.
+The expected P1 `row5` value is 5. To choose purple Smoke, hold Start, tap A, release both, wait for the flip and confirm with A. Send this to `step`.
+
+```json
+{"sequence":[
+  {"frames":6,"p1":["start"]},{"frames":12,"p1":["start","a"]},
+  {"frames":12,"p1":["start"]},{"frames":98},
+  {"frames":12,"p1":["a"]},{"frames":130}
+]}
+```
+
+Check for `"robot":"smoke_purple"`. The original fighting ID stays 0. Other robot values are `smoke`, `cyber_sub_zero` and `null`. Row 5 uses internal slot numbers 1 through 5 for Goro, Noob Saibot, Sektor, Cyber Sub-Zero and Smoke respectively. Value 0 means no added cell. The `game` object is empty before the menu registers its observer. Cursor fields are meaningful while `select_visible` is true.
 
 For [Human Smoke](local-robots.md#human-smoke), start from P1's initial cursor on Cyrax before the two Up presses. Tap Right three times, Up, Select, Up, Right, Right. Use 12 frames down and 38 frames released per tap. Confirm with `{"frames":12,"p1":["block","run"]}`. Expect `"robot":"smoke_human"`, `"fighter_id":0` and the previous `cyborg_blood` setting. The `robot` field identifies the chosen outfit, including the hidden human variant.
 

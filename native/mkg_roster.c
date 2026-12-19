@@ -30,9 +30,9 @@
 #include "mkg_enhancements.h"
 #include "kr/kr_disc.h"
 #include "kr/kr_lib.h"
-#include "kr/kr_maple.h"
 #include "kr/kr_state.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -65,6 +65,7 @@ extern void f_8c155620(kr_ctx *c); /* P2 Confirm finish */
 #define RAM_P2_HIDMODE   0x8C3361DCu
 #define RAM_P1_NUMHIDE   0x8C3361E0u
 #define RAM_P2_NUMHIDE   0x8C3361E4u
+#define RAM_P1_COSTUME   0x8C315474u
 #define RAM_P1_FIGHTER   0x8C3162B4u
 #define RAM_P2_FIGHTER   0x8C3162BCu
 #define RAM_UNLOCK_GORO  0x8C33620Fu
@@ -128,16 +129,22 @@ static struct {
     uint32_t hidden_slot[2];   /* 0 = normal 4x5/bar, 1 = Goro, 2 = Noob Saibot, 3 = Sektor, 4 = Cyber, 5 = Smoke */
     uint32_t locked_hidden[2]; /* remembered when player locks in a hidden fighter */
     uint32_t visible_until;    /* virtual frame, never decremented from a draw callback */
-    uint32_t p_state[2];       /* mirrored P1/P2 select state for cursor pulse vs lock */
+    /* Preserve the v1.1.0 four-byte cursor records. On little-endian
+     * hosts their low byte held the select state (0, 1 or 2). */
+    struct {
+        uint8_t state, flip_slot;
+        uint16_t flip_start;   /* only used during an 84-tick turn */
+    } cursor[2];
     uint8_t particle[200];
-    uint8_t red_blood, run_down[2], purple[2], human[2];
+    uint8_t red_blood, reserved[2], purple[2], human[2];
 } rs;
+_Static_assert(sizeof rs == 236, "preserve the v1.1.0 roster state size");
 
 static int roster_state_registered;
 #include "mkg_cyber.h"
 
 static unsigned portrait_tex[SMOKE_SLOT];
-static unsigned purple_tex, human_tex;
+static unsigned purple_tex, human_tex, flip_tex;
 static unsigned row5_stone_tex[2]; /* three or five cells, for online/offline transitions */
 static unsigned cursor_num_tex[2]; /* authentic "1" (red) and "2" (green) sprites from SELECT_G.IMG */
 static uint32_t roster_frame(void) {
@@ -183,6 +190,51 @@ static void ensure_roster_init(kr_ctx *c) {
         roster_state_registered = 1;
     }
     mkg_ensure_hidden_unlocked(c);
+}
+
+/* Options row 7 has separate left/right dispatch sites but both call
+ * 8C15CA00. Only the retail on/off bit belongs in the saved VMU byte.
+ * Keep the cyborg choice in the same session state as the particle tint. */
+#define RAM_BLOOD_ON      0x8C3369A5u
+#define RAM_BLOOD_LABEL   0x8C336AC0u /* table 8C3369B0 + 7 * 36 + 20 */
+#define RAM_BLOOD_TEXT    0x8C00EE10u /* between Online and the two winner captions */
+#define OPTIONS_LEFT_PR   0x8C15A52Eu
+#define OPTIONS_RIGHT_PR  0x8C15A58Eu
+
+extern void f_8c15ca00(kr_ctx *);
+extern void f_8c15cca0(kr_ctx *);
+
+void mkg_options_blood(kr_ctx *c) {
+    if (kr_overlay_classic_mode() || kr_overlay_is_online() ||
+        (c->pr != OPTIONS_LEFT_PR && c->pr != OPTIONS_RIGHT_PR)) {
+        f_8c15ca00(c);
+        return;
+    }
+    ensure_roster_init(c);
+    enum { BLOOD_OFF, CYBORG_OIL, CYBORG_RED };
+    unsigned current = kr_read8(c, RAM_BLOOD_ON) ? (rs.red_blood ? CYBORG_RED : CYBORG_OIL) : BLOOD_OFF;
+    unsigned next = (current + (c->pr == OPTIONS_LEFT_PR ? 2 : 1)) % 3;
+    if (next != BLOOD_OFF) rs.red_blood = next == CYBORG_RED;
+    kr_write8(c, RAM_BLOOD_ON, next != BLOOD_OFF);
+}
+
+/* Let the game lay out, highlight and draw the row with its own font. All
+ * other rows keep using the shared format buffer. Preserve Blood Disabled. */
+void mkg_options_refresh(kr_ctx *c) {
+    if (kr_overlay_classic_mode() || kr_overlay_is_online() || !kr_read8(c, RAM_BLOOD_ON)) {
+        f_8c15cca0(c);
+        return;
+    }
+    ensure_roster_init(c);
+    const char *label = rs.red_blood ? "Blood On  Cyborg Red" : "Blood On  Cyborg Oil";
+    for (unsigned i = 0; ; i++) {
+        kr_write8(c, RAM_BLOOD_TEXT + i, (uint8_t)label[i]);
+        if (!label[i]) break;
+    }
+    uint32_t previous = kr_read32(c, RAM_BLOOD_LABEL);
+    kr_write32(c, RAM_BLOOD_LABEL, RAM_BLOOD_TEXT);
+    f_8c15cca0(c);
+    kr_write32(c, RAM_BLOOD_LABEL, previous);
 }
 
 /* 0x8C090C40: VMU Load Configuration Data -> RAM. Re-asserts hidden fighter unlocks in enhanced
@@ -288,7 +340,10 @@ static void read_portrait(const uint8_t *pix, unsigned i, uint32_t *src) {
             if (i == HUMAN_PORTRAIT)
                 v = human_portrait_pixel(pix, ox + x, oy + y, v);
             else if (i >= SMOKE_SLOT - 1) v = smoke_palette(v, i == PURPLE_PORTRAIT, 1);
-            src[y * 58u + x] = argb1555_to_rgba8888(v);
+            /* Mirror only the two cyborg Smoke portraits. This shared
+             * crop also supplies the arcade player tile. */
+            unsigned dx = i == SMOKE_SLOT - 1 || i == PURPLE_PORTRAIT ? 57u - x : x;
+            src[y * 58u + dx] = argb1555_to_rgba8888(v);
         }
     }
 }
@@ -383,6 +438,13 @@ static void load_disc_portraits_once(void) {
             }
             free(stone);
         }
+
+        /* SELECT_G.GEO +0x1b60, back of the rotating selection tile. */
+        uint32_t back[60 * 60];
+        for (unsigned y = 0; y < 60; ++y)
+            for (unsigned x = 0; x < 60; ++x)
+                back[y * 60 + x] = sample_select_px(pix, 120 + x, 396 + y);
+        flip_tex = kr_overlay_create_texture(60, 60, back);
 
         /* Authentic Red "1" sprite (SELECT_G x=475..500, y=223..269 -> 26x47). */
         uint32_t num1[26u * 47u];
@@ -532,7 +594,7 @@ void mkg_roster_enter(kr_ctx *c) {
             rs.purple[p] = 0;
             rs.human[p] = 0;
         }
-        memset(rs.run_down, 0, sizeof rs.run_down);
+        rs.cursor[0].flip_slot = rs.cursor[1].flip_slot = 0;
         memset(rs.particle, 0, sizeof rs.particle);
         if (bypass) return;
         const char *test_slot = getenv("KR_TEST_HIDDEN_SLOT");
@@ -593,70 +655,83 @@ static int select_run(kr_ctx *c, unsigned p) {
     return !(kr_read32(c, 0x8c2f307cu) & (p ? 0x40u : 0x04u));
 }
 
-static void lock_outfit(kr_ctx *c, unsigned p) {
-    uint8_t block = 0;
-    kr_maple_port_read(p, NULL, NULL, NULL, &block, NULL);
-    rs.human[p] = hidden_smoke(c, p) && select_block(c, p) && select_run(c, p);
-    rs.purple[p] = rs.hidden_slot[p] == SMOKE_SLOT && !rs.human[p] && block >= 128;
-    rs.locked_hidden[p] = rs.hidden_slot[p];
-    if (getenv("MKG_CYBER_TRACE"))
-        fprintf(stderr, "[cyber] lock P%u %u slot=%u block=%u human=%u\n",
-                p + 1, roster_frame(), rs.hidden_slot[p], block, rs.human[p]);
+/* The original costume task rotates a portrait for 32 ticks, pauses on its
+ * back for 20, then completes the turn in 32. The fifth row is an overlay.
+ * Keep its parked fourth-row portrait still and follow the same task clock
+ * for the visible cell. Leave the costume counter and sound to the game. */
+extern void f_8c155b40(kr_ctx *);
+void mkg_roster_flip(kr_ctx *c) {
+    const uint32_t task = 0x8c000000u | ((kr_read32(c, 0x8c2f3120u) & 0xffffffu) << 2);
+    unsigned p = kr_read32(c, task + 12) - 0x238u;
+    if (p > 1 || row5_count() != SMOKE_SLOT) {
+        f_8c155b40(c);
+        return;
+    }
+    unsigned phase = kr_read32(c, task + 132);
+    if (!phase) {
+        rs.cursor[p].flip_slot = rs.hidden_slot[p];
+        rs.cursor[p].flip_start = (uint16_t)roster_frame();
+    }
+    f_8c155b40(c);
+    if (!rs.cursor[p].flip_slot) return;
+    if ((phase == 0 || phase == 2) && kr_read32(c, task + 132) == phase + 1) {
+        /* 8C155C1E and 8C155C9A store the Y angular velocity in the
+         * portrait object, whose word handle is in the task's object slot. */
+        uint32_t h = kr_read32(c, 0x8c2f311cu);
+        uint32_t obj = 0x8c000000u | ((h & 0xffffffu) << 2);
+        if (h && kr_is_ram(obj + 40) && kr_read32(c, obj + 40) == kr_read32(c, 0x8c155decu))
+            kr_write32(c, obj + 40, 0);
+    }
+    if (phase >= 3 || !kr_read32(c, task + 132)) {
+        /* 8C155D30 commits the counter at the end of the turn. The
+         * general cursor tick can pause while the other player locks in. */
+        if (rs.hidden_slot[p] == SMOKE_SLOT && !rs.locked_hidden[p])
+            rs.purple[p] = kr_read32(c, RAM_P1_COSTUME + 4 * p) & 1u;
+        rs.cursor[p].flip_slot = 0;
+    }
 }
 
-/* Sample both players on the emulated clock, never in a render callback.
- * Read the same active-low Run bits as the select dispatcher so trigger
- * thresholds and remapped controls agree with the events consumed below. */
-static void robot_controls(kr_ctx *c) {
-    if (kr_overlay_is_online()) return;
-    enum { RUN_UP, RUN_HELD, RUN_PENDING };
-    int toggle = 0;
-    for (unsigned p = 0; p < 2; ++p) {
-        uint8_t block = 0;
-        int run = select_run(c, p);
-        kr_maple_port_read(p, NULL, NULL, NULL, &block, NULL);
-        if (!rs.p_state[p] && !rs.locked_hidden[p]) {
-            rs.purple[p] = rs.hidden_slot[p] == SMOKE_SLOT && block >= 128;
-            /* Allow Run to arrive before Block. A lone tap on this cell
-             * changes the oil setting on release. The chord consumes it. */
-            if (run && hidden_smoke(c, p) && !select_block(c, p) &&
-                rs.run_down[p] != RUN_HELD) {
-                rs.run_down[p] = RUN_PENDING;
-                continue;
-            }
-            if ((!run && rs.run_down[p] == RUN_PENDING) ||
-                (run && !rs.run_down[p] && !hidden_smoke(c, p))) toggle = 1;
-        }
-        rs.run_down[p] = run ? RUN_HELD : RUN_UP;
-    }
-    if (toggle) {
-        rs.red_blood ^= 1;
-        if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] red blood %u\n", rs.red_blood);
-    }
+/* The retail portrait flip at 8C155B40 advances each player's costume
+ * index. Sektor's four entries alternate between two looks. Sample that
+ * same parity before the mirror-match loader can reassign the index. */
+static int purple_outfit(kr_ctx *c, unsigned p) {
+    return rs.hidden_slot[p] == SMOKE_SLOT && row5_count() == SMOKE_SLOT &&
+           (kr_read32(c, RAM_P1_COSTUME + 4 * p) & 1u);
+}
+
+static void lock_outfit(kr_ctx *c, unsigned p) {
+    rs.human[p] = hidden_smoke(c, p) && select_block(c, p) && select_run(c, p);
+    rs.purple[p] = !rs.human[p] && purple_outfit(c, p);
+    rs.locked_hidden[p] = rs.hidden_slot[p];
+    if (getenv("MKG_CYBER_TRACE"))
+        fprintf(stderr, "[cyber] lock P%u %u slot=%u purple=%u human=%u\n",
+                p + 1, roster_frame(), rs.hidden_slot[p], rs.purple[p], rs.human[p]);
 }
 
 void mkg_roster_frame_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
         rs.visible_until = roster_frame() + 4u;
-        rs.p_state[0] = kr_read32(c, RAM_P1_STATE);
-        rs.p_state[1] = kr_read32(c, RAM_P2_STATE);
-        robot_controls(c);
+        rs.cursor[0].state = kr_read32(c, RAM_P1_STATE);
+        rs.cursor[1].state = kr_read32(c, RAM_P2_STATE);
         /* If player entered a submode (GROUP / HIDDEN / WEAPON), clear Row 5 hover cleanly. */
-        if (rs.p_state[0] == 2u) rs.hidden_slot[0] = 0u;
-        if (rs.p_state[1] == 2u) rs.hidden_slot[1] = 0u;
+        if (rs.cursor[0].state == 2u) rs.hidden_slot[0] = 0u;
+        if (rs.cursor[1].state == 2u) rs.hidden_slot[1] = 0u;
     }
     f_8c1528e0(c);
+    if (row5_count() == SMOKE_SLOT) {
+        for (unsigned p = 0; p < 2; ++p)
+            if (!rs.locked_hidden[p]) rs.purple[p] = purple_outfit(c, p);
+    }
 }
 
 void mkg_roster_p1_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
         rs.visible_until = roster_frame() + 4u;
-        rs.p_state[0] = kr_read32(c, RAM_P1_STATE);
-        robot_controls(c);
-        /* Consume only the Run task. Other buttons and the timer still confirm. */
-        if (c->pr == 0x8C0E1E2Au && !rs.p_state[0] && !kr_overlay_is_online()) return;
+        rs.cursor[0].state = kr_read32(c, RAM_P1_STATE);
+        /* Allow Run first for the Hidden chord without swallowing Run elsewhere. */
+        if (c->pr == 0x8C0E1E2Au && !rs.cursor[0].state && hidden_smoke(c, 0)) return;
     }
     f_8c1548c0(c);
 }
@@ -665,9 +740,8 @@ void mkg_roster_p2_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
         rs.visible_until = roster_frame() + 4u;
-        rs.p_state[1] = kr_read32(c, RAM_P2_STATE);
-        robot_controls(c);
-        if (c->pr == 0x8C0E298Au && !rs.p_state[1] && !kr_overlay_is_online()) return;
+        rs.cursor[1].state = kr_read32(c, RAM_P2_STATE);
+        if (c->pr == 0x8C0E298Au && !rs.cursor[1].state && hidden_smoke(c, 1)) return;
     }
     f_8c154b60(c);
 }
@@ -694,7 +768,7 @@ void mkg_roster_p1_confirm(kr_ctx *c) {
         kr_write32(c, RAM_P1_HIDMODE, saved_hid);
         return;
     }
-    rs.locked_hidden[0] = rs.human[0] = 0;
+    rs.locked_hidden[0] = rs.purple[0] = rs.human[0] = 0;
     if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P1 %u\n", roster_frame());
     f_8c155120(c);
 }
@@ -719,7 +793,7 @@ void mkg_roster_p2_confirm(kr_ctx *c) {
         kr_write32(c, RAM_P2_HIDMODE, saved_hid);
         return;
     }
-    rs.locked_hidden[1] = rs.human[1] = 0;
+    rs.locked_hidden[1] = rs.purple[1] = rs.human[1] = 0;
     if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P2 %u\n", roster_frame());
     f_8c155560(c);
 }
@@ -739,6 +813,19 @@ static uint32_t pulse_cursor_color(int player, int locked, unsigned tick) {
     if (player == 0)
         return (level << 24) | 0x000000FFu;                 /* P1: pulsing crimson red */
     return (level << 16) | 0xFFu; /* P2: pulsing emerald green */
+}
+
+/* The two cursors share one tile. A locked outfit must not hide the
+ * other player's preview while they are still choosing a costume. */
+static unsigned smoke_preview(unsigned charcoal) {
+    int p1 = rs.hidden_slot[0] == SMOKE_SLOT && !rs.locked_hidden[0];
+    int p2 = rs.hidden_slot[1] == SMOKE_SLOT && !rs.locked_hidden[1];
+    if (p1 || p2) {
+        int purple = (p1 && rs.purple[0]) || (p2 && rs.purple[1]);
+        return purple && purple_tex ? purple_tex : charcoal;
+    }
+    if (human_tex && (rs.human[0] || rs.human[1])) return human_tex;
+    return purple_tex && (rs.purple[0] || rs.purple[1]) ? purple_tex : charcoal;
 }
 
 void mkg_roster_draw(void) {
@@ -781,11 +868,25 @@ void mkg_roster_draw(void) {
 #endif
         if (portrait_tex[i]) {
             unsigned tex = portrait_tex[i];
-            if (i == SMOKE_SLOT - 1) {
-                if (human_tex && (rs.human[0] || rs.human[1])) tex = human_tex;
-                else if (purple_tex && (rs.purple[0] || rs.purple[1])) tex = purple_tex;
+            if (i == SMOKE_SLOT - 1) tex = smoke_preview(tex);
+            float w = sw;
+            for (unsigned p = 0; p < 2; ++p) {
+                if (rs.cursor[p].flip_slot != i + 1 || !flip_tex) continue;
+                unsigned t = (uint16_t)(anim_tick - rs.cursor[p].flip_start);
+                if (t >= 84) continue;
+                float turn = t < 32 ? (float)t : t < 52 ? 32.0f : (float)(t - 20);
+                float face = cosf(turn * 0.09817477f);
+                if (face < 0) tex = flip_tex;
+                else if (t >= 52 && i == SMOKE_SLOT - 1 && purple_tex && !rs.locked_hidden[p])
+                    tex = rs.purple[p] ? portrait_tex[i] : purple_tex;
+                w = sw * fabsf(face);
+                kr_overlay_rect(sx, sy, sw, sh, 0x060509FFu);
+                float edge = (sw - w) * 0.14f;
+                kr_overlay_rect(sx + (sw - w) * 0.5f + (turn > 32 ? -edge : w),
+                                sy, edge, sh, 0x665679FFu);
+                break;
             }
-            kr_overlay_blit(tex, sx, sy, sw, sh, 0xFFFFFFFFu);
+            if (w >= 1) kr_overlay_blit(tex, sx + (sw - w) * 0.5f, sy, w, sh, 0xFFFFFFFFu);
         } else {
             kr_overlay_rect(sx, sy, sw, sh, 0x241828FFu);
         }
@@ -809,14 +910,14 @@ void mkg_roster_draw(void) {
         float cx = sx + sw * 0.5f;
 
         if (p1_here) {
-            uint32_t col = pulse_cursor_color(0, rs.p_state[0] == 1u, anim_tick);
+            uint32_t col = pulse_cursor_color(0, rs.cursor[0].state == 1u, anim_tick);
             kr_overlay_frame(sx - 6.5f, sy - 5.5f, sw + 13.0f, sh + 11.0f, 6.5f, col);
             float nx = cx - 6.0f;
             if (cursor_num_tex[0])
                 kr_overlay_blit(cursor_num_tex[0], nx, sy + 7.0f, 12.0f, 21.0f, 0xFFFFFFFFu);
         }
         if (p2_here) {
-            uint32_t col = pulse_cursor_color(1, rs.p_state[1] == 1u, anim_tick);
+            uint32_t col = pulse_cursor_color(1, rs.cursor[1].state == 1u, anim_tick);
             float pad = p1_here ? 3.5f : 6.5f;
             kr_overlay_frame(sx - pad, sy - (pad - 1.0f), sw + pad * 2.0f, sh + (pad - 1.0f) * 2.0f,
                              p1_here ? 3.5f : 6.5f, col);
@@ -825,7 +926,4 @@ void mkg_roster_draw(void) {
                 kr_overlay_blit(cursor_num_tex[1], nx, sy + sh - 25.0f, 23.0f, 19.0f, 0xFFFFFFFFu);
         }
     }
-    if (!kr_overlay_is_online())
-        mkg_roster_footer(rs.red_blood, rs.hidden_slot[0] == SMOKE_SLOT ||
-                          rs.hidden_slot[1] == SMOKE_SLOT);
 }

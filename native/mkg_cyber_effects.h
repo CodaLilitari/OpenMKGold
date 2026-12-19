@@ -44,6 +44,15 @@ void mkg_cyber_smoke_attach(kr_ctx *c) {
     if (smoke && !c->resume && !kr_read32(c, 0x8c2f3074u)) f_8c0939c0(c);
 }
 
+/* An actor must be a stock robot or a confirmed mechanical variant on
+ * this side. Scorpion, Sub-Zero and Human Smoke share the same move IDs. */
+static int oil_victim(kr_ctx *c, unsigned p, uint32_t id) {
+    if (rs.red_blood) return 0;
+    if (id == 20 || id == 22) return 1; /* Cyrax, Sektor */
+    if (id != 0 && id != 4) return 0;
+    return cyber_player(c, p) && !human_smoke(c, p);
+}
+
 void mkg_cyber_particle_spawn(kr_ctx *c) {
     /* 8C06C0E0 copies the victim to 8C2F3114. 8C087E40 and 8C088060
      * carry it across the asynchronous emitters via task +36. */
@@ -88,8 +97,7 @@ void mkg_cyber_particle_spawn(kr_ctx *c) {
             uint32_t id = kr_read32(c, RAM_P1_FIGHTER + 8 * p);
             if (caller == 0x8c093ca6u) {
                 if (id == 0 && cyber_player(c, p)) rs.particle[slot] = ROBOT_SMOKE;
-            } else if (!rs.red_blood && (id == 20 || id == 22 ||
-                                         (cyber_player(c, p) && !rs.human[p]))) {
+            } else if (oil_victim(c, p, id)) {
                 rs.particle[slot] = ROBOT_OIL;
             }
         }

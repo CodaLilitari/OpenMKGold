@@ -382,14 +382,6 @@ static void mkg_font_draw_centered(float cx, float y, float scale, uint32_t rgba
     mkg_font_draw(cx - w * 0.5f, y, scale, rgba, text);
 }
 
-void mkg_roster_footer(int red, int smoke) {
-    load_online_art_once();
-    const char *blood = red ? "RUN  CYBORG BLOOD  RED" : "RUN  CYBORG BLOOD  OIL";
-    kr_overlay_rect(0, 466, 640, 14, 0x080810FFu);
-    mkg_font_draw_centered(smoke ? 166 : 320, 467, 0.85f, 0xFFDB72FFu, blood);
-    if (smoke) mkg_font_draw_centered(472, 467, 0.85f, 0xDDD2FFFFu, "HOLD BLOCK  PURPLE SMOKE");
-}
-
 static void mkg_font_draw_right(float rx, float y, float scale, uint32_t rgba, const char *text) {
     if (!text || !*text) return;
     float w = mkg_font_measure(scale, text);

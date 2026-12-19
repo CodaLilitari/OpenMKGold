@@ -6,7 +6,6 @@
 
 static int classic, online, mixer;
 static unsigned calls, extra, finished, stock;
-static uint8_t block[2], run[2];
 uint64_t kr_cycles;
 uint8_t *kr_ram;
 uint8_t kr_ram_pages[4096];
@@ -35,12 +34,11 @@ uint32_t kr_disc_read(uint32_t lba, uint32_t n, uint8_t *dst) {
     (void)lba; (void)n; (void)dst; abort();
 }
 void mkg_enhancements_ensure_registered(void) {}
-int kr_maple_port_read(unsigned port, uint16_t *buttons, uint8_t *x, uint8_t *y,
-                       uint8_t *left, uint8_t *right) {
-    assert(port < 2 && !buttons && !x && !y);
-    if (left) *left = block[port];
-    if (right) *right = run[port];
-    return 1;
+uint8_t kr_read8_slow(kr_ctx *c, uint32_t a) {
+    (void)c; (void)a; abort();
+}
+void kr_write8_slow(kr_ctx *c, uint32_t a, uint8_t v) {
+    (void)c; (void)a; (void)v; abort();
 }
 void kr_state_block(const char *name, void *data, size_t size, unsigned flags) {
     if (!strcmp(name, "mkg-robot-audio")) {
@@ -152,46 +150,99 @@ static void check_player(int p, unsigned count) {
     assert(!rs.hidden_slot[1 - p] && !rs.locked_hidden[1 - p]);
 }
 
+/* Stand in for retail callbacks, observing the temporary label during layout. */
+static const char *expected_label;
+void f_8c15cca0(kr_ctx *c) {
+    uint32_t label = kr_read32(c, RAM_BLOOD_LABEL);
+    if (!expected_label) assert(label == 0x8c3377d0u);
+    else {
+        assert(label == RAM_BLOOD_TEXT);
+        assert(!strcmp((char *)kr_ram + (label & 0xffffffu), expected_label));
+    }
+}
+void f_8c15ca00(kr_ctx *c) {
+    kr_write8(c, RAM_BLOOD_ON, !kr_read8(c, RAM_BLOOD_ON));
+}
+
 static void check_controls(void) {
     kr_ctx c = {0};
     memset(&rs, 0, sizeof rs);
-    rs.hidden_slot[0] = 5;
-    kr_write32(&c, 0x8c2f307cu, ~0x44u);
-    run[0] = block[0] = 128;
-    classic = 1;
-    mkg_roster_frame_tick(&c);
-    assert(!rs.red_blood && !rs.purple[0]);
-    classic = 0;
-    online = 1;
-    mkg_roster_frame_tick(&c);
-    assert(!rs.red_blood && !rs.purple[0]);
-    online = 0;
-    rs.hidden_slot[0] = 0;
-    block[0] = 0;
-    run[1] = 255;
-    mkg_roster_frame_tick(&c);
-    assert(rs.red_blood); /* Simultaneous Run edges toggle just once. */
-    mkg_roster_frame_tick(&c);
-    assert(rs.red_blood);
-    run[0] = run[1] = 0;
-    kr_write32(&c, 0x8c2f307cu, ~0u);
-    mkg_roster_frame_tick(&c);
-    run[1] = 128;
-    kr_write32(&c, 0x8c2f307cu, ~0x40u);
-    mkg_roster_frame_tick(&c);
-    assert(!rs.red_blood);
-    run[1] = 0;
-    kr_write32(&c, 0x8c2f307cu, ~0u);
-    stock = 0;
-    c.pr = 0x8c0e1e2au;
-    mkg_roster_p1_tick(&c);
-    c.pr = 0x8c0e298au;
-    mkg_roster_p2_tick(&c);
-    assert(stock == 0);
-    c.pr = 0;
-    mkg_roster_p1_tick(&c);
-    mkg_roster_p2_tick(&c);
-    assert(stock == 2);
+    online = classic = 0;
+    kr_write8(&c, RAM_BLOOD_ON, 1);
+    kr_write32(&c, RAM_BLOOD_LABEL, 0x8c3377d0u);
+    /* The save byte remains boolean. Only this row changes during layout. */
+    static const char *labels[] = {NULL, "Blood On  Cyborg Oil", "Blood On  Cyborg Red"};
+    unsigned state = 1;
+    for (unsigned i = 0; i <= 6; ++i) {
+        expected_label = labels[state];
+        mkg_options_refresh(&c);
+        assert(kr_read32(&c, RAM_BLOOD_LABEL) == 0x8c3377d0u);
+        assert(kr_read8(&c, RAM_BLOOD_ON) == (state != 0));
+        if (state) assert(rs.red_blood == (state == 2));
+        if (i == 6) break;
+        c.pr = i < 3 ? OPTIONS_RIGHT_PR : OPTIONS_LEFT_PR;
+        state = (state + (i < 3 ? 1 : 2)) % 3;
+        mkg_options_blood(&c);
+    }
+    expected_label = NULL;
+    for (unsigned mode = 0; mode < 2; ++mode) {
+        online = mode;
+        classic = !online;
+        mkg_options_refresh(&c);
+        mkg_options_blood(&c);
+        assert(!kr_read8(&c, RAM_BLOOD_ON));
+        mkg_options_blood(&c);
+        assert(kr_read8(&c, RAM_BLOOD_ON) == 1 && !rs.red_blood);
+    }
+    classic = online = 0;
+    /* Run is a normal confirmation again and cannot change either blood setting. */
+    for (unsigned red = 0; red < 2; ++red) {
+        rs.red_blood = red;
+        kr_write32(&c, 0x8c2f307cu, ~0x44u);
+        mkg_roster_frame_tick(&c);
+        stock = 0;
+        c.pr = 0x8c0e1e2au;
+        mkg_roster_p1_tick(&c);
+        c.pr = 0x8c0e298au;
+        mkg_roster_p2_tick(&c);
+        kr_write32(&c, 0x8c2f307cu, ~0u);
+        mkg_roster_frame_tick(&c);
+        assert(stock == 2 && rs.red_blood == red);
+    }
+}
+
+static void check_all_victims(void) {
+    kr_ctx c = {0};
+    c.pr = 0x8c073422u;
+    online = classic = 0;
+    kr_write32(&c, 0x8c2f3130u, 0x309d3cu / 4u);
+    for (unsigned p = 0; p < 2; ++p) {
+        memset(&rs, 0, sizeof rs);
+        kr_write32(&c, 0x8c3162f4u, 90);
+        kr_write32(&c, 0x8c3162f8u, 91);
+        kr_write32(&c, 0x8c2f3114u, 90 + p);
+        /* A robot opponent must never determine the victim's blood. */
+        kr_write32(&c, RAM_P1_FIGHTER + 8 * (1 - p), 22);
+        for (unsigned red = 0; red < 2; ++red) {
+            rs.red_blood = red;
+            rs.locked_hidden[p] = rs.human[p] = 0;
+            for (unsigned id = 0; id < 26; ++id) {
+                kr_write32(&c, RAM_P1_FIGHTER + 8 * p, id);
+                mkg_cyber_particle_spawn(&c);
+                assert(rs.particle[0] == (!red && (id == 20 || id == 22) ? ROBOT_OIL : 0));
+            }
+#ifndef MKG_EXTRA_FIGHTER
+            for (unsigned variant = 0; variant < 4; ++variant) {
+                rs.locked_hidden[p] = variant == 0 ? EXTRA_SLOT : SMOKE_SLOT;
+                rs.purple[p] = variant == 2;
+                rs.human[p] = variant == 3;
+                kr_write32(&c, RAM_P1_FIGHTER + 8 * p, variant == 0 ? 4 : 0);
+                mkg_cyber_particle_spawn(&c);
+                assert(rs.particle[0] == (!red && variant != 3 ? ROBOT_OIL : 0));
+            }
+#endif
+        }
+    }
 }
 
 static void check_effects(void) {
@@ -241,6 +292,39 @@ static void check_effects(void) {
 }
 
 #ifndef MKG_EXTRA_FIGHTER
+/* Emulate the final phase of the guest task without another cursor tick. */
+void f_8c155b40(kr_ctx *c) {
+    unsigned p = kr_read32(c, 0x8c00400c) - 0x238u;
+    assert(p < 2);
+    kr_write32(c, RAM_P1_COSTUME + 4 * p, 1);
+    kr_write32(c, 0x8c004084, 0);
+}
+
+static void check_smoke_preview(unsigned p) {
+    kr_ctx c = {0};
+    memset(&rs, 0, sizeof rs);
+    human_tex = 3;
+    purple_tex = 2;
+    rs.hidden_slot[p] = rs.locked_hidden[p] = SMOKE_SLOT;
+    rs.human[p] = 1;
+    assert(smoke_preview(1) == 3);
+    rs.hidden_slot[1 - p] = SMOKE_SLOT;
+    assert(smoke_preview(1) == 1);
+    kr_write32(&c, 0x8c2f3120, 0x1000);
+    kr_write32(&c, 0x8c00400c, 0x238u + 1 - p);
+    kr_write32(&c, 0x8c004084, 3);
+    rs.cursor[1 - p].flip_slot = SMOKE_SLOT;
+    mkg_roster_flip(&c);
+    assert(!rs.cursor[1 - p].flip_slot && smoke_preview(1) == 2);
+    rs.human[p] = 0;
+    rs.purple[p] = 1;
+    rs.purple[1 - p] = 0;
+    assert(smoke_preview(1) == 1);
+    rs.hidden_slot[1 - p] = 0;
+    assert(smoke_preview(1) == 2);
+    human_tex = purple_tex = 0;
+}
+
 static void check_human_smoke(unsigned p) {
     kr_ctx c = {0};
     unsigned other = 1 - p, hid = RAM_P1_HIDMODE + 4 * p;
@@ -253,19 +337,17 @@ static void check_human_smoke(unsigned p) {
     move(&c, p, 0, 3);
     move(&c, p, 3, 4);
     move(&c, p, 3, 5);
-    /* Run alone still toggles on release. Run first, then Block, must not. */
-    block[p] = block[other] = 0;
+    /* Neither a Run tap nor the secret combination affects blood. */
     kr_write32(&c, 0x8c2f3078u, ~0u);
     kr_write32(&c, 0x8c2f307cu, ~run_bit);
     mkg_roster_frame_tick(&c);
     assert(!rs.red_blood);
     kr_write32(&c, 0x8c2f307cu, ~0u);
     mkg_roster_frame_tick(&c);
-    assert(rs.red_blood);
-    rs.red_blood = 0;
+    assert(!rs.red_blood);
     kr_write32(&c, 0x8c2f307cu, ~run_bit);
     mkg_roster_frame_tick(&c);
-    block[p] = 255;
+    kr_write32(&c, RAM_P1_COSTUME + 4 * p, 1); /* Human overrides the alternate. */
     kr_write32(&c, 0x8c2f3078u, ~block_bit);
     mkg_roster_frame_tick(&c);
     confirm(&c);
@@ -273,7 +355,6 @@ static void check_human_smoke(unsigned p) {
     assert(kr_read32(&c, hid) == 1 && mkg_robot_id(p) == 0 && robot_key(p) == HUMAN_KEY);
     kr_write32(&c, 0x8c2f307cu, ~0u);
     kr_write32(&c, 0x8c2f3078u, ~0u);
-    block[p] = 0;
     mkg_roster_frame_tick(&c);
     assert(!rs.red_blood && human_smoke(&c, p));
     char json[512];
@@ -315,19 +396,18 @@ static void check_human_smoke(unsigned p) {
         }
     }
     mixer = 0;
+    kr_write32(&c, RAM_P1_COSTUME + 4 * p, 0);
     /* All three pieces of the secret are required, on the same side. */
     for (unsigned missing = 0; missing < 3; ++missing) {
         kr_write32(&c, hid, missing != 0);
         kr_write32(&c, 0x8c2f3078u, missing == 1 ? block_bit : ~block_bit);
         kr_write32(&c, 0x8c2f307cu, missing == 2 ? run_bit : ~run_bit);
-        block[p] = missing == 1 ? 0 : 255;
         confirm(&c);
-        assert(!rs.human[p] && rs.purple[p] == (missing != 1));
+        assert(!rs.human[p] && !rs.purple[p]);
     }
     kr_write32(&c, hid, 0);
     kr_write32(&c, 0x8c2f3078u, ~0u);
     kr_write32(&c, 0x8c2f307cu, ~0u);
-    block[p] = 0;
 }
 
 static void check_human_texture(void) {
@@ -363,17 +443,17 @@ static void check_human_texture(void) {
     }
 }
 
-static void check_pair(unsigned smoke, uint8_t pressure) {
+static void check_pair(unsigned smoke, unsigned costume) {
     kr_ctx c = {0};
     memset(&rs, 0, sizeof rs);
     kr_write32(&c, RAM_P1_SLOT, smoke ? 20 : 16);
     kr_write32(&c, RAM_P2_SLOT, smoke ? 16 : 20);
     move(&c, 0, 1, smoke ? 4 : 5);
     move(&c, 1, 1, smoke ? 5 : 4);
-    block[smoke] = pressure;
-    block[1-smoke] = 255;
+    kr_write32(&c, RAM_P1_COSTUME + 4 * smoke, costume);
+    kr_write32(&c, RAM_P1_COSTUME + 4 * (1 - smoke), 1);
     mkg_roster_frame_tick(&c);
-    assert(rs.purple[smoke] == (pressure >= 128) && !rs.purple[1-smoke]);
+    assert(rs.purple[smoke] == (costume & 1u) && !rs.purple[1-smoke]);
     mkg_roster_p1_confirm(&c);
     mkg_roster_p2_confirm(&c);
     assert(mkg_robot_id(smoke) == 0 && mkg_robot_id(1-smoke) == 4);
@@ -381,12 +461,12 @@ static void check_pair(unsigned smoke, uint8_t pressure) {
     char json[512];
     mkg_roster_agent_state(&c, json, sizeof json);
     assert(strstr(json, "\"cyber_sub_zero\"") &&
-           strstr(json, pressure >= 128 ? "\"smoke_purple\"" : "\"smoke\""));
+           strstr(json, costume & 1u ? "\"smoke_purple\"" : "\"smoke\""));
     kr_write32(&c, RAM_P1_STATE, 1);
     kr_write32(&c, RAM_P2_STATE, 1);
-    block[0] = block[1] = 0;
+    kr_write32(&c, RAM_P1_COSTUME + 4 * smoke, costume ^ 1u);
     mkg_roster_frame_tick(&c);
-    assert(rs.purple[smoke] == (pressure >= 128) && !rs.purple[1-smoke]);
+    assert(rs.purple[smoke] == (costume & 1u) && !rs.purple[1-smoke]);
     assert(!handle_dir(&c, smoke, 3));
     kr_write32(&c, RAM_P1_STATE, 0);
     kr_write32(&c, RAM_P2_STATE, 0);
@@ -414,6 +494,7 @@ static void check_ladder(void) {
     uint32_t sektor = pix + 2 * (439 * 512 + 241), cyrax = sektor - 240;
     kr_write16(&c, sektor, 0xfc00);
     kr_write16(&c, cyrax, 0xffe0);
+    kr_write16(&c, cyrax + 2 * 57, 0xfde0);
     c.r[4] = 12;
     c.r[5] = pix;
     c.pr = 0x8c0618e0u;
@@ -443,8 +524,10 @@ static void check_ladder(void) {
     (void)slot;
 #else
     assert(kr_read16(&c, tile) == cyber_blue(0xfc00));
-    assert(kr_read16(&c, tile + 720) == smoke_palette(0xffe0, 0, 1));
-    assert(kr_read16(&c, tile + 848) == smoke_palette(0xffe0, 1, 1));
+    /* The left edge reads the rightmost pixel of the original Cyrax crop. */
+    assert(kr_read16(&c, tile + 720) == smoke_palette(0xfde0, 0, 1));
+    assert(kr_read16(&c, tile + 720 + 2 * 59) == smoke_palette(0xffe0, 0, 1));
+    assert(kr_read16(&c, tile + 848) == smoke_palette(0xfde0, 1, 1));
     assert(kr_read16(&c, sektor) == 0xfc00 && kr_read16(&c, cyrax) == 0xffe0);
     assert(!kr_read16(&c, tile + 120) && !kr_read32(&c, g + 3 * LADDER_STRIDE));
     assert(kr_read32(&c, geo + 8) == 36 && kr_read16(&c, g + 72) == 12);
@@ -491,11 +574,12 @@ int main(void) {
         check_player(p, 3);
     }
     check_controls();
+    check_all_victims();
     check_effects();
 #ifndef MKG_EXTRA_FIGHTER
     for (unsigned p = 0; p < 2; ++p) {
-        check_pair(p, 127);
-        check_pair(p, 128);
+        for (unsigned i = 0; i < 4; ++i) check_pair(p, i);
+        check_smoke_preview(p);
         check_human_smoke(p);
     }
     check_human_texture();

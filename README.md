@@ -1,14 +1,30 @@
-﻿# OpenMKGold
+# OpenMKGold
 
-OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast, built locally from your own disc image. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time and replaces Dreamcast Katana SDK / CRI libraries with native code.
+**[Download the latest release for Windows, Linux or macOS](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Setup help](docs/play.md) · [Update an existing installation](docs/updates.md)
 
-You need your own US V1.006 / Redump Rev 1 (`T-9701N`) CHD or GDI. The game builds locally. No Dreamcast BIOS is required.
+Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own Dreamcast **US V1.006** disc image (Redump Rev 1, `T-9701N`). The **one-time setup window** lets you pick your `.chd` or `.gdi` and choose display settings. The launcher verifies the image and handles the local build automatically. No Dreamcast BIOS is required.
 
-[Download a release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Install and update](docs/updates.md)
+## First launch
 
-Starting with v1.1.0, the packaged launcher can check for updates. Unpack into a fresh, writable folder and run the top-level launcher. **Auto Update Checks** starts off. Enable it in setup or use `--check-updates` once after setup. You approve each download and the launcher rebuilds a separate copy from your disc.
+Under **Assets** on the release page, choose the package for your computer. Each package includes SDL3 and the matching Katana toolkit. You need **Python 3.10 or newer**, the compiler listed below and OpenGL 3.3 graphics support. The **Source code** archives are for developers.
 
-[Build and play](#quick-start-build-from-your-own-disc) · [Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md)
+| Your computer | Filename ending | Required for setup | Launcher |
+| --- | --- | --- | --- |
+| Windows x64 | `windows-x64.zip` | Python and x64 MinGW-w64 GCC, with `python` and `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | `linux-x64.tar.gz` | `python3` and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | `macos-arm64.tar.gz` | `python3` and Clang from Xcode Command Line Tools | `OpenMKGold` |
+
+1. **Unpack the entire download** into a new folder you can write to, outside any Git checkout. Keep the `sdl3` folder and the other files together.
+2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
+3. Choose **Browse Disc Image (.CHD / .GDI)** or drag your image into the setup window. For GDI, keep the track files in their original locations.
+4. Keep the defaults or adjust the display settings. Leave **Online & Extra Fighters** on for the expanded roster and online menu. Automatic update checks are off by default.
+5. Click **Extract Assets & Complete One-Time Setup**. Keep the window open for a few minutes while setup builds the local player and starts the game.
+
+![One-time disc setup with the image picker above the game options and the Extract Assets button below](docs/screenshots/setup-gui.png)
+
+**Next time**, open the same launcher. It skips setup. Keep the disc image where it is so the game can read it during play.
+
+[Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
 
 ## Screenshots
 
@@ -24,18 +40,22 @@ Starting with v1.1.0, the packaged launcher can check for updates. Unpack into a
 
 [Full gallery and capture notes](docs/screenshots/enhanced/README.md) · [Arcade portraits](docs/local-robots.md#arcade-ladder)
 
-The lobby examples use test rooms and messages on a local server. The screenshots show development builds of the features on `main`. These features are included in v1.1.0.
+The lobby screenshots use test rooms and messages on a local server.
 
-## Playing on the current branch
+## Playing the game
 
-- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. Press Block on Smoke for his purple suit. There's also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Tap Run while browsing to switch cyborg blood between black oil and red. Use `--classic` to restore the original menu and grid.
-- **Online Kombat** is below Tournament. Browse six rooms per page, create a lobby, join directly or use lobby chat. The updated lobby server supports typed messages and gamepad quick replies.
-- **Local controls** support a keyboard, one gamepad, keyboard versus gamepad, or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
+- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Turn off **Online & Extra Fighters** in setup for the original menu and grid.
+- **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
+- **Options → Blood** lets you choose oil or red for cyborgs in enhanced offline play. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
+- **Online Kombat** is below Tournament. Browse six rooms per page, create a lobby, join directly or use lobby chat. The lobby server supports typed messages and gamepad quick replies.
+- **Local controls** support a keyboard, one gamepad, keyboard versus gamepad or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
 - **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.
 
-## Quick start (build from your own disc)
+## Developer setup
 
-Use Python 3.10 or later, a C compiler and SDL3 development files. Build outside the checkout. If you already have the source, update the Katana submodule with `git submodule update --init --recursive` after pulling the changes. See the [Windows build and setup notes](docs/play.md#windows-setup) for the SDL3 package and the v1.0.0 launch issue.
+OpenMKGold is a native PC port. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time. OpenMKGold replaces the file, save and controller libraries with native code.
+
+For a source build, install Python 3.10 or newer, a C compiler and SDL3 development files. Keep generated files outside your checkout. If you already have the source, run `git submodule update --init --recursive` after pulling changes. See the [Windows source build](docs/play.md#windows-setup) for the SDL3 package.
 
 The following examples use a Unix shell.
 
@@ -43,25 +63,25 @@ The following examples use a Unix shell.
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
 cd OpenMKGold
 
-# Identify and verify your Mortal Kombat Gold (US V1.006, T-9701N) disc image:
+# Identify and verify your Mortal Kombat Gold (US V1.006, T-9701N) disc image
 python3 -B tools/mkg_disc.py identify "/path/to/Mortal Kombat Gold (USA).chd"
 
-# Launch the desktop GUI launcher (disc picker, build, HD/MSAA/16:9, online rollback):
+# Launch the desktop GUI launcher (disc picker, build, HD/MSAA/16:9, online rollback)
 python3 -B tools/gold_launcher.py
 
-# Or build a ready-to-play OpenMKGold folder directly from CLI (with 16:9 + MSAA 4x):
+# Build directly from the command line with 16:9 and 4x MSAA
 python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist --scale 2 --msaa 4 --wide
 
-# Play (loads options.txt, controls.txt, saves/, and disc.txt automatically):
+# Play (loads options.txt, controls.txt, saves/, and disc.txt automatically)
 /tmp/openmkgold-dist/OpenMKGold
 
-# Local 2P Versus (Keyboard = P1, Gamepad = P2):
+# Local 2P Versus (Keyboard = P1, Gamepad = P2)
 /tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2p.txt
 
 # Two local gamepads
 /tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2pads.txt
 
-# Online 2P Rollback Netplay:
+# Online 2P Rollback Netplay
 /tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2 --rollback 8
 /tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845 --rollback 8
 ```

@@ -1,30 +1,37 @@
 # Updating OpenMKGold
 
-Use the **top-level launcher** in an unpacked [Windows, Linux or macOS release](https://github.com/CodaLilitari/OpenMKGold/releases/latest). The locally compiled player in `game/`, the Python source launcher and MCP sessions run independently of this feature.
+**[Download the latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Choose your package and set up the game](play.md#one-time-setup)
+
+Use the **top-level launcher** in your unpacked release for updates. It can check for new versions starting with v1.1.0. Automatic checks are off by default and you approve each download. The player inside `game/`, the Python desktop launcher and MCP sessions do not run the updater.
 
 ## Coming from v1.0.0
 
-Install v1.1.0 or newer manually the first time. Unpack the package into a **fresh, writable folder outside Git**. Open the launcher and complete setup with your US V1.006 CHD or GDI. Installing over an older folder can leave the launcher running the earlier player.
+The v1.0.0 launcher predates update checks. You can also use these steps to install a new version manually.
 
-To transfer progress, close both games. Keep backups of the old and new `game/saves` folders, then copy your old VMU files such as `A1.bin` into the new `game/saves` folder. Review custom controls and paths before transferring any settings. Quick states can depend on the build that created them.
+1. [Download your platform package](https://github.com/CodaLilitari/OpenMKGold/releases/latest) and unpack it into a **new, writable folder outside Git**. Keep the old installation. Unpacking over it can leave the old player in use.
+2. Open the new folder's launcher and [complete one-time setup](play.md#one-time-setup) with your own US V1.006 CHD or GDI image. Setup compiles the player automatically. You still need Python 3.10+ and [your platform's compiler](play.md#choose-your-package).
+3. Close both games and back up both `game/saves` folders. To carry over progress, copy your old VMU files, such as `A1.bin`, into the new `game/saves` folder.
+4. Open the new launcher and check your progress. Review custom controls and paths before copying settings. Quick states can depend on the build that created them.
 
 ## Check for updates
 
-**Auto Update Checks** starts off. Choose it in the setup window with the mouse or keyboard to turn it on or off. The preference takes effect immediately. If you reopened setup just to change this setting, close the window without starting another build.
+In the setup window, select **Auto Update Checks** with the mouse or keyboard to turn it on or off. The launcher saves this preference immediately. If you reopened setup just to change this setting, close the window without starting another build.
 
-![The setup launcher showing Auto Update Checks off](screenshots/setup-gui.png)
+![The Auto Update Checks option in the last row of the one-time setup window](screenshots/setup-gui.png)
 
-| From the unpacked folder | Windows PowerShell | Linux or macOS |
+To reopen setup or check once, run the appropriate command from the unpacked folder.
+
+| Action | Windows PowerShell | Linux or macOS |
 | --- | --- | --- |
 | Open setup | `.\OpenMKGold.exe --setup` | `./OpenMKGold --setup` |
 | Check once after setup | `.\OpenMKGold.exe --check-updates` | `./OpenMKGold --check-updates` |
 
-With automatic checks enabled, the launcher checks GitHub on startup and waits 24 hours after a successful check before checking again. A manual check bypasses this delay. These checks contact the public GitHub Releases API. The helper keeps your disc path, settings and saves local. If an automatic check fails, the current player still starts.
+With automatic checks enabled, the launcher checks GitHub on startup and waits 24 hours after a successful check before checking again. A manual check bypasses that delay. The checks contact the public GitHub Releases API. Your disc path, settings and saves stay local. If an automatic check fails, the current player still starts.
 
 ## Install a newer release
 
-Choose **Play current** to skip the update. Choose **Install and play** to download the stable package for your platform. Keep the original disc image available and leave room for a second installation and the local compile. You still need Python 3.10+ and the [build prerequisites](../README.md#quick-start-build-from-your-own-disc).
+1. Choose **Play current** to skip the update or **Install and play** to download the newer stable package for your platform.
+2. Keep the disc image available and allow space for a second installation. Leave the window open while the [updater](../tools/update_gold.py) checks the download size and SHA-256 against GitHub's release metadata. It unpacks the new version beside the old folder and rebuilds the player from your disc.
+3. **Use the new folder's launcher for future sessions.** The updater copies the three standard control profiles, `options.txt`, the update preference and VMU files in `game/saves/*.bin`. Quick states, custom texture packs and files stored elsewhere stay in their original locations. Check any relative paths in the copied settings.
 
-The [updater](../tools/update_gold.py) checks the download size and SHA-256 against GitHub's release metadata. It unpacks into a new folder beside the existing one and rebuilds the player from your disc. It copies the standard control profiles, `options.txt`, the automatic check preference and VMU files in `game/saves/*.bin`. It leaves quick states, custom packs and external paths where they were. Review any custom relative paths in your copied settings.
-
-**Open the new folder's launcher for future sessions.** The two installations have independent saves. To return to the previous version, run the launcher in the original folder. If a folder with the target name already exists, the updater leaves it alone. Check that folder before trying again. If the local compile fails, look for `game/last-update-build.log` in the old installation. This log may contain local paths.
+The two installations now keep separate saves. To go back, open the original folder's launcher. If the target folder already exists, the updater leaves it alone. Check that folder before trying again. If compilation fails, look for `game/last-update-build.log` in the old installation. The log may contain local paths.
