@@ -2,6 +2,10 @@
 
 In enhanced offline play the fifth row reads **Smoke · Goro · Noob Saibot · Sektor · Cyber Sub-Zero** from left to right. All twenty original portraits stay available. Both players can pick the same robot. The middle three slots stay available online. Classic mode uses the original grid. A build with `--fighter-module FILE.c` substitutes the single external fighter for the two built-in robots.
 
+| Fifth row in local play | Versus screen |
+| --- | --- |
+| ![Two selectors on the new outer cells](screenshots/enhanced/roster.png) | ![Blue Cyber Sub-Zero faces purple Smoke](screenshots/enhanced/versus.png) |
+
 | At character select | Keyboard with the supplied profile | Gamepad |
 | --- | --- | --- |
 | Pick charcoal Smoke or Cyber Sub-Zero | J or Space | South |
@@ -9,6 +13,22 @@ In enhanced offline play the fifth row reads **Smoke · Goro · Noob Saibot · S
 | Switch cyborg blood between oil and red | Tap E or O while browsing | Tap right shoulder or right trigger while browsing |
 
 Block can confirm a selection by itself. Use a full trigger pull for purple. The blood choice affects both sides for the current session. Oil is the default for hit effects on Cyrax, Sektor and the two new fighters. The original Blood Off option still controls whether the game creates those effects. Stage decorations and authored cinematics keep their original colors.
+
+## Arcade ladder
+
+The player tile follows the locked outfit. The tower still shows the regular portraits for CPU Scorpion and Sub-Zero. The three captures below use the same point in the climb so you can compare the helmets against the same background.
+
+| Cyber Sub-Zero | Smoke | Smoke with Block |
+| --- | --- | --- |
+| ![Blue cyber helmet](screenshots/enhanced/ladder-cyber.png) | ![Charcoal helmet](screenshots/enhanced/ladder-charcoal.png) | ![Dark purple helmet](screenshots/enhanced/ladder-purple.png) |
+
+## In a match
+
+| Both Smoke outfits | Frost, smoke and fight labels |
+| --- | --- |
+| ![Charcoal Smoke and purple Smoke selected together](screenshots/enhanced/smoke-versus.png) | ![Cyber Sub-Zero and purple Smoke in an arena with updated health bar labels](screenshots/enhanced/robot-fight.png) |
+
+See the [capture notes](screenshots/enhanced/README.md) for the build, input method and frame numbers.
 
 ## What the mod changes
 

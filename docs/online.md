@@ -16,11 +16,21 @@ Tab cycles through the four pages. F5 opens or refreshes Find Lobby while this m
 
 ### Browsing rooms
 
+| Online Kombat | Find Lobby |
+| --- | --- |
+| ![Online Kombat menu with Find Lobby highlighted](screenshots/enhanced/online.png) | ![A selected room and its full name beneath the room table](screenshots/enhanced/lobbies.png) |
+
+These [captures](screenshots/enhanced/README.md) use a loopback test server with twelve sample rooms. Enter your own lobby server address under **Server**.
+
 Use Up and Down to browse every room, or Left and Right to jump between pages. The line below the list shows the full highlighted name. Press Enter or the south button to join as Player 2. With a mouse, click a different row to highlight it, then click **Join Match** or the highlighted row. A room showing **2/2** is full.
 
 F5 keeps your place while the list updates. If the highlighted room disappears, the cursor moves to **Refresh**. From the first room, or from **Refresh** when the list is empty, press Up to reach the tabs. Use Left and Right to choose a tab, then confirm. To change the lobby server, go back to **Online Kombat** and edit **Server**.
 
 ### Lobby chat
+
+![A local test conversation with the Say field selected](screenshots/enhanced/chat.png)
+
+The example uses two test names. Everyone connected to the same lobby server can read messages.
 
 The cursor starts on **Say**. Type a message and press Enter. On a gamepad, press Left or Right on an empty Say field to choose a greeting, challenge or reply. Use the south button to send. To change your display name, move up to **Name**. The default is PLAYER. Use the **Recent Messages** row to switch between the two pages of history.
 

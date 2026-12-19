@@ -2,42 +2,36 @@
 
 OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast, built locally from your own disc image. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time and replaces Dreamcast Katana SDK / CRI libraries with native code.
 
-**A port, not an emulator.** The game's own code is recompiled, and library calls (files, VMU saves, audio mixing, display/input, netplay) land in native code. No Dreamcast BIOS and no retail game data are shipped in this repository.
+You need your own US V1.006 / Redump Rev 1 (`T-9701N`) CHD or GDI. The game builds locally. No Dreamcast BIOS is required.
 
-## Current status
-
-**Playable today — locally built from your own US V1.006 / Redump Rev 1 (`T-9701N`) `.chd`, `.gdi`, or tracks folder:**
-
-- **Original One-Time Asset Setup GUI & Multi-Platform Releases (`launcher/mkg_setup.c`, `.github/workflows/release.yml`):** Clean-room native SDL3/OpenGL setup wizard on first launch (Windows, Linux, macOS). Select or drag-and-drop your own US V1.006 `.chd`, `.gdi`, or disc folder once to verify `1ST_READ.BIN` (`0518524820d8a24d...`), extract assets, and compile locally; every subsequent launch skips setup and boots straight into Mortal Kombat Gold (pass `--setup` anytime to re-open).
-- **[Online Kombat](docs/online.md)** sits below Tournament. Find Lobby shows six rooms per page with connection mode, code, delay, rollback and player count. Use the tabs to create a room, join a host directly or open lobby chat. Chat supports typed messages and gamepad quick replies on the updated lobby server.
-- **[Controls](docs/controls.md)** support keyboard and SDL3 gamepads. The Python launcher offers solo play, keyboard versus gamepad and two gamepads. Online play uses each machine's local controls.
-- **[Character select](native/mkg_roster.c)** keeps the original twenty portraits and adds Goro, Noob Saibot and Sektor on a fifth row. Both players can use the row. In local enhanced play [Smoke and Cyber Sub-Zero](docs/local-robots.md) occupy the outer cells. Press Block on Smoke to select the purple suit. Tap Run while browsing to toggle cyborg blood between oil and red. The game reads portraits and stone borders from the player's disc at runtime. Use `--classic` for the original menu and twenty-slot grid.
-- **[Local MCP tools](docs/agent.md)** launch an isolated offline player. Inspect the roster, step two controllers, and capture game frames through stdio.
-- **Native `gdFs` 1.07B files library ([`docs/files.md`](docs/files.md)):** All 35 Shinobi 1.43 file-system functions replaced natively (`native/files-us-v1.006.csv`, `native/mkg_files.c`). Call-by-call shadow verification across all 7 scripted cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`): **2,467,813 calls compared, 0 differences**; **0 GD-ROM drive calls** in native builds.
-- **Native VMU `bu*` saves library ([`docs/saves.md`](docs/saves.md)):** All 15 Shinobi 1.43 backup functions replaced natively (`native/backup-us-v1.006.csv`, `native/mkg_backup.c`). Verified by `tools/check_saves.py` across **Save, Load, and Erase** (`MKGOLD___SYS`, 5 blocks): **100% byte-for-byte identical 128 KiB `A1.bin`** to baseline with **0 Maple storage bus frames**.
-- **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
-- **Full 3-layer audio ([`docs/sound.md`](docs/sound.md)):** `MANATEE.DRV` stereo PCM16 Sofdec movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM fight SFX & announcer voices, and all 50 Red Book CD-DA music tracks streamed directly from `.chd`.
-- **True 16:9 widescreen, hardware MSAA, HD scaling, texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode with `--scale N` (1280×960 / 1708×960 / 2562×1440), hardware `--msaa 2|4|8`, unstretched `--wide` 16:9 3D arenas with centered 4:3 HUD (verified bit-identical `KR_STATE_HASHES` to 4:3), `--dump-textures` / `--textures` replacement packs, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
-- **2-player local & online rollback netplay ([`docs/controls.md`](docs/controls.md), [`docs/online.md`](docs/online.md)):** Fighting-game keyboard, gamepad, and fight-stick bindings (`play/controls.txt`, `play/controls-2p.txt`) and live 2-player UDP rollback netplay (`--host` / `--join` / `--rollback 8`) verified across a full 6,900-frame Cyrax vs Baraka match at 105 ms RTT (**12 rollbacks, 0 stall frames, 0 desyncs, 6,900/6,900 bit-identical safe points**).
-- **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
-
-[Play guide](docs/play.md) · [Online rollback](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
+[Build and play](#quick-start-build-from-your-own-disc) · [Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md)
 
 ## Screenshots
 
-These captures predate the updated Online Kombat pages and fifth-row cursors.
+| Local character select | Cyber Sub-Zero vs. Smoke |
+| --- | --- |
+| ![Fifth row with Smoke, Goro, Noob Saibot, Sektor and Cyber Sub-Zero](docs/screenshots/enhanced/roster.png) | ![Blue Cyber Sub-Zero faces purple Smoke on the versus screen](docs/screenshots/enhanced/versus.png) |
+| Frost and smoke in combat | Smoke on the arcade ladder |
+| ![Cyber Sub-Zero with frost and Smoke with rising vapor in the arena](docs/screenshots/enhanced/robot-fight.png) | ![Charcoal Smoke climbs the arcade tower beside the original CPU opponents](docs/screenshots/enhanced/ladder-charcoal.png) |
+| Find Lobby | Lobby Chat |
+| ![Six demo rooms with connection mode, code, delay, rollback and player count](docs/screenshots/enhanced/lobbies.png) | ![Demo lobby conversation with the Say field selected](docs/screenshots/enhanced/chat.png) |
 
-| **In-Game `ONLINE` Menu (underneath `TOURNAMENT`, 16:9 MSAA 4×)** | **In-Window `ONLINE KOMBAT LOBBIES` GUI (LAN / Relay / P2P)** |
-| :---: | :---: |
-| ![Mortal Kombat Gold Main Menu with ONLINE underneath TOURNAMENT](docs/screenshots/menu-online-wide-msaa4.png) | ![In-window Online Kombat Lobbies GUI listing live Relay and P2P rooms](docs/screenshots/online-lobbies-wide-msaa4.png) |
-| **Expanded Character Select — Row 5: Goro, Noob Saibot & Sektor** | **Sektor vs Tanya — Live Fight from Row 5 (16:9 MSAA 4×, 1708×960)** |
-| ![Expanded MK Gold Character Select showing Goro, Noob Saibot, and Sektor in Row 5](docs/screenshots/roster-hidden-wide-msaa4.png) | ![Sektor vs Tanya live fight in The Ice Pit at 1708x960 16:9 MSAA 4x](docs/screenshots/sektor-fight-wide-msaa4.png) |
-| **Original One-Time Disc Asset Setup GUI (`OpenMKGold`)** | **Active Combat — Cyrax vs Baraka, The Church (16:9 MSAA 4×)** |
-| ![OpenMKGold One-Time Disc Asset Setup GUI](docs/screenshots/setup-gui.png) | ![Cyrax vs Baraka mid-exchange in The Church at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/combat-wide-msaa4.png) |
-| **Arcade — Cyrax vs Tanya, The Ice Pit (16:9 MSAA 4×)** | **Practice Mode — live input history `LP → LP HP` (16:9 MSAA 4×)** |
-| ![Cyrax vs Tanya mid-air jump kick in The Ice Pit at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/arcade-wide-msaa4.png) | ![Practice Mode in The Church showing live input history at 1708x960 16:9 MSAA 4x](docs/screenshots/practice-wide-msaa4.png) |
+[Full gallery and capture notes](docs/screenshots/enhanced/README.md) · [All three arcade portraits](docs/local-robots.md#arcade-ladder)
+
+The lobby examples use test rooms and messages on a local server. The screenshots show development builds of the features on `main`. The published v1.0.0 archives predate these changes.
+
+## Playing on the current branch
+
+- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. Press Block on Smoke for his purple suit. Tap Run while browsing to switch cyborg blood between black oil and red. Use `--classic` to restore the original menu and grid.
+- **Online Kombat** is below Tournament. Browse six rooms per page, create a lobby, join directly or use lobby chat. The updated lobby server supports typed messages and gamepad quick replies.
+- **Local controls** support a keyboard, one gamepad, keyboard versus gamepad, or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
+- **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.
 
 ## Quick start (build from your own disc)
+
+Use Python 3.10 or later, a C compiler and SDL3 development files. Build outside the checkout. If you already have the source, update the Katana submodule with `git submodule update --init --recursive` after pulling the changes. See the [Windows build and setup notes](docs/play.md#windows-setup) for the SDL3 package and the v1.0.0 launch issue.
+
+The following examples use a Unix shell.
 
 ```sh
 git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
@@ -58,12 +52,27 @@ python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tm
 # Local 2P Versus (Keyboard = P1, Gamepad = P2):
 /tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2p.txt
 
+# Two local gamepads
+/tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2pads.txt
+
 # Online 2P Rollback Netplay:
 /tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2 --rollback 8
 /tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845 --rollback 8
 ```
 
 On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14` (or install your distro's `libflac`). On Windows, pass `--sdl PATH/TO/SDL3-devel` to `tools/build_gold.py`.
+
+## Runtime and verification
+
+- **Native `gdFs` 1.07B files library ([`docs/files.md`](docs/files.md)):** All 35 Shinobi 1.43 file-system functions replaced natively (`native/files-us-v1.006.csv`, `native/mkg_files.c`). Call-by-call shadow verification across all 7 scripted cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`): **2,467,813 calls compared, 0 differences**; **0 GD-ROM drive calls** in native builds.
+- **Native VMU `bu*` saves library ([`docs/saves.md`](docs/saves.md)):** All 15 Shinobi 1.43 backup functions replaced natively (`native/backup-us-v1.006.csv`, `native/mkg_backup.c`). Verified by `tools/check_saves.py` across **Save, Load, and Erase** (`MKGOLD___SYS`, 5 blocks): **100% byte-for-byte identical 128 KiB `A1.bin`** to baseline with **0 Maple storage bus frames**.
+- **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
+- **Full 3-layer audio ([`docs/sound.md`](docs/sound.md)):** `MANATEE.DRV` stereo PCM16 Sofdec movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM fight SFX & announcer voices, and all 50 Red Book CD-DA music tracks streamed directly from `.chd`.
+- **True 16:9 widescreen, hardware MSAA, HD scaling, texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode with `--scale N` (1280×960 / 1708×960 / 2562×1440), hardware `--msaa 2|4|8`, unstretched `--wide` 16:9 3D arenas with centered 4:3 HUD (verified bit-identical `KR_STATE_HASHES` to 4:3), `--dump-textures` / `--textures` replacement packs, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
+- **2-player local & online rollback netplay ([`docs/controls.md`](docs/controls.md), [`docs/online.md`](docs/online.md)):** Fighting-game keyboard, gamepad, and fight-stick bindings (`play/controls.txt`, `play/controls-2p.txt`) and live 2-player UDP rollback netplay (`--host` / `--join` / `--rollback 8`) verified across a full 6,900-frame Cyrax vs Baraka match at 105 ms RTT (**12 rollbacks, 0 stall frames, 0 desyncs, 6,900/6,900 bit-identical safe points**).
+- **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
+
+[Play guide](docs/play.md) · [Online rollback](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
 
 ## Verification tools
 

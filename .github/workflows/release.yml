@@ -88,6 +88,8 @@ jobs:
           cp -r data native play tools "$STAGE/"
           mkdir -p "$STAGE/docs"
           cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
+          mkdir -p "$STAGE/docs/screenshots"
+          cp -r docs/screenshots/enhanced "$STAGE/docs/screenshots/"
           mkdir -p "$STAGE/katana-recomp"
           cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
             katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
@@ -176,6 +178,8 @@ jobs:
           cp -r data native play tools "$STAGE/"
           mkdir -p "$STAGE/docs"
           cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
+          mkdir -p "$STAGE/docs/screenshots"
+          cp -r docs/screenshots/enhanced "$STAGE/docs/screenshots/"
           mkdir -p "$STAGE/katana-recomp"
           cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
             katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
@@ -252,6 +256,8 @@ jobs:
           cp -r data native play tools "$STAGE/"
           mkdir -p "$STAGE/docs"
           cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
+          mkdir -p "$STAGE/docs/screenshots"
+          cp -r docs/screenshots/enhanced "$STAGE/docs/screenshots/"
           mkdir -p "$STAGE/katana-recomp"
           cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
             katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"

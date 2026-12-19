@@ -41,3 +41,9 @@ The expected P1 `row5` value is 5. To confirm the alternate, send `{"frames":12,
 Each step accepts up to 128 holds and 7,200 total frames. Keep long runs in smaller calls on slower machines. A call that exceeds 120 seconds stops the child. The tools accept only named inputs and frame counts. There is no network listener, raw memory interface or tool for choosing an executable or file destination.
 
 Run `python -B -m unittest discover -s tests -p test_mkg_mcp.py` for the disc-free transport tests. The [controls](../play/controls.txt) document the original Dreamcast button assignments.
+
+## Checking a portrait
+
+Run `state` after confirmation and check the selected player's `robot` field. The `fighter_id` field still reports the underlying game fighter. For example, the purple outfit reports `smoke_purple` and fighter ID `0`. Capture the tower with `screenshot` after the camera moves in. Compare the moving player tile with the [arcade examples](local-robots.md#arcade-ladder).
+
+The [gallery](screenshots/enhanced/README.md) records the frames for the demonstrated input sequences. Frame numbers can change with timing or a different menu route.
