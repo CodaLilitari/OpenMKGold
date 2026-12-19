@@ -1,12 +1,12 @@
 # Controls
 
-The default [controls](../play/controls.txt) let you use a keyboard or an SDL3 gamepad. In the [Python launcher](../tools/gold_launcher.py), choose **Offline controls** for solo play or local Versus. For Host and Join, each computer sends one local player's input. The launcher keeps the keyboard and gamepad together on that player's port.
+The default [controls](../play/controls.txt) let you use a keyboard or an SDL3 gamepad. After [graphical setup](play.md#one-time-setup), the active files are in `game/` inside the unpacked folder. In the separate [Python launcher](../tools/gold_launcher.py), choose **Offline controls** for solo play or local Versus. For Host and Join, each computer sends one local player's input. The launcher keeps the keyboard and gamepad together on that player's port.
 
 ## Keyboard layouts
 
 If the key just left of `1` is labeled `^`, use `key:^` or `key:Caret` in your controls file. For example, `a = key:J key:Space key:^ pad:south` adds that key to Low Punch and Select. The bindings display calls it `key:Grave`. Shift+6 is a separate input.
 
-The three names refer to physical scancode 53. Repeating them on the same line still gives one binding. To check the active profile, run `OpenMKGold.exe --print-bindings` from the player folder. If you see an unknown key error on an older build, use `key:Grave` or update Katana and rebuild the game. [Issue #2](https://github.com/CodaLilitari/OpenMKGold/issues/2) tracks the original request.
+The three names refer to physical scancode 53. Repeating them on the same line still gives one binding. To check the active profile, open the installed `game` folder and run `.\OpenMKGold-game.exe --print-bindings` in PowerShell or `./OpenMKGold-game --print-bindings` on Linux or macOS. If you see an unknown key error on an older build, use `key:Grave` or update Katana and rebuild the game. [Issue #2](https://github.com/CodaLilitari/OpenMKGold/issues/2) tracks the original request.
 
 ## MK Gold Dreamcast Layout (US V1.006)
 
@@ -48,12 +48,12 @@ Choose one local profile. Player 2 presses **Start** on the character select scr
 
 Connect the pads in player order. The keyboard always controls one player. For the two-gamepad profile, extra pads after the second share port B. The port rules are in [Katana's input code](../katana-recomp/runtime/play/kr_input.c).
 
-To run the installed player directly, its default `options.txt` loads `controls.txt`. From the install directory, append one routing file for local Versus.
+The installed player loads `controls.txt` through `options.txt`. To add a routing profile for local Versus, run one of these commands **inside the `game` folder**.
 
-```sh
-./OpenMKGold --bindings controls-2p.txt
-./OpenMKGold --bindings controls-2pads.txt
-```
+| Players | Windows PowerShell | Linux or macOS |
+| --- | --- | --- |
+| Keyboard and one pad | `.\OpenMKGold-game.exe --bindings controls-2p.txt` | `./OpenMKGold-game --bindings controls-2p.txt` |
+| Two pads | `.\OpenMKGold-game.exe --bindings controls-2pads.txt` | `./OpenMKGold-game --bindings controls-2pads.txt` |
 
 When running a development build without `options.txt`, pass `--bindings play/controls.txt` first, followed by either `--bindings play/controls-2p.txt` or `--bindings play/controls-2pads.txt`. This keeps the shoulder buttons, extra keyboard bindings and stick dead zone in both profiles.
 

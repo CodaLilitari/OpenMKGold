@@ -1,6 +1,6 @@
 # Drive an offline OpenMKGold session
 
-The [MCP server](../tools/mkg_mcp.py) uses Python 3.10 or newer and the standard library. Configure the client to start it over stdio. Supply absolute paths for the server, compiled player and your own supported US disc. Use the locally built player executable, separate from the one-time setup program.
+The [MCP server](../tools/mkg_mcp.py) uses Python 3.10 or newer and the standard library. Configure the client to start it over stdio. Supply absolute paths for the server, compiled player and your own supported US disc. After [graphical setup](play.md#one-time-setup), point `--game` at `game/OpenMKGold-game.exe` on Windows or `game/OpenMKGold-game` on Linux or macOS. The top-level launcher is for setup, updates and regular play.
 
 ```json
 {
@@ -8,7 +8,7 @@ The [MCP server](../tools/mkg_mcp.py) uses Python 3.10 or newer and the standard
     "openmkgold": {
       "command": "python",
       "args": ["-B", "/path/to/OpenMKGold/tools/mkg_mcp.py",
-               "--game", "/path/to/built/OpenMKGold",
+               "--game", "/path/to/OpenMKGold/game/OpenMKGold-game",
                "--disc", "/path/to/game.chd"]
     }
   }

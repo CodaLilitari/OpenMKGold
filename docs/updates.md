@@ -17,7 +17,9 @@ The v1.0.0 launcher predates update checks. You can also use these steps to inst
 
 In the setup window, select **Auto Update Checks** with the mouse or keyboard to turn it on or off. The launcher saves this preference immediately. If you reopened setup just to change this setting, close the window without starting another build.
 
-![The Auto Update Checks option in the last row of the one-time setup window](screenshots/setup-gui.png)
+[![v1.1.1 setup with Auto Update Checks set to On and confirmation required before installing](screenshots/setup-updates.png)](screenshots/setup-updates.png)
+
+**On (ask before installing)** means the launcher checks for a new version and asks before downloading it. Leave this off to check manually. Choosing **Extract Assets & Complete One-Time Setup** starts another build and [replaces the standard settings files](play.md#reopen-the-setup-window).
 
 To reopen setup or check once, run the appropriate command from the unpacked folder.
 

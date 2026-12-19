@@ -4,19 +4,21 @@
 
 ## One-time setup
 
-You need your own Dreamcast **Mortal Kombat Gold** US V1.006 disc image (Redump Rev 1, `T-9701N`) in CHD or GDI format. The launcher reads the image and compiles a local player automatically. This takes several minutes the first time. No Dreamcast BIOS is required.
+You need your own Dreamcast **Mortal Kombat Gold** US V1.006 disc image (Redump Rev 1, `T-9701N`) in CHD or GDI format. The graphical launcher checks the SHA-256 of `1ST_READ.BIN` against the [supported build](../tools/build_gold.py) and compiles the player automatically. This takes several minutes the first time. No Dreamcast BIOS is required.
 
-![The OpenMKGold setup window with Browse Disc Image, display settings, Online & Extra Fighters and the button to complete setup](screenshots/setup-gui.png)
+[![The v1.1.1 Windows setup window with the disc image picker, display settings, extra fighters and optional updates](screenshots/setup-gui.png)](screenshots/setup-gui.png)
+
+**Use Browse Disc Image on the left.** In v1.1.1 the window also shows **Browse Disc Drive / Folder**, but the [extractor](https://github.com/CodaLilitari/katana-recomp/blob/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9/tools/gdrom.py#L300-L306) needs the actual `.chd` or `.gdi` file. For a multi-track dump, select the `.gdi` file and leave the tracks next to it.
 
 ### Choose your package
 
 Under **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), select the package for your computer. The **Source code** archives omit the launcher executable. Each platform package includes SDL3 and the matching Katana toolkit. You need **Python 3.10 or newer**, a C compiler and an OpenGL 3.3 graphics driver.
 
-| Platform | File ending | What to install before opening the launcher |
+| Platform | v1.1.1 download | What to install before opening the launcher |
 | --- | --- | --- |
-| Windows x64 | `windows-x64.zip` | Python and the x64 MinGW-w64 GCC compiler. Make sure `python` and `gcc` are on `PATH`. |
-| Linux x64 | `linux-x64.tar.gz` | `python3` and the development tools for GCC or Clang. The launcher uses `cc` by default. |
-| Apple silicon Mac | `macos-arm64.tar.gz` | `python3` and Xcode Command Line Tools, which provide Clang. |
+| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-windows-x64.zip) | Python and the x64 MinGW-w64 GCC compiler. Make sure `python` and `gcc` are on `PATH`. |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-linux-x64.tar.gz) | `python3` and the development tools for GCC or Clang. The launcher uses `cc` by default. |
+| Apple silicon Mac | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-macos-arm64.tar.gz) | `python3` and Xcode Command Line Tools, which provide Clang. |
 
 ### Set up and play
 
@@ -24,11 +26,18 @@ Under **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGol
 2. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or macOS. Choose the launcher at the top of the unpacked folder. On Linux and macOS you can also run `./OpenMKGold` from that folder.
 3. Click **Browse Disc Image (.CHD / .GDI)** and choose your image, or drag the file onto the window. For GDI, choose the `.gdi` file and keep all its tracks in their original locations.
 4. Choose **Resolution Scale**, **Anti-Aliasing** and **16:9 Widescreen**, or leave the defaults. Keep **Online & Extra Fighters** on for the expanded roster and online menu. Turn it off for the classic 1999 menu and roster. [Auto Update Checks](updates.md#check-for-updates) starts off.
-5. Click **Extract Assets & Complete One-Time Setup** and leave the window open. The launcher verifies the disc, builds the player under `game/` and starts the game.
+5. Click **Extract Assets & Complete One-Time Setup** and leave the window open. The launcher builds the player under `game/` and starts the game.
 
 You can use **Up** and **Down** to move between controls, **Left** and **Right** to change options, and **Enter** or **Space** to activate the selected control.
 
-**On later launches**, start the same top-level launcher. It opens the game directly. Keep the original disc image available at the same path. To change the image or rerun setup, [open the launcher with `--setup`](updates.md#check-for-updates).
+**On later launches**, start the same top-level launcher. It opens the game directly. Keep the original disc image available at the same path.
+
+### Reopen the setup window
+
+Run `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` on Linux or macOS from the extracted package folder.
+
+- **To change automatic updates**, toggle [Auto Update Checks](updates.md#check-for-updates) and close the window. This preference is saved immediately.
+- **To change the disc or rebuild**, back up custom settings first. When you complete setup again, the [build tool](../tools/build_gold.py) rewrites `game/options.txt`, `game/controls.txt`, `game/controls-2p.txt` and `game/controls-2pads.txt`. Reapply any customizations afterward.
 
 ### If setup stops
 
@@ -39,7 +48,7 @@ You can use **Up** and **Down** to move between controls, **Left** and **Right**
 ## While playing
 
 - The [controls guide](controls.md) covers keyboard and gamepad settings. Use **F11** for full screen, **F12** to save a screenshot (`katana-frame-NNN.ppm`) and **Esc** to quit.
-- The [enhanced roster](screenshots/enhanced/roster.png) adds a fifth row to character select. See the [offline fighter guide](local-robots.md) for character options and ladder portraits. [Online Kombat](online.md) appears below Tournament.
+- The [enhanced roster](screenshots/enhanced/roster.png) adds a fifth row to character select. See the [offline fighter guide](local-robots.md) for character options and ladder portraits. Select **Online** below **Tournament** to open [Online Kombat](online.md).
 - In enhanced offline play, use **Options → Blood** to change [cyborg blood](local-robots.md#cyborg-blood). To switch [Smoke's costume](local-robots.md#smokes-costumes), hold Start and tap Low Punch, release both, then confirm after the portrait flips.
 - The game stores [VMU saves](saves.md) in `game/saves`. For a quick state, press **F5** to save and **F9** to reload offline. Quick states can depend on the build that created them.
 
