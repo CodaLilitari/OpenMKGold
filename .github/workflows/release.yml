@@ -4,12 +4,6 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Release tag name (e.g. v1.0.0)'
-        required: true
-        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -19,21 +13,13 @@ env:
 
 jobs:
   package-linux:
+    if: github.event.created
     name: Package Linux x64
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Resolve release tag
-        id: tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "name=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Install build dependencies
         run: |
@@ -68,33 +54,38 @@ jobs:
       - name: Run unit tests
         run: |
           python3 -B -m unittest discover -s tests
+          bash tests/test_roster.sh
+          bash tests/test_online.sh
           python3 -B -m unittest discover -s katana-recomp/tests
 
       - name: Build & stage Linux x64 clean-room release
         run: |
-          TAG="${{ steps.tag.outputs.name }}"
+          TAG="$GITHUB_REF_NAME"
+          [[ "$TAG" =~ ^v[0-9][A-Za-z0-9.+-]*$ ]] || exit 1
+          printf '#define MKG_VERSION "%s"\n' "$TAG" > launcher/mkg_version.h
           STAGE="/tmp/pkg/openmkgold-${TAG}-linux-x64"
           mkdir -p "$STAGE/sdl3/include" "$STAGE/sdl3/lib"
           PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" \
-          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h \
             $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --cflags sdl3) \
             launcher/mkg_setup.c \
             $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --libs sdl3) -lm \
             -Wl,-rpath,'$ORIGIN' -Wl,-rpath,'$ORIGIN/sdl3/lib' -o "$STAGE/OpenMKGold"
           strip "$STAGE/OpenMKGold"
           cp -L /tmp/sdl3-install/lib/libSDL3.so.0 "$STAGE/libSDL3.so.0"
-          cp -a /tmp/sdl3-install/include/SDL3 "$STAGE/sdl3/include/"
-          cp -a /tmp/sdl3-install/lib/libSDL3.so* "$STAGE/sdl3/lib/"
-          cp -r data native play tools "$STAGE/"
-          mkdir -p "$STAGE/docs"
-          cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
-          mkdir -p "$STAGE/docs/screenshots"
-          cp -r docs/screenshots/enhanced "$STAGE/docs/screenshots/"
-          mkdir -p "$STAGE/katana-recomp"
-          cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
-            katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
+          cp -RL /tmp/sdl3-install/include/SDL3 "$STAGE/sdl3/include/"
+          cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so.0"
+          cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so"
+          printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
+          cp -R data docs launcher native play symbols tests tools "$STAGE/"
+          mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
+          cp .github/workflows/release.yml "$STAGE/.github/workflows/"
+          cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
+            katana-recomp/tools katana-recomp/tests katana-recomp/LICENSE \
+            katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
+          cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
           find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
+          cp AGENTS.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (Linux x64)
           ======================
@@ -114,34 +105,43 @@ jobs:
              - Host your own Lobby & UDP Relay server anytime with:
                python3 -B tools/lobby_server.py --port 7847
 
-          No copyrighted game files or recompiled retail code are shipped in this release.
+          Human Smoke (enhanced offline play)
+          Choose Hidden, release Select, then tap Up, Right, Right. On Smoke,
+          press Block + Run together (Q + E or both shoulder buttons).
+          Block alone selects purple Smoke.
+
+          Updates are optional and off by default. Run the launcher with --setup
+          to toggle Auto Update Checks, then close the window. You can also run
+          the launcher with --check-updates for a single check after setup.
+          Install and play builds a new copy beside this one using your disc.
+          Start the new launcher from its new folder for future sessions.
+          See docs/updates.md for details, including how to upgrade from v1.0.0.
+
+          No disc files or recompiled retail code are shipped in this release.
           EOF
+          invalid="$(find "$STAGE" ! -type d \( ! -type f -o -links +1 \) -print)"
+          if [ -n "$invalid" ]; then
+            echo "Expected regular files and directories only. Found $invalid" >&2
+            exit 1
+          fi
           mkdir -p /tmp/release-artifacts
           tar -C /tmp/pkg -czf "/tmp/release-artifacts/openmkgold-${TAG}-linux-x64.tar.gz" "openmkgold-${TAG}-linux-x64"
           ls -lh /tmp/release-artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: release-linux-x64
           path: /tmp/release-artifacts/*
 
   package-windows:
+    if: github.event.created
     name: Package Windows x64
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Resolve release tag
-        id: tag
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "name=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          fi
 
       - uses: msys2/setup-msys2@v2
         with:
@@ -155,9 +155,11 @@ jobs:
       - name: Build & stage Windows x64 clean-room release
         shell: msys2 {0}
         run: |
-          TAG="${{ steps.tag.outputs.name }}"
-          STAGE="/tmp/pkg/openmkgold-${TAG}-windows-x64"
           set -e
+          TAG="$GITHUB_REF_NAME"
+          [[ "$TAG" =~ ^v[0-9][A-Za-z0-9.+-]*$ ]] || exit 1
+          printf '#define MKG_VERSION "%s"\n' "$TAG" > launcher/mkg_version.h
+          STAGE="/tmp/pkg/openmkgold-${TAG}-windows-x64"
           # Use the standalone SDL release for both setup and the local game build.
           # The MSYS2 SDL3 DLL also imports libiconv-2.dll, absent on a clean PC.
           ARCHIVE="SDL3-devel-${SDL3_VERSION}-mingw.tar.gz"
@@ -170,21 +172,21 @@ jobs:
           mkdir -p "$STAGE/sdl3"
           tar -xzf "$ARCHIVE" -C "$STAGE/sdl3" --strip-components=1 \
             "$PREFIX/include/SDL3" "$PREFIX/lib/libSDL3.dll.a" "$PREFIX/bin/SDL3.dll" "SDL3-${SDL3_VERSION}/LICENSE.txt"
-          gcc -std=c11 -O2 -Wall -Wextra -Werror -mwindows \
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h -mwindows \
             -I"$SDK/include" launcher/mkg_setup.c "$SDK/lib/libSDL3.dll.a" \
             -static-libgcc -o "$STAGE/OpenMKGold.exe"
           strip "$STAGE/OpenMKGold.exe"
           cp "$SDK/bin/SDL3.dll" "$STAGE/SDL3.dll"
-          cp -r data native play tools "$STAGE/"
-          mkdir -p "$STAGE/docs"
-          cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
-          mkdir -p "$STAGE/docs/screenshots"
-          cp -r docs/screenshots/enhanced "$STAGE/docs/screenshots/"
-          mkdir -p "$STAGE/katana-recomp"
-          cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
-            katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
+          printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
+          cp -R data docs launcher native play symbols tests tools "$STAGE/"
+          mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
+          cp .github/workflows/release.yml "$STAGE/.github/workflows/"
+          cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
+            katana-recomp/tools katana-recomp/tests katana-recomp/LICENSE \
+            katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
+          cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
           find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
+          cp AGENTS.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (Windows x64)
           ========================
@@ -203,8 +205,25 @@ jobs:
              - The fifth row includes Goro, Noob Saibot and Sektor. Enhanced offline
                play also adds Smoke and Cyber Sub-Zero. Press Block for purple Smoke.
 
-          No copyrighted game files or recompiled retail code are shipped in this release.
+          Human Smoke (enhanced offline play)
+          Choose Hidden, release Select, then tap Up, Right, Right. On Smoke,
+          press Block + Run together (Q + E or both shoulder buttons).
+          Block alone selects purple Smoke.
+
+          Updates are optional and off by default. Run the launcher with --setup
+          to toggle Auto Update Checks, then close the window. You can also run
+          the launcher with --check-updates for a single check after setup.
+          Install and play builds a new copy beside this one using your disc.
+          Start the new launcher from its new folder for future sessions.
+          See docs/updates.md for details, including how to upgrade from v1.0.0.
+
+          No disc files or recompiled retail code are shipped in this release.
           EOF
+          invalid="$(find "$STAGE" ! -type d \( ! -type f -o -links +1 \) -print)"
+          if [ -n "$invalid" ]; then
+            echo "Expected regular files and directories only. Found $invalid" >&2
+            exit 1
+          fi
           mkdir -p "$GITHUB_WORKSPACE/release-artifacts"
           SRC_WIN="$(cygpath -w "$STAGE")"
           DST_WIN="$(cygpath -w "$GITHUB_WORKSPACE/release-artifacts/openmkgold-${TAG}-windows-x64.zip")"
@@ -213,10 +232,12 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: release-windows-x64
           path: release-artifacts/*
 
   package-macos:
+    if: github.event.created
     name: Package macOS arm64
     runs-on: macos-latest
     steps:
@@ -224,45 +245,62 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Resolve release tag
-        id: tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "name=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Install SDL3 via Homebrew
         run: brew install sdl3 pkg-config
 
       - name: Build & stage macOS arm64 clean-room release
         run: |
-          TAG="${{ steps.tag.outputs.name }}"
+          TAG="$GITHUB_REF_NAME"
+          [[ "$TAG" =~ ^v[0-9][A-Za-z0-9.+-]*$ ]] || exit 1
+          printf '#define MKG_VERSION "%s"\n' "$TAG" > launcher/mkg_version.h
           STAGE="/tmp/pkg/openmkgold-${TAG}-macos-arm64"
           SDL_PREFIX="$(brew --prefix sdl3)"
           mkdir -p "$STAGE/sdl3/include" "$STAGE/sdl3/lib"
-          clang -std=c11 -O2 -Wall -Wextra -Werror \
+          clang -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h \
             $(pkg-config --cflags sdl3) \
             launcher/mkg_setup.c \
             $(pkg-config --libs sdl3) -lm \
-            -Wl,-rpath,@executable_path -Wl,-rpath,@executable_path/sdl3/lib \
-            -o "$STAGE/OpenMKGold"
-          cp -L "$SDL_PREFIX/lib/libSDL3.0.dylib" "$STAGE/libSDL3.0.dylib"
-          cp -R "$SDL_PREFIX/include/SDL3" "$STAGE/sdl3/include/"
-          cp -L "$SDL_PREFIX/lib/libSDL3.0.dylib" "$STAGE/sdl3/lib/libSDL3.0.dylib"
-          ln -sf libSDL3.0.dylib "$STAGE/sdl3/lib/libSDL3.dylib"
-          install_name_tool -id "@rpath/libSDL3.0.dylib" "$STAGE/libSDL3.0.dylib" || true
-          cp -r data native play tools "$STAGE/"
-          mkdir -p "$STAGE/docs"
-          cp docs/{agent,controls,local-robots,online,play,saves}.md "$STAGE/docs/"
-          mkdir -p "$STAGE/docs/screenshots"
-          cp -r docs/screenshots/enhanced "$STAGE/docs/screenshots/"
-          mkdir -p "$STAGE/katana-recomp"
-          cp -r katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party katana-recomp/tools \
-            katana-recomp/LICENSE katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
+            -Wl,-headerpad_max_install_names -o "$STAGE/OpenMKGold"
+          cp -RL "$SDL_PREFIX/include/SDL3" "$STAGE/sdl3/include/"
+          SDL="$STAGE/libSDL3.0.dylib"
+          cp -L "$SDL_PREFIX/lib/libSDL3.0.dylib" "$SDL"
+          chmod u+w "$SDL"
+          # Resolve the actual Homebrew install name. The launcher uses its sibling,
+          # and the locally built player gets the SDK rpath from Katana's play.py.
+          sdl_dependency() {
+            otool -L "$1" | awk '$1 ~ /(^|\/)libSDL3([.][0-9]+)*[.]dylib$/ {print $1}'
+          }
+          linked="$(sdl_dependency "$STAGE/OpenMKGold")"
+          test -n "$linked"
+          target="@executable_path/libSDL3.0.dylib"
+          if [ "$linked" != "$target" ]; then
+            install_name_tool -change "$linked" "$target" "$STAGE/OpenMKGold"
+          fi
+          install_name_tool -id "@rpath/libSDL3.0.dylib" "$SDL"
+          test "$(sdl_dependency "$STAGE/OpenMKGold")" = "$target"
+          test "$(sdl_dependency "$SDL")" = "@rpath/libSDL3.0.dylib"
+          for file in "$SDL" "$STAGE/OpenMKGold"; do
+            deps="$(otool -L "$file")"
+            if grep -Eq '^[[:space:]]+/(opt/homebrew|usr/local)/' <<< "$deps"; then
+              echo "Unbundled Homebrew dependency in $file" >&2
+              echo "$deps" >&2
+              exit 1
+            fi
+            codesign --force --sign - --timestamp=none "$file"
+            codesign --verify --strict "$file"
+          done
+          cp "$SDL" "$STAGE/sdl3/lib/libSDL3.0.dylib"
+          cp "$SDL" "$STAGE/sdl3/lib/libSDL3.dylib"
+          printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
+          cp -R data docs launcher native play symbols tests tools "$STAGE/"
+          mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
+          cp .github/workflows/release.yml "$STAGE/.github/workflows/"
+          cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
+            katana-recomp/tools katana-recomp/tests katana-recomp/LICENSE \
+            katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
+          cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
           find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
+          cp AGENTS.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (macOS arm64)
           ========================
@@ -274,14 +312,32 @@ jobs:
              (Requires Xcode Command Line Tools clang + python3; SDL3 is bundled.)
           3. Every launch after that skips setup and boots straight into the game!
 
-          No copyrighted game files or recompiled retail code are shipped in this release.
+          Human Smoke (enhanced offline play)
+          Choose Hidden, release Select, then tap Up, Right, Right. On Smoke,
+          press Block + Run together (Q + E or both shoulder buttons).
+          Block alone selects purple Smoke.
+
+          Updates are optional and off by default. Run the launcher with --setup
+          to toggle Auto Update Checks, then close the window. You can also run
+          the launcher with --check-updates for a single check after setup.
+          Install and play builds a new copy beside this one using your disc.
+          Start the new launcher from its new folder for future sessions.
+          See docs/updates.md for details, including how to upgrade from v1.0.0.
+
+          No disc files or recompiled retail code are shipped in this release.
           EOF
+          invalid="$(find "$STAGE" ! -type d \( ! -type f -o -links +1 \) -print)"
+          if [ -n "$invalid" ]; then
+            echo "Expected regular files and directories only. Found $invalid" >&2
+            exit 1
+          fi
           mkdir -p /tmp/release-artifacts
-          tar -C /tmp/pkg -czf "/tmp/release-artifacts/openmkgold-${TAG}-macos-arm64.tar.gz" "openmkgold-${TAG}-macos-arm64"
+          COPYFILE_DISABLE=1 tar -C /tmp/pkg -czf "/tmp/release-artifacts/openmkgold-${TAG}-macos-arm64.tar.gz" "openmkgold-${TAG}-macos-arm64"
           ls -lh /tmp/release-artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: release-macos-arm64
           path: /tmp/release-artifacts/*
 
@@ -290,37 +346,74 @@ jobs:
     needs: [package-linux, package-windows, package-macos]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: /tmp/all-artifacts
           merge-multiple: true
+
+      - name: Test all three packages with the updater before publishing
+        run: |
+          python3 -B - <<'PY'
+          import os
+          import tempfile
+          from pathlib import Path
+          from tools.update_gold import unpack
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          for platform in ("windows-x64", "linux-x64", "macos-arm64"):
+              windows = platform == "windows-x64"
+              package = f"openmkgold-{tag}-{platform}"
+              archive = Path("/tmp/all-artifacts") / (package + (".zip" if windows else ".tar.gz"))
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp) / package
+                  root.mkdir()
+                  unpack(archive, root)
+                  if (root / "VERSION.txt").read_text().strip() != tag:
+                      raise ValueError(f"Wrong version in {archive.name}")
+                  for filename in ("OpenMKGold.exe" if windows else "OpenMKGold", "tools/update_gold.py",
+                                   "tools/build_gold.py", "docs/updates.md", "docs/screenshots/setup-gui.png",
+                                   "katana-recomp/LICENSE", ("sdl3/x86_64-w64-mingw32" if windows else "sdl3") + "/include/SDL3/SDL.h"):
+                      if not (root / filename).is_file():
+                          raise FileNotFoundError(f"Missing {filename} in {archive.name}")
+                  print(f"Verified {archive.name}")
+          PY
 
       - name: Compute SHA256SUMS and publish release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ github.event.inputs.tag }}"
-          else
-            TAG="${{ github.ref_name }}"
-          fi
+          TAG="$GITHUB_REF_NAME"
           cd /tmp/all-artifacts
+          for platform in windows-x64.zip linux-x64.tar.gz macos-arm64.tar.gz; do
+            test -s "openmkgold-${TAG}-$platform"
+          done
           sha256sum openmkgold-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cat > /tmp/release-notes.md <<'EOF'
-          Native PC port of Mortal Kombat Gold (Dreamcast US V1.006, T-9701N) built via katana-recomp.
+          Build Mortal Kombat Gold on your computer from your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI image. Download the package for your platform below. Each includes SDL3 and the matching Katana sources. No game disc or prebuilt retail player is included.
 
-          ### Highlights
-          - **Original One-Time Asset Setup GUI (`OpenMKGold` / `OpenMKGold.exe`):** Clean-room native SDL3/OpenGL setup wizard on first launch — pick or drag-and-drop your own US V1.006 `.chd` or `.gdi` once to extract assets and build locally; every launch afterward boots straight into Mortal Kombat Gold.
-          - **Online Kombat** includes LAN discovery, lobby chat, direct connections and relay rollback netplay.
-          - **Expanded roster** includes Goro, Noob Saibot and Sektor. Enhanced offline play adds Smoke and Cyber Sub-Zero with disc-based portraits.
-          - **True 16:9 Widescreen (`--wide`), Hardware MSAA (`--msaa 4`), Native `gdFs`/`bu*`/`pd*`, 3-Layer Audio, Texture Packs & Save States.**
+          ### Installing or upgrading
 
-          > **Clean-room notice:** No retail game data, disc images, or recompiled game binaries are shipped in these archives. Bring your own Mortal Kombat Gold (US V1.006 / Redump Rev 1) disc or image.
+          Unpack into a fresh folder outside Git. Run the top-level OpenMKGold launcher. First setup requires Python 3.10+ and a C compiler (x64 MinGW-w64 GCC on Windows, GCC or Clang on Linux, Xcode Command Line Tools on Apple silicon).
+
+          **Upgrading from v1.0.0?** Keep your existing folder and install this version separately. That launcher predates automatic checks. After setup, close both players before copying your VMU saves. [Upgrade instructions](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md)
+
+          ### What's new
+
+          - **Human Smoke** joins enhanced offline play. Choose Hidden, release Select, tap Up, Right, Right, then press Block + Run together on Smoke. Both players can use this trick. [See the new portraits and fight captures](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/enhanced/README.md#hidden-human-smoke).
+          - Cyborg Smoke has charcoal and purple outfits. Cyber Sub-Zero has frost. Both have disc-derived voices and ladder portraits. Cyborgs bleed oil by default. Tap Run at character select to switch to red.
+          - Online Kombat adds lobby chat, room browsing, and direct and relay play. The new fighters stay offline.
+          - Updated keyboard, gamepad and two-player profiles, caret key aliases, offline MCP controls and a standalone Windows SDL3 runtime.
+          - The [one-time setup screen](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/setup-gui.png) now uses an original typeface inspired by the in-game menus.
+          - **Auto Update Checks** are off by default. Enable them in setup or use `--check-updates` once. New releases require your approval before download and local rebuild.
+
+          [Controls](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/controls.md) | [Fighter guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md)
           EOF
+          sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           gh release create "$TAG" openmkgold-* SHA256SUMS.txt \
             --repo "$REPO" \
             --title "OpenMKGold ${TAG}" \
             --notes-file /tmp/release-notes.md \
-            --latest || gh release upload "$TAG" openmkgold-* SHA256SUMS.txt --repo "$REPO" --clobber
+            --verify-tag --latest

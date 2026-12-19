@@ -4,6 +4,10 @@ OpenMKGold is a native PC port of **Mortal Kombat Gold** (Eurocom and Midway, 19
 
 You need your own US V1.006 / Redump Rev 1 (`T-9701N`) CHD or GDI. The game builds locally. No Dreamcast BIOS is required.
 
+[Download a release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Install and update](docs/updates.md)
+
+Starting with v1.1.0, the packaged launcher can check for updates. Unpack into a fresh, writable folder and run the top-level launcher. **Auto Update Checks** starts off. Enable it in setup or use `--check-updates` once after setup. You approve each download and the launcher rebuilds a separate copy from your disc.
+
 [Build and play](#quick-start-build-from-your-own-disc) · [Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md)
 
 ## Screenshots
@@ -13,12 +17,14 @@ You need your own US V1.006 / Redump Rev 1 (`T-9701N`) CHD or GDI. The game buil
 | ![Fifth row with Smoke, Goro, Noob Saibot, Sektor and Cyber Sub-Zero](docs/screenshots/enhanced/roster.png) | ![Blue Cyber Sub-Zero faces purple Smoke on the versus screen](docs/screenshots/enhanced/versus.png) |
 | Frost and smoke in combat | Smoke on the arcade ladder |
 | ![Cyber Sub-Zero with frost and Smoke with rising vapor in the arena](docs/screenshots/enhanced/robot-fight.png) | ![Charcoal Smoke climbs the arcade tower beside the original CPU opponents](docs/screenshots/enhanced/ladder-charcoal.png) |
+| Hidden Human Smoke | Human Smoke vs. cyborg Smoke |
+| ![Human Smoke selected through Hidden](docs/screenshots/enhanced/human-select.png) | ![Gray Human Smoke fights the purple cyborg](docs/screenshots/enhanced/human-smoke.png) |
 | Find Lobby | Lobby Chat |
 | ![Six demo rooms with connection mode, code, delay, rollback and player count](docs/screenshots/enhanced/lobbies.png) | ![Demo lobby conversation with the Say field selected](docs/screenshots/enhanced/chat.png) |
 
 [Full gallery and capture notes](docs/screenshots/enhanced/README.md) · [Arcade portraits](docs/local-robots.md#arcade-ladder)
 
-The lobby examples use test rooms and messages on a local server. The screenshots show development builds of the features on `main`. The published v1.0.0 archives predate these changes.
+The lobby examples use test rooms and messages on a local server. The screenshots show development builds of the features on `main`. These features are included in v1.1.0.
 
 ## Playing on the current branch
 

@@ -1,6 +1,12 @@
 # OpenMKGold gameplay captures
 
-These 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each PNG shows the whole game frame. Click a frame to see it at its original size.
+The 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
+
+## Launcher update setting
+
+The Linux v1.1.0 preview uses [original flared capitals](../../../launcher/setup_font.h) that work before any disc data is available. It shows **Auto Update Checks** off, its default setting. This 960 × 600 setup capture was taken with `OpenMKGold --setup-shot` under Xvfb before choosing a disc. See [install and update](../../updates.md).
+
+![Setup with optional update checks disabled](../setup-gui.png)
 
 ## Hidden Human Smoke
 
