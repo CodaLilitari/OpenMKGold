@@ -2,6 +2,8 @@
 
 The default [controls](../play/controls.txt) let you use a keyboard or an SDL3 gamepad. In the [Python launcher](../tools/gold_launcher.py), choose **Offline controls** for solo play or local Versus. For Host and Join, each computer sends one local player's input. The launcher keeps the keyboard and gamepad together on that player's port.
 
+If the key just left of `1` is labeled `^`, use `key:^` or `key:Caret` in your controls file. For example, `a = key:J key:Space key:^ pad:south` adds that key to Low Punch and Select. The bindings display calls it `key:Grave`. Shift+6 is a separate input.
+
 ## MK Gold Dreamcast Layout (US V1.006)
 
 The reference is MK Gold's **Configure Controller 1** menu and the Maple polling routine in US V1.006 `1ST_READ.BIN` (SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`). The routine at `0x8C05F9B0` calls `pdGetPeripheral` at `0x8C044306` once per frame.
