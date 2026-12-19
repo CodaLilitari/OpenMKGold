@@ -40,6 +40,7 @@ class LaunchConfig:
     net_join_addr: str = "127.0.0.1:7845"
     net_delay: int = 2
     net_rollback: int = 8
+    two_gamepads: bool = False   # when controls_2p is enabled, pad 1 also controls P1
 
 
 def find_player_executable(install_dir: Path) -> Path | None:
@@ -51,14 +52,19 @@ def find_player_executable(install_dir: Path) -> Path | None:
 
 
 def build_options_text(cfg: LaunchConfig) -> str:
-    bindings = "controls-2p.txt" if cfg.controls_2p else "controls.txt"
+    # The local files only route controllers. Keep the game's buttons and dead zone.
+    # Online play sends port A from each PC, even when this PC joins as player 2.
     lines = [
         "# OpenMKGold launcher options (managed by tools/gold_launcher.py)",
-        f"--bindings {bindings}",
+        "--bindings controls.txt",
+    ]
+    if cfg.net_mode == "offline" and cfg.controls_2p:
+        lines.append("--bindings controls-2pads.txt" if cfg.two_gamepads else "--bindings controls-2p.txt")
+    lines.extend([
         "--memory saves",
         "--states states",
         f"--scale {cfg.scale}",
-    ]
+    ])
     if cfg.msaa in (2, 4, 8):
         lines.append(f"--msaa {cfg.msaa}")
     if cfg.wide:
@@ -125,7 +131,8 @@ def run_gui() -> int:
     fullscreen_var = tk.BooleanVar(value=False)
     vsync_var = tk.BooleanVar(value=True)
     mute_var = tk.BooleanVar(value=False)
-    controls_2p_var = tk.BooleanVar(value=False)
+    local_profiles = ("1P keyboard or pad", "2P keyboard + pad", "2P two gamepads")
+    local_var = tk.StringVar(value=local_profiles[0])
     tex_var = tk.StringVar()
     dump_var = tk.StringVar()
     net_mode_var = tk.StringVar(value="offline")
@@ -151,7 +158,8 @@ def run_gui() -> int:
             fullscreen=bool(fullscreen_var.get()),
             vsync=bool(vsync_var.get()),
             mute=bool(mute_var.get()),
-            controls_2p=bool(controls_2p_var.get()),
+            controls_2p=local_var.get() != local_profiles[0],
+            two_gamepads=local_var.get() == local_profiles[2],
             textures_dir=Path(tex_s) if tex_s else None,
             dump_textures_dir=Path(dump_s) if dump_s else None,
             net_mode=net_mode_var.get(),
@@ -188,7 +196,7 @@ def run_gui() -> int:
     sec_files.columnconfigure(1, weight=1)
 
     # Graphics
-    sec_gfx = ttk.LabelFrame(frame, text="Graphics & Texture Packs", padding=10)
+    sec_gfx = ttk.LabelFrame(frame, text="Graphics, Texture Packs & Controls", padding=10)
     sec_gfx.pack(fill="x", pady=(0, 10))
     ttk.Label(sec_gfx, text="HD Scale:").grid(row=0, column=0, sticky="w")
     ttk.Combobox(sec_gfx, textvariable=scale_var, values=(1, 2, 3, 4), width=6, state="readonly").grid(
@@ -202,9 +210,16 @@ def run_gui() -> int:
     ttk.Checkbutton(sec_gfx, text="Fullscreen", variable=fullscreen_var).grid(row=0, column=5, sticky="w")
     ttk.Checkbutton(sec_gfx, text="VSync", variable=vsync_var).grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
     ttk.Checkbutton(sec_gfx, text="Mute Audio", variable=mute_var).grid(row=1, column=2, columnspan=2, sticky="w", pady=(6, 0))
-    ttk.Checkbutton(sec_gfx, text="2P Shared Keyboard", variable=controls_2p_var).grid(
-        row=1, column=4, columnspan=2, sticky="w", pady=(6, 0)
-    )
+    local = ttk.Frame(sec_gfx)
+    local.grid(row=1, column=4, columnspan=2, sticky="w", pady=(6, 0))
+    ttk.Label(local, text="Offline controls").pack(side="left", padx=(0, 6))
+    profile = ttk.Combobox(local, textvariable=local_var, values=local_profiles, width=19, state="readonly")
+    profile.pack(side="left")
+
+    def update_profile_state(*_):
+        profile.configure(state="readonly" if net_mode_var.get() == "offline" else "disabled")
+
+    net_mode_var.trace_add("write", update_profile_state)
     ttk.Label(sec_gfx, text="Texture Pack:").grid(row=2, column=0, sticky="w", pady=(6, 0))
     ttk.Entry(sec_gfx, textvariable=tex_var).grid(row=2, column=1, columnspan=4, sticky="ew", padx=6, pady=(6, 0))
     ttk.Button(sec_gfx, text="Browse...", command=lambda: browse_dir(tex_var, "Select Texture Pack Folder")).grid(

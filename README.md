@@ -1,18 +1,97 @@
-﻿# OpenMKGold
+# OpenMKGold
 
-OpenMKGold is a PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for the Sega Dreamcast, built locally from your own disc image. **The goal is a true native port, not merely a static recompilation:** a standalone native program, written clean-room in C, that runs Mortal Kombat Gold from your own disc's assets with no recompiled SH-4 binary and no model of the Dreamcast's hardware underneath it.
+**[Download the latest release for Windows, Linux or macOS](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Setup help](docs/play.md) · [Update an existing installation](docs/updates.md)
 
-**Where it stands today.** The playable build is a **deterministic static-recompilation baseline**. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time; the Shinobi 1.43 file (`gdFs` 1.07B), VMU save (`bu*`) and controller (`pd*`) libraries are already replaced with native code, and the remaining SDK and CRI middleware still run recompiled over katana-recomp's device models. That baseline is the working reference and the shadow-verification oracle. From here, the project replaces the remaining Dreamcast SDK / CRI middleware libraries, and then Eurocom's own recompiled SH-4 game code, subsystem by subsystem, with clean-room native code, until neither the recompiled SH-4 binary nor the Dreamcast hardware model is needed. See the [Roadmap](#roadmap) and the [game plan](docs/game-plan.md).
+Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own Dreamcast **US V1.006** disc image (Redump Rev 1, `T-9701N`). The **one-time setup window** lets you pick your `.chd` or `.gdi` and choose display settings. The launcher verifies the image and handles the local build automatically. No Dreamcast BIOS is required.
 
-**A port, not an emulator.** No Dreamcast BIOS and no retail game data are shipped in this repository.
+OpenMKGold aims to run natively on the PC using assets from your own disc. The current build uses [katana-recomp](https://github.com/CodaLilitari/katana-recomp) to translate the Dreamcast executable into C on your computer. The [roadmap](#roadmap) explains how the project will replace that code and the hardware models in stages.
 
-## Current status
+## First launch
 
-**Playable today — locally built from your own US V1.006 / Redump Rev 1 (`T-9701N`) `.chd`, `.gdi`, or tracks folder:**
+Under **Assets** on the release page, choose the package for your computer. Each package includes SDL3 and the matching Katana toolkit. You need **Python 3.10 or newer**, the compiler listed below and OpenGL 3.3 graphics support. The **Source code** archives are for developers.
 
-- **Original One-Time Asset Setup GUI & Multi-Platform Releases (`launcher/mkg_setup.c`, `.github/workflows/release.yml`):** Clean-room native SDL3/OpenGL setup wizard on first launch (Windows, Linux, macOS). Select or drag-and-drop your own US V1.006 `.chd`, `.gdi`, or disc folder once to verify `1ST_READ.BIN` (`0518524820d8a24d...`), extract assets, and compile locally; every subsequent launch skips setup and boots straight into Mortal Kombat Gold (pass `--setup` anytime to re-open).
-- **In-Game `ONLINE` Menu & Netplay Lobbies (`native/mkg_menu_online.c`, `tools/lobby_server.py`, [`docs/online.md`](docs/online.md)):** Adds **`ONLINE`** directly underneath **`TOURNAMENT`** on MK Gold's original Main Menu (in MK Gold's native font & red highlight box), opening an in-window **Online Kombat Lobbies** GUI with LAN auto-discovery (UDP `7846`), Lobby Directory + NAT-friendly UDP Relay Server (`tools/lobby_server.py`, UDP `7847`), Create Lobby, and Direct IP:Port rollback netplay. Verified end-to-end across direct UDP (**6,900/6,900 bit-identical safe points at 105 ms RTT**) and UDP Relay (**2,700/2,700 bit-identical safe points, 0 desyncs**).
-- **Expanded Character Select Roster — Goro, Noob Saibot & Sektor (`native/mkg_roster.c`):** Adds all three hidden fighters in their own dedicated stone-beveled **Row 5** slots directly underneath the original 20-fighter grid (portraits and matching marble decoded at runtime straight from your own disc's `/LADDER_G.IMG` & `/SELECT_G.IMG` — zero retail art shipped). Playable by both P1 and P2 in Arcade, Versus, Practice, and Online Rollback (pass `--classic` anytime for original 1999 6-item menu & 20-slot roster).
+| Your computer | Filename ending | Required for setup | Launcher |
+| --- | --- | --- | --- |
+| Windows x64 | `windows-x64.zip` | Python and x64 MinGW-w64 GCC, with `python` and `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | `linux-x64.tar.gz` | `python3` and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | `macos-arm64.tar.gz` | `python3` and Clang from Xcode Command Line Tools | `OpenMKGold` |
+
+1. **Unpack the entire download** into a new folder you can write to, outside any Git checkout. Keep the `sdl3` folder and the other files together.
+2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
+3. Choose **Browse Disc Image (.CHD / .GDI)** or drag your image into the setup window. For GDI, keep the track files in their original locations.
+4. Keep the defaults or adjust the display settings. Leave **Online & Extra Fighters** on for the expanded roster and online menu. Automatic update checks are off by default.
+5. Click **Extract Assets & Complete One-Time Setup**. Keep the window open for a few minutes while setup builds the local player and starts the game.
+
+![One-time disc setup with the image picker above the game options and the Extract Assets button below](docs/screenshots/setup-gui.png)
+
+**Next time**, open the same launcher. It skips setup. Keep the disc image where it is so the game can read it during play.
+
+[Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
+
+## Screenshots
+
+| Local character select | Cyber Sub-Zero vs. Smoke |
+| --- | --- |
+| ![Fifth row with Smoke, Goro, Noob Saibot, Sektor and Cyber Sub-Zero](docs/screenshots/enhanced/roster.png) | ![Blue Cyber Sub-Zero faces purple Smoke on the versus screen](docs/screenshots/enhanced/versus.png) |
+| Frost and smoke in combat | Smoke on the arcade ladder |
+| ![Cyber Sub-Zero with frost and Smoke with rising vapor in the arena](docs/screenshots/enhanced/robot-fight.png) | ![Charcoal Smoke climbs the arcade tower beside the original CPU opponents](docs/screenshots/enhanced/ladder-charcoal.png) |
+| Hidden Human Smoke | Human Smoke vs. cyborg Smoke |
+| ![Human Smoke selected through Hidden](docs/screenshots/enhanced/human-select.png) | ![Gray Human Smoke fights the purple cyborg](docs/screenshots/enhanced/human-smoke.png) |
+| Find Lobby | Lobby Chat |
+| ![Six demo rooms with connection mode, code, delay, rollback and player count](docs/screenshots/enhanced/lobbies.png) | ![Demo lobby conversation with the Say field selected](docs/screenshots/enhanced/chat.png) |
+
+[Full gallery and capture notes](docs/screenshots/enhanced/README.md) · [Arcade portraits](docs/local-robots.md#arcade-ladder)
+
+The lobby screenshots use test rooms and messages on a local server.
+
+## Playing the game
+
+- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Turn off **Online & Extra Fighters** in setup for the original menu and grid.
+- **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
+- **Options → Blood** lets you choose oil or red for cyborgs in enhanced offline play. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
+- **Online Kombat** is below Tournament. Browse six rooms per page, create a lobby, join directly or use lobby chat. The lobby server supports typed messages and gamepad quick replies.
+- **Local controls** support a keyboard, one gamepad, keyboard versus gamepad or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
+- **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.
+
+## Developer setup
+
+OpenMKGold is a native PC port. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time. OpenMKGold replaces the file, save and controller libraries with native code.
+
+For a source build, install Python 3.10 or newer, a C compiler and SDL3 development files. Keep generated files outside your checkout. If you already have the source, run `git submodule update --init --recursive` after pulling changes. See the [Windows source build](docs/play.md#windows-setup) for the SDL3 package.
+
+The following examples use a Unix shell.
+
+```sh
+git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
+cd OpenMKGold
+
+# Identify and verify your Mortal Kombat Gold (US V1.006, T-9701N) disc image
+python3 -B tools/mkg_disc.py identify "/path/to/Mortal Kombat Gold (USA).chd"
+
+# Launch the desktop GUI launcher (disc picker, build, HD/MSAA/16:9, online rollback)
+python3 -B tools/gold_launcher.py
+
+# Build directly from the command line with 16:9 and 4x MSAA
+python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist --scale 2 --msaa 4 --wide
+
+# Play (loads options.txt, controls.txt, saves/, and disc.txt automatically)
+/tmp/openmkgold-dist/OpenMKGold
+
+# Local 2P Versus (Keyboard = P1, Gamepad = P2)
+/tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2p.txt
+
+# Two local gamepads
+/tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2pads.txt
+
+# Online 2P Rollback Netplay
+/tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2 --rollback 8
+/tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845 --rollback 8
+```
+
+On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14` (or install your distro's `libflac`). On Windows, pass `--sdl PATH/TO/SDL3-devel` to `tools/build_gold.py`.
+
+## Runtime and verification
+
 - **Native `gdFs` 1.07B files library ([`docs/files.md`](docs/files.md)):** All 35 Shinobi 1.43 file-system functions replaced natively (`native/files-us-v1.006.csv`, `native/mkg_files.c`). Call-by-call shadow verification across all 7 scripted cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`): **2,467,813 calls compared, 0 differences**; **0 GD-ROM drive calls** in native builds.
 - **Native VMU `bu*` saves library ([`docs/saves.md`](docs/saves.md)):** All 15 Shinobi 1.43 backup functions replaced natively (`native/backup-us-v1.006.csv`, `native/mkg_backup.c`). Verified by `tools/check_saves.py` across **Save, Load, and Erase** (`MKGOLD___SYS`, 5 blocks): **100% byte-for-byte identical 128 KiB `A1.bin`** to baseline with **0 Maple storage bus frames**.
 - **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
@@ -25,59 +104,16 @@ OpenMKGold is a PC port of **Mortal Kombat Gold** (Eurocom and Midway, 1999) for
 
 ## Roadmap
 
-Full details, decisions and evidence are in the [game plan](docs/game-plan.md). In short:
+The current playable build provides a reference for checking each native replacement. The [game plan](docs/game-plan.md#true-port-beyond-recompilation) describes the order and the tests for each stage.
 
-| Stage | Status | What it covers |
-| --- | :---: | --- |
-| **Phases 0–2: disc survey and static-recompilation baseline** | Done | US V1.006 (`T-9701N`, Redump Rev 1) identified as the sole US target; all 8,019 functions of `1ST_READ.BIN` recompiled; headless and window builds with full three-layer audio; 7 scripted reference cases pinned ([handoff](docs/handoff.md)). |
-| **Phase 3: native SDK libraries** | In progress | **Done:** Shinobi 1.43 `gdFs` 1.07B files, `bu*` VMU saves and `pd*` controllers, shadow-verified against the baseline. **Remaining:** Audio64 `ac*`/`am*` sound and Manatee `sd*`, CRI Sofdec 1.28 `mwPly*` movies (with ADX/ADXF/SFA/SJ used inside them), Kamui 1.10.0.1 `km*` graphics, and Shinobi core/system/timing (`syChain*`, `sy*`, `crt0`), per the [library boundary](docs/library-boundary.md). |
-| **Phase 4: player goals** | Mostly done | SDL3 player, HD scaling, hardware MSAA, unstretched 16:9 widescreen, texture packs, save states and rewind, fighting-game keyboard/gamepad/fight-stick controls with rebinding, 2-player rollback netplay with UDP relay, the in-game `ONLINE` lobbies menu, the Row 5 hidden roster, the One-Time Setup GUI and multi-platform release workflow. Still open: the interactive live-monitor play test. |
-| **True port 1: finish SDK and middleware independence** | Next | Complete the remaining Phase 3 replacements so that no Dreamcast device model is needed for files, saves, controllers, sound, movies, graphics or timing. |
-| **True port 2: name and map Eurocom's game code** | Planned | Extend `symbols/mkg_us_v1.006.csv` across the game-code range `0x8C05D6A0`–`0x8C16E76C` and split it into subsystems, cross-referenced with [OpenMK4](https://github.com/CodaLilitari/OpenMK4) and [mk4decomp](https://github.com/nathan-casabieille/mk4decomp) names and notes (credited, never copied). |
-| **True port 3: clean-room native game engine, subsystem by subsystem** | Planned | Native reimplementation of formats and loaders, renderer and camera, the fight state machine and combat script interpreter, animation, menus and UI, and rollback-ready game state, each run beside the baseline and shadow-verified against it the way native `gdFs` was, accounting for Gold's additions over MK4 (six extra fighters, new arenas, revised weapon system, Dreamcast assets). |
-| **True port 4: retire the recompiled SH-4 executable** | Planned | The native engine takes over completely; OpenMKGold builds and runs as a standalone native port from the user's own disc assets, with zero recompiled SH-4 code and no Dreamcast hardware model. Publishing remains Andrei's decision. |
-
-All native game code is written clean-room under the [project rules](AGENTS.md#clean-room): no retail game data and no retail-derived decompiled source are committed.
-
-## Screenshots
-
-| **In-Game `ONLINE` Menu (underneath `TOURNAMENT`, 16:9 MSAA 4×)** | **In-Window `ONLINE KOMBAT LOBBIES` GUI (LAN / Relay / P2P)** |
-| :---: | :---: |
-| ![Mortal Kombat Gold Main Menu with ONLINE underneath TOURNAMENT](docs/screenshots/menu-online-wide-msaa4.png) | ![In-window Online Kombat Lobbies GUI listing live Relay and P2P rooms](docs/screenshots/online-lobbies-wide-msaa4.png) |
-| **Expanded Character Select — Row 5: Goro, Noob Saibot & Sektor** | **Sektor vs Tanya — Live Fight from Row 5 (16:9 MSAA 4×, 1708×960)** |
-| ![Expanded MK Gold Character Select showing Goro, Noob Saibot, and Sektor in Row 5](docs/screenshots/roster-hidden-wide-msaa4.png) | ![Sektor vs Tanya live fight in The Ice Pit at 1708x960 16:9 MSAA 4x](docs/screenshots/sektor-fight-wide-msaa4.png) |
-| **Original One-Time Disc Asset Setup GUI (`OpenMKGold`)** | **Active Combat — Cyrax vs Baraka, The Church (16:9 MSAA 4×)** |
-| ![OpenMKGold One-Time Disc Asset Setup GUI](docs/screenshots/setup-gui.png) | ![Cyrax vs Baraka mid-exchange in The Church at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/combat-wide-msaa4.png) |
-| **Arcade — Cyrax vs Tanya, The Ice Pit (16:9 MSAA 4×)** | **Practice Mode — live input history `LP → LP HP` (16:9 MSAA 4×)** |
-| ![Cyrax vs Tanya mid-air jump kick in The Ice Pit at 1708x960 16:9 Widescreen MSAA 4x](docs/screenshots/arcade-wide-msaa4.png) | ![Practice Mode in The Church showing live input history at 1708x960 16:9 MSAA 4x](docs/screenshots/practice-wide-msaa4.png) |
-
-## Quick start (build from your own disc)
-
-```sh
-git clone --recurse-submodules https://github.com/CodaLilitari/OpenMKGold.git
-cd OpenMKGold
-
-# Identify and verify your Mortal Kombat Gold (US V1.006, T-9701N) disc image:
-python3 -B tools/mkg_disc.py identify "/path/to/Mortal Kombat Gold (USA).chd"
-
-# Launch the desktop GUI launcher (disc picker, build, HD/MSAA/16:9, online rollback):
-python3 -B tools/gold_launcher.py
-
-# Or build a ready-to-play OpenMKGold folder directly from CLI (with 16:9 + MSAA 4x):
-python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist --scale 2 --msaa 4 --wide
-
-# Play (loads options.txt, controls.txt, saves/, and disc.txt automatically):
-/tmp/openmkgold-dist/OpenMKGold
-
-# Local 2P Versus (Keyboard = P1, Gamepad = P2):
-/tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2p.txt
-
-# Online 2P Rollback Netplay:
-/tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2 --rollback 8
-/tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845 --rollback 8
-```
-
-On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14` (or install your distro's `libflac`). On Windows, pass `--sdl PATH/TO/SDL3-devel` to `tools/build_gold.py`.
+| Stage | Status | Scope |
+| --- | --- | --- |
+| Disc survey and baseline | Complete | Identify US V1.006, recompile the executable and record the seven scripted reference cases. |
+| SDK and middleware | In progress | Native file, save and controller support is in place. Sound, movies, graphics and system services remain. See the [library boundary](docs/library-boundary.md). |
+| Player features | In progress | Keep setup, widescreen rendering, controls, saves and rollback working through each replacement. |
+| Map the game code | Planned | Extend the [symbol map](symbols/mkg_us_v1.006.csv) and identify the state each subsystem reads and writes. |
+| Replace the game code | Planned | Implement each subsystem in clean-room C and compare its behavior against the reference build. |
+| Retire the recompiled executable | Planned | Build and run the native engine from the player's own assets without recompiled SH-4 code or a Dreamcast hardware model. |
 
 ## Verification tools
 
@@ -92,6 +128,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

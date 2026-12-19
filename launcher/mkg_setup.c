@@ -11,8 +11,8 @@
  *     (via native file/folder picker or drag-and-drop), configures HD scale,
  *     MSAA, 16:9 widescreen, and enhanced Online Menu / Hidden Roster options,
  *     and runs the one-time asset extraction & local build automatically.
- *   - On every subsequent launch, skips setup and boots straight into the
- *     locally built OpenMKGold game binary with all arguments forwarded.
+ *   - Subsequent launches skip setup. Release checks require an opt-in or
+ *     --check-updates. Installing a release always requires confirmation.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
@@ -40,6 +40,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifndef MKG_VERSION
+#define MKG_VERSION "dev"
+#endif
 
 #ifdef _WIN32
 #include <direct.h>
@@ -102,75 +106,7 @@ static int load_gl_funcs(void) {
     return 1;
 }
 
-/* ---- Clean-room 5x7 ASCII font atlas -------------------------------------------------------------- */
-
-static void glyph_rows(unsigned char ch, uint8_t rows[7]) {
-    static const struct { unsigned char c; uint8_t r[7]; } font[] = {
-        {' ', {0x00,0x00,0x00,0x00,0x00,0x00,0x00}},
-        {'!', {0x04,0x04,0x04,0x04,0x04,0x00,0x04}},
-        {'#', {0x0A,0x1F,0x0A,0x0A,0x1F,0x0A,0x00}},
-        {'%', {0x19,0x1A,0x04,0x04,0x0B,0x13,0x00}},
-        {'&', {0x0C,0x12,0x14,0x08,0x15,0x12,0x0D}},
-        {'(', {0x02,0x04,0x08,0x08,0x08,0x04,0x02}},
-        {')', {0x08,0x04,0x02,0x02,0x02,0x04,0x08}},
-        {'+', {0x00,0x04,0x04,0x1F,0x04,0x04,0x00}},
-        {',', {0x00,0x00,0x00,0x00,0x00,0x04,0x08}},
-        {'-', {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}},
-        {'.', {0x00,0x00,0x00,0x00,0x00,0x0C,0x0C}},
-        {'/', {0x01,0x02,0x04,0x04,0x08,0x10,0x00}},
-        {'0', {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}},
-        {'1', {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}},
-        {'2', {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}},
-        {'3', {0x1E,0x01,0x01,0x0E,0x01,0x01,0x1E}},
-        {'4', {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}},
-        {'5', {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}},
-        {'6', {0x0E,0x10,0x1E,0x11,0x11,0x11,0x0E}},
-        {'7', {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}},
-        {'8', {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}},
-        {'9', {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}},
-        {':', {0x00,0x0C,0x0C,0x00,0x0C,0x0C,0x00}},
-        {'<', {0x02,0x04,0x08,0x10,0x08,0x04,0x02}},
-        {'=', {0x00,0x00,0x1F,0x00,0x1F,0x00,0x00}},
-        {'>', {0x08,0x04,0x02,0x01,0x02,0x04,0x08}},
-        {'?', {0x0E,0x11,0x02,0x04,0x04,0x00,0x04}},
-        {'A', {0x0E,0x11,0x11,0x1F,0x11,0x11,0x11}},
-        {'B', {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E}},
-        {'C', {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}},
-        {'D', {0x1C,0x12,0x11,0x11,0x11,0x12,0x1C}},
-        {'E', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}},
-        {'F', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x10}},
-        {'G', {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}},
-        {'H', {0x11,0x11,0x11,0x1F,0x11,0x11,0x11}},
-        {'I', {0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}},
-        {'J', {0x07,0x02,0x02,0x02,0x12,0x12,0x0C}},
-        {'K', {0x11,0x12,0x14,0x18,0x14,0x12,0x11}},
-        {'L', {0x10,0x10,0x10,0x10,0x10,0x10,0x1F}},
-        {'M', {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}},
-        {'N', {0x11,0x19,0x15,0x13,0x11,0x11,0x11}},
-        {'O', {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}},
-        {'P', {0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}},
-        {'Q', {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}},
-        {'R', {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}},
-        {'S', {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}},
-        {'T', {0x1F,0x04,0x04,0x04,0x04,0x04,0x04}},
-        {'U', {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}},
-        {'V', {0x11,0x11,0x11,0x11,0x0A,0x0A,0x04}},
-        {'W', {0x11,0x11,0x11,0x15,0x15,0x1B,0x11}},
-        {'X', {0x11,0x11,0x0A,0x04,0x0A,0x11,0x11}},
-        {'Y', {0x11,0x11,0x0A,0x04,0x04,0x04,0x04}},
-        {'Z', {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}},
-        {'[', {0x0E,0x08,0x08,0x08,0x08,0x08,0x0E}},
-        {'\\',{0x10,0x08,0x04,0x04,0x02,0x01,0x00}},
-        {']', {0x0E,0x02,0x02,0x02,0x02,0x02,0x0E}},
-        {'_', {0x00,0x00,0x00,0x00,0x00,0x00,0x1F}},
-        {'|', {0x04,0x04,0x04,0x04,0x04,0x04,0x04}},
-    };
-    unsigned char u = (unsigned char)toupper(ch);
-    for (size_t i = 0; i < sizeof font / sizeof font[0]; i++) {
-        if (font[i].c == u) { memcpy(rows, font[i].r, 7); return; }
-    }
-    memset(rows, 0, 7);
-}
+#include "setup_font.h"
 
 static int init_renderer(void) {
     static const char vs_src[] =
@@ -218,23 +154,16 @@ static int init_renderer(void) {
     gls.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     gls.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-    static uint32_t atlas[128 * 48];
-    memset(atlas, 0, sizeof atlas);
-    for (unsigned ch = 32; ch < 128; ch++) {
-        uint8_t rows[7];
-        glyph_rows((unsigned char)ch, rows);
-        unsigned gx = ((ch - 32u) & 15u) * 8u, gy = ((ch - 32u) >> 4) * 8u;
-        for (unsigned r = 0; r < 7; r++)
-            for (unsigned c = 0; c < 5; c++)
-                if (rows[r] & (1u << (4u - c)))
-                    atlas[(gy + r) * 128u + (gx + c + 1u)] = 0xFFFFFFFFu;
-    }
+    static uint32_t atlas[FONT_W * FONT_H];
+    for (int size = 0; size < FONT_SIZES; ++size)
+        for (int ch = 32; ch < 128; ++ch)
+            setup_rasterize(atlas, ch, size);
     gls.GenTextures(1, &gls.font_tex);
     gls.BindTexture(GL_TEXTURE_2D, gls.font_tex);
     gls.PixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    gls.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 128, 48, 0, GL_RGBA, GL_UNSIGNED_BYTE, atlas);
-    gls.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    gls.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    gls.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, FONT_W, FONT_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, atlas);
+    gls.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    gls.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     return 1;
 }
 
@@ -275,27 +204,52 @@ static void draw_frame(float x, float y, float w, float h, float t, uint32_t rgb
     draw_rect(x + w - t, y + t, t, h - 2.0f * t, rgba);
 }
 
-static void draw_text_raw(float x, float y, float s, uint32_t rgba, const char *text) {
-    float cx = x, adv = 6.0f * s, cw = 8.0f * s, ch = 8.0f * s;
-    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
-        unsigned code = *p;
-        if (code < 32u || code >= 128u) code = '?';
-        unsigned idx = code - 32u;
-        float u0 = (float)((idx & 15u) * 8u) / 128.0f, v0 = (float)((idx >> 4) * 8u) / 48.0f;
-        draw_quad(gls.font_tex, cx, y, cw, ch, u0, v0, u0 + 8.0f / 128.0f, v0 + 8.0f / 48.0f, rgba);
-        cx += adv;
+static int setup_code(unsigned char ch) {
+    int code = toupper(ch);
+    return code >= 32 && code < 128 && setup_glyph[code].width ? code : '?';
+}
+
+static int setup_advance(int code, int size) {
+    int height = cap_height[size];
+    return (setup_glyph[code].width * height + 12) / 24 + (size == FONT_TITLE ? 4 : 2);
+}
+
+static int text_width(const char *text, int size) {
+    int width = 0;
+    for (const unsigned char *p = (const unsigned char *)text; *p; ++p)
+        width += setup_advance(setup_code(*p), size);
+    return width;
+}
+
+/* Each run is measured with the same advances used to draw it. Constrain long
+ * paths and compiler messages to the control, leaving the labels at full size. */
+static void text_run(float x, float y, float room, bool centered, int size,
+                     uint32_t rgba, const char *text) {
+    if (!text || !*text) return;
+    int width = text_width(text, size);
+    float scale = width > room ? room / width : 1.0f;
+    if (centered) x -= width * scale * 0.5f;
+    int h = cap_height[size], shadow = size == FONT_TITLE ? 3 : 2;
+    int pen = 0;
+    for (const unsigned char *p = (const unsigned char *)text; *p; ++p) {
+        int c = setup_code(*p);
+        if (c != ' ') {
+            int w = (setup_glyph[c].width * h + 23) / 24;
+            float left = (float)(int)(x + pen * scale + 0.5f);
+            float top = (float)(int)(y + 0.5f);
+            float u = (float)((c % 16) * CELL_W + 1) / FONT_W;
+            float v = (float)((size * 6 + c / 16 - 2) * CELL_H + 1) / FONT_H;
+            float u1 = u + (float)w / FONT_W, v1 = v + (float)h / FONT_H;
+            draw_quad(gls.font_tex, left + shadow, top + shadow, w * scale, h,
+                      u, v, u1, v1, 0x000000F0u);
+            draw_quad(gls.font_tex, left, top, w * scale, h, u, v, u1, v1, rgba);
+        }
+        pen += setup_advance(c, size);
     }
 }
 
-static void draw_text(float x, float y, float s, uint32_t rgba, const char *text) {
-    if (!text || !*text) return;
-    draw_text_raw(x + s, y + s, s, 0x000000D0u, text);
-    draw_text_raw(x, y, s, rgba, text);
-}
-
-static void draw_text_center(float cx, float y, float s, uint32_t rgba, const char *text) {
-    if (!text || !*text) return;
-    draw_text(cx - (float)strlen(text) * 3.0f * s, y, s, rgba, text);
+static void draw_text_center(float cx, float y, int size, uint32_t rgba, const char *text) {
+    text_run(cx, y, 866, true, size, rgba, text);
 }
 
 /* ---- Setup State & Background Extraction/Build Worker --------------------------------------------- */
@@ -304,6 +258,7 @@ static char base_dir[1024];
 static char game_dir[1100];
 static char game_exe[1200];
 static char marker_file[1200];
+static char update_file[1200];
 
 static struct {
     char disc_path[2048];
@@ -311,7 +266,8 @@ static struct {
     int msaa;       /* 0, 2, 4, 8 */
     int wide;       /* 1 = 16:9 */
     int enhanced;   /* 1 = Online Menu + Hidden Roster */
-    int focus;      /* 0..6 */
+    int auto_update;
+    int focus;      /* 0..7 */
     SDL_AtomicInt busy;
     SDL_AtomicInt done_ok;
     SDL_AtomicInt done_err;
@@ -343,6 +299,178 @@ static int dir_exists(const char *p) {
     return SDL_GetPathInfo(p, &info) && info.type == SDL_PATHTYPE_DIRECTORY;
 }
 
+/* Independent of disc setup. Closing --setup never rolls this choice back. */
+static void toggle_updates(SDL_Window *win) {
+    bool ok = false;
+    if (st.auto_update) {
+        ok = SDL_RemovePath(update_file);
+    } else {
+        SDL_IOStream *f = SDL_IOFromFile(update_file, "ab");
+        if (f) ok = SDL_CloseIO(f);
+    }
+    st.auto_update = file_exists(update_file);
+    if (!ok) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenMKGold",
+                                 "Could not save update preferences. Check folder permissions.", win);
+        return;
+    }
+    set_status(-1, st.auto_update
+        ? "SAVED. CHECKS FOR NEWER RELEASES ONLY. NO REBUILD NEEDED."
+        : "CHECKS DISABLED. SAVED NOW - NO REBUILD NEEDED.");
+}
+
+/* Drain the nonblocking stdout pipe while keeping the install window responsive.
+ * The helper writes exactly one UTF-8 line (or nothing for a current release). */
+enum update_result { UPDATE_ERROR, UPDATE_OK, UPDATE_SKIPPED };
+static enum update_result update_helper(const char *version, bool manual, char *out, size_t capacity) {
+#ifdef _WIN32
+    const char *python = "python";
+#else
+    const char *python = "python3";
+#endif
+    char tool[1200];
+    snprintf(tool, sizeof tool, "%stools/update_gold.py", base_dir);
+    const char *args[] = {python, "-I", "-B", tool, version ? "--install" : "--check",
+                          version ? version : (manual ? "--force" : NULL), NULL};
+    SDL_Process *proc = SDL_CreateProcess(args, true);
+    if (!proc) return UPDATE_ERROR;
+    SDL_IOStream *pipe_out = SDL_GetProcessOutput(proc);
+    SDL_Window *win = NULL;
+    SDL_Renderer *renderer = NULL;
+    Uint64 start = SDL_GetTicks();
+    bool exited = false, ok = pipe_out != NULL, skipped = false;
+    int code = -1;
+    size_t used = 0;
+    while (ok) {
+        char chunk[1024];
+        size_t n = SDL_ReadIO(pipe_out, chunk, sizeof chunk);
+        if (n) {
+            if (n >= capacity - used || memchr(chunk, 0, n)) ok = false;
+            else { memcpy(out + used, chunk, n); used += n; }
+            continue;
+        }
+        if (SDL_GetIOStatus(pipe_out) == SDL_IO_STATUS_ERROR) { ok = false; break; }
+        if (exited) break;
+        exited = SDL_WaitProcess(proc, false, &code);
+        if (exited) continue; /* drain any final bytes */
+        Uint64 elapsed = SDL_GetTicks() - start;
+        if (!version && elapsed >= 15000) { ok = false; break; }
+        if (!win && (version || manual || elapsed >= 1200)) {
+            win = SDL_CreateWindow(version ? "OpenMKGold - Installing update" :
+                                             "OpenMKGold - Checking for updates", 620, 112, 0);
+            if (win) renderer = SDL_CreateRenderer(win, NULL);
+        }
+        if (renderer) {
+            SDL_SetRenderDrawColor(renderer, 30, 10, 16, 255);
+            SDL_RenderClear(renderer);
+            SDL_SetRenderScale(renderer, 1.5f, 1.5f);
+            SDL_SetRenderDrawColor(renderer, 255, 210, 76, 255);
+            SDL_RenderDebugTextFormat(renderer, 14, 18, "%s %s   %lus",
+                                      version ? "Installing OpenMKGold" : "Checking for releases after",
+                                      version ? version : MKG_VERSION, (unsigned long)(elapsed / 1000));
+            SDL_SetRenderDrawColor(renderer, 238, 222, 200, 255);
+            SDL_RenderDebugText(renderer, 14, 43, version ? "Keep this window open during the local build." :
+                                                          "Close to skip this check and play now.");
+            SDL_RenderPresent(renderer);
+        }
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+                if (!version) { ok = false; skipped = true; }
+                else if (win) SDL_MinimizeWindow(win);
+            }
+        }
+        SDL_Delay(50);
+    }
+    if (!exited) SDL_KillProcess(proc, true);
+    SDL_DestroyProcess(proc);
+    if (renderer) SDL_DestroyRenderer(renderer);
+    if (win) SDL_DestroyWindow(win);
+    while (used && isspace((unsigned char)out[used - 1])) used--;
+    out[used] = 0;
+    if (skipped) return UPDATE_SKIPPED;
+    return ok && code == 0 && !strpbrk(out, "\r\n") ? UPDATE_OK : UPDATE_ERROR;
+}
+
+static bool release_tag(const char *s) {
+    if (*s++ != 'v') return false;
+    for (int i = 0; i < 3; ++i) {
+        if (i && *s++ != '.') return false;
+        if (!isdigit((unsigned char)*s)) return false;
+        while (isdigit((unsigned char)*s)) s++;
+    }
+    return !*s;
+}
+
+/* Switch only after the adjacent package has a configured player. Avoid
+ * re-entering its launcher and performing another check on this launch. */
+static bool use_updated_player(const char *root) {
+    char folder[sizeof game_dir], exe[sizeof game_exe], marker[sizeof marker_file];
+#ifdef _WIN32
+    if (!(isalpha((unsigned char)root[0]) && root[1] == ':' &&
+          (root[2] == '\\' || root[2] == '/')) && strncmp(root, "\\\\", 2)) return false;
+    const char *name = "OpenMKGold-game.exe";
+#else
+    if (root[0] != '/') return false;
+    const char *name = "OpenMKGold-game";
+#endif
+    if (strlen(root) >= sizeof base_dir) return false;
+    snprintf(folder, sizeof folder, "%s/game", root);
+    snprintf(exe, sizeof exe, "%s/%s", folder, name);
+    snprintf(marker, sizeof marker, "%s/setup_complete.txt", folder);
+    if (!file_exists(exe) || !file_exists(marker)) return false;
+    SDL_strlcpy(game_dir, folder, sizeof game_dir);
+    SDL_strlcpy(game_exe, exe, sizeof game_exe);
+    return true;
+}
+
+static void check_updates(bool manual) {
+    const char *title = "OpenMKGold updates";
+    char tag[48], root[sizeof base_dir], msg[1400];
+    enum update_result result = update_helper(NULL, manual, tag, sizeof tag);
+    if (result == UPDATE_SKIPPED) return;
+    if (manual && result == UPDATE_OK && !strncmp(tag, "exists:", 7) && release_tag(tag + 7)) {
+        snprintf(msg, sizeof msg, "The folder for OpenMKGold %s already exists.\n"
+                 "Check the neighboring folder before updating.\nStarting the current game.", tag + 7);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title, msg, NULL);
+        return;
+    }
+    if (result != UPDATE_OK || (*tag && !release_tag(tag))) {
+        if (manual) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, title,
+            "Could not check for updates. Starting the current game.", NULL);
+        return;
+    }
+    if (!*tag) {
+        if (manual) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title,
+            "No newer release is available. Starting the current game.", NULL);
+        return;
+    }
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Play current"},
+        {0, 1, "Install and play"}
+    };
+    snprintf(msg, sizeof msg,
+        "OpenMKGold %s is available. You have %s.\n\n"
+        "Install beside this folder and copy default VMU saves,\n"
+        "standard control profiles and options.txt?\n"
+        "Review custom paths before playing.\n"
+        "Your current installation stays intact.\n\n"
+        "Keep your original disc image available.\nRebuilding locally can take several minutes.",
+        tag, MKG_VERSION);
+    const SDL_MessageBoxData box = {SDL_MESSAGEBOX_INFORMATION, NULL, title, msg, 2, buttons, NULL};
+    int choice = 0;
+    if (!SDL_ShowMessageBox(&box, &choice) || choice != 1) return;
+    if (update_helper(tag, false, root, sizeof root) != UPDATE_OK || !use_updated_player(root)) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, title,
+            "Could not prepare the new player.\nCheck your disc, compiler and available space.\n"
+            "Starting the current game.", NULL);
+        return;
+    }
+    snprintf(msg, sizeof msg, "Starting OpenMKGold %s.\nFor future launches, open OpenMKGold in\n\n%s",
+             tag, root);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title, msg, NULL);
+}
+
 static void SDLCALL on_file_picked(void *user, const char *const *files, int filter) {
     (void)user; (void)filter;
     if (files && files[0] && files[0][0]) {
@@ -359,15 +487,33 @@ static void launch_game_and_exit(int argc, char **argv, int skip_setup_flag) {
     args[n++] = game_exe;
     for (int i = 1; i < argc && n < 60; i++) {
         if (skip_setup_flag && strcmp(argv[i], "--setup") == 0) continue;
+        if (strcmp(argv[i], "--check-updates") == 0) continue;
         args[n++] = argv[i];
     }
     args[n] = NULL;
 #ifdef _WIN32
-    _chdir(game_dir);
-    _spawnv(_P_NOWAIT, game_exe, (const char *const *)args);
+    /* SDL quotes each Windows argument, including paths with spaces. */
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_Process *player = NULL;
+    if (props && SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args) &&
+        SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, game_dir)) {
+        player = SDL_CreateProcessWithProperties(props);
+    }
+    SDL_DestroyProperties(props);
+    if (!player) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Could not start OpenMKGold", SDL_GetError(), NULL);
+        SDL_Quit();
+        _exit(1);
+    }
+    SDL_DestroyProcess(player);
+    SDL_Quit();
     _exit(0);
 #else
-    if (chdir(game_dir) != 0) { /* ignore */ }
+    SDL_Quit();
+    if (chdir(game_dir) != 0) {
+        perror("chdir OpenMKGold");
+        _exit(1);
+    }
     execv(game_exe, args);
     perror("execv OpenMKGold-game");
     _exit(1);
@@ -435,7 +581,7 @@ static int SDLCALL setup_worker(void *userdata) {
     FILE *fp = popen(cmd, "r");
 #endif
     if (!fp) {
-        set_status(0, "FAILED TO RUN PYTHON3 / BUILD_GOLD.PY — CHECK PYTHON & C COMPILER.");
+        set_status(0, "FAILED TO RUN PYTHON3 / BUILD_GOLD.PY - CHECK PYTHON & C COMPILER.");
         SDL_SetAtomicInt(&st.done_err, 1);
         SDL_SetAtomicInt(&st.busy, 0);
         return 1;
@@ -462,7 +608,7 @@ static int SDLCALL setup_worker(void *userdata) {
     int rc = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 #endif
     if (rc != 0) {
-        set_status(0, "SETUP FAILED — SEE LOG LINE BELOW (NEED US V1.006 DISC, PYTHON3 & GCC/CLANG).");
+        set_status(0, "SETUP FAILED - SEE LOG LINE BELOW (NEED US V1.006 DISC, PYTHON3 & GCC/CLANG).");
         SDL_SetAtomicInt(&st.done_err, 1);
         SDL_SetAtomicInt(&st.busy, 0);
         return 1;
@@ -482,8 +628,8 @@ static int SDLCALL setup_worker(void *userdata) {
 
     FILE *mf = fopen(marker_file, "w");
     if (mf) {
-        fprintf(mf, "version=1.0.0\ndisc=%s\nscale=%d\nmsaa=%d\nwide=%d\nenhanced=%d\n",
-                disc, st.scale, st.msaa, st.wide, st.enhanced);
+        fprintf(mf, "version=%s\ndisc=%s\nscale=%d\nmsaa=%d\nwide=%d\nenhanced=%d\n",
+                MKG_VERSION, disc, st.scale, st.msaa, st.wide, st.enhanced);
         fclose(mf);
     }
 
@@ -513,20 +659,22 @@ static void start_setup_build(SDL_Window *win) {
 
 static void draw_btn(float x, float y, float w, float h, const char *label, int focused, int primary) {
     uint32_t bg = primary ? (focused ? 0xB81E1EFFu : 0x861618FFu)
-                          : (focused ? 0x4A181EFFu : 0x22141CECu);
-    uint32_t bd = focused ? 0xFFD24CFFu : (primary ? 0xD88C38FFu : 0x6A4848FFu);
+                          : (focused ? 0x44151AFFu : 0x22141CECu);
+    uint32_t bd = focused ? 0xFF2828FFu : (primary ? 0xD88C38FFu : 0x6A4848FFu);
     draw_rect(x, y, w, h, bg);
     draw_frame(x, y, w, h, focused ? 2.5f : 1.5f, bd);
-    draw_text_center(x + w * 0.5f, y + (h - 16.0f) * 0.5f, 2.0f,
-                     focused ? 0xFFF6CCFFu : 0xEAE0D0FFu, label);
+    text_run(x + w * 0.5f, y + (h - 16.0f) * 0.5f, w - 44, true, FONT_BUTTON,
+                     focused ? 0xFFFFFFFFu : 0xFFF8EDFFu, label);
 }
 
 int main(int argc, char **argv) {
     int force_setup = 0;
+    int manual_check = 0;
     int screenshot_only = 0;
     const char *shot_path = NULL;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--setup") == 0) force_setup = 1;
+        else if (strcmp(argv[i], "--check-updates") == 0) manual_check = 1;
         else if (strcmp(argv[i], "--setup-shot") == 0 && i + 1 < argc) {
             force_setup = 1;
             screenshot_only = 1;
@@ -541,7 +689,12 @@ int main(int argc, char **argv) {
     }
 
     const char *bp = SDL_GetBasePath();
-    SDL_strlcpy(base_dir, bp ? bp : "./", sizeof base_dir);
+    if (!bp || SDL_strlcpy(base_dir, bp, sizeof base_dir) >= sizeof base_dir) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenMKGold",
+                                 "Unable to resolve the installation folder.", NULL);
+        SDL_Quit();
+        return 1;
+    }
     snprintf(game_dir, sizeof game_dir, "%sgame", base_dir);
 #ifdef _WIN32
     snprintf(game_exe, sizeof game_exe, "%s/OpenMKGold-game.exe", game_dir);
@@ -549,15 +702,17 @@ int main(int argc, char **argv) {
     snprintf(game_exe, sizeof game_exe, "%s/OpenMKGold-game", game_dir);
 #endif
     snprintf(marker_file, sizeof marker_file, "%s/setup_complete.txt", game_dir);
+    snprintf(update_file, sizeof update_file, "%sauto-update.txt", base_dir);
+    st.auto_update = file_exists(update_file);
 
     /* Subsequent launches: skip setup GUI and boot straight into Mortal Kombat Gold! */
     if (!force_setup && file_exists(marker_file) && file_exists(game_exe)) {
-        SDL_Quit();
+        if (manual_check || st.auto_update) check_updates(manual_check);
         launch_game_and_exit(argc, argv, 1);
     }
 
     st.mu = SDL_CreateMutex();
-    SDL_strlcpy(st.status, "SELECT OR DRAG-AND-DROP YOUR MK GOLD (US V1.006) .CHD / .GDI / DISC FOLDER.",
+    SDL_strlcpy(st.status, "CHOOSE YOUR MORTAL KOMBAT GOLD DISC TO BEGIN",
                 sizeof st.status);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -567,7 +722,7 @@ int main(int argc, char **argv) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_Window *win = SDL_CreateWindow("OpenMKGold — One-Time Asset Setup", (int)VW, (int)VH,
+    SDL_Window *win = SDL_CreateWindow("OpenMKGold - One-Time Asset Setup", (int)VW, (int)VH,
                                        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
     SDL_GLContext gl = win ? SDL_GL_CreateContext(win) : NULL;
     if (!win || !gl || !init_renderer()) {
@@ -597,8 +752,8 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_EVENT_KEY_DOWN && !SDL_GetAtomicInt(&st.busy)) {
                 SDL_Scancode sc = e.key.scancode;
                 if (sc == SDL_SCANCODE_ESCAPE) running = 0;
-                else if (sc == SDL_SCANCODE_UP) st.focus = (st.focus > 0) ? st.focus - 1 : 6;
-                else if (sc == SDL_SCANCODE_DOWN) st.focus = (st.focus < 6) ? st.focus + 1 : 0;
+                else if (sc == SDL_SCANCODE_UP) st.focus = (st.focus > 0) ? st.focus - 1 : 7;
+                else if (sc == SDL_SCANCODE_DOWN) st.focus = (st.focus < 7) ? st.focus + 1 : 0;
                 else if (sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT) {
                     int d = (sc == SDL_SCANCODE_RIGHT) ? 1 : -1;
                     if (st.focus == 2) { st.scale += d; if (st.scale < 1) st.scale = 3; if (st.scale > 3) st.scale = 1; }
@@ -609,6 +764,7 @@ int main(int argc, char **argv) {
                     }
                     else if (st.focus == 4) st.wide = !st.wide;
                     else if (st.focus == 5) st.enhanced = !st.enhanced;
+                    else if (st.focus == 6 && !e.key.repeat) toggle_updates(win);
                 } else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER || sc == SDL_SCANCODE_SPACE) {
                     if (st.focus == 0) SDL_ShowOpenFileDialog(on_file_picked, NULL, win, disc_filters, 2, NULL, false);
                     else if (st.focus == 1) SDL_ShowOpenFolderDialog(on_file_picked, NULL, win, NULL, false);
@@ -616,7 +772,8 @@ int main(int argc, char **argv) {
                     else if (st.focus == 3) st.msaa = (st.msaa == 0 ? 2 : st.msaa == 2 ? 4 : st.msaa == 4 ? 8 : 0);
                     else if (st.focus == 4) st.wide = !st.wide;
                     else if (st.focus == 5) st.enhanced = !st.enhanced;
-                    else if (st.focus == 6) start_setup_build(win);
+                    else if (st.focus == 6 && !e.key.repeat) toggle_updates(win);
+                    else if (st.focus == 7) start_setup_build(win);
                 }
             } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == 1 && !SDL_GetAtomicInt(&st.busy)) {
                 int ww = 0, wh = 0;
@@ -631,15 +788,17 @@ int main(int argc, char **argv) {
                         st.focus = 1;
                         SDL_ShowOpenFolderDialog(on_file_picked, NULL, win, NULL, false);
                     }
-                } else if (my >= 252.0f && my <= 292.0f) { st.focus = 2; st.scale = (st.scale % 3) + 1; }
-                else if (my >= 298.0f && my <= 338.0f) {
-                    st.focus = 3;
-                    st.msaa = (st.msaa == 0 ? 2 : st.msaa == 2 ? 4 : st.msaa == 4 ? 8 : 0);
-                }
-                else if (my >= 344.0f && my <= 384.0f) { st.focus = 4; st.wide = !st.wide; }
-                else if (my >= 390.0f && my <= 430.0f) { st.focus = 5; st.enhanced = !st.enhanced; }
-                else if (my >= 448.0f && my <= 502.0f && mx >= 180.0f && mx <= 780.0f) {
-                    st.focus = 6;
+                } else if (mx >= 64.0f && mx <= 896.0f && my >= 232.0f && my < 437.0f) {
+                    int row = (int)(my - 232.0f) / 41;
+                    if ((int)(my - 232.0f) % 41 >= 36) continue;
+                    st.focus = 2 + row;
+                    if (row == 0) st.scale = (st.scale % 3) + 1;
+                    else if (row == 1) st.msaa = (st.msaa == 0 ? 2 : st.msaa == 2 ? 4 : st.msaa == 4 ? 8 : 0);
+                    else if (row == 2) st.wide = !st.wide;
+                    else if (row == 3) st.enhanced = !st.enhanced;
+                    else toggle_updates(win);
+                } else if (my >= 448.0f && my <= 502.0f && mx >= 180.0f && mx <= 780.0f) {
+                    st.focus = 7;
                     start_setup_build(win);
                 }
             }
@@ -661,24 +820,24 @@ int main(int argc, char **argv) {
 
         /* Top Banner */
         draw_rect(27.0f, 25.0f, 906.0f, 78.0f, 0x26080CFFu);
-        draw_text_center(480.0f, 38.0f, 3.4f, 0xFFD24CFFu, "MORTAL KOMBAT GOLD");
-        draw_text_center(480.0f, 74.0f, 1.8f, 0xE8D2A8FFu, "OPENMKGOLD  -  ONE-TIME DISC ASSET SETUP");
+        draw_text_center(480.0f, 36.0f, FONT_TITLE, 0xFFDB76FFu, "MORTAL KOMBAT GOLD");
+        draw_text_center(480.0f, 77.0f, FONT_SMALL, 0xF0E6D2FFu, "OPENMKGOLD  /  ONE-TIME DISC SETUP");
 
         /* Selected Disc Box */
         draw_rect(64.0f, 120.0f, 832.0f, 44.0f, 0x1A121EFFu);
         draw_frame(64.0f, 120.0f, 832.0f, 44.0f, 1.5f, 0x7A5E48FFu);
-        draw_text(78.0f, 134.0f, 1.8f, 0xE0BE70FFu, "DISC:");
+        text_run(82, 135, 80, false, FONT_LABEL, 0xE0BE70FFu, "DISC:");
         char disc_disp[2048];
         SDL_LockMutex(st.mu);
-        SDL_strlcpy(disc_disp, st.disc_path[0] ? st.disc_path : "NONE SELECTED - BROWSE OR DRAG & DROP .CHD / .GDI / FOLDER",
+        SDL_strlcpy(disc_disp, st.disc_path[0] ? st.disc_path : "DROP A .CHD, .GDI OR DISC FOLDER HERE",
                     sizeof disc_disp);
         SDL_UnlockMutex(st.mu);
         if (strlen(disc_disp) > 64) {
             char trunc[72];
             snprintf(trunc, sizeof trunc, "...%s", disc_disp + strlen(disc_disp) - 61);
-            draw_text(168.0f, 135.0f, 1.6f, 0xF4F0E8FFu, trunc);
+            text_run(168, 136, 706, false, FONT_SMALL, 0xF4F0E8FFu, trunc);
         } else {
-            draw_text(168.0f, 135.0f, 1.6f, st.disc_path[0] ? 0xB8F8B8FFu : 0xB0A498FFu, disc_disp);
+            text_run(168, 136, 706, false, FONT_SMALL, st.disc_path[0] ? 0xB8F8B8FFu : 0xD9CDBCFFu, disc_disp);
         }
 
         /* Browse Buttons */
@@ -693,21 +852,23 @@ int main(int argc, char **argv) {
                                  : (st.wide ? "2562X1440" : "1920X1440"));
         const char *msaa_lbl = st.msaa == 0 ? "< OFF >" : st.msaa == 2 ? "< 2X MSAA >"
                              : st.msaa == 4 ? "< 4X MSAA (RECOMMENDED) >" : "< 8X MSAA >";
-        const char *opt_labels[4] = {
-            "RESOLUTION SCALE:", "HARDWARE ANTI-ALIASING:", "TRUE 16:9 WIDESCREEN:", "ONLINE MENU & HIDDEN ROSTER:"
+        const char *opt_labels[5] = {
+            "RESOLUTION SCALE", "ANTI-ALIASING", "16:9 WIDESCREEN", "ONLINE & EXTRA FIGHTERS",
+            "AUTO UPDATE CHECKS"
         };
-        const char *opt_vals[4] = {
+        const char *opt_vals[5] = {
             opt_val, msaa_lbl,
             st.wide ? "< ON (UNSTRETCHED 2D HUD) >" : "< OFF (CLASSIC 4:3) >",
-            st.enhanced ? "< ON (ONLINE + GORO/NOOB/SEKTOR) >" : "< OFF (CLASSIC 1999) >"
+            st.enhanced ? "< ON (ENHANCED) >" : "< OFF (CLASSIC 1999) >",
+            st.auto_update ? "< ON (ASK BEFORE INSTALLING) >" : "< OFF >"
         };
-        for (int i = 0; i < 4; i++) {
-            float ry = 252.0f + (float)i * 46.0f;
+        for (int i = 0; i < 5; i++) {
+            float ry = 232.0f + (float)i * 41.0f;
             int foc = (st.focus == i + 2);
-            draw_rect(64.0f, ry, 832.0f, 38.0f, foc ? 0x3A1218FFu : 0x19121DFFu);
-            draw_frame(64.0f, ry, 832.0f, 38.0f, foc ? 2.0f : 1.0f, foc ? 0xFFD24CFFu : 0x564042FFu);
-            draw_text(82.0f, ry + 12.0f, 1.7f, 0xDFC48CFFu, opt_labels[i]);
-            draw_text(448.0f, ry + 12.0f, 1.7f, foc ? 0xFFFFFFFFu : 0xDCE0E8FFu, opt_vals[i]);
+            draw_rect(64.0f, ry, 832.0f, 36.0f, foc ? 0x3A1218FFu : 0x19121DFFu);
+            draw_frame(64.0f, ry, 832.0f, 36.0f, foc ? 2.0f : 1.0f, foc ? 0xFF2828FFu : 0x564042FFu);
+            text_run(82, ry + 11, 348, false, FONT_LABEL, 0xFFDA87FFu, opt_labels[i]);
+            text_run(656, ry + 11, 428, true, FONT_LABEL, foc ? 0xFFFFFFFFu : 0xEEEAE6FFu, opt_vals[i]);
         }
 
         /* Primary Action Button or Progress Bar */
@@ -718,9 +879,9 @@ int main(int argc, char **argv) {
             draw_rect(184.0f, 456.0f, 592.0f * ((float)pct / 100.0f), 28.0f, 0xB81E1EFFu);
             char pb[64];
             snprintf(pb, sizeof pb, "SETTING UP OPENMKGOLD... %d%%", pct);
-            draw_text_center(480.0f, 463.0f, 1.8f, 0xFFF4D0FFu, pb);
+            draw_text_center(480.0f, 463.0f, FONT_LABEL, 0xFFF4D0FFu, pb);
         } else {
-            draw_btn(180.0f, 448.0f, 600.0f, 52.0f, "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP", st.focus == 6, 1);
+            draw_btn(180.0f, 448.0f, 600.0f, 52.0f, "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP", st.focus == 7, 1);
         }
 
         /* Status & Log Strip */
@@ -732,13 +893,13 @@ int main(int argc, char **argv) {
         SDL_UnlockMutex(st.mu);
         uint32_t scol = SDL_GetAtomicInt(&st.done_err) ? 0xFF6666FFu
                       : SDL_GetAtomicInt(&st.done_ok)  ? 0x80FF98FFu : 0xF0CE7EFFu;
-        draw_text_center(480.0f, 524.0f, 1.5f, scol, status_copy);
+        draw_text_center(480.0f, 524.0f, FONT_SMALL, scol, status_copy);
         if (log_copy[0]) {
             if (strlen(log_copy) > 84) log_copy[84] = 0;
-            draw_text_center(480.0f, 548.0f, 1.3f, 0xB0A6A0FFu, log_copy);
+            draw_text_center(480.0f, 548.0f, FONT_FINE, 0xB0A6A0FFu, log_copy);
         } else {
-            draw_text_center(480.0f, 548.0f, 1.3f, 0x8C8078FFu,
-                             "NO COPYRIGHTED GAME FILES ARE SHIPPED - REQUIRES YOUR OWN US V1.006 DISC");
+            draw_text_center(480.0f, 548.0f, FONT_FINE, 0xC8BDAAFFu,
+                             "REQUIRES YOUR OWN US V1.006 DISC  /  NO GAME FILES INCLUDED");
         }
 
         SDL_GL_SwapWindow(win);
@@ -770,7 +931,6 @@ int main(int argc, char **argv) {
         if (SDL_GetAtomicInt(&st.done_ok)) {
             SDL_Delay(600);
             SDL_DestroyWindow(win);
-            SDL_Quit();
             launch_game_and_exit(argc, argv, 1);
         }
         SDL_Delay(16);

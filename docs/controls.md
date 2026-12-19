@@ -1,10 +1,16 @@
 # Controls
 
-OpenMKGold ships with a fighting-game bindings table in [`play/controls.txt`](../play/controls.txt) and a 2-player local versus overlay in [`play/controls-2p.txt`](../play/controls-2p.txt).
+The default [controls](../play/controls.txt) let you use a keyboard or an SDL3 gamepad. In the [Python launcher](../tools/gold_launcher.py), choose **Offline controls** for solo play or local Versus. For Host and Join, each computer sends one local player's input. The launcher keeps the keyboard and gamepad together on that player's port.
+
+## Keyboard layouts
+
+If the key just left of `1` is labeled `^`, use `key:^` or `key:Caret` in your controls file. For example, `a = key:J key:Space key:^ pad:south` adds that key to Low Punch and Select. The bindings display calls it `key:Grave`. Shift+6 is a separate input.
+
+The three names refer to physical scancode 53. Repeating them on the same line still gives one binding. To check the active profile, run `OpenMKGold.exe --print-bindings` from the player folder. If you see an unknown key error on an older build, use `key:Grave` or update Katana and rebuild the game. [Issue #2](https://github.com/CodaLilitari/OpenMKGold/issues/2) tracks the original request.
 
 ## MK Gold Dreamcast Layout (US V1.006)
 
-Verified directly from MK Gold's **Configure Controller 1** menu and the game's Maple polling routine (`0x8C05F9B0` calling `pdGetPeripheral` at `0x8C044306` once per frame with no input-ring delay):
+The reference is MK Gold's **Configure Controller 1** menu and the Maple polling routine in US V1.006 `1ST_READ.BIN` (SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`). The routine at `0x8C05F9B0` calls `pdGetPeripheral` at `0x8C044306` once per frame.
 
 | Dreamcast Input | MK Gold Action | Keyboard (`play/controls.txt`) | Gamepad / Fight Stick |
 | --- | --- | --- | --- |
@@ -20,15 +26,36 @@ Verified directly from MK Gold's **Configure Controller 1** menu and the game's 
 
 Window hotkeys reserved by `kr_play`: `Esc` quit, `F5` save state, `F9` load state, `F11` fullscreen, `F12` screenshot.
 
+To change [cyborg Smoke's costume](local-robots.md#smokes-costumes), hold **Start** and tap **Low Punch** on Smoke. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Press Low Punch again to select the outfit you see.
+
+In enhanced offline play, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood).
+
+For [Human Smoke](local-robots.md#human-smoke) in enhanced offline play, select Hidden and release Select. Tap Up, Right, Right to reach Smoke. Press **Block + Run** together (`Q` + `E`, `L` + `O`, or both shoulder buttons).
+
+Inside [Online Kombat](online.md), navigate with arrows, Enter and Escape or the D-pad, left stick and south/east buttons. Return the stick to center between steps. Typing goes to the highlighted text field. In Lobby Chat you can use Left and Right for preset messages. The menu consumes Tab, F5 and Escape while open.
+
+Gamepad directions refer to physical button positions. A PlayStation controller uses Cross for Select, Circle for Back, Square for High Punch and Triangle for High Kick. On an Xbox controller the same positions are A, B, X and Y. The left stick has a 20% dead zone. A fight stick can use the same bindings if SDL3 recognizes it as a gamepad.
+
 ## Local 2-Player Versus
 
-Pass both files to `kr_play`:
+Choose one local profile. Player 2 presses **Start** on the character select screen to join.
+
+| Offline controls | Player 1 (port A) | Player 2 (port B) |
+| --- | --- | --- |
+| 1P keyboard or pad | Keyboard and all gamepads | Inactive |
+| [2P keyboard + pad](../play/controls-2p.txt) | Keyboard | All gamepads |
+| [2P two gamepads](../play/controls-2pads.txt) | First gamepad and keyboard | Second gamepad |
+
+Connect the pads in player order. The keyboard always controls one player. For the two-gamepad profile, extra pads after the second share port B. The port rules are in [Katana's input code](../katana-recomp/runtime/play/kr_input.c).
+
+To run the installed player directly, its default `options.txt` loads `controls.txt`. From the install directory, append one routing file for local Versus.
 
 ```sh
-kr_play ... --bindings play/controls.txt --bindings play/controls-2p.txt
+./OpenMKGold --bindings controls-2p.txt
+./OpenMKGold --bindings controls-2pads.txt
 ```
 
-Keyboard controls Player 1 (Port A) and the first gamepad controls Player 2 (Port B). Press Player 2's **Start** on the character select screen to join a Versus match. For two gamepads, uncomment `pads = A B` in `play/controls-2p.txt`.
+When running a development build without `options.txt`, pass `--bindings play/controls.txt` first, followed by either `--bindings play/controls-2p.txt` or `--bindings play/controls-2pads.txt`. This keeps the shoulder buttons, extra keyboard bindings and stick dead zone in both profiles.
 
 ## Native Shinobi 1.43 Controller Library (`native/mkg_pad.c`)
 
@@ -41,4 +68,5 @@ Check any modified bindings file without rebuilding `kr_play`:
 ```sh
 python3 -B katana-recomp/tools/bindings.py play/controls.txt
 python3 -B katana-recomp/tools/bindings.py play/controls.txt play/controls-2p.txt
+python3 -B katana-recomp/tools/bindings.py play/controls.txt play/controls-2pads.txt
 ```

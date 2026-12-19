@@ -1,0 +1,61 @@
+# Drive an offline OpenMKGold session
+
+The [MCP server](../tools/mkg_mcp.py) uses Python 3.10 or newer and the standard library. Configure the client to start it over stdio. Supply absolute paths for the server, compiled player and your own supported US disc. Use the locally built player executable, separate from the one-time setup program.
+
+```json
+{
+  "mcpServers": {
+    "openmkgold": {
+      "command": "python",
+      "args": ["-B", "/path/to/OpenMKGold/tools/mkg_mcp.py",
+               "--game", "/path/to/built/OpenMKGold",
+               "--disc", "/path/to/game.chd"]
+    }
+  }
+}
+```
+
+The server starts one hidden player on request. The player needs a working OpenGL display. Linux automation can run the server under `xvfb-run -a`. Each session uses a temporary working directory, two virtual controller ports, muted sound and no memory card. The driver skips normal options and physical input. It never attaches to an existing game. Online play and lobby access are disabled. Game screenshots go back to the calling client, so use a trusted client and keep captures private.
+
+| Tool | Example arguments | Result |
+| --- | --- | --- |
+| `start` | `{"preset":"menu"}` | Boots to the menu. Omit the preset for frame 1 or use `title` to pause before Start. |
+| `state` | `{}` | Reports the virtual frame, number of render requests and available game observations. |
+| `step` | `{"frames":12,"p1":["right","hp"],"p2":["block"]}` | Holds each player's buttons for the requested number of frames. Omitted buttons are released. |
+| `screenshot` | `{}` | Returns the latest game frame as a PNG and reads state without advancing. |
+| `stop` | `{}` | Closes the child player and removes the temporary files. Closing the client pipe also ends the session. |
+
+To reach Smoke from a fresh `menu` preset, pass this sequence to `step` and check the result with `screenshot`.
+
+```json
+{"sequence":[
+  {"frames":12,"p1":["select"]},{"frames":438},
+  {"frames":12,"p1":["select"]},{"frames":630},
+  {"frames":12,"p1":["up"]},{"frames":38},
+  {"frames":12,"p1":["up"]},{"frames":38}
+]}
+```
+
+The expected P1 `row5` value is 5. To choose purple Smoke, hold Start, tap A, release both, wait for the flip and confirm with A. Send this to `step`.
+
+```json
+{"sequence":[
+  {"frames":6,"p1":["start"]},{"frames":12,"p1":["start","a"]},
+  {"frames":12,"p1":["start"]},{"frames":98},
+  {"frames":12,"p1":["a"]},{"frames":130}
+]}
+```
+
+Check for `"robot":"smoke_purple"`. The original fighting ID stays 0. Other robot values are `smoke`, `cyber_sub_zero` and `null`. Row 5 uses internal slot numbers 1 through 5 for Goro, Noob Saibot, Sektor, Cyber Sub-Zero and Smoke respectively. Value 0 means no added cell. The `game` object is empty before the menu registers its observer. Cursor fields are meaningful while `select_visible` is true.
+
+For [Human Smoke](local-robots.md#human-smoke), start from P1's initial cursor on Cyrax before the two Up presses. Tap Right three times, Up, Select, Up, Right, Right. Use 12 frames down and 38 frames released per tap. Confirm with `{"frames":12,"p1":["block","run"]}`. Expect `"robot":"smoke_human"`, `"fighter_id":0` and the previous `cyborg_blood` setting. The `robot` field identifies the chosen outfit, including the hidden human variant.
+
+Each step accepts up to 128 holds and 7,200 total frames. Keep long runs in smaller calls on slower machines. A call that exceeds 120 seconds stops the child. The tools accept only named inputs and frame counts. There is no network listener, raw memory interface or tool for choosing an executable or file destination.
+
+Run `python -B -m unittest discover -s tests -p test_mkg_mcp.py` for the disc-free transport tests. The [controls](../play/controls.txt) document the original Dreamcast button assignments.
+
+## Checking a portrait
+
+Run `state` after confirmation and check the selected player's `robot` field. The `fighter_id` field still reports the underlying game fighter. For example, the purple outfit reports `smoke_purple` and fighter ID `0`. Capture the tower with `screenshot` after the camera moves in. Compare the moving player tile with the [arcade examples](local-robots.md#arcade-ladder).
+
+The [gallery](screenshots/enhanced/README.md) records the frames for the demonstrated input sequences. Frame numbers can change with timing or a different menu route.

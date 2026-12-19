@@ -8,6 +8,9 @@ Runs on a single UDP port (default 7847) with zero third-party dependencies and 
      - LIST     (type 2): client requests active rooms -> server responds with
        ROOM_LIST (type 3) listing open rooms and their public host IP/port or relay code.
      - REMOVE   (type 4): host removes room immediately on cancel or match start.
+     - Public lobby chat (types 5..8): poll for recent lines or post a message.
+       Anyone using this server can read them. Names are chosen by clients.
+       No chat is sent through the match relay or written to disk.
   2. Rollback UDP Relay ("KRRL" / "KRNP" packets):
      - KRRL (12 bytes): registers host (role=0) or guest (role=1) UDP endpoint for room_code.
      - KRNP (any size): forwarded verbatim between the paired host and guest endpoints.
@@ -21,6 +24,7 @@ SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 from __future__ import annotations
 
 import argparse
+from collections import deque, OrderedDict
 from dataclasses import dataclass
 import socket
 import struct
@@ -35,6 +39,13 @@ MKLB_ANNOUNCE = 1
 MKLB_LIST = 2
 MKLB_ROOM_LIST = 3
 MKLB_REMOVE = 4
+CHAT_POLL, CHAT_POST, CHAT_HISTORY, CHAT_ACK = 5, 6, 7, 8
+CHAT_HEADER = struct.Struct("<4sBBHI")  # MKLB, type, count/status, version 1, request ID
+CHAT_LINE = struct.Struct("<12s60s")    # printable ASCII, NUL-padded
+CHAT_LINES = 8
+CHAT_TTL_SEC = 300
+CHAT_RETRY_SEC = 10
+CHAT_MAX_RECENT = 4096
 
 ROOM_TTL_SEC = 18.0
 RELAY_TTL_SEC = 45.0
@@ -73,11 +84,15 @@ class LobbyRelayServer:
         self.relays: dict[int, RelaySlot] = {}
         self.endpoint_to_room: dict[tuple[str, int], tuple[int, int]] = {}
         self.relayed_packets = 0
+        self.chat: deque[tuple[float, bytes]] = deque(maxlen=CHAT_LINES)
+        self.recent: OrderedDict[tuple[str, int, int], float] = OrderedDict()
+        self.last_post: dict[str, float] = {}
 
     def close(self) -> None:
         self.sock.close()
 
     def prune(self, now: float) -> None:
+        self._prune_chat(now)
         stale_rooms = [k for k, r in self.rooms.items() if now - r.updated_at > ROOM_TTL_SEC]
         for k in stale_rooms:
             del self.rooms[k]
@@ -88,6 +103,47 @@ class LobbyRelayServer:
                 self.endpoint_to_room.pop(slot.host, None)
             if slot.guest:
                 self.endpoint_to_room.pop(slot.guest, None)
+
+    def _prune_chat(self, now: float) -> None:
+        while self.chat and now - self.chat[0][0] >= CHAT_TTL_SEC:
+            self.chat.popleft()
+        while self.recent and now - next(iter(self.recent.values())) >= CHAT_RETRY_SEC:
+            (ip, _, _), when = self.recent.popitem(last=False)
+            if self.last_post[ip] == when:
+                del self.last_post[ip]
+
+    def _post(self, body: bytes, addr: tuple[str, int], request: int, now: float) -> int:
+        name, text = (v.rstrip(b"\0").strip(b" ") for v in CHAT_LINE.unpack(body))
+        if not text or any(c < 32 or c > 126 for c in name + text):
+            return 1
+        key = (*addr, request)
+        if key in self.recent:  # Retry after a lost ACK. Don't duplicate the line.
+            return 0
+        if len(self.recent) >= CHAT_MAX_RECENT or now - self.last_post.get(addr[0], -1.0) < 1.0:
+            return 2
+        self.recent[key] = self.last_post[addr[0]] = now
+        self.chat.append((now, CHAT_LINE.pack(name or b"PLAYER", text)))
+        return 0
+
+    def _chat_packet(self, data: bytes, addr: tuple[str, int], now: float) -> None:
+        # A poll must be as large as the biggest possible history reply.
+        count = CHAT_LINES if data[4] == CHAT_POLL else 1
+        if len(data) != CHAT_HEADER.size + count * CHAT_LINE.size:
+            return
+        _, kind, param, version, request = CHAT_HEADER.unpack_from(data)
+        if version != 1 or param:
+            return
+        self._prune_chat(now)
+        body = data[CHAT_HEADER.size:]
+        if kind == CHAT_POLL:
+            if any(body):
+                return
+            reply = CHAT_HEADER.pack(MKLB_MAGIC, CHAT_HISTORY, len(self.chat), 1, request)
+            reply += b"".join(line for _, line in self.chat)
+        else:
+            status = self._post(body, addr, request, now)
+            reply = CHAT_HEADER.pack(MKLB_MAGIC, CHAT_ACK, status, 1, request)
+        self.sock.sendto(reply, addr)
 
     def _encode_room_list(self, now: float) -> bytes:
         self.prune(now)
@@ -151,6 +207,8 @@ class LobbyRelayServer:
                 room = self.rooms.get(code)
                 if room and room.owner == addr:
                     del self.rooms[code]
+            elif ptype in (CHAT_POLL, CHAT_POST):
+                self._chat_packet(data, addr, now)
         elif magic == KRRL_MAGIC and len(data) >= 12:
             room_code, role = struct.unpack_from("<IB", data, 4)
             slot = self.relays.setdefault(room_code, RelaySlot())

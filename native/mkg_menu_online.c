@@ -1,9 +1,12 @@
 /* OpenMKGold: In-Game Main Menu "ONLINE" option (underneath "TOURNAMENT") and
- * in-window MK Gold Netplay & Lobbies GUI (LAN auto-discovery + Lobby/Relay server + Direct P2P).
+ * full-screen Mortal Kombat Gold Online Kombat Lobbies UI (LAN auto-discovery +
+ * Lobby/Relay server + Direct P2P), rendered with runtime-decoded /OPT_GEO.IMG
+ * dark dragon-medallion marble, smoked-stone bevel bars, crimson selection frames,
+ * and proportional /MK4FONT2.IMG + /MK4FONT2.GEO typography from the player's disc.
  *
  * Main Menu addresses verified against Mortal Kombat Gold US V1.006 (T-9701N,
  * 1ST_READ.BIN SHA-256 0518524820d8a24d...):
- *   0x8C336368 : original 10-entry main menu table (6 selectable + 4 footer labels)
+ *   0x8C336368 : original 10-entry main menu table (6 selectable at 22.0f pitch + 4 footers)
  *   0x8C158EE0 : MainMenu_Init (creates bar & text objects; uses slot IDs 14,15,16,18,19,20; ID 17 unused!)
  *   0x8C159040 : MainMenu_UpdateLayout (updates X/Y/scale of menu text objects)
  *   0x8C1590E0 : MainMenu_UpdateHighlight (moves crimson selection frame to active item)
@@ -38,10 +41,12 @@ typedef int mkg_sock_t;
 #endif
 
 #include "mkg_enhancements.h"
+#include "kr/kr_disc.h"
 #include "kr/kr_lib.h"
 #include "kr/kr_state.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -83,9 +88,18 @@ extern void f_8c159160(kr_ctx *c);
 #define STR_ABUTTON       0x8C17BD58u
 #define STR_SELECT        0x8C17BD64u
 
-/* 7 selectable items + 4 footer labels = 11 entries.
- * Index 4 ("ONLINE") sits directly underneath index 3 ("TOURNAMENT") and uses
- * Eurocom's own unused slot ID 17 (original items used IDs 14, 15, 16, 18, 19, 20). */
+/* Disc LBAs for US V1.006 (T-9701N) Options marble backdrop & menu font atlas. */
+#define LBA_OPT_GEO_IMG   524917u
+#define OPT_IMG_SECTORS   257u     /* 524,352 bytes = 64B header + 512x512x2 */
+#define LBA_MK4FONT2_IMG  239195u
+#define FONT2_IMG_SECTORS 17u      /* 32,832 bytes  = 64B header + 128x128x2 */
+#define LBA_MK4FONT2_GEO  239187u
+#define FONT2_GEO_SECTORS 8u       /* 16,160 bytes  = 32B header + 84 glyph metrics & UV quads */
+
+/* 7 selectable items at Eurocom's native 22.0f row pitch (so smoked translucent bars meet
+ * cleanly edge-to-edge without overlap stripes) + 4 footer labels = 11 entries.
+ * Index 4 ("ONLINE") sits directly underneath index 3 ("TOURNAMENT") and uses Eurocom's
+ * unused slot ID 17 (original items used IDs 14, 15, 16, 18, 19, 20). */
 typedef struct {
     uint8_t  slot_id;
     uint8_t  orig_idx; /* maps to original 0x8C336368 entry (6 = NULL fn -> stay on menu) */
@@ -97,22 +111,22 @@ typedef struct {
 } mkg_menu_item;
 
 static const mkg_menu_item menu_items[11] = {
-    { 14, 0, STR_ARCADE,     0.0f,  -10.0f, 1.00f,  0 },
-    { 15, 1, STR_TEAM,       0.0f,   10.0f, 1.00f,  0 },
-    { 16, 2, STR_ENDURANCE,  0.0f,   30.0f, 1.00f,  0 },
-    { 18, 3, STR_TOURNAMENT, 0.0f,   50.0f, 1.00f,  0 },
-    { 17, 6, RAM_ONLINE_STR, 0.0f,   70.0f, 1.00f,  0 }, /* ONLINE right underneath TOURNAMENT */
-    { 19, 4, STR_PRACTICE,   0.0f,   90.0f, 1.00f,  0 },
-    { 20, 5, STR_OPTIONS,    0.0f,  110.0f, 1.00f,  0 },
+    { 14, 0, STR_ARCADE,     0.0f,   -9.0f, 1.00f,  0 },
+    { 15, 1, STR_TEAM,       0.0f,   12.0f, 1.00f,  0 },
+    { 16, 2, STR_ENDURANCE,  0.0f,   33.0f, 1.00f,  0 },
+    { 18, 3, STR_TOURNAMENT, 0.0f,   54.0f, 1.00f,  0 },
+    { 17, 6, RAM_ONLINE_STR, 0.0f,   75.0f, 1.00f,  0 }, /* ONLINE right underneath TOURNAMENT */
+    { 19, 4, STR_PRACTICE,   0.0f,   96.0f, 1.00f,  0 },
+    { 20, 5, STR_OPTIONS,    0.0f,  117.0f, 1.00f,  0 },
     { 22, 6, STR_UPDOWN,     0.0f,  171.0f, 1.75f, -1 },
     { 23, 6, STR_TOCHOOSE,   0.0f,  193.0f, 1.75f, -1 },
     { 24, 6, STR_ABUTTON,    0.0f,  171.0f, 1.75f,  1 },
     { 24, 6, STR_SELECT,     0.0f,  193.0f, 1.75f,  1 },
 };
 
-static uint32_t menu_item_x[11];      /* cached X written by layout builder */
+static uint32_t menu_item_x[11];       /* cached X written by layout builder */
 static uint32_t menu_item_handles[11]; /* exact text object handles for all 11 entries */
-static uint32_t menu_sel;             /* 0..6 (state-tracked for determinism) */
+static uint32_t menu_sel;              /* 0..6 (state-tracked for determinism) */
 static int state_registered;
 
 static uint32_t decode_handle(uint32_t h) {
@@ -140,6 +154,7 @@ static void sync_game_menu_index(kr_ctx *c) {
 /* ---- Unified overlay dispatch --------------------------------------------------------------------- */
 
 static int overlay_registered;
+static int agent_driver;
 
 static void on_all_draw(void) {
     mkg_roster_draw();
@@ -162,11 +177,218 @@ void mkg_enhancements_ensure_registered(void) {
     }
     if (!overlay_registered && kr_overlay_is_player()) {
         kr_overlay_register(on_all_draw, on_all_event, on_all_modal);
+        agent_driver = kr_overlay_agent_observer(mkg_roster_agent_state);
         overlay_registered = 1;
     }
 }
 
-/* ---- Online Lobby Discovery & Netplay Modal GUI --------------------------------------------------- */
+/* ---- Runtime-decoded MK Gold Menu Font (/MK4FONT2.IMG + /MK4FONT2.GEO) & Backdrop (/OPT_GEO.IMG) -- */
+
+#define MKG_FONT_GLYPHS 65u
+#define MKG_ATLAS_W     512u
+#define MKG_ATLAS_H     160u
+#define MKG_CELL_SZ     32u
+
+typedef struct {
+    uint8_t valid;
+    float   w, h;
+    float   xo, yo;
+    float   adv;
+    float   u0, v0, u1, v1;
+} mkg_glyph;
+
+static unsigned opt_backdrop_tex;
+static unsigned mk4_font_tex;
+static mkg_glyph mk4_glyphs[MKG_FONT_GLYPHS];
+static int online_art_loaded;
+
+static uint16_t get16le(const uint8_t *p) { return (uint16_t)((unsigned)p[0] | ((unsigned)p[1] << 8)); }
+static uint32_t get32le(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static uint64_t get64le(const uint8_t *p) { return (uint64_t)get32le(p) | ((uint64_t)get32le(p + 4) << 32); }
+static float getf32le(const uint8_t *p) { return u2f(get32le(p)); }
+
+static uint32_t argb1555_rgba(uint16_t v, int alpha_bit) {
+    uint32_t a = (!alpha_bit || (v & 0x8000u)) ? 0xFF000000u : 0u;
+    uint32_t r = ((uint32_t)(v >> 10) & 31u) * 255u / 31u;
+    uint32_t g = ((uint32_t)(v >> 5) & 31u) * 255u / 31u;
+    uint32_t b = ((uint32_t)v & 31u) * 255u / 31u;
+    return a | (b << 16) | (g << 8) | r;
+}
+
+static void load_online_art_once(void) {
+    if (online_art_loaded || !kr_overlay_is_player()) return;
+    online_art_loaded = 1;
+
+    /* 1. Decode /OPT_GEO.IMG top half (400x256 dark obsidian & gold-dragon medallion marble). */
+    uint8_t *opt_buf = malloc((size_t)OPT_IMG_SECTORS * 2048u);
+    if (opt_buf) {
+        if (kr_disc_read(LBA_OPT_GEO_IMG, OPT_IMG_SECTORS, opt_buf) == OPT_IMG_SECTORS &&
+            memcmp(opt_buf, "0.1v", 4) == 0) {
+            const uint8_t *pix = opt_buf + 64u;
+            uint32_t *bg = malloc(400u * 256u * sizeof(uint32_t));
+            if (bg) {
+                for (unsigned y = 0; y < 256u; y++) {
+                    for (unsigned x = 0; x < 400u; x++) {
+                        size_t off = ((size_t)y * 512u + (size_t)x) * 2u;
+                        bg[y * 400u + x] = argb1555_rgba(get16le(pix + off), 0);
+                    }
+                }
+                opt_backdrop_tex = kr_overlay_create_texture(400u, 256u, bg);
+                free(bg);
+            }
+        }
+        free(opt_buf);
+    }
+
+    /* 2. Decode /MK4FONT2.IMG (128x128 ARGB1555) + /MK4FONT2.GEO into a padded 512x160 RGBA atlas
+     *    (16x5 cells of 32x32 each, 2px transparent moat around every glyph for clean bilinear magnification). */
+    uint8_t *fimg = malloc((size_t)FONT2_IMG_SECTORS * 2048u);
+    uint8_t *fgeo = malloc((size_t)FONT2_GEO_SECTORS * 2048u);
+    uint32_t *atlas = calloc((size_t)MKG_ATLAS_W * MKG_ATLAS_H, sizeof(uint32_t));
+    if (fimg && fgeo && atlas &&
+        kr_disc_read(LBA_MK4FONT2_IMG, FONT2_IMG_SECTORS, fimg) == FONT2_IMG_SECTORS &&
+        kr_disc_read(LBA_MK4FONT2_GEO, FONT2_GEO_SECTORS, fgeo) == FONT2_GEO_SECTORS &&
+        memcmp(fimg, "0.1v", 4) == 0 && memcmp(fgeo, "0.1v", 4) == 0) {
+        uint32_t count = get32le(fgeo + 8u);
+        if (count > MKG_FONT_GLYPHS) count = MKG_FONT_GLYPHS;
+        const uint8_t *pix = fimg + 64u;
+
+        for (uint32_t i = 0; i < count; i++) {
+            const uint8_t *rec = fgeo + 32u + (size_t)i * 32u;
+            uint32_t wh = get32le(rec + 4u);
+            uint32_t xy = get32le(rec + 8u);
+            unsigned gw = wh & 0xFFFFu;
+            unsigned gh = (wh >> 16) & 0xFFFFu;
+            int16_t xo = (int16_t)(uint16_t)(xy & 0xFFFFu);
+            int16_t yo = (int16_t)(uint16_t)((xy >> 16) & 0xFFFFu);
+            float adv = getf32le(rec + 24u);
+
+            size_t vbase = 0x0AD4u + (size_t)i * 0xA0u;
+            if (vbase + 0x80u > (size_t)FONT2_GEO_SECTORS * 2048u) break;
+            float u_min = 128.0f, v_min = 128.0f, u_max = 0.0f, v_max = 0.0f;
+            for (unsigned v = 0; v < 4u; v++) {
+                float u = getf32le(fgeo + vbase + (size_t)v * 32u + 4u) * 128.0f;
+                float t = getf32le(fgeo + vbase + (size_t)v * 32u + 8u) * 128.0f;
+                if (u < u_min) u_min = u;
+                if (u > u_max) u_max = u;
+                if (t < v_min) v_min = t;
+                if (t > v_max) v_max = t;
+            }
+            unsigned sx0 = (unsigned)(u_min + 0.5f);
+            unsigned sy0 = (unsigned)(v_min + 0.5f);
+            unsigned sx1 = (unsigned)(u_max + 0.5f) + 1u;
+            unsigned sy1 = (unsigned)(v_max + 0.5f) + 1u;
+            if (sx1 > 128u) sx1 = 128u;
+            if (sy1 > 128u) sy1 = 128u;
+            if (sx0 >= sx1 || sy0 >= sy1) continue;
+
+            unsigned cw = sx1 - sx0, ch = sy1 - sy0;
+            if (cw > MKG_CELL_SZ - 4u) cw = MKG_CELL_SZ - 4u;
+            if (ch > MKG_CELL_SZ - 4u) ch = MKG_CELL_SZ - 4u;
+            unsigned ax0 = (i % 16u) * MKG_CELL_SZ + 2u;
+            unsigned ay0 = (i / 16u) * MKG_CELL_SZ + 2u;
+
+            for (unsigned py = 0; py < ch; py++) {
+                for (unsigned px = 0; px < cw; px++) {
+                    size_t off = ((size_t)(sy0 + py) * 128u + (size_t)(sx0 + px)) * 2u;
+                    atlas[(ay0 + py) * MKG_ATLAS_W + (ax0 + px)] = argb1555_rgba(get16le(pix + off), 1);
+                }
+            }
+
+            mkg_glyph *g = &mk4_glyphs[i];
+            g->valid = 1u;
+            g->w = (float)(gw ? gw : cw);
+            g->h = (float)(gh ? gh : ch);
+            g->xo = (float)xo;
+            g->yo = (float)yo;
+            g->adv = (i == 64u) ? 7.0f : (adv > 1.0f ? adv : (float)cw);
+            g->u0 = (float)ax0 / (float)MKG_ATLAS_W;
+            g->v0 = (float)ay0 / (float)MKG_ATLAS_H;
+            g->u1 = (float)(ax0 + cw) / (float)MKG_ATLAS_W;
+            g->v1 = (float)(ay0 + ch) / (float)MKG_ATLAS_H;
+        }
+        mk4_font_tex = kr_overlay_create_texture(MKG_ATLAS_W, MKG_ATLAS_H, atlas);
+    }
+    free(atlas);
+    free(fgeo);
+    free(fimg);
+}
+
+static int mk4_char_index(unsigned char ch, float *extra_yo) {
+    *extra_yo = 0.0f;
+    unsigned char u = (unsigned char)toupper(ch);
+    if (u >= '0' && u <= '9') return (int)(u - '0');
+    if (u >= 'A' && u <= 'Z') return 10 + (int)(u - 'A');
+    if (u >= 33u && u <= 47u) return 36 + (int)(u - 33u);
+    if (u >= 58u && u <= 64u) return 51 + (int)(u - 58u);
+    if (u >= 91u && u <= 93u) return 58 + (int)(u - 91u);
+    if (u == '_') { *extra_yo = 6.0f; return 48; } /* '-' shifted down to baseline underscore */
+    if (u == '{') return 61;
+    if (u == '|') return 59;
+    if (u == '}') return 62;
+    if (u == '~') return 63;
+    if (u == ' ') return 64;
+    return -1;
+}
+
+static float mkg_font_measure(float scale, const char *text) {
+    if (!text || !*text) return 0.0f;
+    if (!mk4_font_tex) return (float)strlen(text) * 6.0f * scale * 1.45f;
+    float w = 0.0f;
+    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
+        float eyo = 0.0f;
+        int gi = mk4_char_index(*p, &eyo);
+        if (gi < 0 || !mk4_glyphs[gi].valid) w += 7.0f * scale;
+        else w += (mk4_glyphs[gi].adv + 0.5f) * scale;
+    }
+    return w;
+}
+
+/* Draw proportional native MK Gold menu text (cap-top at y, cap height = 12 * scale).
+ * Falls back gracefully to kr_overlay_text when running without disc font data. */
+static void mkg_font_draw(float x, float y, float scale, uint32_t rgba, const char *text) {
+    if (!text || !*text || scale <= 0.0f) return;
+    if (!mk4_font_tex) {
+        kr_overlay_text(x, y, scale * 1.45f, rgba, text);
+        return;
+    }
+    float baseline = y + 12.0f * scale;
+    float cx = x;
+    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
+        float eyo = 0.0f;
+        int gi = mk4_char_index(*p, &eyo);
+        if (gi < 0 || !mk4_glyphs[gi].valid) {
+            cx += 7.0f * scale;
+            continue;
+        }
+        const mkg_glyph *g = &mk4_glyphs[gi];
+        if (gi != 64) {
+            kr_overlay_blit_uv(mk4_font_tex,
+                               cx + g->xo * scale,
+                               baseline + (g->yo + eyo) * scale,
+                               g->w * scale,
+                               g->h * scale,
+                               g->u0, g->v0, g->u1, g->v1, rgba);
+        }
+        cx += (g->adv + 0.5f) * scale;
+    }
+}
+
+static void mkg_font_draw_centered(float cx, float y, float scale, uint32_t rgba, const char *text) {
+    if (!text || !*text) return;
+    float w = mkg_font_measure(scale, text);
+    mkg_font_draw(cx - w * 0.5f, y, scale, rgba, text);
+}
+
+static void mkg_font_draw_right(float rx, float y, float scale, uint32_t rgba, const char *text) {
+    if (!text || !*text) return;
+    float w = mkg_font_measure(scale, text);
+    mkg_font_draw(rx - w, y, scale, rgba, text);
+}
+
+/* ---- Online Lobby Discovery & Netplay Screen Logic ------------------------------------------------ */
 
 #define MKLB_PORT_LAN    7846u
 #define MKLB_PORT_SERVER 7847u
@@ -175,6 +397,7 @@ void mkg_enhancements_ensure_registered(void) {
 #define MKLB_ROOM_LIST   3u
 #define MKLB_REMOVE      4u
 #define MAX_LOBBIES      12u
+#define VISIBLE_ROOMS    6
 
 typedef struct {
     uint32_t room_code;
@@ -193,14 +416,19 @@ typedef struct {
 enum {
     TAB_LOBBIES = 0,
     TAB_CREATE  = 1,
-    TAB_DIRECT  = 2
+    TAB_DIRECT  = 2,
+    TAB_CHAT    = 3,
+    TAB_HOME    = 4
 };
 
 static struct {
     int open;
-    int tab;            /* 0=Lobbies, 1=Create Lobby, 2=Direct Join */
+    int tab;            /* current menu page */
     int focus;          /* focused row within active tab */
     int lobby_sel;      /* highlighted room index in TAB_LOBBIES */
+    int shortcut;       /* destination when the browser's tab strip has focus */
+    int pad_hints;      /* show prompts for the last navigation device */
+    unsigned refreshed; /* time of an explicit refresh, in menu ticks */
     int editing_text;   /* 1 while typing into a text input field */
     unsigned tick;
 
@@ -219,7 +447,6 @@ static struct {
     int  join_via_relay;  /* 0 = Direct IP:Port, 1 = Relay Room Code */
     int  join_rollback;
 
-    char status[96];
 
     /* Non-blocking UDP sockets for LAN discovery + Lobby Server */
     mkg_sock_t lan_sock;
@@ -242,7 +469,6 @@ static struct {
     .join_code = "1999",
     .join_via_relay = 0,
     .join_rollback = 8,
-    .status = "BROWSE LAN/SERVER LOBBIES OR CREATE A MATCH",
     .lan_sock = MKG_NO_SOCK,
     .srv_sock = MKG_NO_SOCK,
 };
@@ -260,11 +486,6 @@ static uint64_t mkg_now_ms(void) {
 static void put16le(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 static void put32le(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = (uint8_t)(v >> (8 * i)); }
 static void put64le(uint8_t *p, uint64_t v) { put32le(p, (uint32_t)v); put32le(p + 4, (uint32_t)(v >> 32)); }
-static uint16_t get16le(const uint8_t *p) { return (uint16_t)((unsigned)p[0] | ((unsigned)p[1] << 8)); }
-static uint32_t get32le(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-static uint64_t get64le(const uint8_t *p) { return (uint64_t)get32le(p) | ((uint64_t)get32le(p + 4) << 32); }
 
 static int parse_host_port(const char *spec, unsigned short def_port, struct sockaddr_in *out) {
     char host[128];
@@ -332,6 +553,8 @@ static void lobby_sockets_init(void) {
     }
     ui.net_ready = 1;
 }
+
+#include "mkg_lobby_chat.h"
 
 static void lobby_upsert(const lobby_entry *e) {
     for (unsigned i = 0; i < ui.room_count; i++) {
@@ -445,42 +668,58 @@ static void lobby_poll_sock(mkg_sock_t s, int is_lan, uint64_t now) {
     }
 }
 
+static int page_size(void) {
+    int left = (int)ui.room_count - ui.lobby_sel / VISIBLE_ROOMS * VISIBLE_ROOMS;
+    return left < VISIBLE_ROOMS ? left : VISIBLE_ROOMS;
+}
+
 static void lobby_poll(void) {
+    int selected = ui.lobby_sel;
+    int button = ui.focus - page_size(); /* Refresh, Back, shortcuts, or negative for a room */
+    int empty = !ui.room_count;
     uint64_t now = mkg_now_ms();
     if (!ui.net_ready) lobby_sockets_init();
-    if (now - ui.last_probe_ms >= 2000u) lobby_probe();
+    if (now - ui.last_probe_ms >= 2000u ||
+        (ui.room_count == 0 && (ui.tick == 12u || ui.tick == 36u)))
+        lobby_probe();
     lobby_poll_sock(ui.srv_sock, 0, now);
     lobby_poll_sock(ui.lan_sock, 1, now);
-    /* Expire stale rooms after 15 s */
+    /* Upsert never reorders entries. Track the selected entry through
+     * compaction so an expiring neighbour cannot change the join target. */
     unsigned dst = 0;
+    int moved = -1;
     for (unsigned i = 0; i < ui.room_count; i++) {
-        if (now - ui.rooms[i].seen_ms <= 15000u) ui.rooms[dst++] = ui.rooms[i];
+        if (now - ui.rooms[i].seen_ms > 15000u) continue;
+        if ((int)i == selected) moved = (int)dst;
+        ui.rooms[dst++] = ui.rooms[i];
     }
     ui.room_count = dst;
-    if (ui.lobby_sel >= (int)ui.room_count) ui.lobby_sel = ui.room_count ? (int)ui.room_count - 1 : 0;
-    if (ui.room_count > 0 && strstr(ui.status, "SEARCHING")) {
-        snprintf(ui.status, sizeof ui.status, "FOUND %u OPEN %s - SELECT AND PRESS ENTER/A TO JOIN",
-                 ui.room_count, ui.room_count == 1u ? "LOBBY" : "LOBBIES");
-    }
+    ui.lobby_sel = moved >= 0 ? moved : 0;
+    if (empty && button == 0) ui.focus = 0;
+    else if (button >= 0) ui.focus = page_size() + button;
+    else ui.focus = moved >= 0 ? moved % VISIBLE_ROOMS : page_size(); /* expired -> Refresh */
 }
 
 static void mkg_online_open(void) {
+    if (agent_driver) return;
     ui.open = 1;
+    ui.tab = TAB_HOME;
+    ui.lobby_sel = 0;
+    ui.tick = 0;
     ui.focus = 0;
     ui.editing_text = 0;
     ui.room_count = 0;
     ui.last_probe_ms = 0;
-    snprintf(ui.status, sizeof ui.status, "%s",
-             kr_overlay_is_online() ? kr_overlay_net_status()
-                                    : "SEARCHING LAN & LOBBY SERVER FOR OPEN ROOMS...");
-    lobby_probe();
+    const char *srv_env = getenv("KR_LOBBY_SERVER");
+    if (srv_env && srv_env[0])
+        snprintf(ui.server_addr, sizeof ui.server_addr, "%s", srv_env);
 }
 
 static void launch_from_lobby(const lobby_entry *e) {
     kr_online_launch_req req;
     memset(&req, 0, sizeof req);
     req.delay = e->delay ? e->delay : 2u;
-    req.rollback = e->rollback ? e->rollback : 8u;
+    req.rollback = e->rollback; /* zero selects lockstep */
     if (e->relay_mode) {
         req.mode = KR_ONLINE_RELAY;
         req.relay_host = 0;
@@ -490,7 +729,6 @@ static void launch_from_lobby(const lobby_entry *e) {
         req.mode = KR_ONLINE_JOIN;
         snprintf(req.addr, sizeof req.addr, "%s:%u", e->host_ip, (unsigned)(e->direct_port ? e->direct_port : 7845u));
     }
-    snprintf(ui.status, sizeof ui.status, "CONNECTING TO %s...", e->room_name);
     ui.open = 0;
     kr_overlay_launch_online(&req);
 }
@@ -538,367 +776,522 @@ static void launch_direct_join(void) {
     kr_overlay_launch_online(&req);
 }
 
-static char *active_text_field(size_t *cap, int *digits_only) {
-    *digits_only = 0;
-    if (ui.tab == TAB_LOBBIES && ui.focus == 0) {
-        *cap = sizeof ui.server_addr;
-        return ui.server_addr;
-    }
-    if (ui.tab == TAB_CREATE) {
-        if (ui.focus == 0) { *cap = sizeof ui.room_name; return ui.room_name; }
-        if (ui.focus == 2) {
-            *digits_only = 1;
-            if (ui.create_relay) { *cap = sizeof ui.room_code_str; return ui.room_code_str; }
-            *cap = sizeof ui.host_port_str;
-            return ui.host_port_str;
+/* The browser uses the same focus model as Options. Its table and actions
+ * have wider hit targets, and the top shortcuts form one horizontal row. */
+enum {
+    FIND, CREATE, DIRECT, SERVER, BACK, REFRESH, HOST, JOIN, LEAVE, RESUME,
+    NAME, TRANSPORT, CODE, PORT, DELAY, WINDOW, ADDRESS,
+    CHAT, NICK, MESSAGE, SEND_CHAT, HISTORY, SHORTCUTS, ROOM_BASE
+};
+enum {
+    LIST_X = 32, LIST_W = 576, LIST_Y = 164, ROW_H = 28,
+    TAB_Y = 78, TAB_W = LIST_W / TAB_HOME, BUTTON_Y = 367, BUTTON_W = LIST_W / 3
+};
+typedef struct {
+    int id;
+    float y, width;
+    char text[128];
+} menu_row;
+
+typedef struct {
+    menu_row row[VISIBLE_ROOMS + 3];
+    int count;
+} menu_rows;
+
+static void add_row(menu_rows *m, int id, float y, float width, const char *name, const char *value) {
+    menu_row *r = &m->row[m->count++];
+    r->id = id;
+    r->y = y;
+    r->width = width;
+    snprintf(r->text, sizeof r->text, "%s%s%s", name, value ? "  " : "", value ? value : "");
+}
+
+static menu_rows page_rows(void) {
+    menu_rows m = {0};
+    char buf[48];
+    if (kr_overlay_is_online()) {
+        add_row(&m, RESUME, 230, 410, "RESUME KOMBAT", NULL);
+        add_row(&m, LEAVE, 258, 410, "DISCONNECT", NULL);
+    } else if (ui.tab == TAB_HOME) {
+        add_row(&m, FIND,   150, 410, "FIND LOBBY", NULL);
+        add_row(&m, CREATE, 178, 410, "CREATE LOBBY", NULL);
+        add_row(&m, DIRECT, 206, 410, "DIRECT JOIN", NULL);
+        add_row(&m, CHAT,   234, 410, "LOBBY CHAT", NULL);
+        add_row(&m, SERVER, 262, 410, "SERVER", ui.server_addr);
+        add_row(&m, BACK,   298, 288, "EXIT", NULL);
+    } else if (ui.tab == TAB_CHAT) {
+        add_row(&m, HISTORY, 241, 410, chat.earlier ? "EARLIER MESSAGES" : "RECENT MESSAGES", NULL);
+        add_row(&m, NICK, 269, 410, "NAME", *chat.input.name ? chat.input.name : "PLAYER");
+        add_row(&m, MESSAGE, 297, 528, "SAY", chat.input.text);
+        add_row(&m, SEND_CHAT, 331, 288, "SEND", NULL);
+        add_row(&m, BACK, 359, 288, "BACK", NULL);
+    } else if (ui.tab == TAB_LOBBIES) {
+        unsigned first = ui.lobby_sel / VISIBLE_ROOMS * VISIBLE_ROOMS;
+        for (unsigned i = first; i < ui.room_count && i < first + VISIBLE_ROOMS; ++i) {
+            const lobby_entry *e = &ui.rooms[i];
+            add_row(&m, ROOM_BASE + (int)i, LIST_Y + ROW_H * (i - first), LIST_W, e->room_name, NULL);
         }
+        add_row(&m, REFRESH, BUTTON_Y, BUTTON_W - 6, "REFRESH  F5", NULL);
+        add_row(&m, BACK, BUTTON_Y, BUTTON_W - 6, "BACK", NULL);
+        add_row(&m, SHORTCUTS, TAB_Y, LIST_W, "", NULL);
+    } else if (ui.tab == TAB_CREATE) {
+        add_row(&m, NAME, 124, 410, "NAME", ui.room_name);
+        add_row(&m, TRANSPORT, 152, 410, "CONNECTION", ui.create_relay ? "RELAY" : "DIRECT");
+        if (ui.create_relay) add_row(&m, CODE, 180, 410, "ROOM CODE", ui.room_code_str);
+        else add_row(&m, PORT, 180, 410, "PORT", ui.host_port_str);
+        snprintf(buf, sizeof buf, "%d", ui.delay);
+        add_row(&m, DELAY, 208, 410, "INPUT DELAY", buf);
+        snprintf(buf, sizeof buf, "%d", ui.rollback);
+        add_row(&m, WINDOW, 236, 410, "ROLLBACK", buf);
+        add_row(&m, HOST, 280, 288, "HOST MATCH", NULL);
+        add_row(&m, BACK, 308, 288, "BACK", NULL);
+    } else {
+        add_row(&m, TRANSPORT, 152, 410, "CONNECTION", ui.join_via_relay ? "RELAY" : "DIRECT");
+        if (ui.join_via_relay) {
+            add_row(&m, CODE, 180, 410, "ROOM CODE", ui.join_code);
+            add_row(&m, SERVER, 208, 410, "SERVER", ui.server_addr);
+        } else add_row(&m, ADDRESS, 180, 410, "HOST", ui.join_addr);
+        snprintf(buf, sizeof buf, "%d", ui.join_rollback);
+        add_row(&m, WINDOW, ui.join_via_relay ? 236 : 208, 410, "ROLLBACK", buf);
+        add_row(&m, JOIN, 280, 288, "JOIN MATCH", NULL);
+        add_row(&m, BACK, 308, 288, "BACK", NULL);
     }
-    if (ui.tab == TAB_DIRECT) {
-        if (ui.focus == 1) {
-            if (ui.join_via_relay) {
-                *digits_only = 1;
-                *cap = sizeof ui.join_code;
-                return ui.join_code;
+    return m;
+}
+
+static void switch_page(int tab) {
+    if (ui.tab == TAB_CHAT) chat_close();
+    ui.tab = tab;
+    ui.focus = 0;
+    ui.editing_text = 0;
+    ui.lobby_sel = 0;
+    if (tab == TAB_CHAT) {
+        chat_open();
+        ui.focus = 2;
+    } else if (tab == TAB_LOBBIES) {
+        ui.shortcut = TAB_LOBBIES;
+        ui.refreshed = 0;
+        ui.room_count = 0;
+        ui.tick = 0;
+        lobby_probe();
+    }
+}
+
+static void refresh_rooms(void) {
+    if (ui.tab != TAB_LOBBIES) switch_page(TAB_LOBBIES);
+    else {
+        /* Retain live rooms and the current target during discovery. */
+        lobby_probe();
+        ui.refreshed = ui.tick + 1;
+    }
+}
+
+static void browse_page(int dir) {
+    if (ui.room_count <= VISIBLE_ROOMS) return;
+    int pages = ((int)ui.room_count + VISIBLE_ROOMS - 1) / VISIBLE_ROOMS;
+    int page = (ui.lobby_sel / VISIBLE_ROOMS + pages + dir) % pages;
+    int target = page * VISIBLE_ROOMS + ui.lobby_sel % VISIBLE_ROOMS;
+    if (target >= (int)ui.room_count) target = (int)ui.room_count - 1;
+    ui.lobby_sel = target;
+    ui.focus = target % VISIBLE_ROOMS;
+}
+
+static void menu_back(void) {
+    if (ui.tab == TAB_HOME || kr_overlay_is_online()) ui.open = 0;
+    else {
+        int previous = ui.tab;
+        switch_page(TAB_HOME);
+        ui.focus = previous;
+    }
+}
+
+static char *edit_field(int id, size_t *cap) {
+    switch (id) {
+    case NICK:    *cap = sizeof chat.input.name; return chat.input.name;
+    case MESSAGE: *cap = sizeof chat.input.text; return chat.input.text;
+    case NAME:    *cap = sizeof ui.room_name; return ui.room_name;
+    case ADDRESS: *cap = sizeof ui.join_addr; return ui.join_addr;
+    case PORT:    *cap = 6; return ui.host_port_str;
+    case CODE:    *cap = 5; return ui.tab == TAB_CREATE ? ui.room_code_str : ui.join_code;
+    case SERVER:  *cap = sizeof ui.server_addr; return ui.server_addr;
+    default: *cap = 0; return NULL;
+    }
+}
+
+static void adjust_item(int id, int dir) {
+    if (id == SHORTCUTS) ui.shortcut = (ui.shortcut + TAB_HOME + dir) % TAB_HOME;
+    else if (id >= ROOM_BASE) browse_page(dir);
+    else if (id == REFRESH || id == BACK) {
+        if (ui.tab == TAB_LOBBIES) ui.focus = page_size() + (id == REFRESH);
+    } else if (id == MESSAGE) {
+        if (ui.editing_text && *chat.input.text) return;
+        chat_phrase(dir);
+        ui.editing_text = 0;
+    } else if (id == HISTORY && chat.count > 4) {
+        chat.earlier = !chat.earlier;
+    } else if (id == TRANSPORT) {
+        int *mode = ui.tab == TAB_CREATE ? &ui.create_relay : &ui.join_via_relay;
+        *mode = !*mode;
+    } else if (id == WINDOW || id == DELAY) {
+        int *v = id == DELAY ? &ui.delay : ui.tab == TAB_CREATE ? &ui.rollback : &ui.join_rollback;
+        int next = *v + dir;
+        if (next >= (id == DELAY ? 1 : 0) && next <= (id == DELAY ? 12 : 16)) *v = next;
+    }
+}
+
+static void move_focus(const menu_rows *m, int dir) {
+    int next = ui.focus + dir;
+    /* Cross a page boundary before moving on to Refresh or Back. */
+    if (ui.tab == TAB_LOBBIES && !kr_overlay_is_online()) {
+        if (ui.room_count && dir < 0 && m->row[ui.focus].id == REFRESH) {
+            ui.lobby_sel = (int)ui.room_count - 1;
+            ui.focus = ui.lobby_sel % VISIBLE_ROOMS;
+            return;
+        }
+        if (m->row[ui.focus].id >= ROOM_BASE) {
+            int target = ui.lobby_sel + dir;
+            if (target >= 0 && target < (int)ui.room_count) {
+                ui.lobby_sel = target;
+                ui.focus = target % VISIBLE_ROOMS;
+                return;
             }
-            *cap = sizeof ui.join_addr;
-            return ui.join_addr;
         }
-        if (ui.focus == 2 && ui.join_via_relay) {
-            *cap = sizeof ui.server_addr;
-            return ui.server_addr;
+        if (next < 0) next = m->count - 1;
+        if (next >= m->count) {
+            ui.focus = ui.lobby_sel = 0;
+            return;
         }
+        if (m->row[next].id == SHORTCUTS) ui.shortcut = TAB_LOBBIES;
+        if (m->row[next].id >= ROOM_BASE) ui.lobby_sel = m->row[next].id - ROOM_BASE;
     }
-    *cap = 0;
-    return NULL;
+    ui.focus = (next + m->count) % m->count;
 }
 
-static int tab_max_focus(int tab) {
-    if (kr_overlay_is_online()) return 1;
-    if (tab == TAB_LOBBIES) return 2;  /* 0=Server addr, 1=Room list, 2=Refresh */
-    if (tab == TAB_CREATE)  return 5;  /* 0=Name, 1=Mode, 2=Port/Code, 3=Delay, 4=Rollback, 5=Host Btn */
-    return 4;                          /* 0=Mode, 1=Addr/Code, 2=Server(if relay)/noop, 3=Rollback, 4=Join Btn */
-}
-
-int mkg_online_is_modal(void) {
-    return ui.open;
-}
+int mkg_online_is_modal(void) { return ui.open; }
 
 int mkg_online_event(const kr_overlay_event *ev) {
     if (!ui.open || !ev) return 0;
-    if (ev->type == KR_EV_TEXT) {
-        size_t cap = 0;
-        int digits = 0;
-        char *buf = active_text_field(&cap, &digits);
-        if (buf && cap > 1) {
-            size_t len = strlen(buf);
-            for (const char *p = ev->text; *p && len + 1 < cap; p++) {
-                unsigned char ch = (unsigned char)*p;
-                if (ch < 32 || ch >= 127) continue;
-                if (digits && !isdigit(ch)) continue;
-                buf[len++] = (char)toupper(ch);
-            }
-            buf[len] = 0;
-        }
-        return 1;
-    }
+    if (ev->type == KR_EV_PAD_BTN) ui.pad_hints = 1;
+    else if (ev->type == KR_EV_KEY_DOWN || ev->type == KR_EV_MOUSE_DOWN) ui.pad_hints = 0;
+    menu_rows m = page_rows();
+    if (ui.focus >= m.count) ui.focus = 0;
+    unsigned key = ev->key;
     if (ev->type == KR_EV_MOUSE_DOWN && ev->mouse_btn == 1) {
-        float mx = ev->mouse_x, my = ev->mouse_y;
-        /* Tab clicks (y=88..116, 3 tabs across x=68..572) */
-        if (!kr_overlay_is_online() && my >= 86.0f && my <= 118.0f && mx >= 68.0f && mx <= 572.0f) {
-            int t = (int)((mx - 68.0f) / 168.0f);
-            if (t >= 0 && t < 3) { ui.tab = t; ui.focus = 0; }
+        int browser = !kr_overlay_is_online() && ui.tab == TAB_LOBBIES;
+        float x = ev->mouse_x, y = ev->mouse_y;
+        if (browser && y >= 110 && y < 138 && x >= 489 && x < LIST_X + LIST_W) {
+            browse_page(x < 549 ? -1 : 1);
             return 1;
         }
-        /* Close button [ESC] top-right of panel (x=518..572, y=48..72) */
-        if (mx >= 514.0f && mx <= 576.0f && my >= 44.0f && my <= 74.0f) {
-            ui.open = 0;
+        if (browser && y >= BUTTON_Y && y < BUTTON_Y + ROW_H &&
+            x >= LIST_X + BUTTON_W + 3 && x < LIST_X + 2 * BUTTON_W - 3) {
+            if (m.row[ui.focus].id >= ROOM_BASE && ui.rooms[ui.lobby_sel].players < 2)
+                launch_from_lobby(&ui.rooms[ui.lobby_sel]);
             return 1;
         }
-        if (kr_overlay_is_online()) {
-            if (my >= 240.0f && my <= 278.0f) kr_overlay_leave_online();
-            else if (my >= 290.0f && my <= 326.0f) ui.open = 0;
-            return 1;
+        int i;
+        for (i = 0; i < m.count; i++) {
+            const menu_row *r = &m.row[i];
+            float cx = 320;
+            if (browser && r->id == REFRESH) cx -= BUTTON_W;
+            if (browser && r->id == BACK) cx += BUTTON_W;
+            if (x >= cx - r->width / 2 && x < cx + r->width / 2 &&
+                y >= r->y && y < r->y + ROW_H) break;
         }
-        if (ui.tab == TAB_LOBBIES) {
-            if (my >= 132.0f && my <= 160.0f) { ui.focus = 0; return 1; }
-            if (my >= 190.0f && my <= 350.0f && ui.room_count > 0) {
-                int idx = (int)((my - 190.0f) / 26.0f);
-                if (idx >= 0 && idx < (int)ui.room_count) {
-                    if (ui.lobby_sel == idx && ui.focus == 1) launch_from_lobby(&ui.rooms[idx]);
-                    else { ui.focus = 1; ui.lobby_sel = idx; }
-                }
-                return 1;
-            }
-            if (my >= 364.0f && my <= 398.0f) {
-                if (mx < 320.0f) { ui.room_count = 0; lobby_probe(); snprintf(ui.status, sizeof ui.status, "REFRESHED LOBBY LIST"); }
-                else if (ui.room_count > 0) launch_from_lobby(&ui.rooms[ui.lobby_sel]);
-                return 1;
-            }
-        } else if (ui.tab == TAB_CREATE) {
-            if (my >= 352.0f && my <= 392.0f) { launch_create_lobby(); return 1; }
-            int row = (int)((my - 134.0f) / 38.0f);
-            if (row >= 0 && row <= 4) {
-                ui.focus = row;
-                if (row == 1) ui.create_relay = !ui.create_relay;
-                return 1;
-            }
-        } else if (ui.tab == TAB_DIRECT) {
-            if (my >= 342.0f && my <= 382.0f) { launch_direct_join(); return 1; }
-            int row = (int)((my - 140.0f) / 42.0f);
-            if (row >= 0 && row <= 3) {
-                ui.focus = row;
-                if (row == 0) ui.join_via_relay = !ui.join_via_relay;
-                return 1;
-            }
+        if (i == m.count) return 1;
+        int was_focused = i == ui.focus;
+        ui.focus = i;
+        ui.editing_text = 0;
+        if (m.row[i].id == SHORTCUTS) ui.shortcut = (int)(x - LIST_X) / TAB_W;
+        if (m.row[i].id >= ROOM_BASE) {
+            ui.lobby_sel = m.row[i].id - ROOM_BASE;
+            if (!was_focused) return 1;
         }
+        key = KR_OVK_CONFIRM;
+    } else if (ev->type != KR_EV_KEY_DOWN && ev->type != KR_EV_PAD_BTN && ev->type != KR_EV_TEXT)
         return 1;
-    }
-    if (ev->type == KR_EV_KEY_DOWN || ev->type == KR_EV_PAD_BTN) {
-        unsigned k = ev->key;
-        if (k == KR_OVK_BACK) {
-            ui.open = 0;
-            return 1;
-        }
-        if (k == KR_OVK_BACKSPACE) {
-            size_t cap = 0;
-            int digits = 0;
-            char *buf = active_text_field(&cap, &digits);
-            if (buf && buf[0]) buf[strlen(buf) - 1] = 0;
-            return 1;
-        }
-        if (k == KR_OVK_TAB && !kr_overlay_is_online()) {
-            ui.tab = (ui.tab + 1) % 3;
-            ui.focus = 0;
-            return 1;
-        }
-        if (k == KR_OVK_F5 && ui.tab == TAB_LOBBIES) {
-            ui.room_count = 0;
-            lobby_probe();
-            snprintf(ui.status, sizeof ui.status, "REFRESHED LOBBY LIST");
-            return 1;
-        }
-        int maxf = tab_max_focus(ui.tab);
-        if (k == KR_OVK_UP) {
-            if (ui.tab == TAB_LOBBIES && ui.focus == 1 && ui.lobby_sel > 0) {
-                ui.lobby_sel--;
-            } else {
-                ui.focus = (ui.focus > 0) ? ui.focus - 1 : maxf;
+
+    int id = m.row[ui.focus].id;
+    size_t cap;
+    char *field = edit_field(id, &cap);
+    if (ev->type == KR_EV_TEXT) {
+        if (field) {
+            size_t n = strlen(field);
+            for (const char *p = ev->text; *p && n + 1 < cap; p++) {
+                unsigned char ch = (unsigned char)*p;
+                if (ch < 32 || ch >= 127 || ((id == PORT || id == CODE) && !isdigit(ch))) continue;
+                field[n++] = (char)toupper(ch);
             }
-            return 1;
+            field[n] = 0;
+            ui.editing_text = 1;
         }
-        if (k == KR_OVK_DOWN) {
-            if (ui.tab == TAB_LOBBIES && ui.focus == 1 && ui.lobby_sel + 1 < (int)ui.room_count) {
-                ui.lobby_sel++;
-            } else {
-                ui.focus = (ui.focus < maxf) ? ui.focus + 1 : 0;
-            }
-            return 1;
+    } else if (key == KR_OVK_BACKSPACE || key == KR_OVK_DELETE) {
+        if (field && *field) {
+            field[key == KR_OVK_DELETE ? 0 : strlen(field) - 1] = 0;
+            ui.editing_text = 1;
         }
-        if (k == KR_OVK_LEFT || k == KR_OVK_RIGHT) {
-            int dir = (k == KR_OVK_RIGHT) ? 1 : -1;
-            if (kr_overlay_is_online()) return 1;
-            if (ui.tab == TAB_CREATE && ui.focus == 1) { ui.create_relay = !ui.create_relay; return 1; }
-            if (ui.tab == TAB_CREATE && ui.focus == 3) {
-                ui.delay += dir;
-                if (ui.delay < 1) ui.delay = 1;
-                if (ui.delay > 12) ui.delay = 12;
-                return 1;
-            }
-            if (ui.tab == TAB_CREATE && ui.focus == 4) {
-                ui.rollback += dir;
-                if (ui.rollback < 0) ui.rollback = 0;
-                if (ui.rollback > 16) ui.rollback = 16;
-                return 1;
-            }
-            if (ui.tab == TAB_DIRECT && ui.focus == 0) { ui.join_via_relay = !ui.join_via_relay; return 1; }
-            if (ui.tab == TAB_DIRECT && ui.focus == 3) {
-                ui.join_rollback += dir;
-                if (ui.join_rollback < 0) ui.join_rollback = 0;
-                if (ui.join_rollback > 16) ui.join_rollback = 16;
-                return 1;
-            }
-            /* Otherwise Left/Right switches tabs cleanly when not on a slider */
-            ui.tab = (ui.tab + (dir > 0 ? 1 : 2)) % 3;
-            ui.focus = 0;
-            return 1;
+    } else if (key == KR_OVK_BACK) {
+        if (ui.editing_text) ui.editing_text = 0;
+        else menu_back();
+    } else if (key == KR_OVK_UP || key == KR_OVK_DOWN) {
+        ui.editing_text = 0;
+        move_focus(&m, key == KR_OVK_UP ? -1 : 1);
+    } else if (key == KR_OVK_F5 && !kr_overlay_is_online()) {
+        refresh_rooms();
+    } else if (key == KR_OVK_TAB && !kr_overlay_is_online()) {
+        switch_page(ui.tab == TAB_HOME ? TAB_LOBBIES : (ui.tab + 1) % TAB_HOME);
+    } else if (key == KR_OVK_LEFT || key == KR_OVK_RIGHT) {
+        adjust_item(id, key == KR_OVK_LEFT ? -1 : 1);
+    } else if (key == KR_OVK_CONFIRM) {
+        if (id == SEND_CHAT || (id == MESSAGE && ev->type != KR_EV_MOUSE_DOWN)) chat_submit();
+        else if (field) ui.editing_text = !ui.editing_text;
+        else if (id == BACK || id == RESUME) menu_back();
+        else if (id == LEAVE) kr_overlay_leave_online();
+        else if (id == FIND) switch_page(TAB_LOBBIES);
+        else if (id == REFRESH) refresh_rooms();
+        else if (id == SHORTCUTS) {
+            if (ui.shortcut == TAB_LOBBIES) ui.focus = ui.lobby_sel % VISIBLE_ROOMS;
+            else switch_page(ui.shortcut);
         }
-        if (k == KR_OVK_CONFIRM) {
-            if (kr_overlay_is_online()) {
-                if (ui.focus == 0) kr_overlay_leave_online();
-                else ui.open = 0;
-                return 1;
-            }
-            if (ui.tab == TAB_LOBBIES) {
-                if (ui.focus == 1 && ui.room_count > 0) launch_from_lobby(&ui.rooms[ui.lobby_sel]);
-                else {
-                    ui.room_count = 0;
-                    lobby_probe();
-                    snprintf(ui.status, sizeof ui.status, "REFRESHING LAN & SERVER LOBBIES...");
-                }
-            } else if (ui.tab == TAB_CREATE) {
-                if (ui.focus == 1) ui.create_relay = !ui.create_relay;
-                else launch_create_lobby();
-            } else if (ui.tab == TAB_DIRECT) {
-                if (ui.focus == 0) ui.join_via_relay = !ui.join_via_relay;
-                else launch_direct_join();
-            }
-            return 1;
+        else if (id == CREATE) switch_page(TAB_CREATE);
+        else if (id == DIRECT) switch_page(TAB_DIRECT);
+        else if (id == CHAT) switch_page(TAB_CHAT);
+        else if (id == HOST) launch_create_lobby();
+        else if (id == JOIN) launch_direct_join();
+        else if (id >= ROOM_BASE) {
+            const lobby_entry *e = &ui.rooms[id - ROOM_BASE];
+            if (e->players < 2) launch_from_lobby(e);
         }
+        else adjust_item(id, 1);
     }
     return 1;
 }
 
-static void draw_field(float y, const char *label, const char *val, int focused, int editable) {
-    uint32_t bg = focused ? 0x3A1114E8u : 0x16121AE0u;
-    uint32_t bd = focused ? 0xE5B53BFFu : 0x5C4838CCu;
-    kr_overlay_rect(76.0f, y, 488.0f, 28.0f, bg);
-    kr_overlay_frame(76.0f, y, 488.0f, 28.0f, focused ? 2.0f : 1.0f, bd);
-    kr_overlay_text(88.0f, y + 8.0f, 1.5f, 0xD8C290FFu, label);
-    char disp[96];
-    if (focused && editable && ((ui.tick / 20u) & 1u))
-        snprintf(disp, sizeof disp, "%s_", val);
-    else
-        snprintf(disp, sizeof disp, "%s", val);
-    kr_overlay_text(276.0f, y + 8.0f, 1.5f, focused ? 0xFFFFFFFFu : 0xDCDCDCFFu, disp);
+/* The Options screen uses a 410-unit stack, a 28-unit row pitch, a compact
+ * exit row and a single red frame. Keep text within the same inset at 1x. */
+static void centered_line(float y, float scale, float limit, const char *s) {
+    float w = mkg_font_measure(scale, s);
+    if (w > limit) scale *= limit / w;
+    mkg_font_draw_centered(320, y - 6 * scale, scale, 0xFFFFFFFFu, s);
 }
 
-static void draw_button(float x, float y, float w, float h, const char *label, int focused) {
-    uint32_t bg = focused ? 0x9C1A1AFFu : 0x3B1418F0u;
-    uint32_t bd = focused ? 0xFFD24CFFu : 0xA83232FFu;
-    kr_overlay_rect(x, y, w, h, bg);
-    kr_overlay_frame(x, y, w, h, focused ? 2.5f : 1.5f, bd);
-    kr_overlay_text_centered(x + w * 0.5f, y + (h - 12.0f) * 0.5f, 1.6f,
-                             focused ? 0xFFF2C0FFu : 0xE8D8B8FFu, label);
+static void draw_row(const menu_row *r, int selected) {
+    float x = 320 - r->width * 0.5f, y = r->y, w = r->width;
+    kr_overlay_rect(x, y, w, 28, 0x96969633u);
+    kr_overlay_rect(x, y, w, 5, 0xDEDEDE2Du);
+    kr_overlay_rect(x, y + 5, 5, 23, 0xDEDEDE2Du);
+    kr_overlay_rect(x + 5, y + 23, w - 5, 5, 0x15151548u);
+    if (selected) kr_overlay_frame(x, y - 2, w, 32, 4, 0xFF0808FFu);
+    const char *s = r->text;
+    char edit[128];
+    if ((selected && ui.editing_text) || (r->id == MESSAGE && mkg_font_measure(1, s) > w - 26)) {
+        /* Keep the trailing characters visible as a long address is edited. */
+        int clipped = 0;
+        while (*s && mkg_font_measure(1.0f, s) > w - 62) { s++; clipped = 1; }
+        snprintf(edit, sizeof edit, "%s%.120s%s", clipped ? "..." : "", s,
+                 selected && ui.editing_text && ui.tick % 48 < 24 ? "_" : " ");
+        s = edit;
+    }
+    centered_line(y + 14, w == 288 ? 1.45f : 1.25f, w - 26, s);
+}
+
+/* Use the disc font's proportional advances. Keep a consistent size across
+ * the table, with the complete highlighted name below the list. */
+static void browser_label(float x, float cy, float w, float scale, uint32_t color, const char *s) {
+    char clipped[80];
+    float width = mkg_font_measure(scale, s);
+    if (width > w) scale = fmaxf(0.81f, scale * w / width);
+    if (mkg_font_measure(scale, s) > w + 0.01f) {
+        size_t n = strlen(s);
+        if (n > sizeof clipped - 4) n = sizeof clipped - 4;
+        memcpy(clipped, s, n);
+        do {
+            memcpy(clipped + --n, "...", 4);
+        } while (n && mkg_font_measure(scale, clipped) > w);
+        s = clipped;
+    }
+    mkg_font_draw(x, cy - 6 * scale, scale, color, s);
+}
+
+static void browser_cell(float cx, float cy, float w, float scale, uint32_t color, const char *s) {
+    float width = mkg_font_measure(scale, s);
+    if (width > w) scale *= w / width;
+    mkg_font_draw_centered(cx, cy - 6 * scale, scale, color, s);
+}
+
+static void browser_button(float cx, float y, float w, const char *s, int focused, int active, int disabled) {
+    float x = cx - w / 2;
+    kr_overlay_rect(x, y, w, ROW_H, focused ? 0x620F13D0u : active ? 0x442F13DFu : 0x161619D8u);
+    kr_overlay_rect(x, y, w, 3, 0xDEDEDE3Au);
+    kr_overlay_rect(x, y + 3, 3, ROW_H - 3, 0xDEDEDE29u);
+    kr_overlay_rect(x, y + ROW_H - 3, w, 3, active ? 0xE8B650FFu : 0x00000083u);
+    if (focused) kr_overlay_frame(x, y - 1, w, ROW_H + 2, 3, 0xFF0808FFu);
+    browser_cell(cx, y + ROW_H / 2, w - 12, 0.99f,
+                 disabled ? 0x99999CFFu : active ? 0xFFDA79FFu : 0xFFFFFFFFu, s);
+}
+
+static void draw_browser(const menu_rows *m) {
+    const uint32_t gold = 0xFFD472FFu, white = 0xFFFFFFFFu;
+    static const char *const tabs[TAB_HOME] = {"FIND LOBBY", "CREATE LOBBY", "DIRECT JOIN", "LOBBY CHAT"};
+    int id = m->row[ui.focus].id;
+    const lobby_entry *room = id >= ROOM_BASE ? &ui.rooms[id - ROOM_BASE] : NULL;
+    int pages = ((int)ui.room_count + VISIBLE_ROOMS - 1) / VISIBLE_ROOMS;
+    int refreshing = ui.refreshed && ui.tick - ui.refreshed < 55;
+    char buf[96];
+    centered_line(57, 1.53f, 460, "ONLINE KOMBAT");
+    for (int t = 0; t < TAB_HOME; ++t) {
+        browser_button(LIST_X + TAB_W * t + TAB_W / 2, TAB_Y, TAB_W - 4, tabs[t],
+                       id == SHORTCUTS && t == ui.shortcut, t == TAB_LOBBIES, 0);
+    }
+
+    /* Keep the source, count and page visible even with focus off the list. */
+    kr_overlay_rect(LIST_X, 112, LIST_W, 220, 0x08080ACCu);
+    snprintf(buf, sizeof buf, "LAN%s%s", *ui.server_addr ? " + " : "", ui.server_addr);
+    browser_label(43, 125, 316, 0.89f, white, buf);
+    snprintf(buf, sizeof buf, "%u ROOM%s", ui.room_count, ui.room_count == 1 ? "" : "S");
+    mkg_font_draw_right(pages > 1 ? 477 : 595, 120, 0.87f, gold, refreshing ? "REFRESHING" : buf);
+    if (pages > 1) {
+        snprintf(buf, sizeof buf, "<  %d / %d  >", ui.lobby_sel / VISIBLE_ROOMS + 1, pages);
+        browser_cell(549, 125, 106, 0.93f, white, buf);
+    }
+    static const struct { const char *title; float cx, width; } columns[] = {
+        {"MODE", 277, 76}, {"CODE", 350, 60}, {"DELAY", 417, 62},
+        {"ROLLBACK", 493, 82}, {"SLOTS", 571, 55}
+    };
+    kr_overlay_rect(LIST_X, 139, LIST_W, 25, 0x4B341DBC);
+    kr_overlay_rect(LIST_X, 162, LIST_W, 2, 0xD5A656D0u);
+    browser_label(44, 151, 189, 0.85f, gold, "ROOM NAME");
+    for (unsigned c = 0; c < sizeof columns / sizeof columns[0]; ++c)
+        browser_cell(columns[c].cx, 151, columns[c].width, 0.85f, gold, columns[c].title);
+
+    for (int i = 0; i < page_size(); ++i) {
+        const menu_row *row = &m->row[i];
+        const lobby_entry *e = &ui.rooms[row->id - ROOM_BASE];
+        int selected = i == ui.focus;
+        float y = row->y, cy = y + ROW_H / 2;
+        uint32_t ink = selected ? white : e->players >= 2 ? 0xB9B8B7FFu : 0xEEEDEAFFu;
+        kr_overlay_rect(LIST_X, y, LIST_W, ROW_H, selected ? 0x670D13CCu :
+                        i % 2 ? 0x68687130u : 0x98989F39u);
+        kr_overlay_rect(LIST_X, y, LIST_W, 1, 0xFFFFFF23u);
+        if (selected) kr_overlay_frame(LIST_X, y, LIST_W, ROW_H, 3, 0xFF0808FFu);
+        browser_label(44, cy, 192, 0.95f, ink, *e->room_name ? e->room_name : "UNNAMED");
+        char code[12], delay[4], rollback[4], slots[6];
+        snprintf(code, sizeof code, "%04u", (unsigned)e->room_code);
+        snprintf(delay, sizeof delay, "%u", e->delay ? (unsigned)e->delay : 2u);
+        snprintf(rollback, sizeof rollback, "%u", (unsigned)e->rollback);
+        snprintf(slots, sizeof slots, "%u/2", (unsigned)e->players);
+        const char *values[] = {e->relay_mode ? "RELAY" : e->is_lan ? "LAN" : "DIRECT",
+                                code, delay, rollback, slots};
+        for (unsigned c = 0; c < sizeof columns / sizeof columns[0]; ++c) {
+            uint32_t tint = c == 0 ? (e->relay_mode ? 0xA5DFFFFFu : 0xABEDB6FFu) : ink;
+            browser_cell(columns[c].cx, cy, columns[c].width, 0.92f, tint, values[c]);
+        }
+    }
+    if (!ui.room_count) {
+        centered_line(226, 1.23f, 518, ui.tick < 90 || refreshing ? "SEARCHING..." : "NO OPEN LOBBIES");
+        browser_cell(320, 262, 520, 0.93f, gold, "CREATE A LOBBY OR JOIN A HOST DIRECTLY");
+    }
+    if (room) {
+        centered_line(349, 1.02f, LIST_W - 16, *room->room_name ? room->room_name : "UNNAMED");
+    } else {
+        centered_line(349, 0.90f, LIST_W - 16, id == SHORTCUTS ? "LEFT/RIGHT TO CHOOSE A TAB" :
+                      id == BACK ? "RETURN TO ONLINE KOMBAT" : "SEARCH LAN AND LOBBY SERVER");
+    }
+    int full = room && room->players >= 2;
+    browser_button(320 - BUTTON_W, BUTTON_Y, BUTTON_W - 6, m->row[page_size()].text, id == REFRESH, 0, 0);
+    browser_button(320, BUTTON_Y, BUTTON_W - 6, full ? "ROOM FULL" : "JOIN MATCH", 0, room && !full, !room || full);
+    browser_button(320 + BUTTON_W, BUTTON_Y, BUTTON_W - 6, "BACK", id == BACK, 0, 0);
+    const char *hint = room && pages > 1 ? "UP/DOWN ROOM   LEFT/RIGHT PAGE" :
+                       id == SHORTCUTS ? "DOWN TO BROWSE" : "UP/DOWN TO CHOOSE";
+    mkg_font_draw(36, 412, 0.81f, white, hint);
+    const char *action = ui.pad_hints ? (full ? "B BACK" : room ? "A JOIN    B BACK" : "A SELECT    B BACK") :
+                            (full ? "ESC BACK" : room ? "ENTER JOIN    ESC BACK" : "ENTER SELECT    ESC BACK");
+    mkg_font_draw_right(604, 412, 0.81f, white, action);
+}
+
+static void chat_print(float x, float y, float w, uint32_t color, const char *s) {
+    float width = mkg_font_measure(0.82f, s);
+    mkg_font_draw(x, y, width > w ? 0.82f * w / width : 0.82f, color, s);
+}
+
+static void draw_chat(void) {
+    uint64_t now = mkg_now_ms();
+    centered_line(91, 0.86f, 520, chat_status(now));
+    kr_overlay_rect(56, 102, 528, 132, 0x00000076u);
+    if (!chat.count) {
+        centered_line(164, 1.0f, 500, chat_ready(now) ? "NO MESSAGES YET" : "CHECK LOBBY SERVER");
+        return;
+    }
+    unsigned end = chat.earlier ? chat.count - 4 : chat.count;
+    unsigned first = end > 4 ? end - 4 : 0;
+    for (unsigned i = first; i < end; ++i) {
+        const chat_line *line = &chat.lines[i];
+        float y = 108 + 32 * (i - first);
+        chat_print(65, y, 115, 0xFFD65CFFu, line->name);
+        if (mkg_font_measure(0.82f, line->text) <= 385) {
+            chat_print(189, y, 385, 0xFFFFFFFFu, line->text);
+        } else {
+            size_t n = strlen(line->text), split = n / 2;
+            for (size_t d = 0; d < n / 6; d++) {
+                if (line->text[split + d] == ' ') { split += d; break; }
+                if (line->text[split - d] == ' ') { split -= d; break; }
+            }
+            char head[CHAT_TEXT_LEN + 1];
+            memcpy(head, line->text, split);
+            head[split] = 0;
+            chat_print(189, y, 385, 0xFFFFFFFFu, head);
+            chat_print(189, y + 14, 385, 0xFFFFFFFFu, line->text + split + (line->text[split] == ' '));
+        }
+    }
 }
 
 void mkg_online_draw(void) {
-    /* Subtle top-right ping pill whenever playing an online rollback match. */
-    if (kr_overlay_is_online() && !ui.open) {
-        char pill[64];
+    int online = kr_overlay_is_online();
+    if (!ui.open && !online) return;
+    load_online_art_once();
+    char buf[128];
+    if (!ui.open) {
         unsigned rtt = kr_overlay_net_rtt();
-        unsigned port = kr_overlay_net_port();
-        if (rtt) snprintf(pill, sizeof pill, "ONLINE P%u %uMS", port + 1u, rtt);
-        else     snprintf(pill, sizeof pill, "ONLINE P%u SYNC", port + 1u);
-        kr_overlay_rect(476.0f, 8.0f, 156.0f, 22.0f, 0x10080CC8u);
-        kr_overlay_frame(476.0f, 8.0f, 156.0f, 22.0f, 1.5f, 0xD4A238DDu);
-        kr_overlay_text_centered(554.0f, 13.0f, 1.3f, 0xFFE28AFFu, pill);
+        if (rtt) snprintf(buf, sizeof buf, "P%u  %u MS", kr_overlay_net_port() + 1, rtt);
+        else snprintf(buf, sizeof buf, "P%u  SYNC", kr_overlay_net_port() + 1);
+        mkg_font_draw_right(626, 10, 0.80f, 0xFFFFFFFFu, buf);
         return;
     }
-    if (!ui.open) return;
-
     ui.tick++;
-    if (!kr_overlay_is_online() && ui.tab == TAB_LOBBIES) lobby_poll();
+    if (!online && ui.tab == TAB_LOBBIES) lobby_poll();
+    if (!online && ui.tab == TAB_CHAT) chat_tick();
 
-    /* Dim backdrop + MK Gold obsidian/crimson/gold modal frame */
-    kr_overlay_rect(-120.0f, 0.0f, 880.0f, 480.0f, 0x050308B8u);
-    kr_overlay_rect(56.0f, 34.0f, 528.0f, 412.0f, 0x120B12F2u);
-    kr_overlay_frame(56.0f, 34.0f, 528.0f, 412.0f, 3.0f, 0xB82020FFu);
-    kr_overlay_frame(60.0f, 38.0f, 520.0f, 404.0f, 1.0f, 0xD9A83EFFu);
-
-    /* Header bar */
-    kr_overlay_rect(61.0f, 39.0f, 518.0f, 40.0f, 0x260A0EF5u);
-    kr_overlay_text(76.0f, 50.0f, 2.2f, 0xFFD04CFFu, "ONLINE KOMBAT LOBBIES");
-    kr_overlay_rect(516.0f, 47.0f, 54.0f, 24.0f, 0x3D1216FFu);
-    kr_overlay_frame(516.0f, 47.0f, 54.0f, 24.0f, 1.0f, 0xC89638FFu);
-    kr_overlay_text_centered(543.0f, 54.0f, 1.3f, 0xF0E0C0FFu, "ESC");
-
-    if (kr_overlay_is_online()) {
-        kr_overlay_text_centered(320.0f, 134.0f, 2.0f, 0xFFE080FFu, "ONLINE SESSION ACTIVE");
-        kr_overlay_text_centered(320.0f, 172.0f, 1.5f, 0xE8E8E8FFu, kr_overlay_net_status());
-        char stats[64];
-        snprintf(stats, sizeof stats, "LOCAL SLOT: PLAYER %u   RTT: %u MS",
-                 kr_overlay_net_port() + 1u, kr_overlay_net_rtt());
-        kr_overlay_text_centered(320.0f, 202.0f, 1.4f, 0xA8D8A8FFu, stats);
-        draw_button(180.0f, 244.0f, 280.0f, 34.0f, "DISCONNECT / OFFLINE", ui.focus == 0);
-        draw_button(180.0f, 292.0f, 280.0f, 34.0f, "RESUME MATCH", ui.focus == 1);
-        kr_overlay_text_centered(320.0f, 418.0f, 1.2f, 0xB8A890FFu, "ENTER/A: SELECT   ESC/B: BACK");
+    kr_overlay_rect(-200, 0, 1040, 480, 0x000000FFu);
+    if (opt_backdrop_tex) kr_overlay_blit(opt_backdrop_tex, 1, 35, 638, 410, 0xFFFFFFFFu);
+    else kr_overlay_rect(1, 35, 638, 410, 0x181818FFu);
+    menu_rows m = page_rows();
+    if (ui.focus >= m.count) ui.focus = 0;
+    if (!online && ui.tab == TAB_LOBBIES) {
+        draw_browser(&m);
         return;
     }
-
-    /* 3 Tabs: LOBBIES | CREATE LOBBY | DIRECT JOIN */
-    static const char *const tab_names[3] = {"LOBBIES", "CREATE LOBBY", "DIRECT JOIN"};
-    for (int t = 0; t < 3; t++) {
-        float tx = 68.0f + (float)t * 168.0f;
-        int act = (ui.tab == t);
-        kr_overlay_rect(tx, 86.0f, 164.0f, 28.0f, act ? 0x84161AFFu : 0x1D131CE8u);
-        kr_overlay_frame(tx, 86.0f, 164.0f, 28.0f, act ? 2.0f : 1.0f, act ? 0xFFD04CFFu : 0x5A3A3AFFu);
-        kr_overlay_text_centered(tx + 82.0f, 95.0f, 1.4f, act ? 0xFFF4C8FFu : 0xB0A098FFu, tab_names[t]);
+    const char *title = online ? "ONLINE SESSION" :
+        ui.tab == TAB_CREATE ? "CREATE LOBBY" :
+        ui.tab == TAB_DIRECT ? "DIRECT JOIN" : ui.tab == TAB_CHAT ? "LOBBY CHAT" : "ONLINE KOMBAT";
+    centered_line(ui.tab == TAB_HOME ? 107 : ui.tab == TAB_CHAT ? 64 : 81, 1.70f, 470, title);
+    for (int i = 0; i < m.count; i++) if (i != ui.focus) draw_row(&m.row[i], 0);
+    draw_row(&m.row[ui.focus], 1);
+    int id = m.row[ui.focus].id;
+    if (online) {
+        centered_line(167, 1.0f, 470, kr_overlay_net_status());
+        snprintf(buf, sizeof buf, "PLAYER %u    %u MS", kr_overlay_net_port() + 1, kr_overlay_net_rtt());
+        centered_line(194, 1.0f, 470, buf);
+    } else if (ui.tab == TAB_CHAT) {
+        draw_chat();
     }
-
-    if (ui.tab == TAB_LOBBIES) {
-        draw_field(126.0f, "LOBBY SERVER:", ui.server_addr, ui.focus == 0, 1);
-
-        /* Room list table */
-        kr_overlay_rect(76.0f, 164.0f, 488.0f, 22.0f, 0x2A1014F0u);
-        kr_overlay_text(86.0f, 170.0f, 1.25f, 0xE8C068FFu, "ROOM NAME");
-        kr_overlay_text(276.0f, 170.0f, 1.25f, 0xE8C068FFu, "MODE");
-        kr_overlay_text(354.0f, 170.0f, 1.25f, 0xE8C068FFu, "CODE");
-        kr_overlay_text(424.0f, 170.0f, 1.25f, 0xE8C068FFu, "D/RB");
-        kr_overlay_text(494.0f, 170.0f, 1.25f, 0xE8C068FFu, "PLRS");
-
-        kr_overlay_rect(76.0f, 186.0f, 488.0f, 166.0f, 0x0C0910E8u);
-        kr_overlay_frame(76.0f, 186.0f, 488.0f, 166.0f, ui.focus == 1 ? 2.0f : 1.0f,
-                         ui.focus == 1 ? 0xFFD04CFFu : 0x4E3838CCu);
-
-        if (ui.room_count == 0) {
-            kr_overlay_text_centered(320.0f, 242.0f, 1.5f, 0x9C9288FFu, "NO OPEN LOBBIES FOUND YET");
-            kr_overlay_text_centered(320.0f, 268.0f, 1.25f, 0x807670FFu,
-                                     "CREATE A LOBBY, START TOOLS/LOBBY_SERVER.PY,");
-            kr_overlay_text_centered(320.0f, 286.0f, 1.25f, 0x807670FFu,
-                                     "OR USE DIRECT JOIN FOR IP:PORT ROLLBACK");
-        } else {
-            unsigned shown = ui.room_count > 6u ? 6u : ui.room_count;
-            for (unsigned i = 0; i < shown; i++) {
-                const lobby_entry *r = &ui.rooms[i];
-                float ry = 190.0f + (float)i * 26.0f;
-                int sel = (ui.focus == 1 && ui.lobby_sel == (int)i);
-                if (sel) kr_overlay_rect(79.0f, ry, 482.0f, 24.0f, 0x7A161AE8u);
-                else if (i & 1u) kr_overlay_rect(79.0f, ry, 482.0f, 24.0f, 0x16101AC0u);
-                uint32_t col = sel ? 0xFFF4C8FFu : 0xDCDCDCFFu;
-                char tmp[32];
-                snprintf(tmp, sizeof tmp, "%.18s", r->room_name);
-                kr_overlay_text(86.0f, ry + 7.0f, 1.3f, col, tmp);
-                kr_overlay_text(276.0f, ry + 7.0f, 1.3f, r->relay_mode ? 0x88D8FFFFu : 0x98F098FFu,
-                                r->relay_mode ? "RELAY" : (r->is_lan ? "LAN" : "P2P"));
-                snprintf(tmp, sizeof tmp, "%04u", (unsigned)r->room_code);
-                kr_overlay_text(354.0f, ry + 7.0f, 1.3f, col, tmp);
-                snprintf(tmp, sizeof tmp, "%u/%u", (unsigned)r->delay, (unsigned)r->rollback);
-                kr_overlay_text(424.0f, ry + 7.0f, 1.3f, col, tmp);
-                snprintf(tmp, sizeof tmp, "%u/2", (unsigned)r->players);
-                kr_overlay_text(498.0f, ry + 7.0f, 1.3f, col, tmp);
-            }
-        }
-        draw_button(76.0f, 362.0f, 232.0f, 32.0f, "REFRESH [F5]", ui.focus == 2);
-        draw_button(332.0f, 362.0f, 232.0f, 32.0f, "JOIN SELECTED", ui.focus == 1 && ui.room_count > 0);
-    } else if (ui.tab == TAB_CREATE) {
-        char buf[48];
-        draw_field(132.0f, "ROOM NAME:", ui.room_name, ui.focus == 0, 1);
-        draw_field(170.0f, "CONNECTION:",
-                   ui.create_relay ? "< RELAY SERVER (NAT) >" : "< DIRECT / LAN P2P >", ui.focus == 1, 0);
-        draw_field(208.0f, ui.create_relay ? "ROOM CODE:" : "HOST UDP PORT:",
-                   ui.create_relay ? ui.room_code_str : ui.host_port_str, ui.focus == 2, 1);
-        snprintf(buf, sizeof buf, "< %d FRAMES >", ui.delay);
-        draw_field(246.0f, "INPUT DELAY:", buf, ui.focus == 3, 0);
-        snprintf(buf, sizeof buf, "< %d FRAMES >", ui.rollback);
-        draw_field(284.0f, "ROLLBACK WINDOW:", buf, ui.focus == 4, 0);
-        draw_button(140.0f, 344.0f, 360.0f, 38.0f, "CREATE & HOST 2P MATCH", ui.focus == 5);
-    } else {
-        char buf[48];
-        draw_field(138.0f, "JOIN MODE:",
-                   ui.join_via_relay ? "< RELAY ROOM CODE >" : "< DIRECT IP:PORT >", ui.focus == 0, 0);
-        draw_field(180.0f, ui.join_via_relay ? "ROOM CODE:" : "HOST IP:PORT:",
-                   ui.join_via_relay ? ui.join_code : ui.join_addr, ui.focus == 1, 1);
-        draw_field(222.0f, "RELAY SERVER:", ui.server_addr, ui.focus == 2, ui.join_via_relay);
-        snprintf(buf, sizeof buf, "< %d FRAMES >", ui.join_rollback);
-        draw_field(264.0f, "ROLLBACK WINDOW:", buf, ui.focus == 3, 0);
-        draw_button(140.0f, 338.0f, 360.0f, 38.0f, "JOIN 2P ROLLBACK MATCH", ui.focus == 4);
-    }
-
-    /* Footer status & controls hint */
-    kr_overlay_rect(61.0f, 404.0f, 518.0f, 37.0f, 0x1D0A0EE8u);
-    kr_overlay_text_centered(320.0f, 410.0f, 1.2f, 0xF0C878FFu, ui.status);
-    kr_overlay_text_centered(320.0f, 426.0f, 1.1f, 0x9C9084FFu,
-                             "TAB: SWITCH TAB   ARROWS: NAVIGATE   TYPE TO EDIT   ENTER/A: GO   ESC: CLOSE");
+    size_t cap;
+    const char *hint = id == MESSAGE ? (ui.editing_text ? "ENTER TO SEND" : "LEFT/RIGHT QUICK CHAT") :
+                       id == HISTORY ? "LEFT/RIGHT HISTORY" :
+                       id == TRANSPORT || id == WINDOW || id == DELAY ? "LEFT/RIGHT TO CHANGE" :
+                       edit_field(id, &cap) ? "TYPE TO EDIT" : "UP/DOWN TO CHOOSE";
+    mkg_font_draw(42, 409, 0.87f, 0xFFFFFFFFu, hint);
+    mkg_font_draw_right(598, 409, 0.87f, 0xFFFFFFFFu,
+                        id == MESSAGE || id == SEND_CHAT ? "A SEND    B BACK" : "A SELECT    B BACK");
 }
 
 /* ---- Native Main Menu Overrides (0x8C158EE0, 0x8C159040, 0x8C1590E0, 0x8C159160) ------------------ */
@@ -911,13 +1304,16 @@ void mkg_menu_init(kr_ctx *c) {
         return;
     }
 
+    /* Guarantee Goro, Noob Saibot, and Sektor are already unlocked before entering ANY game mode. */
+    mkg_ensure_hidden_unlocked(c);
+
     /* Write "ONLINE\0" into unused 4-byte-aligned low RAM 0x8C00EE00. */
     static const char online_lbl[] = "ONLINE";
     for (uint32_t i = 0; i < sizeof online_lbl; i++)
         kr_write8(c, RAM_ONLINE_STR + i, (uint8_t)online_lbl[i]);
     kr_write8(c, RAM_ONLINE_STR + 7u, 0u);
 
-    /* 1. Create the 7 dark translucent menu bars (indices 0..6). */
+    /* 1. Fit seven menu bars on a 21-unit pitch. */
     for (uint32_t i = 0; i < 7u; i++) {
         c->r[4] = RAM_MENU_BAR_TEX;
         c->fr[4] = f2u(0.0f);
@@ -974,8 +1370,6 @@ void mkg_menu_update_layout(kr_ctx *c) {
         f_8c159040(c);
         return;
     }
-    uint32_t menu_obj = decode_handle(kr_read32(c, RAM_MENU_OBJ_H));
-    (void)menu_obj;
     for (uint32_t i = 0; i < 11u; i++) {
         uint32_t th = menu_item_handles[i];
         if (!th) continue;
@@ -1016,6 +1410,7 @@ void mkg_menu_nav(kr_ctx *c) {
         f_8c159160(c);
         return;
     }
+    mkg_ensure_hidden_unlocked(c);
     if (ui.open) {
         /* Keep attract-mode timer fresh while the Online Lobbies GUI is open. */
         kr_write32(c, RAM_MENU_IDLE, 0x0708u);

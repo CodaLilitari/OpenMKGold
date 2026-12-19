@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Opt-in updates for unpacked OpenMKGold releases. Python 3.10+, standard library.
+SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "CodaLilitari/OpenMKGold"
+API = f"https://api.github.com/repos/{REPO}/releases/latest"
+DOWNLOAD = f"https://github.com/{REPO}/releases/download"
+EXE = "OpenMKGold" + (".exe" if os.name == "nt" else "")
+PLAYER = "OpenMKGold-game" + (".exe" if os.name == "nt" else "")
+LIMIT = 128 * 1024 * 1024
+
+
+def version(tag: str) -> tuple[int, ...]:
+    if not isinstance(tag, str) or not re.fullmatch(r"v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", tag):
+        raise ValueError("Expected a stable release tag")
+    return tuple(map(int, tag[1:].split(".")))
+
+
+def target() -> str:
+    machine = platform.machine().lower()
+    if sys.platform == "darwin" and machine == "arm64":
+        return "macos-arm64.tar.gz"
+    if machine in ("x86_64", "amd64"):
+        if sys.platform == "win32":
+            return "windows-x64.zip"
+        if sys.platform.startswith("linux"):
+            return "linux-x64.tar.gz"
+    raise ValueError("No package for this platform")
+
+
+def fetch(url, timeout):
+    request = urllib.request.Request(url, headers={"User-Agent": "OpenMKGold-updater"})
+    return urllib.request.urlopen(request, timeout=timeout)
+
+
+def latest(root):
+    current = version((root / "VERSION.txt").read_text(encoding="ascii").strip())
+    with fetch(API, 5) as response:
+        release = json.loads(response.read(1024 * 1024))
+    tag = release["tag_name"]
+    if release["draft"] or release["prerelease"] or version(tag) <= current:
+        return None
+    name = f"openmkgold-{tag}-{target()}"
+    assets = [item for item in release["assets"] if item["name"] == name]
+    if len(assets) != 1:
+        raise ValueError("Expected one matching release asset")
+    asset = assets[0]
+    if (asset["state"] != "uploaded" or not 0 < asset["size"] <= LIMIT or
+            not re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or "")):
+        raise ValueError("Missing release size or SHA-256 digest")
+    return tag, asset
+
+
+def destination(root, tag):
+    return root.parent / f"openmkgold-{tag}-{target().split('.')[0]}"
+
+
+def check(root, force=False):
+    stamp = root / "game" / "last-update-check"
+    if not force:
+        if not (root / "auto-update.txt").is_file():
+            return ""
+        if stamp.is_file() and 0 <= time.time() - stamp.stat().st_mtime < 86400:
+            return ""
+    result = latest(root)
+    if not force:
+        stamp.touch()
+    if result and os.path.lexists(destination(root, result[0])):
+        return "exists:" + result[0] if force else ""
+    return result[0] if result else ""
+
+
+def download(tag, asset, path):
+    digest = hashlib.sha256()
+    deadline = time.monotonic() + 300
+    # Build the URL from the fixed project and validated tag and target.
+    url = f"{DOWNLOAD}/{tag}/{asset['name']}"
+    with fetch(url, 30) as response, path.open("xb") as out:
+        while chunk := response.read(256 * 1024):
+            if time.monotonic() > deadline:
+                raise TimeoutError("Download took too long")
+            if out.tell() + len(chunk) > asset["size"]:
+                raise ValueError("Oversized download")
+            out.write(chunk)
+            digest.update(chunk)
+    if path.stat().st_size != asset["size"] or "sha256:" + digest.hexdigest() != asset["digest"]:
+        raise ValueError("Package size or SHA-256 mismatch")
+
+
+def unpack(archive, dest):
+    """Accept only a single regular file tree in a newly created directory."""
+    remaining = LIMIT * 4
+    seen = set()
+
+    def member(name, size, stream, mode=0):
+        nonlocal remaining
+        parts = name.replace("\\", "/").rstrip("/").split("/")
+        if (parts[0] != dest.name or len(parts) > 32 or
+                any(p in ("", ".", "..") or ":" in p or p.endswith((" ", ".")) for p in parts)):
+            raise ValueError("Unexpected archive path")
+        if len(parts) > 1 and parts[1].casefold() in ("game", "auto-update.txt", ".git"):
+            raise ValueError("Unexpected player data in release")
+        path = dest.joinpath(*parts[1:])
+        if not path.resolve().is_relative_to(dest.resolve()) or len(seen) >= 8192:
+            raise ValueError("Invalid archive layout")
+        seen.add(path)
+        if stream is None:
+            path.mkdir(parents=True, exist_ok=True)
+            return
+        if not 0 <= size <= remaining:
+            raise ValueError("Unpacked package exceeds limit")
+        remaining -= size
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with stream, path.open("xb") as out:
+            shutil.copyfileobj(stream, out)
+        if mode & 0o111:
+            path.chmod(0o755)
+
+    if archive.suffix == ".zip":
+        with zipfile.ZipFile(archive) as z:
+            for m in z.infolist():
+                mode = m.external_attr >> 16
+                if stat.S_IFMT(mode) not in (0, stat.S_IFDIR, stat.S_IFREG):
+                    raise ValueError("Unexpected ZIP member")
+                directory = m.filename.endswith(("/", "\\"))
+                member(m.filename, m.file_size, None if directory else z.open(m), mode)
+    else:
+        with tarfile.open(archive, "r:gz") as tar:
+            for m in tar:
+                if not (m.isfile() or m.isdir()):
+                    raise ValueError("Unexpected tar member")
+                member(m.name, m.size, None if m.isdir() else tar.extractfile(m), m.mode)
+
+
+def rebuild(root, dest, tag):
+    old, new = root / "game", dest / "game"
+    if ((dest / "VERSION.txt").read_text(encoding="ascii").strip() != tag or
+            not (dest / EXE).is_file() or not (dest / "sdl3").is_dir()):
+        raise ValueError("Wrong package version or missing launcher/SDK")
+    disc = Path((old / "disc.txt").read_text(encoding="utf-8").strip())
+    if not disc.is_absolute() or not disc.exists():
+        raise ValueError("Original disc unavailable")
+    marker = (old / "setup_complete.txt").read_bytes()
+    cmd = [sys.executable, "-B", str(dest / "tools" / "build_gold.py"), str(disc),
+           "--out", str(new), "--sdl", str(dest / "sdl3")]
+    if os.name == "nt":
+        cmd.append("--gui")
+    if b"enhanced=0" in marker.splitlines():
+        cmd.append("--no-enhancements")
+    with (dest / "update-build.log").open("xb") as log:
+        subprocess.run(cmd, cwd=dest, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
+    (new / EXE).rename(new / PLAYER)
+    for name in ("options.txt", "controls.txt", "controls-2p.txt", "controls-2pads.txt"):
+        source = old / name
+        if source.is_file() and not source.is_symlink():
+            shutil.copyfile(source, new / name)
+    for save in (old / "saves").glob("*.bin"):
+        if save.is_file() and not save.is_symlink():
+            shutil.copyfile(save, new / "saves" / save.name)
+    if (root / "auto-update.txt").is_file():
+        (dest / "auto-update.txt").touch()
+    (new / "last-update-check").touch()
+    settings = [line for line in marker.splitlines() if not line.startswith(b"version=")]
+    (new / "setup_complete.txt").write_bytes(b"\n".join([b"version=" + tag.encode(), *settings]) + b"\n")
+
+
+def install(root, approved):
+    result = latest(root)
+    if not result or result[0] != approved:
+        raise ValueError("Release changed since confirmation")
+    tag, asset = result
+    dest = destination(root, tag)
+    if any((parent / ".git").exists() for parent in (root, *root.parents)):
+        raise ValueError("Use an unpacked release outside Git")
+    if os.path.lexists(dest):
+        raise FileExistsError("Update folder already exists")
+    with tempfile.TemporaryDirectory(prefix="openmkgold-") as tmp:
+        archive = Path(tmp) / asset["name"]
+        download(tag, asset, archive)
+        # The build uses the final SDK path for its runtime library search.
+        # Never merge with a prior installation or replace its player.
+        dest.mkdir()
+        try:
+            unpack(archive, dest)
+            rebuild(root, dest, tag)
+        except Exception:
+            # Retain the failed build log for diagnosis, outside the new folder.
+            log = dest / "update-build.log"
+            if log.is_file():
+                shutil.copyfile(log, root / "game" / "last-update-build.log")
+            shutil.rmtree(dest)
+            raise
+    return dest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--check", action="store_true")
+    action.add_argument("--install", metavar="APPROVED_TAG")
+    parser.add_argument("--force", action="store_true", help="perform a one-time manual check")
+    args = parser.parse_args()
+    try:
+        result = check(ROOT, args.force) if args.check else install(ROOT, args.install)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
+            tarfile.TarError, zipfile.BadZipFile) as error:
+        print(f"Update failed: {error}", file=sys.stderr)
+        return 1
+    if result:
+        sys.stdout.buffer.write((str(result) + "\n").encode("utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -23,6 +23,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 KATANA = ROOT / "katana-recomp"
@@ -38,6 +39,7 @@ MENU_C = ROOT / "native" / "mkg_menu_online.c"
 ROSTER_C = ROOT / "native" / "mkg_roster.c"
 CONTROLS_TXT = ROOT / "play" / "controls.txt"
 CONTROLS_2P_TXT = ROOT / "play" / "controls-2p.txt"
+CONTROLS_2PADS_TXT = ROOT / "play" / "controls-2pads.txt"
 
 
 def is_inside(path: Path, parent: Path) -> bool:
@@ -46,6 +48,19 @@ def is_inside(path: Path, parent: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+def output_allowed(path: Path) -> bool:
+    """Only an unpacked release can stage its game next to the launcher."""
+    dest = path.resolve()
+    for base in (Path(os.path.abspath(path)), dest):
+        for parent in (base, *base.parents):
+            if parent.name.casefold() == ".git" or os.path.lexists(parent / ".git"):
+                return False
+    if not is_inside(dest, ROOT):
+        return True
+    launcher = ROOT / ("OpenMKGold.exe" if os.name == "nt" else "OpenMKGold")
+    return dest == ROOT / "game" and launcher.is_file() and (ROOT / "sdl3").is_dir()
 
 
 def expected_us_v1006_sha256() -> str:
@@ -90,6 +105,10 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
     cmd = [sys.executable, "-B", str(tool), str(boot), "--scratch", str(scratch)]
     cc = args.cc
     gui = args.gui
+    # The bundled Windows SDK and --gui linker flags target MinGW, not MSVC.
+    if (sys.platform == "win32" and gui and not args.headless and args.sdl
+            and (args.sdl / "x86_64-w64-mingw32").is_dir()):
+        cc = cc or os.environ.get("CC") or "gcc"
     if getattr(args, "windows", False):
         if not cc and os.name != "nt":
             cc = "x86_64-w64-mingw32-gcc"
@@ -116,12 +135,15 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
         cmd.extend(["--overrides", str(PAD_CSV), "--native", str(PAD_C)])
     if not getattr(args, "no_enhancements", False):
         cmd.extend(["--overrides", str(ENH_CSV), "--native", str(MENU_C), "--native", str(ROSTER_C)])
+        if module := getattr(args, "fighter_module", None):
+            cmd.extend(["--define", "MKG_EXTRA_FIGHTER", "--native", str(module.resolve())])
     return cmd
 
 
 def write_player_files(out_dir: Path, disc: Path | None, scale: int, msaa: int = 0, wide: bool = False) -> None:
     shutil.copy2(CONTROLS_TXT, out_dir / "controls.txt")
     shutil.copy2(CONTROLS_2P_TXT, out_dir / "controls-2p.txt")
+    shutil.copy2(CONTROLS_2PADS_TXT, out_dir / "controls-2pads.txt")
     (out_dir / "saves").mkdir(exist_ok=True)
     (out_dir / "states").mkdir(exist_ok=True)
     lines = [
@@ -197,17 +219,24 @@ def main(argv=None) -> int:
         action="store_true",
         help="disable enhanced Main Menu ONLINE entry and expanded Hidden Character Select roster",
     )
+    parser.add_argument("--fighter-module", type=Path, metavar="FILE.c",
+                        help="replace the two built-in offline robots with one trusted local C module")
     parser.add_argument("--keep-build", action="store_true", help="keep generated C and object files in out/build")
     args = parser.parse_args(argv)
     args.discard_intermediates = not args.keep_build
+    if args.fighter_module is not None:
+        if args.headless or args.no_enhancements:
+            parser.error("--fighter-module requires an enhanced player build")
+        if args.fighter_module.suffix != ".c" or not args.fighter_module.is_file():
+            parser.error("--fighter-module requires an existing C source file (.c)")
 
     if args.disc is None and args.boot is None:
         parser.error("provide a disc image/tracks path or --boot PATH/1ST_READ.BIN")
 
     out_dir = args.out.resolve()
-    if is_inside(out_dir, ROOT):
+    if not output_allowed(args.out):
         print(
-            f"refusing to build inside the OpenMKGold checkout ({ROOT}); "
+            f"refusing to build in a source tree or Git checkout ({out_dir}); "
             "choose an --out directory outside the repository",
             file=sys.stderr,
         )
@@ -238,7 +267,9 @@ def main(argv=None) -> int:
         return 1
     print(f"Verified 1ST_READ.BIN: Mortal Kombat Gold US V1.006 ({actual[:16]}...)")
 
-    scratch = out_dir / "build"
+    # Keep builds under the documented path only when requested. Never
+    # recursively remove a pre-existing folder in the user's output tree.
+    scratch = out_dir / "build" if args.keep_build else Path(tempfile.mkdtemp(prefix="mkg-", dir=out_dir))
     scratch.mkdir(parents=True, exist_ok=True)
     cmd = build_command(args, boot, scratch)
     print("Running:", " ".join(cmd))
@@ -263,6 +294,7 @@ def main(argv=None) -> int:
         print(f"\nOpenMKGold ready at: {dest}")
         print(f"  Launch 1P:          {dest}")
         print(f"  Launch 2P local:    {dest} --bindings {out_dir / 'controls-2p.txt'}")
+        print(f"  Launch two pads:    {dest} --bindings {out_dir / 'controls-2pads.txt'}")
         print(f"  Host 2P rollback:   {dest} --host 7845 --input-delay 2 --rollback 8")
         print(f"  Join 2P rollback:   {dest} --join HOST_IP:7845 --rollback 8")
     else:
