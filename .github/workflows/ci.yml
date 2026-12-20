@@ -119,7 +119,6 @@ jobs:
             launcher/mkg_setup.c \
             $(pkg-config --libs sdl3) -lm -o /tmp/OpenMKGold
           ls -lh /tmp/OpenMKGold
-          export PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig"
-          gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
+          clang -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
             tests/test_setup_tools.c $(pkg-config --libs sdl3) -lm -o /tmp/test_setup_tools
-          LD_LIBRARY_PATH=/tmp/sdl3-install/lib timeout 30 /tmp/test_setup_tools
+          python3 -c 'import subprocess; subprocess.run(["/tmp/test_setup_tools"], check=True, timeout=30)'
