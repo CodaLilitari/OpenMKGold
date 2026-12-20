@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. In v1.1.1, set **Rollback** to `0` on both computers for [the first match](#connection-help).
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.2** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -11,6 +11,14 @@ Both players need the same release, their own US V1.006 image and **Online & Ext
 | Both can reach a shared relay | **Create Lobby → Relay**, agree on a code | **Direct Join → Relay**, same server and code |
 
 Choose **Host Match** first, then **Join Match** on the second computer. See the [host and guest screenshots](../README.md#play-directly-with-a-friend).
+
+## Rollback in v1.1.2
+
+The v1.1.1 enhanced player could close near the main menu with `no rollback checkpoint`. [Update both players](updates.md) before starting a match. Keep old quick states with their original build. Early quick states can lack menu and roster data the updated player expects. VMU saves are unchanged.
+
+The [menu](../native/mkg_menu_online.c), [roster and robot audio](../native/mkg_roster.c) now register their state before Katana creates rollback history. Registering a new block after that discarded the checkpoint history on the first menu visit. The [menu](../tests/test_online.c) and [roster](../tests/test_roster.c) tests exercise this with Katana's state implementation.
+
+Two Linux players reached a fight using two frames of input delay, rollback 8 and `KR_NET_LAG=40:10`. Both direct and relayed sessions matched at all 6,730 recorded state checks per run. The direct guest rewound 12 times and the relay guest 14 times. A separate Windows direct check matched at all 5,390 state checks. All were loopback tests.
 
 ## After connecting
 
@@ -23,7 +31,7 @@ The game restarts on both PCs. Watch the top right for **SYNC**, then your playe
 ## Connection help
 
 - **Can't see Online?** Reopen [setup](play.md#one-time-setup) and check **Online & Extra Fighters** on both machines.
-- **Game closes near the main menu?** If `game/last-run.log` says `no rollback checkpoint`, highlight **Rollback** and press Left eight times from `8` to `0` on both PCs. This selects lockstep, which waits for input from both players. Try **Input Delay** `2` first. The host can raise the delay if the game often pauses waiting for input.
+- **Game closes near the main menu?** If `game/last-run.log` reports `no rollback checkpoint`, verify that both players launched the new installation. Unpacking over an existing folder can leave an old player in place. If both are still on v1.1.1, use **Rollback** `0` on both PCs until you can [update](updates.md).
 - **Still waiting for your friend?** Check the address, port and **Connection** setting. In **Direct** mode, enter the address in **Host**. `127.0.0.1` only reaches your own PC. On a shared network, check the host's active connection in network settings or run `ipconfig` on Windows. Some guest Wi-Fi networks keep devices apart.
 - **Connecting from different networks?** Direct play needs a route to UDP `7845` on the host PC. The host may need to allow the game through their firewall and forward that UDP port on their router. If forwarding is unavailable, use a [relay](#run-a-lobby-server). Share addresses privately.
 - **No rooms listed?** Direct Join works without a listing. For LAN discovery, open **Find Lobby** on Player 2 before Player 1 chooses **Host Match**. The host sends an announcement on UDP `7846` when starting the room. **F5** refreshes the list, but it can miss that announcement.
@@ -82,27 +90,27 @@ The directory, chat and relay share UDP `7847`. The server operator must make th
 
 ## Direct CLI host & join (P2P)
 
-After graphical setup, open a terminal in the package's `game` folder. Use the installed player. Each person runs one command. For direct play, replace `192.168.1.23` with the host's address. For relay play, replace `SERVER_IP` with the server's address. Omitting `--rollback` selects lockstep.
+After graphical setup, open a terminal in the package's `game` folder. Use the installed player. Each person runs one command. For direct play, replace `192.168.1.23` with the host's address. For relay play, replace `SERVER_IP` with the server's address. The commands use the same eight frames of rollback as the in-game default. Omitting `--rollback` on both machines selects lockstep.
 
 | System | Role | Direct command |
 | --- | --- | --- |
-| Windows | Host | `.\OpenMKGold-game.exe --host 7845 --input-delay 2` |
-| Windows | Guest | `.\OpenMKGold-game.exe --join 192.168.1.23:7845` |
-| Linux or macOS | Host | `./OpenMKGold-game --host 7845 --input-delay 2` |
-| Linux or macOS | Guest | `./OpenMKGold-game --join 192.168.1.23:7845` |
+| Windows | Host | `.\OpenMKGold-game.exe --host 7845 --input-delay 2 --rollback 8` |
+| Windows | Guest | `.\OpenMKGold-game.exe --join 192.168.1.23:7845 --rollback 8` |
+| Linux or macOS | Host | `./OpenMKGold-game --host 7845 --input-delay 2 --rollback 8` |
+| Linux or macOS | Guest | `./OpenMKGold-game --join 192.168.1.23:7845 --rollback 8` |
 
 | System | Role | Relay command |
 | --- | --- | --- |
-| Windows | Host | `.\OpenMKGold-game.exe --relay SERVER_IP:7847 --room 5632 --relay-host --input-delay 2` |
-| Windows | Guest | `.\OpenMKGold-game.exe --relay SERVER_IP:7847 --room 5632` |
-| Linux or macOS | Host | `./OpenMKGold-game --relay SERVER_IP:7847 --room 5632 --relay-host --input-delay 2` |
-| Linux or macOS | Guest | `./OpenMKGold-game --relay SERVER_IP:7847 --room 5632` |
+| Windows | Host | `.\OpenMKGold-game.exe --relay SERVER_IP:7847 --room 5632 --relay-host --input-delay 2 --rollback 8` |
+| Windows | Guest | `.\OpenMKGold-game.exe --relay SERVER_IP:7847 --room 5632 --rollback 8` |
+| Linux or macOS | Host | `./OpenMKGold-game --relay SERVER_IP:7847 --room 5632 --relay-host --input-delay 2 --rollback 8` |
+| Linux or macOS | Guest | `./OpenMKGold-game --relay SERVER_IP:7847 --room 5632 --rollback 8` |
 
 ## Measured verification on Mortal Kombat Gold
 
 **v1.1.1 enhanced player.** Two Linux processes on one computer reached a two-player fight over direct UDP and again through the bundled relay. Each run used two frames of input delay and rollback off. Both processes completed 6,730 frames and matched at all 6,619 recorded state checks in each run. The [captures](screenshots/enhanced/README.md#online-play-in-v111) show separate player numbers and ping times. These tests used loopback. They do not establish performance between two PCs over the internet.
 
-With `--rollback 8`, both direct players stopped at frame 2,247 with `no rollback checkpoint` in both normal-speed and unthrottled tests. Use `0` in the menu or omit `--rollback` at the command line for this release.
+On v1.1.1 with `--rollback 8`, both direct players stopped at frame 2,247 with `no rollback checkpoint` in both normal-speed and unthrottled tests. Use `0` in the menu or omit `--rollback` at the command line for v1.1.1 only.
 
 ### Earlier rollback benchmark
 
@@ -123,7 +131,7 @@ Tested live between two independent `OpenMKGold` processes over `127.0.0.1` UDP 
 | Final Versus frame parity | **Byte-for-byte identical** (`cmp -s` clean) |
 | UDP Relay Lobby verification (`tools/lobby_server.py`) | **2,700 / 2,700 bit-identical safe points, 0 desyncs** |
 
-The shorter automated rollback check uses the following command. It exercises the failing setting on the enhanced v1.1.1 player.
+The shorter automated rollback check uses the following command. It covers the setting that failed on the enhanced v1.1.1 player.
 
 ```sh
 KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14 \

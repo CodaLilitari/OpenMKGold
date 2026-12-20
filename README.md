@@ -10,13 +10,13 @@ OpenMKGold aims to run natively on the PC using assets from your own disc. The c
 
 ## First launch
 
-Choose your **[v1.1.1 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.1)** below. Each includes the graphical launcher, SDL3 and the matching Katana toolkit. You need **Python 3.10 or newer**, the compiler listed below and OpenGL 3.3 graphics support. GitHub's automatic source archives omit the launcher executable.
+Choose your **[v1.1.2 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.2)** below. Each includes the graphical launcher, SDL3 and the matching Katana toolkit. You need **Python 3.10 or newer**, the compiler listed below and OpenGL 3.3 graphics support. GitHub's automatic source archives omit the launcher executable.
 
-| Your computer | v1.1.1 download | Required for setup | Launcher |
+| Your computer | v1.1.2 download | Required for setup | Launcher |
 | --- | --- | --- | --- |
-| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-windows-x64.zip) | Python and x64 MinGW-w64 GCC, with `python` and `gcc` on `PATH` | `OpenMKGold.exe` |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-linux-x64.tar.gz) | `python3` and GCC or Clang available as `cc` | `OpenMKGold` |
-| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-macos-arm64.tar.gz) | `python3` and Clang from Xcode Command Line Tools | `OpenMKGold` |
+| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-windows-x64.zip) | Python and x64 MinGW-w64 GCC, with `python` and `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-linux-x64.tar.gz) | `python3` and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-macos-arm64.tar.gz) | `python3` and Clang from Xcode Command Line Tools | `OpenMKGold` |
 
 1. **Unpack the entire download** into a new folder you can write to, outside any Git checkout. Keep the `sdl3` folder and the other files together.
 2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
@@ -28,7 +28,7 @@ Choose your **[v1.1.1 package](https://github.com/CodaLilitari/OpenMKGold/releas
 
 **Next time**, open the same launcher to play. Keep the image where it is. To reopen the setup window, use `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` on Linux or macOS from the package folder. See [how to change update checks without rebuilding](docs/updates.md#check-for-updates).
 
-**Already on v1.1.0?** [Check for updates](docs/updates.md#check-for-updates) from your existing launcher. For v1.0.0, follow the [manual upgrade and save transfer guide](docs/updates.md#coming-from-v100).
+**Upgrading from v1.1.0 or v1.1.1?** [Check for updates](docs/updates.md#check-for-updates) from the existing launcher. After installation, open the launcher in the new folder. For a manual upgrade, [install into an empty folder and transfer VMU saves](docs/updates.md#coming-from-v100). Keep quick states with their original player.
 
 [Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
 
@@ -36,17 +36,17 @@ Choose your **[v1.1.1 package](https://github.com/CodaLilitari/OpenMKGold/releas
 
 **Both players** need the same release and US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
 
-**For v1.1.1, set Rollback to `0` on both computers.** Highlight **Rollback** and press Left eight times from the default `8`. This avoids a [checkpoint error seen in testing](docs/online.md#connection-help).
+**Use v1.1.2 on both computers.** Leave **Rollback** at `8` for a first match. This release [fixes a crash near the main menu](docs/online.md#rollback-in-v112) that previously required setting it to zero.
 
 ### Play directly with a friend
 
 1. **Player 1 shares their address privately.** On the same Wi-Fi or wired network, find the host's local IPv4 address in network settings or under the active adapter in `ipconfig` on Windows. Over the internet, use the host's public IPv4 address if UDP port `7845` can reach their PC. Otherwise use a [shared relay](#use-a-relay).
-2. **Player 1 hosts.** Choose **Create Lobby**. Leave **Connection** on **Direct**, **Port** at `7845` and **Input Delay** at `2`. Set **Rollback** to `0` and choose **Host Match**. Wait for Player 2.
-3. **Player 2 joins.** Choose **Direct Join → Direct**. Highlight **Host**, press **Delete** and type Player 1's address followed by `:7845`. For example, if their address is `192.168.1.23`, enter `192.168.1.23:7845`. Set **Rollback** to `0` and choose **Join Match**.
+2. **Player 1 hosts.** Choose **Create Lobby**. Leave **Connection** on **Direct**, **Port** at `7845` and **Input Delay** at `2`. Leave **Rollback** at `8` and choose **Host Match**. Wait for Player 2.
+3. **Player 2 joins.** Choose **Direct Join → Direct**. Highlight **Host**, press **Delete** and type Player 1's address followed by `:7845`. For example, if their address is `192.168.1.23`, enter `192.168.1.23:7845`. Leave **Rollback** at `8` and choose **Join Match**.
 
 | Player 1 · Create Lobby | Player 2 · Direct Join |
 | --- | --- |
-| ![Direct host on port 7845 with delay 2 and rollback 0](docs/screenshots/enhanced/host.png) | ![Example host address 192.168.1.23:7845 with rollback 0](docs/screenshots/enhanced/join.png) |
+| ![Direct host on port 7845 with delay 2 and rollback 8](docs/screenshots/enhanced/host.png) | ![Example host address 192.168.1.23:7845 with rollback 8](docs/screenshots/enhanced/join.png) |
 
 ### Start the fight
 
@@ -56,8 +56,8 @@ The game restarts to connect. Look for **P1** or **P2** and a ping in the top ri
 
 Ask the organizer for the server address or [run the included lobby server](docs/online.md#run-a-lobby-server). Both players enter its address and port under **Online → Server**. The default `127.0.0.1:7847` points to your own PC. There is no public server selected by default.
 
-1. **Player 1** opens **Create Lobby**, changes **Connection** to **Relay**, picks a **Room Code** such as `5632`, sets **Rollback** to `0` and chooses **Host Match**.
-2. **Player 2** opens **Direct Join**, changes **Connection** to **Relay**, enters the same code, checks **Server**, sets **Rollback** to `0` and chooses **Join Match**. Then [start the fight](#start-the-fight).
+1. **Player 1** opens **Create Lobby**, changes **Connection** to **Relay**, picks a **Room Code** such as `5632`, leaves **Rollback** at `8` and chooses **Host Match**.
+2. **Player 2** opens **Direct Join**, changes **Connection** to **Relay**, enters the same code, checks **Server**, leaves **Rollback** at `8` and chooses **Join Match**. Then [start the fight](#start-the-fight).
 
 **Empty room list?** On the same network, Player 2 can open **Find Lobby** before Player 1 hosts. If the room never appears, use **Direct Join**. [Browsing rooms](docs/online.md#browsing-rooms) · [Public lobby chat](docs/online.md#lobby-chat) · [Connection help](docs/online.md#connection-help)
 
@@ -130,7 +130,7 @@ On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_
 - **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
 - **Full 3-layer audio ([`docs/sound.md`](docs/sound.md)):** `MANATEE.DRV` stereo PCM16 Sofdec movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM fight SFX & announcer voices, and all 50 Red Book CD-DA music tracks streamed directly from `.chd`.
 - **True 16:9 widescreen, hardware MSAA, HD scaling, texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode with `--scale N` (1280×960 / 1708×960 / 2562×1440), hardware `--msaa 2|4|8`, unstretched `--wide` 16:9 3D arenas with centered 4:3 HUD (verified bit-identical `KR_STATE_HASHES` to 4:3), `--dump-textures` / `--textures` replacement packs, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
-- **Two-player matches.** [Local controls](docs/controls.md) support keyboard, gamepad and fight sticks. The v1.1.1 enhanced player reached a fight over direct UDP and through a relay on one machine with rollback off. See [test results and the rollback limitation](docs/online.md#measured-verification-on-mortal-kombat-gold).
+- **Two-player matches.** [Local controls](docs/controls.md) support keyboard, gamepad and fight sticks. The enhanced player reached a fight over direct UDP and through a relay with [rollback enabled on both players](docs/online.md#rollback-in-v112). Testing used two copies on the same machine.
 - **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
 
 [Play guide](docs/play.md) · [Online play](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
@@ -161,7 +161,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
-- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface and regression tests.
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface, rollback startup fix and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

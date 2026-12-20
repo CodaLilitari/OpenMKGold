@@ -140,7 +140,7 @@ static struct {
 } rs;
 _Static_assert(sizeof rs == 236, "preserve the v1.1.0 roster state size");
 
-static int roster_state_registered;
+static int roster_initialized;
 #include "mkg_cyber.h"
 
 static unsigned portrait_tex[SMOKE_SLOT];
@@ -182,12 +182,23 @@ void mkg_ensure_hidden_unlocked(kr_ctx *c) {
     kr_write8(c, RAM_UNLOCK_SEKT, 1u);
 }
 
+static void register_roster_state(void) {
+    kr_state_block("mkg-roster", &rs, sizeof rs, KR_STATE_GAME);
+    kr_state_block("mkg-robot-audio", &robot_audio, sizeof robot_audio, KR_STATE_HOST);
+}
+
+/* Both blocks must precede kr_play's rollback ring. The mixer resets its
+ * callback during startup, so attach that only when the roster goes live. */
+__attribute__((constructor)) static void register_player_roster(void) {
+    if (kr_overlay_is_player()) register_roster_state();
+}
+
 static void ensure_roster_init(kr_ctx *c) {
     mkg_enhancements_ensure_registered();
-    if (!roster_state_registered) {
-        kr_state_block("mkg-roster", &rs, sizeof rs, KR_STATE_GAME);
-        mkg_robot_audio_init();
-        roster_state_registered = 1;
+    if (!roster_initialized) {
+        if (!kr_overlay_is_player()) register_roster_state();
+        kr_mixer_set_preclip(mkg_robot_mix, NULL);
+        roster_initialized = 1;
     }
     mkg_ensure_hidden_unlocked(c);
 }

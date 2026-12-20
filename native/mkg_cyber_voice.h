@@ -71,13 +71,6 @@ static void mkg_robot_mix(int32_t *sum, unsigned count, void *user) {
     }
 }
 
-static void mkg_robot_audio_init(void) {
-    memset(&robot_audio, 0, sizeof robot_audio);
-    memset(robot_length, 0, sizeof robot_length);
-    kr_state_block("mkg-robot-audio", &robot_audio, sizeof robot_audio, KR_STATE_HOST);
-    kr_mixer_set_preclip(mkg_robot_mix, NULL);
-}
-
 static int mkg_robot_play(kr_ctx *c, unsigned p, unsigned clip) {
     if (p >= 2 || clip >= 14 || !mkg_robot_audio_enabled()) return 0;
     /* Gold 060840 scales a 120-level sample by SFX volume (0..10), then

@@ -8,17 +8,17 @@ You need your own Dreamcast **Mortal Kombat Gold** US V1.006 disc image (Redump 
 
 [![The v1.1.1 Windows setup window with the disc image picker, display settings, extra fighters and optional updates](screenshots/setup-gui.png)](screenshots/setup-gui.png)
 
-**Use Browse Disc Image on the left.** In v1.1.1 the window also shows **Browse Disc Drive / Folder**, but the [extractor](https://github.com/CodaLilitari/katana-recomp/blob/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9/tools/gdrom.py#L300-L306) needs the actual `.chd` or `.gdi` file. For a multi-track dump, select the `.gdi` file and leave the tracks next to it.
+**Use Browse Disc Image on the left.** In v1.1.2 the window also shows **Browse Disc Drive / Folder**, but the [extractor](https://github.com/CodaLilitari/katana-recomp/blob/b5047eaa88b27c0a8d1f27ee75d96c2c8ebed8f9/tools/gdrom.py#L300-L306) needs the actual `.chd` or `.gdi` file. For a multi-track dump, select the `.gdi` file and leave the tracks next to it.
 
 ### Choose your package
 
 Under **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), select the package for your computer. The **Source code** archives omit the launcher executable. Each platform package includes SDL3 and the matching Katana toolkit. You need **Python 3.10 or newer**, a C compiler and an OpenGL 3.3 graphics driver.
 
-| Platform | v1.1.1 download | What to install before opening the launcher |
+| Platform | v1.1.2 download | What to install before opening the launcher |
 | --- | --- | --- |
-| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-windows-x64.zip) | Python and the x64 MinGW-w64 GCC compiler. Make sure `python` and `gcc` are on `PATH`. |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-linux-x64.tar.gz) | `python3` and the development tools for GCC or Clang. The launcher uses `cc` by default. |
-| Apple silicon Mac | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-macos-arm64.tar.gz) | `python3` and Xcode Command Line Tools, which provide Clang. |
+| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-windows-x64.zip) | Python and the x64 MinGW-w64 GCC compiler. Make sure `python` and `gcc` are on `PATH`. |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-linux-x64.tar.gz) | `python3` and the development tools for GCC or Clang. The launcher uses `cc` by default. |
+| Apple silicon Mac | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-macos-arm64.tar.gz) | `python3` and Xcode Command Line Tools, which provide Clang. |
 
 ### Set up and play
 
@@ -122,7 +122,7 @@ Verified on MK Gold US V1.006 (`Mortal Kombat Gold (USA).chd`) with native `gdFs
 - **Custom 2× texture pack round-trip:** 16 pack images indexed, 4 title textures replaced (226,358 / 307,200 pixels visibly altered), 100% identical `KR_STATE_HASHES` across all 2,250 frames.
 - **Save states & dirty-page rewind:** `KR_STATE_TEST=5300:5800` passed across 500 live fighting frames; `KR_STATE_REWIND=500:8` with `KR_STATE_VERIFY_PAGES=1` completed 5 rewinds of 8 safe points (40 replayed safe points, all bit-identical, **0 unmarked dirty pages**).
 - **True 16:9 Widescreen + MSAA 4× (`--scale 2 --msaa 4 --wide`, 1708×960):** Verified across Versus (`docs/screenshots/versus-wide-msaa4.png`), live Combat (`docs/screenshots/combat-wide-msaa4.png`), Arcade Ice Pit (`docs/screenshots/arcade-wide-msaa4.png`), Practice Mode (`docs/screenshots/practice-wide-msaa4.png`), Character Select (`docs/screenshots/charsel-wide-msaa4.png`), and Title (`docs/screenshots/title-wide-msaa4.png`) with edge-to-edge 3D arena geometry, unstretched 2D HUD/menus, and **100% bit-identical `KR_STATE_HASHES`** against 4:3 `--scale 1`.
-- **Automated check.** Run `python3 -B tools/check_play.py PATH/kr_play PATH/1ST_READ.BIN PATH/disc.chd` for the player checks. The optional `--online` exercises rollback. See the [v1.1.1 limitation](online.md#measured-verification-on-mortal-kombat-gold).
+- **Automated check.** Run `python3 -B tools/check_play.py PATH/kr_play PATH/1ST_READ.BIN PATH/disc.chd` for the player checks. The optional `--online` exercises rollback. See the [v1.1.2 fix](online.md#rollback-in-v112) and [v1.1.1 limitation](online.md#measured-verification-on-mortal-kombat-gold).
 
 ## Local automation
 

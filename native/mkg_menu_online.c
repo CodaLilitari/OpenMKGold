@@ -170,11 +170,19 @@ static int on_all_modal(void) {
     return mkg_online_is_modal();
 }
 
+static void register_menu_state(void) {
+    kr_state_block("mkg-menu", &menu_sel, sizeof menu_sel, KR_STATE_GAME);
+    state_registered = 1;
+}
+
+/* kr_play opens its rollback ring before entering guest code. Registering
+ * any block later frees that ring. Keep headless reference timing unchanged. */
+__attribute__((constructor)) static void register_player_menu(void) {
+    if (kr_overlay_is_player()) register_menu_state();
+}
+
 void mkg_enhancements_ensure_registered(void) {
-    if (!state_registered) {
-        kr_state_block("mkg-menu", &menu_sel, sizeof menu_sel, KR_STATE_GAME);
-        state_registered = 1;
-    }
+    if (!state_registered) register_menu_state();
     if (!overlay_registered && kr_overlay_is_player()) {
         kr_overlay_register(on_all_draw, on_all_event, on_all_modal);
         agent_driver = kr_overlay_agent_observer(mkg_roster_agent_state);

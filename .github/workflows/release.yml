@@ -416,14 +416,13 @@ jobs:
           2. Install **Python 3.10+** and your platform's compiler. Use x64 MinGW-w64 GCC on Windows, GCC or Clang on Linux, or Xcode Command Line Tools on macOS. [Setup requirements](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-your-package)
           3. Unpack the whole download into a fresh writable folder outside Git. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or Mac. In the [one-time setup window](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#one-time-setup), choose your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI. Click **Extract Assets & Complete One-Time Setup**. The launcher builds the player automatically and starts the game.
 
-          **Already on v1.1.0?** Run the top-level launcher with `--check-updates` after setup. The updater installs beside your old copy and carries over VMU saves. Make fresh quick states in v1.1.1. Keep v1.1.0 quick states with the old player. For v1.0.0 or manual upgrades, follow the [save transfer guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md).
+          **Upgrading from v1.1.0 or v1.1.1?** Run the top-level launcher with `--check-updates`. The updater builds a new copy beside the old one and transfers VMU saves. Use the new launcher from then on. Keep quick states with their original version. For a manual upgrade, [use a fresh folder and transfer your saves](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md).
 
-          ### What's changed in v1.1.1
+          ### Online play in RELEASE_TAG
 
-          - **Options → Blood** in enhanced offline play now offers Cyborg Oil, Cyborg Red and Blood Disabled. Only Cyrax, Sektor, cyborg Smoke and Cyber Sub-Zero use oil. Human Smoke still bleeds red when blood is on. Oil or red lasts for the session.
-          - **Smoke uses the regular costume flip.** Hold Start and tap Low Punch, release both, then confirm after the portrait turns. On a keyboard, hold Enter and tap J, release both, then press J. [Controls](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/controls.md)
-          - **Both cyborg Smoke outfits face the opposite way from Cyrax** on character select and the arcade ladder. The roster no longer shows blood or costume prompts. [See the portraits and Options screen](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md)
-          - The [illustrated player guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md) and all three quick starts now lead with the setup window and downloads.
+          - Fixed the `no rollback checkpoint` failure at the main menu in Online & Extra Fighters mode. Update both PCs and leave **Rollback** at `8` with **Input Delay** at `2`.
+          - [Host or join a match](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#play-online) using the illustrated guide. The [Spanish](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.es.md), [Brazilian Portuguese](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.pt-BR.md) and [French](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.fr.md) guides also cover the updated settings.
+          - [Direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#rollback-in-v112) reached a fight with rollback active and matching game states on Linux. Windows direct play also passed. Tests used two instances on one machine.
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           gh release create "$TAG" openmkgold-* SHA256SUMS.txt \

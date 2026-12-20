@@ -9,6 +9,6 @@ trap 'rm -f "$exe"' EXIT
 for mode in -UMKG_EXTRA_FIGHTER -DMKG_EXTRA_FIGHTER; do
     timeout 15s "${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -ffunction-sections -Wl,--gc-sections \
         "$mode" -I../native -I../katana-recomp/runtime/include -I"$kr/include" -I"$kr/src" -I"$kr/play" \
-        test_roster.c -lm -o "$exe"
+        test_roster.c "$kr/src/kr_state.c" -lm -o "$exe"
     timeout 3s "$exe"
 done

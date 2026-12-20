@@ -21,6 +21,7 @@ void kr_write32_slow(kr_ctx *c, uint32_t a, uint32_t v) {
 uint32_t kr_read32_slow(kr_ctx *c, uint32_t a) {
     (void)c; (void)a; abort();
 }
+int kr_overlay_is_player(void) { return 1; }
 int kr_overlay_classic_mode(void) { return classic; }
 int kr_overlay_is_online(void) { return online; }
 int kr_mixer_active(void) { return mixer; }
@@ -39,14 +40,6 @@ uint8_t kr_read8_slow(kr_ctx *c, uint32_t a) {
 }
 void kr_write8_slow(kr_ctx *c, uint32_t a, uint8_t v) {
     (void)c; (void)a; (void)v; abort();
-}
-void kr_state_block(const char *name, void *data, size_t size, unsigned flags) {
-    if (!strcmp(name, "mkg-robot-audio")) {
-        assert(data == &robot_audio && size == sizeof robot_audio && flags == KR_STATE_HOST);
-        return;
-    }
-    assert(strcmp(name, "mkg-roster") == 0 && data == &rs);
-    assert(size == sizeof rs && flags == KR_STATE_GAME);
 }
 void kr_call(kr_ctx *c, uint32_t target) {
     static const uint32_t sequence[] = {0x8C152D40u, FN_PLAY_SFX, 0x8C088440u};
@@ -561,6 +554,20 @@ static void check_ladder(void) {
 }
 
 int main(void) {
+    /* A first visit to select must keep earlier checkpoints and both state blocks. */
+    kr_ctx c = {.resume = 1};
+    assert(kr_state_ring(8 + 4));
+    assert(kr_state_checkpoint(&c, 1));
+    ensure_roster_init(NULL);
+    uint64_t hash = kr_state_hash(&c, KR_STATE_GAME);
+    robot_audio.announcer.frame = 3;
+    assert(kr_state_hash(&c, KR_STATE_GAME) == hash);
+    rs.hidden_slot[0] = 2;
+    assert(kr_state_hash(&c, KR_STATE_GAME) != hash);
+    assert(kr_state_checkpoint(&c, 2));
+    assert(kr_state_rewind(&c, 1));
+    assert(!rs.hidden_slot[0] && !robot_audio.announcer.frame);
+    kr_state_ring(0);
     kr_ram = calloc(1, 1u << 24);
     assert(kr_ram);
     for (int p = 0; p < 2; ++p) {

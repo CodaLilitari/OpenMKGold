@@ -25,6 +25,11 @@ static int receive_reply(void *buf, size_t size) {
 
 static kr_online_launch_req launched;
 static int launches;
+int kr_overlay_is_player(void) { return 1; }
+int kr_overlay_agent_observer(kr_agent_observer observer) { (void)observer; return 0; }
+void kr_overlay_register(void (*draw)(void), int (*event)(const kr_overlay_event *), int (*modal)(void)) {
+    (void)draw; (void)event; (void)modal;
+}
 int kr_overlay_is_online(void) { return 0; }
 uint64_t kr_overlay_code_identity(void) { return 42; }
 void kr_overlay_leave_online(void) { abort(); }
@@ -193,6 +198,15 @@ static void check_chat(void) {
 }
 
 int main(void) {
+    /* The player starts rollback before the first guest menu callback. */
+    kr_ctx c = {.resume = 1};
+    assert(kr_state_ring(8 + 4));
+    assert(kr_state_checkpoint(&c, 2246));
+    mkg_enhancements_ensure_registered();
+    menu_sel = 4;
+    assert(kr_state_checkpoint(&c, 2247));
+    assert(kr_state_rewind(&c, 2246) && menu_sel == 0);
+    kr_state_ring(0);
     assert(!unsetenv("KR_LOBBY_SERVER"));
     check_browser();
     open_rooms();

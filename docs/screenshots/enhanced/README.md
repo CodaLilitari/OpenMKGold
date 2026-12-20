@@ -2,17 +2,21 @@
 
 The 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
 
-## Online play in v1.1.1
+## Online play in v1.1.2
 
 | Create Lobby | Direct Join |
 | --- | --- |
-| ![Direct host at port 7845 with rollback off](host.png) | ![Guest entering an example LAN address with rollback off](join.png) |
-| **Player 1 picks the mode** | **Player 2 joins with Start** |
+| ![Direct host at port 7845 with rollback 8](host.png) | ![Guest entering an example LAN address with rollback 8](join.png) |
+
+These are whole 640 × 480 game windows from the Linux x64 build used for [the v1.1.2 rollback checks](../../online.md#rollback-in-v112), SHA-256 `5ab2428d011200c4b17e7c41c73abeabe7f71a8059aa213ec18a3b15f1462647`. On an isolated display, `KR_OPEN_ONLINE_MENU=2` opened Online Kombat. Keyboard input selected the roles and entered an example LAN address. Both kept the default of eight frames of rollback.
+
+## Online play in v1.1.1
+
+| Player 1 picks the mode | Player 2 joins with Start |
+| --- | --- |
 | ![1 on 1 Kombat selected](online-mode.png) | ![Both players on the online character select screen](online-select.png) |
 
-These four whole frames came from a local build made with the [v1.1.1 Linux x64 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.1) and US V1.006 (player SHA-256 `b853fd9c08282a54e02e56a2c096b6b11798ec5c7622573cc4a005ecf606de4e`).
-
-The first pair shows the 640 × 480 game window on an isolated display. `KR_OPEN_ONLINE_MENU=2` opened Online Kombat. Keyboard input set **Rollback** to zero and entered the example address. The second pair comes from [two-player tests](../../online.md#measured-verification-on-mortal-kombat-gold) over loopback. The game captured the direct host at render request 1,940 and the relay guest at request 2,770. The PPM files were converted to PNG.
+These two frames show [loopback play](../../online.md#measured-verification-on-mortal-kombat-gold) with rollback disabled in the [v1.1.1 Linux x64 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.1) and US V1.006 (player SHA-256 `b853fd9c08282a54e02e56a2c096b6b11798ec5c7622573cc4a005ecf606de4e`). The game captured the direct host at render request 1,940 and the relay guest at request 2,770. The PPM files were converted to PNG.
 
 ## Launcher update setting
 

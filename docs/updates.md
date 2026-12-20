@@ -4,6 +4,10 @@
 
 Use the **top-level launcher** in your unpacked release for updates. It can check for new versions starting with v1.1.0. Automatic checks are off by default and you approve each download. The player inside `game/`, the Python desktop launcher and MCP sessions do not run the updater.
 
+## Moving to v1.1.2
+
+From v1.1.0 or v1.1.1, [check for updates](#check-for-updates) and approve the new installation. Launch the new copy on **both PCs** before playing online. Keep quick states with the player that created them. The updated player registers [rollback data](online.md#rollback-in-v112) earlier, so some old quick states may lack required data. Standard VMU saves still work.
+
 ## Coming from v1.0.0
 
 The v1.0.0 launcher predates update checks. You can also use these steps to install a new version manually.

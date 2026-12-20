@@ -8,11 +8,11 @@ Para jugar **Mortal Kombat Gold** necesitas tu propia imagen CHD o GDI del disco
 
 Instala **Python 3.10 o posterior** y comprueba que tu equipo sea compatible con **OpenGL 3.3**. Estos paquetes incluyen el iniciador gráfico, SDL3 y Katana.
 
-| Descarga de v1.1.1 | Requisitos adicionales |
+| Descarga de v1.1.2 | Requisitos adicionales |
 | --- | --- |
-| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `python` y `gcc` en `PATH` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-linux-x64.tar.gz) | `python3` y GCC o Clang disponible como `cc` |
-| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
+| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `python` y `gcc` en `PATH` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-linux-x64.tar.gz) | `python3` y GCC o Clang disponible como `cc` |
+| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
 
 1. Extrae todo el paquete en una carpeta nueva donde puedas guardar archivos, fuera de cualquier repositorio de Git. Deja la carpeta `sdl3` junto al iniciador.
 2. Abre `OpenMKGold.exe` en Windows o ejecuta `./OpenMKGold` en Linux o macOS.
@@ -24,15 +24,15 @@ Instala **Python 3.10 o posterior** y comprueba que tu equipo sea compatible con
 
 ## Cómo jugar en línea entre dos personas
 
-Ambos deben usar la misma versión. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
+**Ambos deben usar la v1.1.2.** Dejen **Rollback** en `8`. Esta versión corrige el fallo que podía cerrar el juego al llegar al menú. Para actualizar, usen el lanzador o descompriman el paquete en una carpeta nueva. Conserven los estados rápidos con su versión original.
 
-**En v1.1.1, ambos deben bajar Rollback de `8` a `0`** con ocho pulsaciones de la flecha izquierda. Así se evita un error que puede cerrar el juego al llegar al menú.
+Ambos deben usar la misma versión. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
 
 ### Conexión directa
 
 1. **El anfitrión (P1)** comparte su dirección por privado. En la misma red, usen la IPv4 local de P1. En Windows, la encontrarán con `ipconfig` bajo el adaptador activo. Por Internet, usen su IPv4 pública. Si el puerto UDP `7845` de P1 es inaccesible, prueben con un servidor compartido.
-2. **P1** abre **Create Lobby** y elige **Direct** en **Connection**. Deja **Port** en `7845` e **Input Delay** en `2`. Ajusta **Rollback** a `0`, pulsa **Host Match** y espera.
-3. **P2** abre **Direct Join** y elige **Direct** en **Connection**. En **Host**, borra el texto y escribe la dirección de P1 seguida de `:7845`. Por ejemplo, `192.168.1.23:7845`. Ajusta **Rollback** a `0` y pulsa **Join Match**.
+2. **P1** abre **Create Lobby** y elige **Direct** en **Connection**. Deja **Port** en `7845` e **Input Delay** en `2`. Ajusta **Rollback** a `8`, pulsa **Host Match** y espera.
+3. **P2** abre **Direct Join** y elige **Direct** en **Connection**. En **Host**, borra el texto y escribe la dirección de P1 seguida de `:7845`. Por ejemplo, `192.168.1.23:7845`. Ajusta **Rollback** a `8` y pulsa **Join Match**.
 
 | P1 crea la partida | P2 se une |
 | --- | --- |
@@ -43,7 +43,7 @@ Ambos deben usar la misma versión. Elijan **Online** debajo de **Tournament**. 
 ### Buscar una sala o usar un servidor
 
 - **Find Lobby**. Si están en la misma red, P2 abre la lista antes de que P1 pulse **Host Match**. Si aparece la sala, selecciónala y pulsa **Enter**. Si no aparece, usa **Direct Join**.
-- **Relay**. Ambos escriben en **Server** la IPv4 del [servidor compartido](online.md#run-a-lobby-server) seguida de `:7847`. El valor inicial `127.0.0.1` apunta a la propia computadora. P1 abre **Create Lobby** y P2 abre **Direct Join**. Ambos cambian **Connection** a **Relay**, usan el mismo **Room Code** de cuatro dígitos (por ejemplo, `5632`) y fijan **Rollback** en `0`. P1 pulsa **Host Match** y luego P2 pulsa **Join Match**.
+- **Relay**. Ambos escriben en **Server** la IPv4 del [servidor compartido](online.md#run-a-lobby-server) seguida de `:7847`. El valor inicial `127.0.0.1` apunta a la propia computadora. P1 abre **Create Lobby** y P2 abre **Direct Join**. Ambos cambian **Connection** a **Relay**, usan el mismo **Room Code** de cuatro dígitos (por ejemplo, `5632`) y fijan **Rollback** en `8`. P1 pulsa **Host Match** y luego P2 pulsa **Join Match**.
 - **Lobby Chat**. Todos los visitantes del servidor pueden leer los mensajes. Evita compartir datos personales.
 
 **Para ofrecer un servidor**, abre una terminal en la carpeta del paquete que contiene `tools`. Ejecuta `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` (usa `python3` en Linux o macOS). Déjalo abierto. Ambos jugadores necesitan acceso al puerto UDP `7847` y deben escribir en **Server** la IPv4 real del servidor seguida de `:7847`.
