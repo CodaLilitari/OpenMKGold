@@ -1,6 +1,6 @@
 # Playing OpenMKGold
 
-**[Download the latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Controls](controls.md) · [Online play](online.md) · [Updates and save transfers](updates.md)
+**[Download the latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Controls](controls.md) · [Host or join a match](../README.md#play-online) · [Updates and save transfers](updates.md)
 
 ## One-time setup
 
@@ -122,7 +122,7 @@ Verified on MK Gold US V1.006 (`Mortal Kombat Gold (USA).chd`) with native `gdFs
 - **Custom 2× texture pack round-trip:** 16 pack images indexed, 4 title textures replaced (226,358 / 307,200 pixels visibly altered), 100% identical `KR_STATE_HASHES` across all 2,250 frames.
 - **Save states & dirty-page rewind:** `KR_STATE_TEST=5300:5800` passed across 500 live fighting frames; `KR_STATE_REWIND=500:8` with `KR_STATE_VERIFY_PAGES=1` completed 5 rewinds of 8 safe points (40 replayed safe points, all bit-identical, **0 unmarked dirty pages**).
 - **True 16:9 Widescreen + MSAA 4× (`--scale 2 --msaa 4 --wide`, 1708×960):** Verified across Versus (`docs/screenshots/versus-wide-msaa4.png`), live Combat (`docs/screenshots/combat-wide-msaa4.png`), Arcade Ice Pit (`docs/screenshots/arcade-wide-msaa4.png`), Practice Mode (`docs/screenshots/practice-wide-msaa4.png`), Character Select (`docs/screenshots/charsel-wide-msaa4.png`), and Title (`docs/screenshots/title-wide-msaa4.png`) with edge-to-edge 3D arena geometry, unstretched 2D HUD/menus, and **100% bit-identical `KR_STATE_HASHES`** against 4:3 `--scale 1`.
-- **Automated check:** `python3 -B tools/check_play.py PATH/kr_play PATH/1ST_READ.BIN PATH/disc.chd --online` runs all of the above end-to-end.
+- **Automated check.** Run `python3 -B tools/check_play.py PATH/kr_play PATH/1ST_READ.BIN PATH/disc.chd` for the player checks. The optional `--online` exercises rollback. See the [v1.1.1 limitation](online.md#measured-verification-on-mortal-kombat-gold).
 
 ## Local automation
 

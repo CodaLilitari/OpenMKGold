@@ -1,0 +1,61 @@
+# OpenMKGold em português do Brasil
+
+**[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Guia de instalação](play.md)
+
+Use uma imagem CHD ou GDI do seu próprio disco de **Mortal Kombat Gold** para Dreamcast, edição americana **US V1.006** (Redump Rev 1, `T-9701N`). Não precisa de BIOS.
+
+## Baixe o pacote para o seu sistema
+
+Os pacotes **v1.1.1** incluem o inicializador gráfico, a SDL3 e o Katana. Você precisa de **Python 3.10 ou mais recente**, um compilador e suporte a **OpenGL 3.3**. Os arquivos **Source code** do GitHub vêm sem o inicializador.
+
+| Download | O que instalar |
+| --- | --- |
+| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-windows-x64.zip) | Python e GCC do MinGW-w64 de 64 bits, com `python` e `gcc` no `PATH` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-linux-x64.tar.gz) | `python3` e GCC ou Clang disponível como `cc` |
+| [Mac com Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.1/openmkgold-v1.1.1-macos-arm64.tar.gz) | `python3` e Clang das Xcode Command Line Tools |
+
+## Primeira vez
+
+1. Extraia o pacote inteiro em uma pasta nova com permissão de escrita, fora de repositórios Git. Mantenha a pasta `sdl3` junto do inicializador.
+2. Abra `OpenMKGold.exe` no Windows ou execute `./OpenMKGold` no Linux ou macOS.
+3. À esquerda, clique em **Browse Disc Image (.CHD / .GDI)** e selecione o arquivo. Se usar GDI, mantenha as faixas junto do `.gdi`.
+4. Ajuste a imagem e deixe **Online & Extra Fighters** ativado para acessar o menu online e os lutadores extras do modo offline.
+5. Clique em **Extract Assets & Complete One-Time Setup**. O programa verifica o disco, compila o jogo localmente e o abre em alguns minutos.
+
+[![Tela de configuração inicial do OpenMKGold](screenshots/setup-gui.png)](screenshots/setup-gui.png)
+
+Depois, use o mesmo inicializador e mantenha a imagem no lugar.
+
+## Como jogar online com um amigo
+
+Usem a mesma versão do jogo. No menu principal, escolham **Online**, logo abaixo de **Tournament**. Usem as setas para cima e para baixo para navegar, as setas laterais para mudar os valores e **Enter** para confirmar. **Delete** limpa o campo selecionado.
+
+**Na v1.1.1, os dois jogadores devem ajustar Rollback para `0`.** A partir do valor inicial `8`, apertem a seta para a esquerda oito vezes. Isso evita um erro que pode fechar o jogo ao chegar ao menu.
+
+### Conexão direta
+
+1. **Quem cria a partida (P1)** compartilha o endereço em particular. Na mesma rede, usem o IPv4 local de P1. No Windows, o comando `ipconfig` mostra esse endereço no adaptador ativo. Pela internet, usem o IPv4 público de P1. Se não for possível acessar a porta UDP `7845` de P1, tentem um servidor compartilhado.
+2. **P1** abre **Create Lobby**, escolhe **Direct** em **Connection** e define **Port** como `7845`, **Input Delay** como `2` e **Rollback** como `0`. Depois, seleciona **Host Match** e aguarda.
+3. **P2** abre **Direct Join** e escolhe **Direct** em **Connection**. Em **Host**, apaga o texto e digita o IPv4 de P1 seguido de `:7845`, por exemplo `192.168.1.23:7845`. Define **Rollback** como `0` e escolhe **Join Match**.
+
+| P1 cria a partida | P2 entra |
+| --- | --- |
+| ![Partida na porta 7845](screenshots/enhanced/host.png) | ![Exemplo de endereço local](screenshots/enhanced/join.png) |
+
+**Depois da conexão**, o jogo reinicia. P1 escolhe **Arcade → 1 on 1 Kombat** com `J` ou o botão inferior do controle. Na [seleção de personagens](screenshots/enhanced/online-select.png), **P2 aperta Start** no controle ou **Enter** no teclado. Quando os dois cursores aparecerem, cada um escolhe seu personagem.
+
+### Buscar salas ou usar um servidor
+
+- **Find Lobby** — Na mesma rede, P2 abre a lista antes de P1 selecionar **Host Match**. Selecione a sala e confirme com **Enter**. Se a lista ficar vazia, use **Direct Join**.
+- **Relay** — Em **Server**, os dois informam o IPv4 do [servidor compartilhado](online.md#run-a-lobby-server) seguido de `:7847`. O endereço inicial `127.0.0.1` aponta para a própria máquina. P1 abre **Create Lobby** e P2 abre **Direct Join**. Ambos escolhem **Relay** em **Connection**, o mesmo **Room Code** de quatro dígitos (por exemplo `5632`) e **Rollback** em `0`. P1 seleciona **Host Match** e depois P2 escolhe **Join Match**.
+- **Lobby Chat** — Todos no servidor podem ler as mensagens. Evite enviar dados pessoais.
+
+**Para oferecer um servidor**, abra um terminal na pasta do pacote que contém `tools`. Execute `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` (use `python3` no Linux ou macOS). Deixe o servidor em execução. Os dois jogadores precisam ter acesso à porta UDP `7847` e informar em **Server** o IPv4 real do servidor seguido de `:7847`.
+
+## Controles, progresso e atualizações
+
+Use **WASD** ou as setas para se mover, **J** ou **Espaço** para confirmar, **Q** para defender e **E** para correr. Veja os [controles completos](controls.md).
+
+Os [dados da VMU](saves.md) ficam em `game/saves`. No modo offline, **F5** salva o estado e **F9** o restaura. Antes de atualizar, salve pelo jogo.
+
+As verificações automáticas começam desativadas. Para [verificar atualizações](updates.md), execute `.\OpenMKGold.exe --check-updates` no PowerShell ou `./OpenMKGold --check-updates` no Linux ou macOS. Após a atualização, abra o inicializador da nova pasta.

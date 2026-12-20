@@ -1,18 +1,45 @@
-# 2-Player Online Rollback Netplay
+# Online play
 
-OpenMKGold supports deterministic 2-player online Versus over UDP using Katana's rollback netplay engine (`katana-recomp/runtime/play/kr_net.c`). Both machines run the full recompiled game and exchange only 6-byte controller readings per frame, verified every 30 frames with 64-bit full-machine GAME state fingerprints (`kr_state_hash`).
+**[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
+
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. In v1.1.1, set **Rollback** to `0` on both computers for [the first match](#connection-help).
+
+| Where are you playing? | Player 1 | Player 2 |
+| --- | --- | --- |
+| Same home network | **Create Lobby → Direct**, port `7845` | **Direct Join → Direct**, host's local IPv4 and port, e.g. `192.168.1.23:7845` |
+| Different networks with incoming UDP available | **Create Lobby → Direct**, port `7845` | **Direct Join → Direct**, host's public IPv4 and port |
+| Both can reach a shared relay | **Create Lobby → Relay**, agree on a code | **Direct Join → Relay**, same server and code |
+
+Choose **Host Match** first, then **Join Match** on the second computer. See the [host and guest screenshots](../README.md#play-directly-with-a-friend).
+
+## After connecting
+
+The game restarts on both PCs. Watch the top right for **SYNC**, then your player number and round-trip time. Player 1 starts the game and selects **Arcade → 1 on 1 Kombat**. At **Select Your Fighter**, Player 2 presses **Start** (`Enter`). Pick your fighters with the bottom gamepad button, `J` or Space.
+
+| Player 1 chooses 1 on 1 Kombat | Player 2 joins with Start |
+| --- | --- |
+| ![Player 1 ready with 1 on 1 Kombat highlighted](screenshots/enhanced/online-mode.png) | ![Player 2's screen with red 1 and green 2 cursors on the roster](screenshots/enhanced/online-select.png) |
+
+## Connection help
+
+- **Can't see Online?** Reopen [setup](play.md#one-time-setup) and check **Online & Extra Fighters** on both machines.
+- **Game closes near the main menu?** If `game/last-run.log` says `no rollback checkpoint`, highlight **Rollback** and press Left eight times from `8` to `0` on both PCs. This selects lockstep, which waits for input from both players. Try **Input Delay** `2` first. The host can raise the delay if the game often pauses waiting for input.
+- **Still waiting for your friend?** Check the address, port and **Connection** setting. In **Direct** mode, enter the address in **Host**. `127.0.0.1` only reaches your own PC. On a shared network, check the host's active connection in network settings or run `ipconfig` on Windows. Some guest Wi-Fi networks keep devices apart.
+- **Connecting from different networks?** Direct play needs a route to UDP `7845` on the host PC. The host may need to allow the game through their firewall and forward that UDP port on their router. If forwarding is unavailable, use a [relay](#run-a-lobby-server). Share addresses privately.
+- **No rooms listed?** Direct Join works without a listing. For LAN discovery, open **Find Lobby** on Player 2 before Player 1 chooses **Host Match**. The host sends an announcement on UDP `7846` when starting the room. **F5** refreshes the list, but it can miss that announcement.
+- **Wrong player or no second cursor?** Player 2 presses **Start** in the game after connecting. Leave the normal single-player bindings in place on both PCs. Each person controls their own port. VMU saves and state loading are disabled online.
 
 ## In-game `ONLINE` menu & lobbies
 
-Select **Online** below **Tournament** on the main menu. The choices follow the game's Options layout. Use Up and Down to move, Left and Right to change a value, A or Enter to select, and B or Escape to go back. Type on a highlighted text field to edit it. Backspace removes one character and Delete clears the field.
+Use Up and Down to move, Left and Right to change a value, A or Enter to select, and B or Escape to go back. Type on a highlighted text field to edit it. Backspace removes one character and Delete clears the field. Tab cycles through the four pages. F5 opens or refreshes Find Lobby while this menu is open.
 
-- **Find Lobby** searches the LAN over UDP port 7846 and queries the selected server. The table shows six rooms per page, up to twelve. Compare connection mode, room code, delay and rollback in frames, and occupied slots. Zero rollback means lockstep.
-- **Create Lobby** lets you name a room, choose a direct port or relay code, and set input delay (1–12 frames) and rollback (0–16 frames). Select Host Match to start.
-- **Direct Join** accepts a host and port or a relay code. Check the rollback setting before selecting Join Match.
-- **Lobby Chat** opens the public conversation on the selected lobby server. The chat is shared by all visitors to that server.
-- **Server** sets the lobby and relay address. The default is `127.0.0.1:7847`. Set `KR_LOBBY_SERVER` to choose an address when the menu opens.
+- **Find Lobby** searches the LAN and queries the selected server. Each listing includes its connection mode, room code, delay, rollback and occupied slots. Joining a listing uses its advertised rollback setting.
+- **Create Lobby** lets the host name a room and set a direct port or relay code, input delay (1–12 frames) and rollback (0–16 frames).
+- **Direct Join** accepts a host address and port or a relay code.
+- **Lobby Chat** opens the public conversation on the selected lobby server.
+- **Server** sets the lobby and relay address. The default is `127.0.0.1:7847`. You can also set `KR_LOBBY_SERVER` before launching the game.
 
-Tab cycles through the four pages. F5 opens or refreshes Find Lobby while this menu is open. During online play, the upper right shows the player number and round-trip time or SYNC. See [the menu code](../native/mkg_menu_online.c) and [offline navigation tests](../tests/test_online.c).
+See the [menu code](../native/mkg_menu_online.c) and [navigation tests](../tests/test_online.c).
 
 ### Browsing rooms
 
@@ -40,46 +67,46 @@ Run the updated lobby server to enable chat. A server without chat support leave
 
 The [client](../native/mkg_lobby_chat.h) polls only while this page is open, using a separate UDP socket to the configured server. Packets use MKLB types 5 through 8. Chat does not go to LAN broadcast, the relay peers, or rollback state. [Protocol tests](../tests/test_lobby_chat.py) exercise two clients alongside the original lobby and relay packets.
 
-### Running your own Lobby & NAT-friendly UDP Relay Server
+## Run a lobby server
 
-```sh
-python3 -B tools/lobby_server.py --bind 0.0.0.0 --port 7847
-```
+If a friend already runs a server, ask for its IPv4 address and port and [join their relay](../README.md#use-a-relay). Only the person providing the server needs to run these commands.
 
-Both Lobby Directory (`MKLB`) and NAT-friendly UDP Rollback Relay (`KRRL`/`KRNP`) run on the same UDP port with zero third-party dependencies. You can also connect from the command line:
+On a computer both players can reach, open a terminal in the extracted package folder containing `tools`. Run the [included server](../tools/lobby_server.py) with Python and leave it running.
 
-```sh
-# Host (P1) via relay room 1999:
-OpenMKGold "Mortal Kombat Gold (USA).chd" --relay SERVER_IP:7847 --room 1999 --relay-host --input-delay 2 --rollback 8
-# Guest (P2) via relay room 1999:
-OpenMKGold "Mortal Kombat Gold (USA).chd" --relay SERVER_IP:7847 --room 1999 --rollback 8
-```
+| System | Command |
+| --- | --- |
+| Windows PowerShell | `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` |
+| Linux or macOS | `python3 -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` |
+
+The directory, chat and relay share UDP `7847`. The server operator must make this port reachable from both PCs. `0.0.0.0` tells the server to listen on all local interfaces. Players enter the server's reachable IPv4 address followed by `:7847` in **Online → Server**. Choose the same four-digit **Room Code** on both machines, for example `5632`. Room codes can appear in the directory. They are public.
 
 ## Direct CLI host & join (P2P)
 
-Player 1 (Host, Port A) opens a UDP port (forward it on your router for internet play; no forwarding needed on LAN):
+After graphical setup, open a terminal in the package's `game` folder. Use the installed player. Each person runs one command. For direct play, replace `192.168.1.23` with the host's address. For relay play, replace `SERVER_IP` with the server's address. Omitting `--rollback` selects lockstep.
 
-```sh
-OpenMKGold "Mortal Kombat Gold (USA).chd" \
-    --bindings play/controls.txt \
-    --host 7845 --input-delay 2 --rollback 8
-```
+| System | Role | Direct command |
+| --- | --- | --- |
+| Windows | Host | `.\OpenMKGold-game.exe --host 7845 --input-delay 2` |
+| Windows | Guest | `.\OpenMKGold-game.exe --join 192.168.1.23:7845` |
+| Linux or macOS | Host | `./OpenMKGold-game --host 7845 --input-delay 2` |
+| Linux or macOS | Guest | `./OpenMKGold-game --join 192.168.1.23:7845` |
 
-Player 2 (Guest, Port B) joins with the host's IP and port:
-
-```sh
-OpenMKGold "Mortal Kombat Gold (USA).chd" \
-    --bindings play/controls.txt \
-    --join HOST_IP:7845 --rollback 8
-```
-
-- Both players must use the exact same US V1.006 disc and build (checked automatically on handshake via dispatch-table digest).
-- Memory units (`--memory`) and `--load-state` are disabled online so both machines start from identical state.
-- Presentation options (`--scale`, `--msaa`, `--wide`, `--textures`) do **not** affect deterministic game state, so a 16:9 MSAA 4× player and a 4:3 player stay 100% synchronized.
-- You can also configure Host / Join matches visually from the desktop GUI launcher (`python3 -B tools/gold_launcher.py`).
-- On the Character Select screen, Player 2 presses **Start** (`Enter` or gamepad Start) to join the Versus match.
+| System | Role | Relay command |
+| --- | --- | --- |
+| Windows | Host | `.\OpenMKGold-game.exe --relay SERVER_IP:7847 --room 5632 --relay-host --input-delay 2` |
+| Windows | Guest | `.\OpenMKGold-game.exe --relay SERVER_IP:7847 --room 5632` |
+| Linux or macOS | Host | `./OpenMKGold-game --relay SERVER_IP:7847 --room 5632 --relay-host --input-delay 2` |
+| Linux or macOS | Guest | `./OpenMKGold-game --relay SERVER_IP:7847 --room 5632` |
 
 ## Measured verification on Mortal Kombat Gold
+
+**v1.1.1 enhanced player.** Two Linux processes on one computer reached a two-player fight over direct UDP and again through the bundled relay. Each run used two frames of input delay and rollback off. Both processes completed 6,730 frames and matched at all 6,619 recorded state checks in each run. The [captures](screenshots/enhanced/README.md#online-play-in-v111) show separate player numbers and ping times. These tests used loopback. They do not establish performance between two PCs over the internet.
+
+With `--rollback 8`, both direct players stopped at frame 2,247 with `no rollback checkpoint` in both normal-speed and unthrottled tests. Use `0` in the menu or omit `--rollback` at the command line for this release.
+
+### Earlier rollback benchmark
+
+The earlier test below used a different build. It records a previous result with simulated latency.
 
 Tested live between two independent `OpenMKGold` processes over `127.0.0.1` UDP with simulated internet latency (`KR_NET_LAG=40:10`, ~105 ms RTT), `--input-delay 2`, `--rollback 8`, driving a full 6,900-frame 2-player Versus match (Cyrax on Port A vs Baraka on Port B in The Church, exchanging hits):
 
@@ -96,7 +123,7 @@ Tested live between two independent `OpenMKGold` processes over `127.0.0.1` UDP 
 | Final Versus frame parity | **Byte-for-byte identical** (`cmp -s` clean) |
 | UDP Relay Lobby verification (`tools/lobby_server.py`) | **2,700 / 2,700 bit-identical safe points, 0 desyncs** |
 
-Reproduce anytime with:
+The shorter automated rollback check uses the following command. It exercises the failing setting on the enhanced v1.1.1 player.
 
 ```sh
 KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14 \

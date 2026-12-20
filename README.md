@@ -1,5 +1,7 @@
 # OpenMKGold
 
+**[Play online with a friend](#play-online)** · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
+
 **[Download OpenMKGold for Windows, Linux or macOS](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Setup help](docs/play.md) · [Update an existing installation](docs/updates.md)
 
 Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own Dreamcast **US V1.006** disc image (Redump Rev 1, `T-9701N`). The **one-time setup window** lets you pick your `.chd` or `.gdi` and choose display settings. The launcher checks the disc's boot file and builds the player automatically. No Dreamcast BIOS is required.
@@ -30,6 +32,35 @@ Choose your **[v1.1.1 package](https://github.com/CodaLilitari/OpenMKGold/releas
 
 [Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
 
+## Play online
+
+**Both players** need the same release and US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
+
+**For v1.1.1, set Rollback to `0` on both computers.** Highlight **Rollback** and press Left eight times from the default `8`. This avoids a [checkpoint error seen in testing](docs/online.md#connection-help).
+
+### Play directly with a friend
+
+1. **Player 1 shares their address privately.** On the same Wi-Fi or wired network, find the host's local IPv4 address in network settings or under the active adapter in `ipconfig` on Windows. Over the internet, use the host's public IPv4 address if UDP port `7845` can reach their PC. Otherwise use a [shared relay](#use-a-relay).
+2. **Player 1 hosts.** Choose **Create Lobby**. Leave **Connection** on **Direct**, **Port** at `7845` and **Input Delay** at `2`. Set **Rollback** to `0` and choose **Host Match**. Wait for Player 2.
+3. **Player 2 joins.** Choose **Direct Join → Direct**. Highlight **Host**, press **Delete** and type Player 1's address followed by `:7845`. For example, if their address is `192.168.1.23`, enter `192.168.1.23:7845`. Set **Rollback** to `0` and choose **Join Match**.
+
+| Player 1 · Create Lobby | Player 2 · Direct Join |
+| --- | --- |
+| ![Direct host on port 7845 with delay 2 and rollback 0](docs/screenshots/enhanced/host.png) | ![Example host address 192.168.1.23:7845 with rollback 0](docs/screenshots/enhanced/join.png) |
+
+### Start the fight
+
+The game restarts to connect. Look for **P1** or **P2** and a ping in the top right. **Player 1** presses Start at the title screen and chooses **Arcade → 1 on 1 Kombat** with `J` or the gamepad's bottom button. At **Select Your Fighter**, **Player 2 presses Start** (`Enter` on the keyboard). Once both cursors appear, pick your fighters. This also works after joining a relay room.
+
+### Use a relay
+
+Ask the organizer for the server address or [run the included lobby server](docs/online.md#run-a-lobby-server). Both players enter its address and port under **Online → Server**. The default `127.0.0.1:7847` points to your own PC. There is no public server selected by default.
+
+1. **Player 1** opens **Create Lobby**, changes **Connection** to **Relay**, picks a **Room Code** such as `5632`, sets **Rollback** to `0` and chooses **Host Match**.
+2. **Player 2** opens **Direct Join**, changes **Connection** to **Relay**, enters the same code, checks **Server**, sets **Rollback** to `0` and chooses **Join Match**. Then [start the fight](#start-the-fight).
+
+**Empty room list?** On the same network, Player 2 can open **Find Lobby** before Player 1 hosts. If the room never appears, use **Direct Join**. [Browsing rooms](docs/online.md#browsing-rooms) · [Public lobby chat](docs/online.md#lobby-chat) · [Connection help](docs/online.md#connection-help)
+
 ## Screenshots
 
 | Local character select | Cyber Sub-Zero vs. Smoke |
@@ -51,7 +82,7 @@ The lobby screenshots use test rooms and messages on a local server.
 - **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Turn off **Online & Extra Fighters** in setup for the original menu and grid.
 - **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
 - **Options → Blood** lets you choose oil or red for cyborgs in enhanced offline play. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
-- Select **Online** below **Tournament** to open [Online Kombat](docs/online.md). Browse six rooms per page, create a lobby, join directly or use lobby chat. The lobby server supports typed messages and gamepad quick replies.
+- [Online Kombat](#play-online) supports direct connections, relay rooms and [public lobby chat](docs/online.md#lobby-chat) with typed messages or gamepad quick replies.
 - **Local controls** support a keyboard, one gamepad, keyboard versus gamepad or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
 - **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.
 
@@ -85,9 +116,9 @@ python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tm
 # Two local gamepads
 /tmp/openmkgold-dist/OpenMKGold --bindings /tmp/openmkgold-dist/controls-2pads.txt
 
-# Online 2P Rollback Netplay
-/tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2 --rollback 8
-/tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845 --rollback 8
+# Direct online play with a manually built player (one command per PC)
+/tmp/openmkgold-dist/OpenMKGold --host 7845 --input-delay 2
+/tmp/openmkgold-dist/OpenMKGold --join HOST_IP:7845
 ```
 
 On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_64-linux-gnu/libFLAC.so.14` (or install your distro's `libflac`). On Windows, pass `--sdl PATH/TO/SDL3-devel` to `tools/build_gold.py`.
@@ -99,10 +130,10 @@ On WSL/Linux with `cdfl`-compressed CHD tracks, export `KR_LIBFLAC=/usr/lib/x86_
 - **Native Shinobi 1.43 controller library ([`docs/controls.md`](docs/controls.md)):** All 5 `pd*` peripheral functions replaced natively (`native/pad-us-v1.006.csv`, `native/mkg_pad.c`) via `kr_maple_port_read`. Combined with native files and saves, OpenMKGold runs with **0 GD-ROM calls, 0 Maple storage frames, and 0 Maple controller DMA frames**.
 - **Full 3-layer audio ([`docs/sound.md`](docs/sound.md)):** `MANATEE.DRV` stereo PCM16 Sofdec movie soundtracks, `AUDIO64.DRV` v1.80c.2 ADPCM fight SFX & announcer voices, and all 50 Red Book CD-DA music tracks streamed directly from `.chd`.
 - **True 16:9 widescreen, hardware MSAA, HD scaling, texture packs & save states ([`docs/play.md`](docs/play.md)):** Direct `.chd` player mode with `--scale N` (1280×960 / 1708×960 / 2562×1440), hardware `--msaa 2|4|8`, unstretched `--wide` 16:9 3D arenas with centered 4:3 HUD (verified bit-identical `KR_STATE_HASHES` to 4:3), `--dump-textures` / `--textures` replacement packs, and `F5`/`F9` save states + dirty-page rewind (`0` unmarked pages across 40 replayed safe points).
-- **2-player local & online rollback netplay ([`docs/controls.md`](docs/controls.md), [`docs/online.md`](docs/online.md)):** Fighting-game keyboard, gamepad, and fight-stick bindings (`play/controls.txt`, `play/controls-2p.txt`) and live 2-player UDP rollback netplay (`--host` / `--join` / `--rollback 8`) verified across a full 6,900-frame Cyrax vs Baraka match at 105 ms RTT (**12 rollbacks, 0 stall frames, 0 desyncs, 6,900/6,900 bit-identical safe points**).
+- **Two-player matches.** [Local controls](docs/controls.md) support keyboard, gamepad and fight sticks. The v1.1.1 enhanced player reached a fight over direct UDP and through a relay on one machine with rollback off. See [test results and the rollback limitation](docs/online.md#measured-verification-on-mortal-kombat-gold).
 - **Expanded symbol map (`symbols/mkg_us_v1.006.csv`):** **295 confirmed symbols** spanning Shinobi 1.43 `gdFs*`/`bu*`/`syChain*`/`pd*`, Kamui 1.10, Audio64 `ac*`/`am*`, Sofdec `mw*`, and Eurocom MK Gold game functions (with shared MK4 names cross-matched via [OpenMK4](https://github.com/CodaLilitari/OpenMK4) / [mk4decomp](https://github.com/nathan-casabieille/mk4decomp)).
 
-[Play guide](docs/play.md) · [Online rollback](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
+[Play guide](docs/play.md) · [Online play](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
 
 ## Roadmap
 
@@ -122,7 +153,7 @@ The current playable build provides a reference for checking each native replace
 - `python3 -B -m unittest discover tests` — offline unit tests (disc wrapper, VMU save parser, symbol map, native override CSVs, and local builder).
 - `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` — verifies all 7 deterministic baseline cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc` (pass `--native` for native-library runners, asserting 0 GD-ROM calls).
 - `python3 -B tools/check_saves.py [--native] RUNNER 1ST_READ.BIN TRACKS` — verifies VMU Save, Load, and Erase byte-for-byte against `data/saves-us-v1.006.json` (with 0 Maple storage frames under `--native`).
-- `python3 -B tools/check_play.py PLAY 1ST_READ.BIN DISC.chd --online` — verifies 1280×960 HD rendering, texture dumping, custom texture pack replacement, save-state reload parity, and 2P UDP rollback netplay.
+- `python3 -B tools/check_play.py PLAY 1ST_READ.BIN DISC.chd` checks HD rendering, texture replacement and state reload. Add `--online` to exercise the [rollback test](docs/online.md#earlier-rollback-benchmark).
 
 ## No game data in this repository
 

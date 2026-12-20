@@ -2,6 +2,8 @@
 
 The default [controls](../play/controls.txt) let you use a keyboard or an SDL3 gamepad. After [graphical setup](play.md#one-time-setup), the active files are in `game/` inside the unpacked folder. In the separate [Python launcher](../tools/gold_launcher.py), choose **Offline controls** for solo play or local Versus. For Host and Join, each computer sends one local player's input. The launcher keeps the keyboard and gamepad together on that player's port.
 
+**Playing from two PCs?** See [how to host or join](../README.md#play-online). At character select, Player 2 presses **Start** (`Enter`) for the second cursor. The extra local bindings are for two people sharing a PC.
+
 ## Keyboard layouts
 
 If the key just left of `1` is labeled `^`, use `key:^` or `key:Caret` in your controls file. For example, `a = key:J key:Space key:^ pad:south` adds that key to Low Punch and Select. The bindings display calls it `key:Grave`. Shift+6 is a separate input.
