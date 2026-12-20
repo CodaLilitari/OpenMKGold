@@ -30,7 +30,9 @@ Window hotkeys reserved by `kr_play`: `Esc` quit, `F5` save state, `F9` load sta
 
 To change [cyborg Smoke's costume](local-robots.md#smokes-costumes), hold **Start** and tap **Low Punch** on Smoke. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Press Low Punch again to select the outfit you see.
 
-In enhanced offline play, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood).
+With **Online & Extra Fighters** enabled, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade.
+
+To play as [Meat](meat.md) locally or online with **Online & Extra Fighters** enabled, use the same flip on any fighter. Keep flipping past the normal outfits until the red skull appears. Confirm with Low Punch alone. One more flip returns to the default costume.
 
 For [Human Smoke](local-robots.md#human-smoke) in enhanced offline play, select Hidden and release Select. Tap Up, Right, Right to reach Smoke. Press **Block + Run** together (`Q` + `E`, `L` + `O`, or both shoulder buttons).
 

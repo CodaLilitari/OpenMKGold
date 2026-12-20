@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.4** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.5** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -22,11 +22,38 @@ Two Linux players reached a fight using two frames of input delay, rollback 8 an
 
 ## After connecting
 
-The game restarts on both PCs. Watch the top right for **SYNC**, then your player number and round-trip time. Player 1 starts the game and selects **Arcade → 1 on 1 Kombat**. At **Select Your Fighter**, Player 2 presses **Start** (`Enter`). Pick your fighters with the bottom gamepad button, `J` or Space.
+The game restarts on both PCs. Watch the top right for **SYNC**, then your player number and round-trip time. Player 1 presses Start, optionally changes [cyborg blood](#meat-and-cyborg-blood) in Options and selects **Arcade → 1 on 1 Kombat**. At **Select Your Fighter**, Player 2 presses **Start** (`Enter`). Pick your fighters with the bottom gamepad button, `J` or Space.
 
 | Player 1 chooses 1 on 1 Kombat | Player 2 joins with Start |
 | --- | --- |
 | ![Player 1 ready with 1 on 1 Kombat highlighted](screenshots/enhanced/online-mode.png) | ![Player 2's screen with red 1 and green 2 cursors on the roster](screenshots/enhanced/online-select.png) |
+
+## Meat and cyborg blood
+
+1. **Connect first.** Creating or joining a match restarts the game. Wait for P1 and P2 to appear on the respective screens, then have Player 1 press Start at the title screen.
+2. **Choose the blood setting together.** Before starting Arcade, Player 1 can open **Options → Blood** and press Left or Right. **Cyborg Oil** is the default. **Cyborg Red** restores red blood. **Blood Disabled** turns blood off for everyone. The choice applies to both players for this online session.
+3. Return to the main menu and start **Arcade → 1 on 1 Kombat**. Player 2 presses Start when the roster appears.
+4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. Take turns flipping if you share a tile.
+
+The shortcut works on all 23 online portraits. Both players keep their chosen fighter's moves. Only Cyrax and Sektor bleed oil online. Meat bleeds red when blood is on, even if you picked him on a cyborg. Smoke, Human Smoke and Cyber Sub-Zero remain local extras.
+
+| Player 2 sees the shared setting | Both players have picked Meat |
+| --- | --- |
+| ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
+
+### Connection checks for v1.1.5
+
+We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollback** 8 and simulated network lag (`KR_NET_LAG=40:10`). Each row compares the complete `KR_STATE_HASHES` logs from both players after rollback. The [roster state](../native/mkg_roster.c) includes the two costume choices, blood option and particle marks. The [roster tests](../tests/test_roster.c) check that a rewind restores them.
+
+| Connection | Scenario | Matching checks | Rollbacks P1 / P2 |
+| --- | --- | ---: | ---: |
+| Direct | Cyrax vs. Baraka, default oil | 5,740 / 5,740 | 26 / 20 |
+| Direct | Meat on Scorpion vs. Cyrax, oil | 5,600 / 5,600 | 12 / 48 |
+| Direct | Both players choose Meat on Cyrax and Sektor | 5,050 / 5,050 | 20 / 15 |
+| Relay | Cyrax vs. Meat on Baraka, red | 6,830 / 6,830 | 36 / 31 |
+| Relay | Meat on Scorpion vs. Cyrax, red | 6,490 / 6,490 | 12 / 63 |
+
+[Compare oil and red on the same hit](screenshots/enhanced/README.md#online-meat-and-cyborg-blood). These tests used loopback connections. Performance over the internet also depends on the route and the players' computers.
 
 ## Connection help
 

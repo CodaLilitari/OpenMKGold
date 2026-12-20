@@ -171,12 +171,16 @@ void mkg_cyber_upload(kr_ctx *c) {
     if (!page) mkg_cyber_hud_texture(c, page, buf);
     if (page == 12 && c->pr == 0x8c0618e0u) robot_ladder_upload(c, buf);
     if (page >= 6 && page <= 9 && c->pr == 0x8c0618e0u &&
-        cyber_player(c, page & 1u) && (buf & 0xffffffu) >= 64u &&
+        (cyber_player(c, page & 1u) || meat_locked(page & 1u)) && (buf & 0xffffffu) >= 64u &&
         (buf & 0xffffffu) <= 0xfc0000u && kr_is_ram(buf) &&
         kr_read32(c, buf - 64) == 0x76312e30u && kr_read32(c, buf - 60) == 0x40040u &&
         kr_read32(c, buf - 32) == 0x01000200u) {
         unsigned p = page & 1u, tag = robot_key(p);
         unsigned key = kr_read32(c, 0x8c2f2154u + 4 * page);
+        if (page >= 8 && meat_locked(p) &&
+            (key == (MEAT_VS_KEY | MEAT_VS_SC) || key == (MEAT_VS_KEY | MEAT_VS_SE))) {
+            meat_vs_upload(c, buf);
+        }
         int human = tag == HUMAN_KEY;
         int body = page < 8 && (human ? (key == (tag | SZ_MAIN) || key == (tag | SZ_MASKED_ALT))
                                      : (key == (tag | SE_MAIN) || key == (tag | SE_ALT)));
@@ -272,6 +276,10 @@ static int human_vs_separate(kr_ctx *c, unsigned p) {
 
 void mkg_cyber_vs_load(kr_ctx *c) {
     unsigned p = c->pr == 0x8c13c094u;
+    if ((p || c->pr == 0x8c13c058u) && meat_locked(p) && meat_art(1)) {
+        meat_vs_load(c, p, f_8c0ec620);
+        return;
+    }
     if ((p || c->pr == 0x8c13c058u) && cyber_player(c, p) &&
         (kr_read32(c, 0x8c2f3104u) << 2) == 0x8c5891a0u + 15u * mkg_robot_id(p)) {
         if (human_smoke(c, p)) {
@@ -294,7 +302,9 @@ void mkg_cyber_vs_load(kr_ctx *c) {
 
 void mkg_cyber_vs_draw(kr_ctx *c) {
     unsigned p = c->pr == 0x8c13ad9eu;
-    if ((p || c->pr == 0x8c13ad60u) && cyber_player(c, p) &&
+    if ((p || c->pr == 0x8c13ad60u) && meat_locked(p) && meat_art(1)) {
+        kr_write32(c, 0x8c2f3130u, meat_vs_id(c, p));
+    } else if ((p || c->pr == 0x8c13ad60u) && cyber_player(c, p) &&
         kr_read32(c, 0x8c2f3130u) == mkg_robot_id(p)) {
         unsigned id = human_smoke(c, p) ? (human_vs_separate(c, p) ? 22 : 4)
                                        : (cyber_vs_cyrax(c, p) ? 20 : 22);

@@ -2,6 +2,34 @@
 
 The 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
 
+## Meat
+
+These frames show the [offline costume shortcut](../../meat.md) in a development build after v1.1.4. The Windows x64 player used for all seven frames had SHA-256 `b3e4b21d0609bc28516bfec862f5a7790f92d3d45899407d5b6e26d4045711e6`. The [offline driver](../../agent.md) captured full 640 × 480 game frames at scale 1. Frame numbers are local to each session.
+
+| Scorpion after three flips · 3,802 | Arcade ladder · 4,727 |
+| --- | --- |
+| ![Meat appears on the selected portrait](meat-select.png) | ![Meat climbs the tower beside Tanya](meat-ladder.png) |
+| Cyrax after two flips vs. Baraka · 4,106 | Scorpion's spear vs. Tanya · 5,168 |
+| ![Meat faces Baraka](meat-versus.png) | ![Meat uses Scorpion's spear](meat-spear.png) |
+| Only P1 has flipped Cyrax twice · 3,939 | Both players have flipped Cyrax twice · 4,379 |
+| ![P1 badge on the shared Cyrax tile](meat-shared.png) | ![Both players use Meat](meat-mirror.png) |
+
+Smoke and Cyber Sub-Zero both selected Meat after two flips each. With Cyborg Oil on, the spear hit produced red blood at frame 4,648.
+
+![Meat on Smoke spears Meat on Cyber Sub-Zero](meat-robots.png)
+
+## Online Meat and cyborg blood
+
+These [v1.1.5 tests](../../online.md#meat-and-cyborg-blood) used two connected Windows x64 players with SHA-256 `8479956d714539051d191ffcb9b845365267ca576d66583156d1fb08a946b72d`. The players ran with `--scale 1`, scripted controller inputs and `--shot`. The full frames below are identified by render request within each run. P1 or P2 and the measured ping appear at the top right.
+
+| Direct, both players selecting Meat · P2 3,270 | Same match, Cyrax and Sektor moves · P2 4,120 |
+| --- | --- |
+| ![Meat on the first and fifth rows](net-meat-select.png) | ![Two Meat fighters with Cyrax and Sektor labels](net-meat-duel.png) |
+| Relay, shared Blood option · P2 2,540 | Same match, Meat on Baraka · P1 4,580 |
+| ![The guest sees Cyborg Red](net-blood-options.png) | ![Cyrax faces Meat in the relay match](net-meat-versus.png) |
+| Direct, Cyborg Oil · P1 4,070 | Relay, Cyborg Red · P1 5,270 |
+| ![Cyrax takes the spear hit and bleeds black oil](net-blood-oil.png) | ![Cyrax bleeds red after the same hit](net-blood-red.png) |
+
 ## Online play in v1.1.2
 
 | Create Lobby | Direct Join |

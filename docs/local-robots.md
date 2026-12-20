@@ -16,7 +16,7 @@ Highlight **Smoke** on the far left of the fifth row. The charcoal outfit is sel
 | Release both and let the portrait finish turning | Wait for purple Smoke | Wait for purple Smoke |
 | Confirm the outfit | Press J or Space | Press South |
 
-Repeat the flip before confirming to return to charcoal. Each player can choose a different outfit. Both cyborg portraits face the opposite way from Cyrax on the roster and the arcade ladder.
+Starting in v1.1.5, Smoke cycles through **charcoal → purple → [Meat](meat.md) → charcoal**. Each player can choose a different outfit. Both cyborg portraits face the opposite way from Cyrax on the roster and the arcade ladder.
 
 | Charcoal | During the flip | Purple |
 | --- | --- | --- |
@@ -24,11 +24,13 @@ Repeat the flip before confirming to return to charcoal. Each player can choose 
 
 ## Cyborg blood
 
-In enhanced offline play, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
+With **Online & Extra Fighters** enabled, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
 
-- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, both outfits of cyborg Smoke and Cyber Sub-Zero bleed black oil. Human Smoke bleeds red. All other fighters keep their normal effects.
+- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, both outfits of cyborg Smoke and Cyber Sub-Zero bleed black oil. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
 - **Blood On  Cyborg Red** restores red blood for the cyborgs.
 - **Blood Disabled** turns off blood for everyone.
+
+In an [online match](online.md#meat-and-cyborg-blood), Player 1 chooses the setting after connecting and before starting Arcade. Both players see it. Cyrax and Sektor are the two online cyborgs. Smoke and Cyber Sub-Zero are local extras.
 
 The game keeps the oil or red choice for the current session. VMU saves keep the original blood on/off setting. Stage decorations and cinematics retain their original colors.
 

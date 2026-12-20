@@ -47,7 +47,7 @@ void mkg_cyber_smoke_attach(kr_ctx *c) {
 /* An actor must be a stock robot or a confirmed mechanical variant on
  * this side. Scorpion, Sub-Zero and Human Smoke share the same move IDs. */
 static int oil_victim(kr_ctx *c, unsigned p, uint32_t id) {
-    if (rs.red_blood) return 0;
+    if (rs.red_blood || kr_read32(c, RAM_P1_MEAT + 4 * p)) return 0;
     if (id == 20 || id == 22) return 1; /* Cyrax, Sektor */
     if (id != 0 && id != 4) return 0;
     return cyber_player(c, p) && !human_smoke(c, p);
@@ -91,7 +91,7 @@ void mkg_cyber_particle_spawn(kr_ctx *c) {
     /* Always overwrite previous marks on successful reuse, including
      * non-blood allocations. The caller sets object +48 after this hook. */
     rs.particle[slot] = 0;
-    if (owner && !kr_overlay_classic_mode() && !kr_overlay_is_online()) {
+    if (owner && !kr_overlay_classic_mode()) {
         for (unsigned p = 0; p < 2; ++p) {
             if (kr_read32(c, 0x8c3162f4u + 4 * p) != owner) continue;
             uint32_t id = kr_read32(c, RAM_P1_FIGHTER + 8 * p);

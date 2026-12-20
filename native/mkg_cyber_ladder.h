@@ -19,7 +19,9 @@ static uint32_t robot_ladder_geo(kr_ctx *c)
 
 static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
 {
-    if (!cyber_player(c, 0) && !cyber_player(c, 1)) return;
+    unsigned player = kr_read32(c, 0x8c33619cu) == 1 ? 0 : 1;
+    int meat = meat_locked(player);
+    if (!meat && !cyber_player(c, 0) && !cyber_player(c, 1)) return;
     uint32_t geo = robot_ladder_geo(c);
     if (!geo || !kr_is_ram(pixels) || (pixels & 0xffffffu) < 64u ||
         (pixels & 0xffffffu) > 0xf80000u || kr_read32(c, pixels - 64) != 0x76312e30u ||
@@ -31,11 +33,10 @@ static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
      * so the stock filter can never sample a neighboring portrait. */
     static const unsigned tile_x[] = {0, 360, 424};
     /* There is one climbing player. Both gray forms share a private tile. */
-    unsigned player = kr_read32(c, 0x8c33619cu) == 1 ? 0 : 1;
     uint32_t src[58 * 58];
     for (unsigned i = 0; i < 3; ++i) {
         unsigned portrait = i == 1 && human_smoke(c, player) ? HUMAN_PORTRAIT : HIDDEN_COUNT + i;
-        read_portrait(kr_ram + (pixels & 0xffffffu), portrait, src);
+        if (!meat || i || !meat_tile(src)) read_portrait(kr_ram + (pixels & 0xffffffu), portrait, src);
         for (unsigned y = 0; y < 60; ++y) {
             unsigned sy = y == 0 ? 0 : y == 59 ? 57 : y - 1;
             for (unsigned x = 0; x < 60; ++x) {
@@ -77,12 +78,18 @@ static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
 static void robot_ladder_player(kr_ctx *c)
 {
     unsigned p = kr_read32(c, 0x8c33619cu) == 1 ? 0 : 1;
-    if (!cyber_player(c, p)) return;
+    int meat = meat_locked(p);
+    if (!meat && !cyber_player(c, p)) return;
     uint32_t geo = robot_ladder_geo(c);
-    unsigned smoke = mkg_robot_id(p) == 0;
+    unsigned smoke = !meat && mkg_robot_id(p) == 0;
     unsigned i = smoke ? 1u + !!rs.purple[p] : 0u;
     uint32_t g = geo + LADDER_GEO_BYTES + i * LADDER_STRIDE;
     uint32_t original = smoke ? 0x579adcu : 0x579b5cu;
+    if (meat) {
+        unsigned id = kr_read32(c, RAM_P1_FIGHTER + p * 8);
+        if (id > 22) return;
+        original = kr_read32(c, 0x8c324908u + 4 * id) << 2;
+    }
     /* Unlike the HUD, these handles are unsigned RAM word offsets. */
     if (geo && kr_read32(c, 0x8c2f3108u) == original >> 2 &&
         kr_read32(c, g + 244) == g + 224 && kr_read32(c, g + 228) == g)

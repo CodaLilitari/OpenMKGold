@@ -103,13 +103,20 @@ jobs:
           4. Use the same launcher next time. Keep your image in its original location.
              Run the launcher with --setup to reopen the setup window.
 
-          Enhanced offline play
-          - Options > Blood. Use Left or Right for Cyborg Oil, Cyborg Red or Blood
-            Disabled. Oil applies only to Cyrax, Sektor, cyborg Smoke and Cyber
-            Sub-Zero. Human Smoke bleeds red when blood is on.
-          - Smoke's costume. Hold Start, tap Low Punch and release both. Wait for
-            the portrait to turn, then confirm with Low Punch. On a keyboard use
-            Enter and J, then J. On a pad use Start/Menu and South, then South.
+          Enhanced play
+          - Meat. On any fighter, hold Start and tap Low Punch. Release both
+            and wait for each flip. Repeat until the skull appears. Confirm
+            with Low Punch alone. Use Enter + J, then J, or Start/Menu + the
+            bottom face button, then the bottom button alone.
+          - Options > Blood. Press Left or Right for Cyborg Oil, Cyborg Red
+            or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
+            blood is on, even on a cyborg's portrait.
+          - Online. Use the same version on both PCs. Once connected, Player 1
+            can set Blood for both players before starting Arcade. When Player
+            2 joins on character select with Start, either player can pick Meat.
+
+          Extra fighters in local play
+          - Smoke's purple outfit. Flip Smoke once and confirm with Low Punch.
           - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
             On Smoke, press Block + Run together (Q + E or both shoulder buttons).
 
@@ -226,13 +233,20 @@ jobs:
           4. Use the same launcher next time. Keep your image in its original location.
              Run the launcher with --setup to reopen the setup window.
 
-          Enhanced offline play
-          - Options > Blood. Use Left or Right for Cyborg Oil, Cyborg Red or Blood
-            Disabled. Oil applies only to Cyrax, Sektor, cyborg Smoke and Cyber
-            Sub-Zero. Human Smoke bleeds red when blood is on.
-          - Smoke's costume. Hold Start, tap Low Punch and release both. Wait for
-            the portrait to turn, then confirm with Low Punch. On a keyboard use
-            Enter and J, then J. On a pad use Start/Menu and South, then South.
+          Enhanced play
+          - Meat. On any fighter, hold Start and tap Low Punch. Release both
+            and wait for each flip. Repeat until the skull appears. Confirm
+            with Low Punch alone. Use Enter + J, then J, or Start/Menu + the
+            bottom face button, then the bottom button alone.
+          - Options > Blood. Press Left or Right for Cyborg Oil, Cyborg Red
+            or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
+            blood is on, even on a cyborg's portrait.
+          - Online. Use the same version on both PCs. Once connected, Player 1
+            can set Blood for both players before starting Arcade. When Player
+            2 joins on character select with Start, either player can pick Meat.
+
+          Extra fighters in local play
+          - Smoke's purple outfit. Flip Smoke once and confirm with Low Punch.
           - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
             On Smoke, press Block + Run together (Q + E or both shoulder buttons).
 
@@ -366,13 +380,20 @@ jobs:
           4. Use the same launcher next time. Keep your image in its original location.
              Run the launcher with --setup to reopen the setup window.
 
-          Enhanced offline play
-          - Options > Blood. Use Left or Right for Cyborg Oil, Cyborg Red or Blood
-            Disabled. Oil applies only to Cyrax, Sektor, cyborg Smoke and Cyber
-            Sub-Zero. Human Smoke bleeds red when blood is on.
-          - Smoke's costume. Hold Start, tap Low Punch and release both. Wait for
-            the portrait to turn, then confirm with Low Punch. On a keyboard use
-            Enter and J, then J. On a pad use Start/Menu and South, then South.
+          Enhanced play
+          - Meat. On any fighter, hold Start and tap Low Punch. Release both
+            and wait for each flip. Repeat until the skull appears. Confirm
+            with Low Punch alone. Use Enter + J, then J, or Start/Menu + the
+            bottom face button, then the bottom button alone.
+          - Options > Blood. Press Left or Right for Cyborg Oil, Cyborg Red
+            or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
+            blood is on, even on a cyborg's portrait.
+          - Online. Use the same version on both PCs. Once connected, Player 1
+            can set Blood for both players before starting Arcade. When Player
+            2 joins on character select with Start, either player can pick Meat.
+
+          Extra fighters in local play
+          - Smoke's purple outfit. Flip Smoke once and confirm with Low Punch.
           - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
             On Smoke, press Block + Run together (Q + E or both shoulder buttons).
 
@@ -470,6 +491,13 @@ jobs:
           sha256sum openmkgold-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cat > /tmp/release-notes.md <<'EOF'
+          ### New in RELEASE_TAG
+
+          - **[Play as Meat](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/meat.md)** on any of 25 local or 23 online portraits. Hold Start and tap Low Punch, release both and wait for the flip. Repeat until the red skull appears, then confirm with Low Punch alone. Each player keeps their fighter's moves. The 20-win Group unlock still works.
+          - The select, versus and ladder portraits use Meat's model from your disc. [See the in-game captures](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/enhanced/README.md#meat).
+          - **Cyborg blood works online.** After connecting, Player 1 can open **Options → Blood** before starting Arcade. Left or Right chooses Cyborg Oil, Cyborg Red or Blood Disabled for the session. Only cyborgs bleed oil. Meat bleeds red when blood is enabled.
+          - Update both computers before connecting. [Online checks and instructions](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#meat-and-cyborg-blood) cover direct and relay play.
+
           ### Download and play
 
           **[Download Windows x64 Full](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64-full.zip)** for the simplest setup. Python and the C compiler are included. Setup runs offline without changing PATH.
@@ -480,9 +508,9 @@ jobs:
 
           Each package includes SDL3 and Katana. Unpack everything into a fresh writable folder outside Git. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or Mac. In [one-time setup](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#one-time-setup), choose your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI and click **Extract Assets & Complete One-Time Setup**. No game data is included.
 
-          **Upgrading on Windows?** Updaters through v1.1.3 select the smaller ZIP. To switch to Full, [install in a new folder and transfer your VMU saves](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md). From RELEASE_TAG onward, updates retain your package choice.
+          **Upgrading on Windows?** Updaters through v1.1.3 select the smaller ZIP. To switch to Full, [install in a new folder and transfer your VMU saves](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md). From v1.1.4 onward, updates retain your package choice.
 
-          ### One-time setup in RELEASE_TAG
+          ### One-time setup
 
           - Windows Full uses the bundled LLVM-MinGW compiler and linker. Both Windows packages include CPython 3.14.11.
           - **Check Tools** tests Python and the compiler without a disc. Use **Browse for Python** to choose a different interpreter for this session.
@@ -493,7 +521,7 @@ jobs:
 
           - Update both PCs. The v1.1.2 rollback fix is included. Leave **Rollback** at `8` with **Input Delay** at `2`.
           - [Host or join a match](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#play-online) using the illustrated guide. The [Spanish](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.es.md), [Brazilian Portuguese](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.pt-BR.md) and [French](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.fr.md) guides also cover the updated settings.
-          - [Previous direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#rollback-in-v112) reached a fight with rollback active and matching game states on Linux. Windows direct play also passed. Tests used two instances on one machine.
+          - [Direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#meat-and-cyborg-blood) used two Windows players on one computer with simulated network lag and rollback enabled.
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           gh release create "$TAG" openmkgold-* SHA256SUMS.txt \

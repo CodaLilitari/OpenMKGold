@@ -157,10 +157,11 @@ void f_8c15ca00(kr_ctx *c) {
     kr_write8(c, RAM_BLOOD_ON, !kr_read8(c, RAM_BLOOD_ON));
 }
 
-static void check_controls(void) {
+static void check_controls(int network) {
     kr_ctx c = {0};
     memset(&rs, 0, sizeof rs);
-    online = classic = 0;
+    online = network;
+    classic = 0;
     kr_write8(&c, RAM_BLOOD_ON, 1);
     kr_write32(&c, RAM_BLOOD_LABEL, 0x8c3377d0u);
     /* The save byte remains boolean. Only this row changes during layout. */
@@ -178,16 +179,13 @@ static void check_controls(void) {
         mkg_options_blood(&c);
     }
     expected_label = NULL;
-    for (unsigned mode = 0; mode < 2; ++mode) {
-        online = mode;
-        classic = !online;
-        mkg_options_refresh(&c);
-        mkg_options_blood(&c);
-        assert(!kr_read8(&c, RAM_BLOOD_ON));
-        mkg_options_blood(&c);
-        assert(kr_read8(&c, RAM_BLOOD_ON) == 1 && !rs.red_blood);
-    }
-    classic = online = 0;
+    classic = 1;
+    mkg_options_refresh(&c);
+    mkg_options_blood(&c);
+    assert(!kr_read8(&c, RAM_BLOOD_ON));
+    mkg_options_blood(&c);
+    assert(kr_read8(&c, RAM_BLOOD_ON) == 1 && !rs.red_blood);
+    classic = 0;
     /* Run is a normal confirmation again and cannot change either blood setting. */
     for (unsigned red = 0; red < 2; ++red) {
         rs.red_blood = red;
@@ -204,10 +202,11 @@ static void check_controls(void) {
     }
 }
 
-static void check_all_victims(void) {
+static void check_all_victims(int network) {
     kr_ctx c = {0};
     c.pr = 0x8c073422u;
-    online = classic = 0;
+    online = network;
+    classic = 0;
     kr_write32(&c, 0x8c2f3130u, 0x309d3cu / 4u);
     for (unsigned p = 0; p < 2; ++p) {
         memset(&rs, 0, sizeof rs);
@@ -231,7 +230,7 @@ static void check_all_victims(void) {
                 rs.human[p] = variant == 3;
                 kr_write32(&c, RAM_P1_FIGHTER + 8 * p, variant == 0 ? 4 : 0);
                 mkg_cyber_particle_spawn(&c);
-                assert(rs.particle[0] == (!red && variant != 3 ? ROBOT_OIL : 0));
+                assert(rs.particle[0] == (!network && !red && variant != 3 ? ROBOT_OIL : 0));
             }
 #endif
         }
@@ -466,6 +465,154 @@ static void check_pair(unsigned smoke, unsigned costume) {
 }
 #endif
 
+/* Exercise the portrait renderer without distributing a mesh or a texture. */
+static void check_meat_art(void) {
+    meat_canvas *canvas = calloc(1, sizeof *canvas);
+    uint8_t *geo = calloc(1, MEAT_GEO_BYTES);
+    uint8_t *img = calloc(1, MEAT_IMG_BYTES);
+    assert(canvas && geo && img);
+    canvas->img = img + 64;
+    meat_pose pose = meat_turn((meat_vec){0}, 0, 0, 0);
+    const unsigned entry = (37 + 1) * 32;
+    geo[entry + 2] = 1; /* One strip, no valid vertices. */
+    assert(!meat_part(canvas, geo, 37, pose, 1, 1));
+    memset(geo + entry + 4, 0xff, 4);
+    assert(!meat_part(canvas, geo, 37, pose, 1, 1));
+
+    /* The nearer surface must cover the one behind it, in either draw order. */
+    meat_vertex a = {{1, 1, 0}, {0, 0, 1}, 0, 0}, b = a, d = a;
+    b.pos.x = d.pos.y = 8;
+    const uint8_t *pixel = canvas->rgb[2 * MEAT_SS + 2];
+    img[65] = 0xfc;
+    meat_triangle(canvas, a, b, d);
+    assert(pixel[0] > 128 && pixel[1] < 16);
+    img[64] = 0xe0;
+    img[65] = 0x83;
+    a.pos.z = b.pos.z = d.pos.z = -1;
+    meat_triangle(canvas, a, b, d);
+    assert(pixel[0] > 128 && pixel[1] < 16);
+    a.pos.z = b.pos.z = d.pos.z = 1;
+    meat_triangle(canvas, a, b, d);
+    assert(pixel[1] > 128 && pixel[0] < 16);
+    free(img);
+    free(geo);
+    free(canvas);
+}
+
+/* Synthetic appearance rows exercise each kind of repeated costume.
+ * The chosen body is a per-player flag, never a fifth guest index. */
+static void check_meat(void) {
+    kr_ctx c = {0};
+    static const unsigned char looks[][4] = {{0,1,0,1}, {0,1,2,1}, {0,1,0,3}};
+    for (unsigned p = 0; p < 2; ++p) {
+        uint32_t flag = RAM_P1_MEAT + 4 * p, counter = RAM_P1_COSTUME + 4 * p;
+        uint32_t hidden = RAM_P1_HIDMODE + 4 * p;
+        memset(&rs, 0, sizeof rs);
+        classic = online = 0;
+        kr_write32(&c, RAM_P1_SLOT + 4 * p, 1);
+        kr_write32(&c, flag, 0);
+        kr_write32(&c, hidden, 0);
+        kr_write8(&c, 0x8c3371f8u, 20);
+        for (unsigned row = 0; row < 3; ++row) {
+            for (unsigned i = 0; i < 4; ++i)
+                kr_write8(&c, 0x8c32ce78u + 80 + i, looks[row][i]);
+            unsigned last = row ? row + 1 : 1;
+            assert(meat_next_outfit(&c, 1, 0) == 1);
+            assert(meat_next_outfit(&c, 1, 1) == (row ? last : 0));
+            assert(!meat_next_outfit(&c, 1, last));
+            kr_write32(&c, counter, (last + 1) & 3);
+            meat_flip_done(&c, p, last);
+#ifdef MKG_EXTRA_FIGHTER
+            assert(!rs.meat[p]);
+#else
+            assert(rs.meat[p] == 1 && !rs.meat[1 - p]);
+            assert(!kr_read32(&c, counter) && !kr_read32(&c, flag));
+            kr_write32(&c, counter, 1);
+            meat_flip_done(&c, p, 0);
+            assert(!rs.meat[p] && !kr_read32(&c, counter));
+#endif
+        }
+        rs.hidden_slot[p] = SMOKE_SLOT;
+#ifdef MKG_EXTRA_FIGHTER
+        assert(!meat_cell(&c, p));
+#else
+        assert(meat_cell(&c, p) == 25 && !meat_next_outfit(&c, 25, 1));
+#endif
+        for (unsigned mode = 0; mode < 3; ++mode) {
+            online = mode == 0;
+            classic = mode == 1;
+            kr_write32(&c, hidden, mode == 2);
+            kr_write32(&c, counter, 2);
+            meat_flip_done(&c, p, 1);
+            assert(!rs.meat[p] && kr_read32(&c, counter) == 2);
+        }
+        kr_write32(&c, hidden, 0);
+        kr_write32(&c, counter, 1);
+        meat_flip_done(&c, p, 1); /* Aborted turn. */
+        assert(!rs.meat[p]);
+#ifndef MKG_EXTRA_FIGHTER
+        for (unsigned earned = 0; earned < 2; ++earned) {
+            kr_write32(&c, flag, earned);
+            kr_write32(&c, counter, 2);
+            meat_flip_done(&c, p, 1);
+            assert(rs.meat[p] == 25);
+            meat_confirm(&c, p);
+            assert(meat_locked(p) && !meat_locked(1 - p));
+            assert(kr_read32(&c, flag) == 1 && !oil_victim(&c, p, 20));
+            assert(!oil_victim(&c, p, 22) && oil_victim(&c, 1 - p, 22));
+            meat_release(&c, p);
+            assert(kr_read32(&c, flag) == earned && !rs.meat[p]);
+        }
+        kr_write32(&c, flag, 0);
+        kr_write32(&c, counter, 2);
+        meat_flip_done(&c, p, 1);
+        assert(handle_dir(&c, p, 3) && !rs.meat[p]);
+        meat_confirm(&c, p);
+        assert(!kr_read32(&c, flag));
+#endif
+        kr_write32(&c, counter, 0);
+    }
+    memset(&rs, 0, sizeof rs);
+}
+
+/* Mirror the shared input path on both ports, including a fifth-row
+ * fighter and a regular portrait. Only the stock grid is available online. */
+static void check_online_meat(void) {
+    kr_ctx c = {0};
+    online = 1;
+    classic = 0;
+    memset(&rs, 0, sizeof rs);
+    assert(row5_count() == HIDDEN_COUNT);
+    for (unsigned p = 0; p < 2; ++p) {
+        kr_write32(&c, RAM_P1_SLOT + p * 4, 1);
+        kr_write32(&c, RAM_P1_HIDMODE + p * 4, 0);
+        kr_write32(&c, RAM_P1_MEAT + p * 4, 0);
+        kr_write32(&c, RAM_P1_COSTUME + p * 4, 2);
+        kr_write8(&c, 0x8c3371f8u, 20);
+        unsigned id = p ? 22 : 20;
+        for (unsigned i = 0; i < 4; ++i)
+            kr_write8(&c, 0x8c32ce78u + 4 * id + i, i & 1);
+        rs.hidden_slot[p] = p ? 3 : 0;
+        meat_flip_done(&c, p, 1);
+        meat_confirm(&c, p);
+#ifdef MKG_EXTRA_FIGHTER
+        assert(!rs.meat[p] && !kr_read32(&c, RAM_P1_MEAT + 4 * p));
+#else
+        assert(meat_locked(p) && (rs.meat[p] & MEAT_SLOT) == (p ? 23 : 1));
+        assert(kr_read32(&c, RAM_P1_MEAT + 4 * p) && !oil_victim(&c, p, id));
+#endif
+    }
+    meat_release(&c, 0);
+    assert(oil_victim(&c, 0, 20));
+#ifndef MKG_EXTRA_FIGHTER
+    assert(meat_locked(1) && !oil_victim(&c, 1, 22));
+#endif
+    meat_release(&c, 1);
+    assert(oil_victim(&c, 1, 22));
+    memset(&rs, 0, sizeof rs);
+    online = 0;
+}
+
 /* Synthetic US ladder page. Leave the base fighter and all CPU lookups intact. */
 static void check_ladder(void) {
     kr_ctx c = {0};
@@ -562,11 +709,18 @@ int main(void) {
     uint64_t hash = kr_state_hash(&c, KR_STATE_GAME);
     robot_audio.announcer.frame = 3;
     assert(kr_state_hash(&c, KR_STATE_GAME) == hash);
-    rs.hidden_slot[0] = 2;
+    rs.meat[1] = MEAT_LOCK | MEAT_OWNED | 23;
     assert(kr_state_hash(&c, KR_STATE_GAME) != hash);
+    rs.meat[1] = 0;
+    rs.red_blood = 1;
+    assert(kr_state_hash(&c, KR_STATE_GAME) != hash);
+    rs.meat[1] = MEAT_LOCK | MEAT_OWNED | 23;
+    rs.particle[4] = ROBOT_OIL;
+    rs.hidden_slot[0] = 2;
     assert(kr_state_checkpoint(&c, 2));
     assert(kr_state_rewind(&c, 1));
     assert(!rs.hidden_slot[0] && !robot_audio.announcer.frame);
+    assert(!rs.meat[1] && !rs.red_blood && !rs.particle[4]);
     kr_state_ring(0);
     kr_ram = calloc(1, 1u << 24);
     assert(kr_ram);
@@ -580,8 +734,11 @@ int main(void) {
         online = 1;
         check_player(p, 3);
     }
-    check_controls();
-    check_all_victims();
+    for (int network = 0; network < 2; ++network) {
+        check_controls(network);
+        check_all_victims(network);
+    }
+    online = 0;
     check_effects();
 #ifndef MKG_EXTRA_FIGHTER
     for (unsigned p = 0; p < 2; ++p) {
@@ -591,6 +748,9 @@ int main(void) {
     }
     check_human_texture();
 #endif
+    check_meat();
+    check_meat_art();
+    check_online_meat();
     check_ladder();
     free(kr_ram);
     return 0;

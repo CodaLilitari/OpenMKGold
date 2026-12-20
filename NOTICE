@@ -7,7 +7,8 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   lobby chat, keyboard and gamepad profiles, roster navigation, optional
   offline slot, disc-driven robot variants and audio, the local MCP
   interface, rollback startup fix, Python discovery and packaging, setup
-  diagnostics, Windows compiler packaging and regression tests.
+  diagnostics, Windows compiler packaging, Meat costume selection and
+  disc-based portraits, and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation
   Muse Code (muse-wonder-full-1.0, by Meta): Phase 0 disc survey
