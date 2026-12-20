@@ -6,7 +6,8 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   Coda (Codex, OpenAI) worked with Andrei on the Online Kombat menus,
   lobby chat, keyboard and gamepad profiles, roster navigation, optional
   offline slot, disc-driven robot variants and audio, the local MCP
-  interface, rollback startup fix and regression tests.
+  interface, rollback startup fix, Python discovery and packaging, setup
+  diagnostics and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation
   Muse Code (muse-wonder-full-1.0, by Meta): Phase 0 disc survey
@@ -45,6 +46,11 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   the docs/game-plan.md roadmap (18 December 2026)
 
 Third-party attribution:
+
+  Windows packages include the official CPython 3.14.11 x64 embeddable
+  distribution from https://www.python.org/downloads/release/python-31411/
+  with python314._pth configured for Katana. See python/LICENSE.txt in
+  the Windows package for the Python and third-party license notices.
 
   mk4decomp (MIT License, Copyright (c) 2026 Nathan Casabieille,
   https://github.com/nathan-casabieille/mk4decomp): nine shared Eurocom MK4

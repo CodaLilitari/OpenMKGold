@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -123,16 +124,25 @@ class Updates(unittest.TestCase):
         self.assertEqual((self.dest / "OpenMKGold").read_bytes(), b"test")
 
     def test_rebuild_failure(self):
-        with patch.object(u.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "build")):
+        diagnostic = b"compiler error\n" + b"x" * 4096 + b"\nfailed\n"
+
+        def fail(argv, **kwargs):
+            self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
+            kwargs["stdout"].write(diagnostic)
+            raise subprocess.CalledProcessError(1, argv)
+
+        with patch.object(u.subprocess, "run", side_effect=fail):
             with self.assertRaises(subprocess.CalledProcessError):
                 u.install(self.old, "v1.10.0")
         self.assertFalse(self.dest.exists())
+        self.assertEqual((self.game / "last-update-build.log").read_bytes(), diagnostic)
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
 
     def test_install_rebuilds_beside_old_game(self):
         (self.old / "auto-update.txt").touch()
 
         def build(argv, **kwargs):
+            self.assertEqual(argv[:3], [sys.executable, "-B", str(self.dest / "tools/build_gold.py")])
             self.assertIn("--no-enhancements", argv)
             self.assertEqual(kwargs["cwd"], self.dest)
             game = self.dest / "game"

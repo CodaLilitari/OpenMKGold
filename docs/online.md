@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.2** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.3** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |

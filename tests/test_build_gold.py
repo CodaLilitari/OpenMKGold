@@ -1,7 +1,12 @@
 """Unit tests for tools/build_gold.py without requiring any disc or compiler."""
 
 import argparse
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -10,6 +15,106 @@ from tools import build_gold
 
 
 class TestBuildGold(unittest.TestCase):
+    def check_tools(self, *options):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = build_gold.main(["--check-tools", *options])
+        return code, out.getvalue()
+
+    def test_check_tools_without_disc_or_output(self):
+        for platform, cc, target in (("win32", "gcc", "x86_64-w64-mingw32"),
+                                     ("linux", "cc", "x86_64-linux-gnu"),
+                                     ("darwin", "cc", "arm64-apple-darwin24.0.0")):
+            with (self.subTest(platform=platform), patch.object(sys, "platform", platform),
+                  patch.dict(os.environ, {"CC": ""}), patch.object(build_gold.shutil, "which") as which,
+                  patch.object(build_gold.subprocess, "run") as run):
+                which.return_value = sys.executable
+                run.side_effect = [subprocess.CompletedProcess([], 0, target + "\n"),
+                                   subprocess.CompletedProcess([], 0)]
+                code, output = self.check_tools()
+                self.assertEqual(code, 0, output)
+                which.assert_called_once_with(cc)
+                self.assertIn(sys.executable, output)
+                self.assertIn(target, output)
+                self.assertIn("-std=c11", run.call_args.args[0])
+                self.assertIn("-fsyntax-only", run.call_args.args[0])
+
+    def test_wrong_windows_compiler_stops_before_extraction(self):
+        with (tempfile.TemporaryDirectory() as tmp, patch.object(sys, "platform", "win32"),
+              patch.object(build_gold.shutil, "which", return_value=sys.executable),
+              patch.object(build_gold.subprocess, "run") as run,
+              patch.object(build_gold, "extract_boot") as extract):
+            out, disc = Path(tmp) / "game", Path(tmp) / "disc.chd"
+            disc.touch()
+            for target in ("i386-mingw32", "x86_64-pc-windows-msvc", "x86_64-linux-gnu"):
+                run.return_value = subprocess.CompletedProcess([], 0, target)
+                error = io.StringIO()
+                with self.subTest(target=target), redirect_stderr(error), redirect_stdout(error):
+                    self.assertEqual(build_gold.main([str(disc), "--out", str(out), "--gui"]), 2)
+                    self.assertIn("x64 MinGW-w64 GCC", error.getvalue())
+                    self.assertIn(target, error.getvalue())
+            extract.assert_not_called()
+            self.assertFalse(out.exists())
+
+    def test_missing_or_broken_compiler(self):
+        with patch.object(build_gold.shutil, "which", return_value=None):
+            code, output = self.check_tools("--cc", "missing-compiler")
+            self.assertEqual(code, 2)
+            self.assertIn("missing-compiler", output)
+        with (patch.object(sys, "platform", "linux"),
+              patch.object(build_gold.shutil, "which", return_value=sys.executable),
+              patch.object(build_gold.subprocess, "run") as run):
+            run.side_effect = [subprocess.CompletedProcess([], 0, "x86_64-linux-gnu"),
+                               subprocess.CompletedProcess([], 1, "compiler output", "missing cc1")]
+            code, output = self.check_tools()
+            self.assertEqual(code, 2)
+            self.assertIn("compiler output", output)
+            self.assertIn("missing cc1", output)
+            for exc in (OSError("cannot start"), subprocess.TimeoutExpired("cc", 5)):
+                run.side_effect = exc
+                self.assertEqual(self.check_tools()[0], 2)
+
+    def test_extractor_uses_current_python(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build_gold.subprocess, "run") as run:
+            run.side_effect = lambda cmd, **kw: (Path(tmp) / "1ST_READ.BIN").touch()
+            build_gold.extract_boot(Path("test.chd"), Path(tmp))
+            self.assertEqual(run.call_args.args[0][:2], [sys.executable, "-B"])
+
+    def test_check_tools_does_not_relax_normal_build_requirements(self):
+        with patch.object(build_gold, "check_compiler") as check:
+            for argv in (["game.chd"], ["--out", "dist"]):
+                with self.subTest(argv=argv), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    build_gold.main(argv)
+            check.assert_not_called()
+
+    def test_cross_compiler_defaults_and_source_build_with_clang(self):
+        args = argparse.Namespace(windows=True, gui=False, headless=False, sdl=None, cc=None)
+        with patch.object(sys, "platform", "linux"), patch.dict(os.environ, {"CC": "host-cc"}):
+            self.assertEqual(build_gold.compiler_name(args), "x86_64-w64-mingw32-gcc")
+            args.cc = "other-mingw"
+            self.assertEqual(build_gold.compiler_name(args), "other-mingw")
+        with (tempfile.TemporaryDirectory() as tmp, patch.object(sys, "platform", "win32"),
+              patch.dict(os.environ, {"CC": ""})):
+            args.windows, args.cc, args.sdl = False, None, Path(tmp)
+            self.assertEqual(build_gold.compiler_name(args), "clang")
+
+    def test_full_compiler_error_is_forwarded_in_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            boot = folder / "boot.bin"
+            boot.write_bytes(b"synthetic boot")
+            (folder / "tools").mkdir()
+            (folder / "tools/play.py").write_text(
+                "import sys\nprint('first diagnostic', file=sys.stderr, flush=True)\n"
+                "print('x' * 4096, flush=True)\nsys.exit('build failed')\n", encoding="ascii")
+            log = io.StringIO()
+            with (patch.object(build_gold, "KATANA", folder),
+                  patch.object(build_gold, "check_compiler", return_value="stub"),
+                  patch.object(build_gold, "expected_us_v1006_sha256", return_value=build_gold.sha256_file(boot)),
+                  redirect_stderr(log), redirect_stdout(log)):
+                self.assertEqual(build_gold.main(["--out", str(folder / "out"), "--boot", str(boot)]), 1)
+            self.assertIn("first diagnostic\n" + "x" * 4096 + "\nbuild failed\n", log.getvalue())
+
     def test_external_fighter_module_is_opt_in(self):
         from types import SimpleNamespace
 
@@ -77,13 +182,16 @@ class TestBuildGold(unittest.TestCase):
             boot.write_bytes(b"test")
             exe = out / "kr_play"
             exe.write_bytes(b"stand-in")
-            with patch.object(build_gold, "expected_us_v1006_sha256", return_value=build_gold.sha256_file(boot)), \
+            with patch.object(build_gold, "check_compiler", return_value="tested-compiler"), \
+                    patch.object(build_gold, "expected_us_v1006_sha256", return_value=build_gold.sha256_file(boot)), \
                     patch.object(build_gold.subprocess, "run") as run:
                 run.return_value.returncode = 0
                 run.return_value.stdout = f"Built: {exe}\n"
                 run.return_value.stderr = ""
                 self.assertEqual(build_gold.main(["--out", tmp, "--boot", str(boot)]), 0)
                 command = run.call_args.args[0]
+                self.assertEqual(command[:2], [sys.executable, "-B"])
+                self.assertEqual(command[command.index("--cc") + 1], "tested-compiler")
                 scratch = Path(command[command.index("--scratch") + 1])
                 self.assertFalse(scratch.exists())
             self.assertEqual(kept.read_text(encoding="ascii"), "preserve")

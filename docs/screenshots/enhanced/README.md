@@ -20,13 +20,13 @@ These two frames show [loopback play](../../online.md#measured-verification-on-m
 
 ## Launcher update setting
 
-[First launch](../../play.md#one-time-setup) and [update controls](../../updates.md#check-for-updates) in the [v1.1.1 Windows x64 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.1). Both views use the launcher's [original flared capitals](../../../launcher/setup_font.h) and work before any disc data is available.
+[First launch](../../play.md#one-time-setup) and [update controls](../../updates.md#check-for-updates) in the Windows x64 launcher built locally for v1.1.3. Both views show the new Python picker, prerequisite check and log button with the [original flared capitals](../../../launcher/setup_font.h).
 
 | Default setup | Update checks enabled |
 | --- | --- |
 | [![One-time setup with update checks off](../setup-gui.png)](../setup-gui.png) | [![Automatic checks on with confirmation before installation](../setup-updates.png)](../setup-updates.png) |
 
-The packaged executable's `--setup-shot` option captured both 960 by 600 frames before disc selection. The first used a fresh folder. The second used the saved `auto-update.txt` preference beside the launcher. Both PPM captures were converted to PNG and checked pixel for pixel.
+The launcher's `--setup-shot` option captured both 960 by 600 frames before disc selection. Update checks were off in the first capture. The second used the saved `auto-update.txt` preference beside the launcher. Both PPM captures were converted to PNG and checked pixel for pixel.
 
 
 ## Smoke and Options in v1.1.1

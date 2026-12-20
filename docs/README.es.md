@@ -2,31 +2,36 @@
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](updates.md)
 
+> [!IMPORTANT]
+> **Descarga OpenMKGold solo desde la sección «Assets» de las [versiones oficiales](https://github.com/CodaLilitari/OpenMKGold/releases).** Nunca desactives el antivirus ni ejecutes comandos o scripts que te envíen sin que los hayas pedido. Si un comentario es engañoso, usa su menú **…** para denunciarlo en GitHub.
+>
+> [¿Problemas con la instalación?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Cuéntanos qué ocurrió y en qué paso. Indica tu sistema operativo, la versión de OpenMKGold, el nombre del archivo descargado y, si las conoces, las versiones de Python y del compilador. Si el antivirus mostró una alerta, incluye el nombre de la detección. Copia solo la primera línea del error y borra los datos personales. Nunca subas la imagen del disco, los archivos del juego ni el registro completo.
+
 Para jugar **Mortal Kombat Gold** necesitas tu propia imagen CHD o GDI del disco de Dreamcast **US V1.006** (Redump Rev 1, `T-9701N`). No necesitas la BIOS de Dreamcast.
 
 ## Descarga e instalación
 
-Instala **Python 3.10 o posterior** y comprueba que tu equipo sea compatible con **OpenGL 3.3**. Estos paquetes incluyen el iniciador gráfico, SDL3 y Katana.
+**El ZIP de Windows incluye Python.** Deja la carpeta `python` junto a `OpenMKGold.exe`. En Linux y macOS, instala **Python 3.10 o posterior**. Todos los sistemas necesitan **OpenGL 3.3**. Estos paquetes incluyen el iniciador gráfico, SDL3 y Katana.
 
-| Descarga de v1.1.2 | Requisitos adicionales |
+| Descarga de v1.1.3 | Requisitos adicionales |
 | --- | --- |
-| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `python` y `gcc` en `PATH` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-linux-x64.tar.gz) | `python3` y GCC o Clang disponible como `cc` |
-| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
+| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `gcc` en `PATH` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-linux-x64.tar.gz) | `python3` y GCC o Clang disponible como `cc` |
+| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
 
 1. Extrae todo el paquete en una carpeta nueva donde puedas guardar archivos, fuera de cualquier repositorio de Git. Deja la carpeta `sdl3` junto al iniciador.
-2. Abre `OpenMKGold.exe` en Windows o ejecuta `./OpenMKGold` en Linux o macOS.
-3. Usa **Browse Disc Image (.CHD / .GDI)**, a la izquierda. Si usas GDI, conserva todas las pistas en su ubicación original.
+2. Abre `OpenMKGold.exe` en Windows o ejecuta `./OpenMKGold` en Linux o macOS. El iniciador busca Python automáticamente. En Windows utiliza primero la copia incluida. Si no está disponible, prueba `py -3` y las instalaciones registradas. Si hace falta, usa **Browse for Python** para elegir `python.exe`. Los accesos directos `.lnk` no sirven.
+3. **Check Tools** comprueba Python y el compilador sin necesidad del disco. Luego pulsa **Browse Disc Image** y elige el archivo `.chd` o `.gdi`. Si usas GDI, conserva todas las pistas en su ubicación original.
 4. Ajusta la resolución y deja activada la opción **Online & Extra Fighters** para acceder al menú en línea y a los luchadores adicionales.
 5. Pulsa **Extract Assets & Complete One-Time Setup**. Espera unos minutos mientras el iniciador verifica el archivo de arranque y compila el juego. En adelante, abre el mismo iniciador y conserva la imagen en su lugar.
 
-[![Configuración inicial con el botón para elegir la imagen a la izquierda](screenshots/setup-gui.png)](play.md#one-time-setup)
+Si algo falla, **Open Setup Log** abre el registro local `game/setup.log`. Comparte solo la primera línea de error tras borrar los datos personales.
+
+[![Configuración inicial de OpenMKGold](screenshots/setup-gui.png)](play.md#one-time-setup)
 
 ## Cómo jugar en línea entre dos personas
 
-**Ambos deben usar la v1.1.2.** Dejen **Rollback** en `8`. Esta versión corrige el fallo que podía cerrar el juego al llegar al menú. Para actualizar, usen el lanzador o descompriman el paquete en una carpeta nueva. Conserven los estados rápidos con su versión original.
-
-Ambos deben usar la misma versión. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
+**Usen la v1.1.3 en ambos equipos** y dejen **Rollback** en `8`. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
 
 ### Conexión directa
 
@@ -52,4 +57,6 @@ Ambos deben usar la misma versión. Elijan **Online** debajo de **Tournament**. 
 
 Muévete con las flechas o `WASD`. Confirma con `J` o la barra espaciadora y vuelve con `K`. La tarjeta de memoria virtual está en `game/saves/A1.bin`. Antes de repetir la instalación, respalda `game/options.txt` y los tres archivos de controles, porque se reemplazan.
 
-**Auto Update Checks** viene desactivado. Para buscar una actualización, ejecuta `.\OpenMKGold.exe --check-updates` en PowerShell o `./OpenMKGold --check-updates` en Linux o macOS. **Install and play** crea otra instalación junto a la anterior y copia tus controles, opciones y partidas de la VMU. En adelante, usa el iniciador de la carpeta nueva.
+**Auto Update Checks** viene desactivado. Para actualizar desde la v1.1.2, ejecuta `.\OpenMKGold.exe --check-updates` en PowerShell o `./OpenMKGold --check-updates` en Linux o macOS. **Install and play** crea otra instalación junto a la anterior y copia tus controles, opciones y partidas de la VMU.
+
+Si el iniciador anterior no encuentra Python, extrae el paquete completo de la v1.1.3 en una carpeta nueva. Abre el nuevo iniciador y conserva los estados rápidos con la versión que los creó.

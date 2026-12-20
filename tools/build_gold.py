@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One-command local builder for OpenMKGold (Mortal Kombat Gold, Dreamcast US V1.006).
 
-Given a user's own Mortal Kombat Gold (US V1.006, T-9701N) `.chd`, `.gdi`, or
-extracted tracks directory, this tool:
+Given a user's own Mortal Kombat Gold (US V1.006, T-9701N) disc image
+in CHD or GDI format, this tool:
   1. Verifies the output directory is outside the OpenMKGold Git checkout.
   2. Extracts `1ST_READ.BIN` (via `katana-recomp/tools/dcdisc.py`) and checks its
      SHA-256 against `data/known-files.json`.
@@ -24,6 +24,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+if sys.version_info < (3, 10):
+    print("OpenMKGold requires Python 3.10 or newer. Found " + sys.version.split()[0] + ".", file=sys.stderr)
+    sys.exit(2)
 
 ROOT = Path(__file__).resolve().parents[1]
 KATANA = ROOT / "katana-recomp"
@@ -93,26 +97,81 @@ def extract_boot(disc: Path, boot_dir: Path) -> Path:
         str(boot_dir),
         "/1ST_READ.BIN",
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, stderr=subprocess.STDOUT)
     boot = boot_dir / "1ST_READ.BIN"
     if not boot.is_file():
         raise RuntimeError(f"dcdisc did not produce {boot}")
     return boot
 
 
+def needs_mingw(args) -> bool:
+    if getattr(args, "windows", False):
+        return True
+    if sys.platform != "win32" or args.headless:
+        return False
+    # The packaged GUI uses the MinGW SDL3 SDK. Keep Clang available for
+    # developers using the separate Visual C++ SDK without --gui.
+    return args.gui or args.sdl is None or (args.sdl / "x86_64-w64-mingw32").is_dir()
+
+
+def compiler_name(args) -> str:
+    if args.cc:
+        return args.cc
+    if getattr(args, "windows", False) and sys.platform != "win32":
+        return "x86_64-w64-mingw32-gcc"
+    if os.environ.get("CC"):
+        return os.environ["CC"]
+    if needs_mingw(args):
+        return "gcc"
+    return "clang" if sys.platform == "win32" else "cc"
+
+
+def check_compiler(args) -> str:
+    """Check the exact compiler we will pass to Katana, without building a game."""
+    name = compiler_name(args)
+    mingw = needs_mingw(args)
+    need = "x64 MinGW-w64 GCC" if mingw else "GCC or Clang"
+    path = shutil.which(name)
+    if not path:
+        raise ValueError(f"Compiler {name!r} not found. Put {need} on PATH or use --cc.")
+    path = os.path.abspath(path)
+    print(f"Compiler {path}", flush=True)
+
+    def probe(flags, source=""):
+        try:
+            result = subprocess.run([path, *flags], input=source, capture_output=True,
+                                    text=True, errors="replace", timeout=15)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise ValueError(f"Cannot run {name!r} ({exc}). Check your {need} installation.") from exc
+        if result.returncode:
+            for output in (result.stdout, result.stderr):
+                if output:
+                    print(output.rstrip(), file=sys.stderr)
+            raise ValueError(f"Compiler check failed. Install {need} with C11 support or use --cc.")
+        return result.stdout
+
+    target = probe(["-dumpmachine"]).strip()
+    print(f"Target {target}", flush=True)
+    if mingw and not target.startswith("x86_64-w64-mingw32"):
+        raise ValueError("Windows setup needs x64 MinGW-w64 GCC. Check PATH and CC or use --cc.")
+    if not mingw and sys.platform in ("linux", "darwin") and sys.platform not in target:
+        raise ValueError(f"Choose a native {need} compiler or use --windows for a Windows build.")
+    source = """#include <stdint.h>
+#if !defined(__GNUC__) && !defined(__clang__)
+#error Need GCC or Clang
+#endif
+_Static_assert(sizeof(uint32_t) == 4, "Expected 32-bit uint32_t");
+"""
+    if mingw:
+        source += "#if defined(__clang__) || !defined(__MINGW64__)\n#error Need x64 MinGW-w64 GCC\n#endif\n"
+    probe(["-std=c11", "-x", "c", "-fsyntax-only", "-"], source)
+    return path
+
+
 def build_command(args, boot: Path, scratch: Path) -> list[str]:
     tool = KATANA / "tools" / ("headless.py" if args.headless else "play.py")
     cmd = [sys.executable, "-B", str(tool), str(boot), "--scratch", str(scratch)]
-    cc = args.cc
-    gui = args.gui
-    # The bundled Windows SDK and --gui linker flags target MinGW, not MSVC.
-    if (sys.platform == "win32" and gui and not args.headless and args.sdl
-            and (args.sdl / "x86_64-w64-mingw32").is_dir()):
-        cc = cc or os.environ.get("CC") or "gcc"
-    if getattr(args, "windows", False):
-        if not cc and os.name != "nt":
-            cc = "x86_64-w64-mingw32-gcc"
-        gui = True
+    gui = args.gui or getattr(args, "windows", False)
     if args.headless:
         cmd.append("--build-only")
     else:
@@ -123,8 +182,7 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
             cmd.append("--gui")
         if args.discard_intermediates:
             cmd.append("--discard-intermediates")
-    if cc:
-        cmd.extend(["--cc", cc])
+    cmd.extend(["--cc", compiler_name(args)])
     if args.jobs:
         cmd.extend(["-j", str(args.jobs)])
     if not args.no_native_files:
@@ -135,7 +193,8 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
         cmd.extend(["--overrides", str(PAD_CSV), "--native", str(PAD_C)])
     if not getattr(args, "no_enhancements", False):
         cmd.extend(["--overrides", str(ENH_CSV), "--native", str(MENU_C), "--native", str(ROSTER_C)])
-        if module := getattr(args, "fighter_module", None):
+        module = getattr(args, "fighter_module", None)
+        if module:
             cmd.extend(["--define", "MKG_EXTRA_FIGHTER", "--native", str(module.resolve())])
     return cmd
 
@@ -175,11 +234,10 @@ def main(argv=None) -> int:
         "disc",
         nargs="?",
         type=Path,
-        help="path to Mortal Kombat Gold (US V1.006) .chd, .gdi, or tracks folder",
+        help="path to Mortal Kombat Gold (US V1.006) .chd or .gdi",
     )
     parser.add_argument(
         "--out",
-        required=True,
         type=Path,
         help="output folder outside the Git checkout where OpenMKGold will be built and staged",
     )
@@ -201,7 +259,9 @@ def main(argv=None) -> int:
         action="store_true",
         help="enable true 16:9 widescreen (unstretched 2D HUD) in options.txt",
     )
-    parser.add_argument("--cc", help="C compiler (e.g. gcc, clang, x86_64-w64-mingw32-gcc)")
+    parser.add_argument("--check-tools", action="store_true",
+                        help="check Python and the C compiler, then exit without a disc or --out")
+    parser.add_argument("--cc", help="C compiler name or path (default: CC, then gcc for Windows setup or cc on Unix)")
     parser.add_argument("--sdl", type=Path, help="SDL3 prefix or unpacked MinGW/VC archive")
     parser.add_argument("--gui", action="store_true", help="build Windows GUI binary without console window")
     parser.add_argument(
@@ -223,6 +283,8 @@ def main(argv=None) -> int:
                         help="replace the two built-in offline robots with one trusted local C module")
     parser.add_argument("--keep-build", action="store_true", help="keep generated C and object files in out/build")
     args = parser.parse_args(argv)
+    if not args.check_tools and args.out is None:
+        parser.error("--out is required for a build")
     args.discard_intermediates = not args.keep_build
     if args.fighter_module is not None:
         if args.headless or args.no_enhancements:
@@ -230,18 +292,28 @@ def main(argv=None) -> int:
         if args.fighter_module.suffix != ".c" or not args.fighter_module.is_file():
             parser.error("--fighter-module requires an existing C source file (.c)")
 
-    if args.disc is None and args.boot is None:
-        parser.error("provide a disc image/tracks path or --boot PATH/1ST_READ.BIN")
+    if not args.check_tools and args.disc is None and args.boot is None:
+        parser.error("provide a disc image path or --boot PATH/1ST_READ.BIN")
 
-    out_dir = args.out.resolve()
-    if not output_allowed(args.out):
+    if not args.check_tools and not output_allowed(args.out):
         print(
-            f"refusing to build in a source tree or Git checkout ({out_dir}); "
+            f"refusing to build in a source tree or Git checkout ({args.out.resolve()}); "
             "choose an --out directory outside the repository",
             file=sys.stderr,
         )
         return 2
 
+    print(f"Python {sys.version.split()[0]} at {sys.executable}", flush=True)
+    try:
+        args.cc = check_compiler(args)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if args.check_tools:
+        print("Python and C compiler checks passed.")
+        return 0
+
+    out_dir = args.out.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     if args.boot is not None:
         boot = args.boot.resolve()
@@ -272,14 +344,17 @@ def main(argv=None) -> int:
     scratch = out_dir / "build" if args.keep_build else Path(tempfile.mkdtemp(prefix="mkg-", dir=out_dir))
     scratch.mkdir(parents=True, exist_ok=True)
     cmd = build_command(args, boot, scratch)
-    print("Running:", " ".join(cmd))
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    sys.stdout.write(res.stdout)
-    sys.stderr.write(res.stderr)
+    print("Running:", " ".join(cmd), flush=True)
+    # Preserve the original order of Katana's status lines and compiler
+    # diagnostics in setup.log, including the first error in a long build.
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, errors="replace")
     if res.returncode != 0:
+        sys.stderr.write(res.stdout)
         return res.returncode
+    sys.stdout.write(res.stdout)
 
-    built = find_built_binary(res.stdout + "\n" + res.stderr, args.headless)
+    built = find_built_binary(res.stdout, args.headless)
     suffix = ".exe" if built.suffix.lower() == ".exe" else ""
     target_name = ("kr_headless" if args.headless else "OpenMKGold") + suffix
     dest = out_dir / target_name

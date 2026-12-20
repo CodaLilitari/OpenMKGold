@@ -1,0 +1,42 @@
+name: Setup, launch or gameplay problem
+description: Tell us where you got stuck. Fill in what you know.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Download OpenMKGold only from the official [release assets](https://github.com/CodaLilitari/OpenMKGold/releases).** Never disable antivirus or run unsolicited commands or scripts from replies. Use the **…** menu on a deceptive comment to report it to GitHub.
+
+        Reports are public. Remove usernames, personal paths and other private details. **Never upload your disc image, game files or full log.** Only the first question is required.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happened, and at which step?
+      description: Tell us what you clicked, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and version
+      placeholder: Windows 11 x64
+  - type: input
+    id: release
+    attributes:
+      label: OpenMKGold version and downloaded filename
+      placeholder: v1.1.3, openmkgold-v1.1.3-windows-x64.zip
+  - type: input
+    id: tools
+    attributes:
+      label: Python version, compiler name and version if known
+      description: In v1.1.3, choose **Check Tools** to test Python and the compiler without a disc image.
+      placeholder: Python 3.12, MinGW-w64 GCC 14
+  - type: input
+    id: diagnostic
+    attributes:
+      label: First error or warning line
+      description: In v1.1.3, choose **Open Setup Log** to view `game/setup.log` on your computer. Copy only the first relevant line and remove private details.
+  - type: input
+    id: detection
+    attributes:
+      label: Antivirus alert, if any
+      description: Include the antivirus product, detection name and affected filename. Leave out the folder path.

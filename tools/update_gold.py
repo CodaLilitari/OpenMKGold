@@ -2,8 +2,6 @@
 """Opt-in updates for unpacked OpenMKGold releases. Python 3.10+, standard library.
 SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
-from __future__ import annotations
-
 import argparse
 import hashlib
 import json
@@ -20,6 +18,10 @@ import tempfile
 import time
 import urllib.request
 import zipfile
+
+if sys.version_info < (3, 10):
+    print("OpenMKGold requires Python 3.10 or newer. Found " + sys.version.split()[0] + ".", file=sys.stderr)
+    sys.exit(2)
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "CodaLilitari/OpenMKGold"
@@ -96,7 +98,7 @@ def download(tag, asset, path):
     # Build the URL from the fixed project and validated tag and target.
     url = f"{DOWNLOAD}/{tag}/{asset['name']}"
     with fetch(url, 30) as response, path.open("xb") as out:
-        while chunk := response.read(256 * 1024):
+        for chunk in iter(lambda: response.read(256 * 1024), b""):
             if time.monotonic() > deadline:
                 raise TimeoutError("Download took too long")
             if out.tell() + len(chunk) > asset["size"]:

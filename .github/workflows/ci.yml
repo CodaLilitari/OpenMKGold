@@ -65,6 +65,10 @@ jobs:
             $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --libs sdl3) -lm \
             -Wl,-rpath,'$ORIGIN' -o /tmp/OpenMKGold
           ls -lh /tmp/OpenMKGold
+          export PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig"
+          gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
+            tests/test_setup_tools.c $(pkg-config --libs sdl3) -lm -o /tmp/test_setup_tools
+          LD_LIBRARY_PATH=/tmp/sdl3-install/lib timeout 30 /tmp/test_setup_tools
 
   test-windows:
     name: Windows x64 (setup GUI)
@@ -91,6 +95,11 @@ jobs:
             launcher/mkg_setup.c \
             $(pkg-config --libs sdl3) -static-libgcc -o /tmp/OpenMKGold.exe
           ls -lh /tmp/OpenMKGold.exe
+          gcc -std=c11 -O2 -Wall -Wextra -Werror tests/test_setup_python_win.c -o /tmp/test_python.exe
+          /tmp/test_python.exe
+          gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
+            tests/test_setup_tools.c $(pkg-config --libs sdl3) -o /tmp/test_setup_tools.exe
+          /tmp/test_setup_tools.exe
 
   test-macos:
     name: macOS arm64 (setup GUI)
@@ -110,3 +119,7 @@ jobs:
             launcher/mkg_setup.c \
             $(pkg-config --libs sdl3) -lm -o /tmp/OpenMKGold
           ls -lh /tmp/OpenMKGold
+          export PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig"
+          gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
+            tests/test_setup_tools.c $(pkg-config --libs sdl3) -lm -o /tmp/test_setup_tools
+          LD_LIBRARY_PATH=/tmp/sdl3-install/lib timeout 30 /tmp/test_setup_tools

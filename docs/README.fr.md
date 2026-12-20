@@ -2,22 +2,30 @@
 
 **[Jeu en ligne](#jouer-à-deux-en-ligne)** · [English](../README.md) · [Dernière version](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Installation](play.md) · [Commandes](controls.md) · [Mises à jour](updates.md)
 
+> [!IMPORTANT]
+> **Téléchargez OpenMKGold uniquement dans la rubrique « Assets » des [versions officielles](https://github.com/CodaLilitari/OpenMKGold/releases).** Ne désactivez jamais votre antivirus. N’exécutez pas de commandes ou de scripts envoyés sans que vous les ayez demandés. Pour signaler un commentaire trompeur à GitHub, ouvrez le menu **…** du commentaire.
+>
+> [Un souci à l’installation ?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Décrivez le problème et l’étape où il survient. Précisez votre système, la version d’OpenMKGold, le nom du fichier téléchargé et, si vous les connaissez, les versions de Python et du compilateur. En cas d’alerte antivirus, indiquez le nom de la menace détectée. Copiez uniquement la première ligne d’erreur en masquant vos données personnelles. Ne joignez jamais l’image du disque, les fichiers du jeu ni le journal complet.
+
 Jouez à **Mortal Kombat Gold** avec votre propre image CHD ou GDI du disque Dreamcast **US V1.006** (Rev 1, `T-9701N`). Aucun BIOS Dreamcast n’est nécessaire.
 
 ## Télécharger et installer le jeu
 
-Les archives v1.1.2 ci-dessous contiennent le lanceur, SDL3 et Katana. Il vous faut **Python 3.10 ou plus récent**, une carte graphique compatible **OpenGL 3.3** et le compilateur indiqué pour votre système.
+Les archives v1.1.3 ci-dessous contiennent le lanceur, SDL3 et Katana. **Sous Windows, Python est inclus.** Laissez le dossier `python` à côté de `OpenMKGold.exe`. Sous Linux et macOS, installez **Python 3.10 ou plus récent**. Il vous faut aussi **OpenGL 3.3** et le compilateur indiqué pour votre système.
 
 | Téléchargement | Outils à installer | Lanceur |
 | --- | --- | --- |
-| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-windows-x64.zip) | MinGW-w64 GCC 64 bits, avec `python` et `gcc` dans le `PATH` | `OpenMKGold.exe` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-linux-x64.tar.gz) | `python3` et GCC ou Clang accessible avec `cc` | `./OpenMKGold` |
-| [Mac avec puce Apple](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.2/openmkgold-v1.1.2-macos-arm64.tar.gz) | `python3` et Clang fourni avec les outils en ligne de commande de Xcode | `./OpenMKGold` |
+| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-windows-x64.zip) | MinGW-w64 GCC 64 bits, avec `gcc` dans le `PATH` | `OpenMKGold.exe` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-linux-x64.tar.gz) | `python3` et GCC ou Clang accessible avec `cc` | `./OpenMKGold` |
+| [Mac avec puce Apple](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-macos-arm64.tar.gz) | `python3` et Clang fourni avec les outils en ligne de commande de Xcode | `./OpenMKGold` |
 
 1. Décompressez toute l’archive dans un nouveau dossier accessible en écriture, en dehors de tout dépôt Git. Laissez le dossier `sdl3` à côté du lanceur.
-2. Ouvrez le lanceur. Cliquez sur **Browse Disc Image (.CHD / .GDI)** ou déposez le fichier dans la fenêtre. Pour un GDI, conservez les pistes à leur emplacement d’origine.
-3. Réglez l’affichage. Laissez **Online & Extra Fighters** activé pour accéder au jeu en ligne et aux combattants supplémentaires hors ligne.
-4. Cliquez sur **Extract Assets & Complete One-Time Setup**. Laissez la fenêtre ouverte quelques minutes pendant la compilation. Le jeu démarre ensuite automatiquement.
+2. Ouvrez le lanceur. Il recherche automatiquement Python. Sous Windows, il utilise en priorité la version fournie. Si elle manque, il essaie `py -3` et les installations inscrites dans le registre. Au besoin, cliquez sur **Browse for Python** et choisissez `python.exe`. Les raccourcis `.lnk` ne conviennent pas.
+3. **Check Tools** vérifie Python et le compilateur sans le disque. Cliquez ensuite sur **Browse Disc Image** et choisissez le fichier `.chd` ou `.gdi`. Pour un GDI, conservez les pistes à leur emplacement d’origine.
+4. Réglez l’affichage. Laissez **Online & Extra Fighters** activé pour accéder au jeu en ligne et aux combattants supplémentaires hors ligne.
+5. Cliquez sur **Extract Assets & Complete One-Time Setup**. Laissez la fenêtre ouverte quelques minutes pendant la compilation. Le jeu démarre ensuite automatiquement.
+
+En cas de problème, **Open Setup Log** ouvre le journal local `game/setup.log`. Ne partagez que la première ligne d’erreur après avoir masqué vos données personnelles.
 
 [![Fenêtre de configuration initiale d’OpenMKGold](screenshots/setup-gui.png)](play.md)
 
@@ -25,9 +33,7 @@ Pour rejouer, ouvrez le même lanceur. Gardez l’image du disque au même endro
 
 ## Jouer à deux en ligne
 
-**Utilisez tous les deux la v1.1.2.** Laissez **Rollback** sur `8`. Cette version corrige le plantage qui pouvait survenir à l’arrivée au menu. Pour la mise à jour, utilisez le lanceur ou décompressez le jeu dans un nouveau dossier. Gardez les sauvegardes rapides avec leur version d’origine.
-
-Utilisez la même version du jeu. Ouvrez **Online**, juste sous **Tournament**. Les flèches haut et bas déplacent le curseur, gauche et droite changent la valeur. **Suppr** efface le champ sélectionné. Validez avec **Entrée**.
+**Utilisez la v1.1.3 sur les deux ordinateurs** et laissez **Rollback** sur `8`. Ouvrez **Online**, juste sous **Tournament**. Les flèches haut et bas déplacent le curseur, gauche et droite changent la valeur. **Suppr** efface le champ sélectionné. Validez avec **Entrée**.
 
 ### Connexion directe
 
@@ -53,4 +59,6 @@ Utilisez la même version du jeu. Ouvrez **Online**, juste sous **Tournament**. 
 
 Utilisez les flèches ou le stick gauche pour vous déplacer, **J** ou **Espace** pour valider et **K** pour revenir en arrière. Personnalisez les [commandes](controls.md) dans `game/controls.txt`. Les sauvegardes VMU se trouvent dans `game/saves/`. Elles sont désactivées en ligne.
 
-La recherche automatique de mises à jour est désactivée par défaut. Pour lancer une [vérification](updates.md), exécutez `.\OpenMKGold.exe --check-updates` sous Windows ou `./OpenMKGold --check-updates` sous Linux ou macOS depuis le dossier décompressé. Après la mise à jour, utilisez le lanceur du nouveau dossier.
+La recherche automatique de mises à jour est désactivée par défaut. Pour [mettre à jour la v1.1.2](updates.md), exécutez `.\OpenMKGold.exe --check-updates` sous Windows ou `./OpenMKGold --check-updates` sous Linux ou macOS depuis le dossier du jeu. Choisissez **Install and play**.
+
+Si l’ancien lanceur ne trouve pas Python, décompressez toute l’archive v1.1.3 dans un nouveau dossier. Utilisez ensuite le nouveau lanceur. Gardez les sauvegardes rapides avec la version qui les a créées.
