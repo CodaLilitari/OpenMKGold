@@ -209,8 +209,8 @@ jobs:
           "$STAGE/python/python.exe" -I -B "$STAGE/tools/build_gold.py" --check-tools
           "$STAGE/python/python.exe" -I -B "$STAGE/tools/update_gold.py" --help
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
-          OpenMKGold (Windows x64)
-          ========================
+          OpenMKGold (Windows x64, smaller)
+          =================================
           Python is included in the python folder. Keep it beside OpenMKGold.exe.
           Install x64 MinGW-w64 GCC and make sure gcc is on PATH.
 
@@ -256,9 +256,26 @@ jobs:
             exit 1
           fi
           mkdir -p "$GITHUB_WORKSPACE/release-artifacts"
-          SRC_WIN="$(cygpath -w "$STAGE")"
-          DST_WIN="$(cygpath -w "$GITHUB_WORKSPACE/release-artifacts/openmkgold-${TAG}-windows-x64.zip")"
-          powershell.exe -NoProfile -Command "Compress-Archive -Path '$SRC_WIN' -DestinationPath '$DST_WIN' -Force"
+          DEST="$GITHUB_WORKSPACE/release-artifacts"
+          "$STAGE/python/python.exe" -I -B -m zipfile -c "$DEST/$(basename "$STAGE").zip" "$STAGE"
+
+          # Preserve the smaller filename for existing updaters. The full ZIP
+          # has a separate root so the user can keep both side by side.
+          FULL="${STAGE}-full"
+          cp -R "$STAGE" "$FULL"
+          LLVM=llvm-mingw-20261215-ucrt-x86_64.zip
+          curl --fail --location --retry 3 -o "/tmp/$LLVM" \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$LLVM"
+          "$FULL/python/python.exe" -I -B tools/stage_windows_compiler.py "/tmp/$LLVM" "$FULL"
+          sed -i -e 's/Windows x64, smaller/Windows x64, full/' \
+            -e 's/Install x64 MinGW-w64 GCC and make sure gcc is on PATH./The C compiler is included. Keep the toolchain folder beside the launcher./' \
+            "$FULL/QUICKSTART.txt"
+          # Run this probe with no external build tools or Python in PATH.
+          "$FULL/python/python.exe" -I -B -c 'import os, subprocess, sys
+          root = os.environ["SystemRoot"]
+          env = dict(os.environ, PATH=os.path.join(root, "System32") + ";" + root, CC="unavailable")
+          subprocess.run([sys.executable, "-I", "-B", sys.argv[1], "--check-tools"], env=env, check=True, timeout=60)' "$FULL/tools/build_gold.py"
+          "$FULL/python/python.exe" -I -B -m zipfile -c "$DEST/$(basename "$FULL").zip" "$FULL"
           ls -lh "$GITHUB_WORKSPACE/release-artifacts/"
 
       - uses: actions/upload-artifact@v4
@@ -399,7 +416,7 @@ jobs:
           path: /tmp/all-artifacts
           merge-multiple: true
 
-      - name: Test all three packages with the updater before publishing
+      - name: Test all four packages with the updater before publishing
         run: |
           python3 -B - <<'PY'
           import os
@@ -408,14 +425,24 @@ jobs:
           from tools.update_gold import unpack
 
           tag = os.environ["GITHUB_REF_NAME"]
-          for platform in ("windows-x64", "linux-x64", "macos-arm64"):
-              windows = platform == "windows-x64"
+          for platform in ("windows-x64", "windows-x64-full", "linux-x64", "macos-arm64"):
+              windows = platform.startswith("windows-")
+              full = platform == "windows-x64-full"
               package = f"openmkgold-{tag}-{platform}"
               archive = Path("/tmp/all-artifacts") / (package + (".zip" if windows else ".tar.gz"))
               with tempfile.TemporaryDirectory() as tmp:
                   root = Path(tmp) / package
                   root.mkdir()
-                  unpack(archive, root)
+                  unpack(archive, root, full=full)
+                  if (root / "WINDOWS_FULL.txt").exists() != full or (root / "toolchain").exists() != full:
+                      raise ValueError(f"Wrong Windows variant in {archive.name}")
+                  if full:
+                      from tools.stage_windows_compiler import members
+                      for name in members():
+                          if not (root / "toolchain" / name).is_file():
+                              raise FileNotFoundError(f"Missing compiler file {name}")
+                      if "compiler is included" not in (root / "QUICKSTART.txt").read_text():
+                          raise ValueError("Missing full package instructions")
                   if (root / "VERSION.txt").read_text().strip() != tag:
                       raise ValueError(f"Wrong version in {archive.name}")
                   for filename in ("OpenMKGold.exe" if windows else "OpenMKGold", "tools/update_gold.py",
@@ -437,7 +464,7 @@ jobs:
         run: |
           TAG="$GITHUB_REF_NAME"
           cd /tmp/all-artifacts
-          for platform in windows-x64.zip linux-x64.tar.gz macos-arm64.tar.gz; do
+          for platform in windows-x64.zip windows-x64-full.zip linux-x64.tar.gz macos-arm64.tar.gz; do
             test -s "openmkgold-${TAG}-$platform"
           done
           sha256sum openmkgold-* > SHA256SUMS.txt
@@ -445,15 +472,19 @@ jobs:
           cat > /tmp/release-notes.md <<'EOF'
           ### Download and play
 
-          1. Under **Assets**, download [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip), [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-linux-x64.tar.gz) or [macOS for Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-macos-arm64.tar.gz). Each package includes SDL3 and Katana. The source archives are for developers.
-          2. **Windows includes Python.** Install x64 MinGW-w64 GCC and put `gcc` on PATH. Linux and macOS require Python 3.10+ and either GCC or Clang on Linux or Xcode Command Line Tools on macOS. [Setup requirements](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-your-package)
-          3. Unpack the whole download into a fresh writable folder outside Git. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or Mac. In the [one-time setup window](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#one-time-setup), click **Check Tools**, then choose your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI. Click **Extract Assets & Complete One-Time Setup**. The launcher builds the player automatically and starts the game.
+          **[Download Windows x64 Full](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64-full.zip)** for the simplest setup. Python and the C compiler are included. Setup runs offline without changing PATH.
 
-          **Already running v1.1.0 through v1.1.2?** Run the top-level launcher with `--check-updates`. The updater builds a new copy beside the old one and transfers VMU saves. Use the new launcher from then on. Keep quick states with their original version. If the old launcher cannot find Python, [use a fresh folder and transfer your saves](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md).
+          - [Windows x64 Smaller](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip) includes Python. Choose it if x64 MinGW-w64 GCC is already on PATH.
+          - [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-linux-x64.tar.gz) requires Python 3.10+ and GCC or Clang.
+          - [Apple silicon Mac](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-macos-arm64.tar.gz) requires Python 3.10+ and Xcode Command Line Tools.
+
+          Each package includes SDL3 and Katana. Unpack everything into a fresh writable folder outside Git. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or Mac. In [one-time setup](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#one-time-setup), choose your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI and click **Extract Assets & Complete One-Time Setup**. No game data is included.
+
+          **Upgrading on Windows?** Updaters through v1.1.3 select the smaller ZIP. To switch to Full, [install in a new folder and transfer your VMU saves](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md). From RELEASE_TAG onward, updates retain your package choice.
 
           ### One-time setup in RELEASE_TAG
 
-          - The Windows launcher and updater use the bundled [CPython 3.14.11 runtime](https://www.python.org/downloads/release/python-31411/) without a system installation. Windows can also find the Python launcher and registered interpreters.
+          - Windows Full uses the bundled LLVM-MinGW compiler and linker. Both Windows packages include CPython 3.14.11.
           - **Check Tools** tests Python and the compiler without a disc. Use **Browse for Python** to choose a different interpreter for this session.
           - **Open Setup Log** opens the latest check or build log in `game/setup.log`. Read it before retrying and remove private paths before sharing an error.
           - **Safety reminder** — Ignore unsolicited troubleshooting scripts in comments. Keep antivirus protection enabled and use the official downloads above.

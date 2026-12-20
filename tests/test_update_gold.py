@@ -28,22 +28,30 @@ class Updates(unittest.TestCase):
         (self.game / "controls.txt").write_text("personal")
         (self.game / "saves/A1.bin").write_bytes(b"my VMU")
         (self.game / "setup_complete.txt").write_bytes(b"version=v1.9.0\nenhanced=0\n")
-        self.stem = "openmkgold-v1.10.0-windows-x64"
+        self.package()
+        fetch = patch.object(u, "fetch", side_effect=self.fetch)
+        self.fetcher = fetch.start()
+        self.addCleanup(fetch.stop)
+        for mock in (patch.object(u.sys, "platform", "win32"), patch.object(u.platform, "machine", return_value="AMD64")):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def package(self, full=False, omit=None):
+        self.stem = "openmkgold-v1.10.0-windows-x64" + ("-full" if full else "")
         self.dest = self.parent / self.stem
+        files = {"VERSION.txt": "v1.10.0", u.EXE: "launcher", "sdl3/sdk": "sdl", "python/python.exe": "python"}
+        if full:
+            files.update({"WINDOWS_FULL.txt": "full", "toolchain/bin/clang.exe": "compiler"})
+        if omit:
+            del files[omit]
         data = io.BytesIO()
         with zipfile.ZipFile(data, "w") as z:
-            for key, value in (("VERSION.txt", "v1.10.0"), (u.EXE, "launcher"), ("sdl3/sdk", "sdl")):
+            for key, value in files.items():
                 z.writestr(self.stem + "/" + key, value)
         self.blob = data.getvalue()
         self.asset = {"state": "uploaded", "name": self.stem + ".zip", "size": len(self.blob),
                       "digest": "sha256:" + hashlib.sha256(self.blob).hexdigest()}
         self.info = {"draft": False, "prerelease": False, "tag_name": "v1.10.0", "assets": [self.asset]}
-        fetch = patch.object(u, "fetch", side_effect=self.fetch)
-        self.fetcher = fetch.start()
-        self.addCleanup(fetch.stop)
-        target = patch.object(u, "target", return_value="windows-x64.zip")
-        target.start()
-        self.addCleanup(target.stop)
 
     def fetch(self, url, timeout):
         self.assertGreater(timeout, 0)
@@ -138,11 +146,67 @@ class Updates(unittest.TestCase):
         self.assertEqual((self.game / "last-update-build.log").read_bytes(), diagnostic)
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
 
+    def test_full_marker_only_affects_windows(self):
+        (self.old / "WINDOWS_FULL.txt").touch()
+        self.assertEqual(u.destination(self.old, "v1.1.4").name, "openmkgold-v1.1.4-windows-x64-full")
+        with patch.object(u.sys, "platform", "linux"):
+            self.assertEqual(u.target(self.old), "linux-x64.tar.gz")
+        with patch.object(u.sys, "platform", "darwin"), patch.object(u.platform, "machine", return_value="arm64"):
+            self.assertEqual(u.target(self.old), "macos-arm64.tar.gz")
+        with self.assertRaises(ValueError):
+            u.latest(self.old)  # never silently downgrade to the small package
+
+    def test_full_size_limits_do_not_apply_to_the_small_package(self):
+        self.asset["size"] = 300 * 1024 * 1024
+        with self.assertRaises(ValueError):
+            u.latest(self.old)
+        (self.old / "WINDOWS_FULL.txt").touch()
+        self.asset["name"] = self.stem + "-full.zip"
+        self.assertEqual(u.latest(self.old)[1], self.asset)
+        self.asset["size"] += 1
+        with self.assertRaises(ValueError):
+            u.latest(self.old)
+
+    def test_incomplete_or_oversized_full_archive_never_builds(self):
+        (self.old / "WINDOWS_FULL.txt").touch()
+        with patch.object(u.subprocess, "run") as run:
+            for missing in ("WINDOWS_FULL.txt", "toolchain/bin/clang.exe"):
+                self.package(full=True, omit=missing)
+                with self.subTest(missing=missing), self.assertRaises(ValueError):
+                    u.install(self.old, "v1.10.0")
+                self.assertFalse(self.dest.exists())
+            self.package(full=True)
+            for bound in ("FULL_UNPACKED", "FULL_ENTRIES"):
+                with self.subTest(bound=bound), patch.object(u, bound, 1), self.assertRaises(ValueError):
+                    u.install(self.old, "v1.10.0")
+                self.assertFalse(self.dest.exists())
+            run.assert_not_called()
+        self.assertEqual((self.game / "saves/A1.bin").read_bytes(), b"my VMU")
+
+    def test_full_update_uses_new_python_and_preserves_variant(self):
+        self.dest.mkdir()  # the adjacent small package may already exist
+        small = self.asset
+        (self.old / "WINDOWS_FULL.txt").touch()
+        self.package(full=True)
+        self.info["assets"].insert(0, small)
+        self.assertEqual(u.check(self.old, force=True), "v1.10.0")
+        self.assert_installs_with(str(self.dest / "python/python.exe"))
+        self.assertEqual(u.target(self.dest), "windows-x64-full.zip")
+
+    def test_full_update_without_bundled_python_uses_running_interpreter(self):
+        (self.old / "WINDOWS_FULL.txt").touch()
+        self.package(full=True, omit="python/python.exe")
+        self.assert_installs_with(sys.executable)
+
     def test_install_rebuilds_beside_old_game(self):
+        self.info["assets"].insert(0, dict(self.asset, name=self.stem + "-full.zip"))
+        self.assert_installs_with(sys.executable)
+
+    def assert_installs_with(self, python):
         (self.old / "auto-update.txt").touch()
 
         def build(argv, **kwargs):
-            self.assertEqual(argv[:3], [sys.executable, "-B", str(self.dest / "tools/build_gold.py")])
+            self.assertEqual(argv[:3], [python, "-B", str(self.dest / "tools/build_gold.py")])
             self.assertIn("--no-enhancements", argv)
             self.assertEqual(kwargs["cwd"], self.dest)
             game = self.dest / "game"

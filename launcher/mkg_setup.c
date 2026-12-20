@@ -587,7 +587,11 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only, char *vers
     if (rc) {
         if (rc == 2) {
 #ifdef _WIN32
-            return "COMPILER CHECK FAILED. USE X64 MINGW-W64 GCC.";
+            char marker[1200];
+            SDL_snprintf(marker, sizeof marker, "%sWINDOWS_FULL.txt", base_dir);
+            if (file_exists(marker))
+                return "BUNDLED COMPILER CHECK FAILED. OPEN SETUP LOG.";
+            return "INSTALL X64 MINGW-W64 GCC OR USE THE FULL WINDOWS ZIP.";
 #else
             return "COMPILER CHECK FAILED. INSTALL GCC OR CLANG.";
 #endif

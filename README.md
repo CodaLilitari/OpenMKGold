@@ -15,28 +15,31 @@ OpenMKGold aims to run natively on the PC using assets from your own disc. The c
 
 ## First launch
 
-Choose your **[v1.1.3 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.3)** below. Each includes the graphical launcher, SDL3 and the matching Katana toolkit. **Windows includes Python** in the ZIP. On Linux and macOS, install **Python 3.10 or newer**. All platforms need the compiler listed below and OpenGL 3.3 graphics support. GitHub's automatic source archives omit the launcher executable.
+**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
 
-| Your computer | v1.1.3 download | Required for setup | Launcher |
+Each [v1.1.4 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.4) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
+
+| Your computer | v1.1.4 download | Required for setup | Launcher |
 | --- | --- | --- | --- |
-| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-windows-x64.zip) | x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-linux-x64.tar.gz) | `python3` and GCC or Clang available as `cc` | `OpenMKGold` |
-| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-macos-arm64.tar.gz) | `python3` and Clang from Xcode Command Line Tools | `OpenMKGold` |
+| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
+| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-linux-x64.tar.gz) | Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
 
-1. **Unpack the entire download** into a new folder you can write to, outside any Git checkout. Keep the `sdl3` folder and the other files together.
+1. **Unpack the entire download** into a new writable folder outside any Git checkout. Keep the folders beside the launcher, including `python` on Windows and `toolchain` in Full.
 2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
-3. Click **Check Tools** to test Python and the compiler before selecting a disc. The Windows launcher uses its own Python automatically. If needed, use **Browse for Python** to choose the installed interpreter (`python.exe` on Windows), then check again.
+3. **Check Tools** tests Python and the compiler without reading your disc. This step is optional. Setup runs the same checks automatically.
 4. Choose **Browse Disc Image** or drag your image into the window. For GDI, keep the track files in their original locations.
 5. Keep the defaults or adjust the display settings. Leave **Online & Extra Fighters** on for the expanded roster and online menu. Automatic update checks are off by default.
 6. Click **Extract Assets & Complete One-Time Setup**. Keep the window open for a few minutes while setup builds the local player and starts the game.
 
-[![OpenMKGold v1.1.3 one-time setup with Browse for Python, Check Tools and Open Setup Log](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
+[![OpenMKGold one-time setup with Browse for Python, Check Tools and Open Setup Log](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
 
 **If setup stops**, click **Open Setup Log** and look for the first error. Each check or setup replaces `game/setup.log`. [Setup help](docs/play.md#one-time-setup) covers Python, the compiler and what to share safely.
 
 **Next time**, open the same launcher to play. Keep the image where it is. To reopen the setup window, use `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` on Linux or macOS from the package folder. See [how to change update checks without rebuilding](docs/updates.md#check-for-updates).
 
-**Upgrading from an earlier v1.1 release?** [Check for updates](docs/updates.md#check-for-updates) from the existing launcher. After installation, open the launcher in the new folder. If the old launcher cannot find Python, [install into an empty folder and transfer VMU saves](docs/updates.md#coming-from-v100). Keep quick states with their original player.
+**Upgrading on Windows?** Earlier updaters select the smaller ZIP. To switch to Full, [install in a fresh folder and transfer your VMU saves](docs/updates.md#coming-from-v100). Starting with v1.1.4, [updates](docs/updates.md#check-for-updates) keep your package choice. Keep quick states with their original player.
 
 [Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
 
@@ -44,7 +47,7 @@ Choose your **[v1.1.3 package](https://github.com/CodaLilitari/OpenMKGold/releas
 
 **Both players** need the same release and US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
 
-**Use v1.1.3 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
+**Use v1.1.4 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
 
 ### Play directly with a friend
 
@@ -169,7 +172,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
-- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface, rollback startup fix and regression tests.
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

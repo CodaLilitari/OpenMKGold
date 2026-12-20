@@ -119,6 +119,10 @@ def compiler_name(args) -> str:
         return args.cc
     if getattr(args, "windows", False) and sys.platform != "win32":
         return "x86_64-w64-mingw32-gcc"
+    # A full Windows package owns its compiler. Ignore unrelated CC settings
+    # (including incompatible 32-bit toolchains) unless --cc is explicit.
+    if sys.platform == "win32" and needs_mingw(args) and (ROOT / "WINDOWS_FULL.txt").is_file():
+        return str(ROOT / "toolchain" / "bin" / "clang.exe")
     if os.environ.get("CC"):
         return os.environ["CC"]
     if needs_mingw(args):
@@ -130,8 +134,11 @@ def check_compiler(args) -> str:
     """Check the exact compiler we will pass to Katana, without building a game."""
     name = compiler_name(args)
     mingw = needs_mingw(args)
-    need = "x64 MinGW-w64 GCC" if mingw else "GCC or Clang"
+    bundled = mingw and sys.platform == "win32" and Path(name) == ROOT / "toolchain" / "bin" / "clang.exe"
+    need = "bundled LLVM-MinGW" if bundled else ("x64 MinGW-w64 GCC" if mingw else "GCC or Clang")
     path = shutil.which(name)
+    if not path and bundled:
+        raise ValueError("Missing toolchain/bin/clang.exe. Extract the complete Windows full ZIP again.")
     if not path:
         raise ValueError(f"Compiler {name!r} not found. Put {need} on PATH or use --cc.")
     path = os.path.abspath(path)
@@ -152,7 +159,10 @@ def check_compiler(args) -> str:
 
     target = probe(["-dumpmachine"]).strip()
     print(f"Target {target}", flush=True)
-    if mingw and not target.startswith("x86_64-w64-mingw32"):
+    if bundled:
+        if target != "x86_64-w64-windows-gnu":
+            raise ValueError("Unexpected bundled compiler target. Extract the complete Windows full ZIP again.")
+    elif mingw and not target.startswith("x86_64-w64-mingw32"):
         raise ValueError("Windows setup needs x64 MinGW-w64 GCC. Check PATH and CC or use --cc.")
     if not mingw and sys.platform in ("linux", "darwin") and sys.platform not in target:
         raise ValueError(f"Choose a native {need} compiler or use --windows for a Windows build.")
@@ -162,6 +172,13 @@ def check_compiler(args) -> str:
 #endif
 _Static_assert(sizeof(uint32_t) == 4, "Expected 32-bit uint32_t");
 """
+    if bundled:
+        # Linking also checks the bundled driver configuration, linker, Windows
+        # headers and runtime libraries before doing any work on the disc.
+        source += "#include <windows.h>\nint main(void) { return 0; }\n"
+        with tempfile.TemporaryDirectory(prefix="mkg-cc-") as tmp:
+            probe(["-std=c11", "-x", "c", "-", "-o", str(Path(tmp) / "probe.exe")], source)
+        return path
     if mingw:
         source += "#if defined(__clang__) || !defined(__MINGW64__)\n#error Need x64 MinGW-w64 GCC\n#endif\n"
     probe(["-std=c11", "-x", "c", "-fsyntax-only", "-"], source)
@@ -182,7 +199,11 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
             cmd.append("--gui")
         if args.discard_intermediates:
             cmd.append("--discard-intermediates")
-    cmd.extend(["--cc", compiler_name(args)])
+    compiler = compiler_name(args)
+    if not args.headless and Path(compiler) == ROOT / "toolchain" / "bin" / "clang.exe":
+        # MinGW's legacy io.h tell() declaration collides with kr_play.c.
+        cmd.extend(["--define", "NO_OLDNAMES"])
+    cmd.extend(["--cc", compiler])
     if args.jobs:
         cmd.extend(["-j", str(args.jobs)])
     if not args.no_native_files:
@@ -261,7 +282,7 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--check-tools", action="store_true",
                         help="check Python and the C compiler, then exit without a disc or --out")
-    parser.add_argument("--cc", help="C compiler name or path (default: CC, then gcc for Windows setup or cc on Unix)")
+    parser.add_argument("--cc", help="C compiler name or path (default: packaged compiler, CC, then gcc for Windows setup or cc on Unix)")
     parser.add_argument("--sdl", type=Path, help="SDL3 prefix or unpacked MinGW/VC archive")
     parser.add_argument("--gui", action="store_true", help="build Windows GUI binary without console window")
     parser.add_argument(

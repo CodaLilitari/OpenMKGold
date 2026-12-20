@@ -3,6 +3,7 @@
 SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
 import argparse
+from functools import partial
 import hashlib
 import json
 import os
@@ -30,6 +31,10 @@ DOWNLOAD = f"https://github.com/{REPO}/releases/download"
 EXE = "OpenMKGold" + (".exe" if os.name == "nt" else "")
 PLAYER = "OpenMKGold-game" + (".exe" if os.name == "nt" else "")
 LIMIT = 128 * 1024 * 1024
+FULL_TARGET = "windows-x64-full.zip"
+FULL_LIMIT = 300 * 1024 * 1024
+FULL_UNPACKED = 14 * 1024 ** 3 // 10  # 1.4 GiB, including the compiler and headers
+FULL_ENTRIES = 18_000
 
 
 def version(tag: str) -> tuple[int, ...]:
@@ -38,13 +43,13 @@ def version(tag: str) -> tuple[int, ...]:
     return tuple(map(int, tag[1:].split(".")))
 
 
-def target() -> str:
+def target(root=ROOT) -> str:
     machine = platform.machine().lower()
     if sys.platform == "darwin" and machine == "arm64":
         return "macos-arm64.tar.gz"
     if machine in ("x86_64", "amd64"):
         if sys.platform == "win32":
-            return "windows-x64.zip"
+            return FULL_TARGET if (root / "WINDOWS_FULL.txt").is_file() else "windows-x64.zip"
         if sys.platform.startswith("linux"):
             return "linux-x64.tar.gz"
     raise ValueError("No package for this platform")
@@ -62,19 +67,21 @@ def latest(root):
     tag = release["tag_name"]
     if release["draft"] or release["prerelease"] or version(tag) <= current:
         return None
-    name = f"openmkgold-{tag}-{target()}"
+    package = target(root)
+    name = f"openmkgold-{tag}-{package}"
     assets = [item for item in release["assets"] if item["name"] == name]
     if len(assets) != 1:
         raise ValueError("Expected one matching release asset")
     asset = assets[0]
-    if (asset["state"] != "uploaded" or not 0 < asset["size"] <= LIMIT or
+    limit = FULL_LIMIT if package == FULL_TARGET else LIMIT
+    if (asset["state"] != "uploaded" or not 0 < asset["size"] <= limit or
             not re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or "")):
         raise ValueError("Missing release size or SHA-256 digest")
     return tag, asset
 
 
 def destination(root, tag):
-    return root.parent / f"openmkgold-{tag}-{target().split('.')[0]}"
+    return root.parent / f"openmkgold-{tag}-{target(root).split('.')[0]}"
 
 
 def check(root, force=False):
@@ -109,13 +116,13 @@ def download(tag, asset, path):
         raise ValueError("Package size or SHA-256 mismatch")
 
 
-def unpack(archive, dest):
+def unpack(archive, dest, *, full=False):
     """Accept only a single regular file tree in a newly created directory."""
-    remaining = LIMIT * 4
-    seen = set()
+    remaining = FULL_UNPACKED if full else LIMIT * 4
+    entries = FULL_ENTRIES if full else 8192
 
-    def member(name, size, stream, mode=0):
-        nonlocal remaining
+    def member(name, size, open_stream, mode=0):
+        nonlocal remaining, entries
         parts = name.replace("\\", "/").rstrip("/").split("/")
         if (parts[0] != dest.name or len(parts) > 32 or
                 any(p in ("", ".", "..") or ":" in p or p.endswith((" ", ".")) for p in parts)):
@@ -123,17 +130,18 @@ def unpack(archive, dest):
         if len(parts) > 1 and parts[1].casefold() in ("game", "auto-update.txt", ".git"):
             raise ValueError("Unexpected player data in release")
         path = dest.joinpath(*parts[1:])
-        if not path.resolve().is_relative_to(dest.resolve()) or len(seen) >= 8192:
+        if not entries or not path.resolve().is_relative_to(dest.resolve()):
             raise ValueError("Invalid archive layout")
-        seen.add(path)
-        if stream is None:
+        entries -= 1
+        if open_stream is None:
             path.mkdir(parents=True, exist_ok=True)
             return
         if not 0 <= size <= remaining:
             raise ValueError("Unpacked package exceeds limit")
         remaining -= size
         path.parent.mkdir(parents=True, exist_ok=True)
-        with stream, path.open("xb") as out:
+        # Opening before validation could leave a rejected ZIP locked on Windows.
+        with open_stream() as stream, path.open("xb") as out:
             shutil.copyfileobj(stream, out)
         if mode & 0o111:
             path.chmod(0o755)
@@ -145,13 +153,13 @@ def unpack(archive, dest):
                 if stat.S_IFMT(mode) not in (0, stat.S_IFDIR, stat.S_IFREG):
                     raise ValueError("Unexpected ZIP member")
                 directory = m.filename.endswith(("/", "\\"))
-                member(m.filename, m.file_size, None if directory else z.open(m), mode)
+                member(m.filename, m.file_size, None if directory else partial(z.open, m), mode)
     else:
         with tarfile.open(archive, "r:gz") as tar:
             for m in tar:
                 if not (m.isfile() or m.isdir()):
                     raise ValueError("Unexpected tar member")
-                member(m.name, m.size, None if m.isdir() else tar.extractfile(m), m.mode)
+                member(m.name, m.size, None if m.isdir() else partial(tar.extractfile, m), m.mode)
 
 
 def rebuild(root, dest, tag):
@@ -159,11 +167,16 @@ def rebuild(root, dest, tag):
     if ((dest / "VERSION.txt").read_text(encoding="ascii").strip() != tag or
             not (dest / EXE).is_file() or not (dest / "sdl3").is_dir()):
         raise ValueError("Wrong package version or missing launcher/SDK")
+    package = target(root)
+    if package != target(dest) or (package == FULL_TARGET and not (dest / "toolchain/bin/clang.exe").is_file()):
+        raise ValueError("Wrong package variant or missing bundled compiler")
     disc = Path((old / "disc.txt").read_text(encoding="utf-8").strip())
     if not disc.is_absolute() or not disc.exists():
         raise ValueError("Original disc unavailable")
     marker = (old / "setup_complete.txt").read_bytes()
-    cmd = [sys.executable, "-B", str(dest / "tools" / "build_gold.py"), str(disc),
+    bundled = dest / "python/python.exe"
+    python = str(bundled) if package == FULL_TARGET and bundled.is_file() else sys.executable
+    cmd = [python, "-B", str(dest / "tools" / "build_gold.py"), str(disc),
            "--out", str(new), "--sdl", str(dest / "sdl3")]
     if os.name == "nt":
         cmd.append("--gui")
@@ -203,7 +216,7 @@ def install(root, approved):
         # Never merge with a prior installation or replace its player.
         dest.mkdir()
         try:
-            unpack(archive, dest)
+            unpack(archive, dest, full=target(root) == FULL_TARGET)
             rebuild(root, dest, tag)
         except Exception:
             # Retain the failed build log for diagnosis, outside the new folder.

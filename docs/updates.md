@@ -4,18 +4,22 @@
 
 Use the **top-level launcher** in your unpacked release for updates. It can check for new versions starting with v1.1.0. Automatic checks are off by default and you approve each download. The player inside `game/`, the Python desktop launcher and MCP sessions do not run the updater.
 
-## Moving to v1.1.3
+## Moving to v1.1.4
 
-From v1.1.0 through v1.1.2, [check for updates](#check-for-updates) and approve the new installation. If your old launcher cannot find Python or setup never finished, [install manually](#coming-from-v100) in a fresh folder. The new **Browse for Python** selection applies only to the current setup session. Starting with v1.1.3, the Windows updater uses the bundled Python first. If it is missing, the updater checks for a local installation.
+**Windows users who want the bundled compiler** should [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64-full.zip) and [install it in a fresh folder](#coming-from-v100). Updaters from v1.1.0 through v1.1.3 look for the smaller Windows package, which still requires a local x64 MinGW-w64 GCC installation.
 
-Launch v1.1.3 on **both PCs** before playing online. Keep quick states with the player that created them. [Rollback data](online.md#rollback-in-v112) changed in v1.1.2. Standard VMU saves still work.
+From v1.1.4 onward the updater keeps your current choice. Full downloads Full, and Smaller downloads Smaller. Keep `WINDOWS_FULL.txt` with the full installation. To switch packages, follow the manual steps below. Both include Python. **Browse for Python** changes the interpreter for the current setup session only.
+
+For a regular upgrade, [check for updates](#check-for-updates) from your current launcher. If setup never finished, use the manual steps instead.
+
+Launch v1.1.4 on **both PCs** before playing online. Keep quick states with the player that created them. [Rollback data](online.md#rollback-in-v112) changed in v1.1.2. Standard VMU saves still work.
 
 ## Coming from v1.0.0
 
 The v1.0.0 launcher predates update checks. You can also use these steps to install a new version manually.
 
 1. [Download your platform package](https://github.com/CodaLilitari/OpenMKGold/releases/latest) and unpack it into a **new, writable folder outside Git**. Keep the old installation. Unpacking over it can leave the old player in use.
-2. Open the new folder's launcher and [complete one-time setup](play.md#one-time-setup) with your own US V1.006 CHD or GDI image. Setup compiles the player automatically. You still need Python 3.10+ and [your platform's compiler](play.md#choose-your-package).
+2. Open the new folder's launcher and [complete one-time setup](play.md#one-time-setup) with your US V1.006 CHD or GDI image. Windows Full includes both setup tools. For the other packages, check [the prerequisites](play.md#choose-your-package).
 3. Close both games and back up both `game/saves` folders. To carry over progress, copy your old VMU files, such as `A1.bin`, into the new `game/saves` folder.
 4. Open the new launcher and check your progress. Review custom controls and paths before copying settings. Quick states can depend on the build that created them.
 
@@ -23,7 +27,7 @@ The v1.0.0 launcher predates update checks. You can also use these steps to inst
 
 In the setup window, select **Auto Update Checks** with the mouse or keyboard to turn it on or off. The launcher saves this preference immediately. If you reopened setup just to change this setting, close the window without starting another build.
 
-[![v1.1.3 setup with Auto Update Checks set to On and confirmation required before installing](screenshots/setup-updates.png)](screenshots/setup-updates.png)
+[![Setup with Auto Update Checks set to On and confirmation required before installing](screenshots/setup-updates.png)](screenshots/setup-updates.png)
 
 **On (ask before installing)** means the launcher checks for a new version and asks before downloading it. Leave this off to check manually. Choosing **Extract Assets & Complete One-Time Setup** starts another build and [replaces the standard settings files](play.md#reopen-the-setup-window).
 

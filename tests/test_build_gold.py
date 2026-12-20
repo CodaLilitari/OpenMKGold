@@ -39,6 +39,44 @@ class TestBuildGold(unittest.TestCase):
                 self.assertIn("-std=c11", run.call_args.args[0])
                 self.assertIn("-fsyntax-only", run.call_args.args[0])
 
+    def test_windows_full_prefers_packaged_compiler_and_checks_linker(self):
+        with (tempfile.TemporaryDirectory() as tmp, patch.object(sys, "platform", "win32"),
+              patch.object(build_gold, "ROOT", Path(tmp)),
+              patch.dict(os.environ, {"CC": "wrong-gcc"}),
+              patch.object(build_gold.shutil, "which") as which,
+              patch.object(build_gold.subprocess, "run") as run):
+            root = Path(tmp)
+            (root / "WINDOWS_FULL.txt").touch()
+            compiler = root / "toolchain" / "bin" / "clang.exe"
+            which.return_value = str(compiler)
+            run.side_effect = [subprocess.CompletedProcess([], 0, "x86_64-w64-windows-gnu"),
+                               subprocess.CompletedProcess([], 0)]
+            code, output = self.check_tools()
+            self.assertEqual(code, 0, output)
+            which.assert_called_once_with(str(compiler))
+            self.assertIn("-o", run.call_args.args[0])
+            self.assertIn("int main(void)", run.call_args.kwargs["input"])
+            self.assertIn("windows.h", run.call_args.kwargs["input"])
+            args = argparse.Namespace(sdl=None, cc=None, gui=True, headless=False, jobs=None,
+                                      no_native_files=False, no_native_saves=False,
+                                      discard_intermediates=True)
+            cmd = build_gold.build_command(args, root / "boot", root / "scratch")
+            self.assertIn("NO_OLDNAMES", cmd)
+            self.assertEqual(cmd[cmd.index("--cc") + 1], str(compiler))
+            args.cc = "custom-gcc"
+            self.assertEqual(build_gold.compiler_name(args), "custom-gcc")
+
+    def test_incomplete_windows_full_fails_before_reading_disc(self):
+        with (tempfile.TemporaryDirectory() as tmp, patch.object(sys, "platform", "win32"),
+              patch.object(build_gold, "ROOT", Path(tmp)),
+              patch.object(build_gold.shutil, "which", return_value=None),
+              patch.object(build_gold, "extract_boot") as extract):
+            (Path(tmp) / "WINDOWS_FULL.txt").touch()
+            code, output = self.check_tools()
+            self.assertEqual(code, 2)
+            self.assertIn("Extract the complete Windows full ZIP", output)
+            extract.assert_not_called()
+
     def test_wrong_windows_compiler_stops_before_extraction(self):
         with (tempfile.TemporaryDirectory() as tmp, patch.object(sys, "platform", "win32"),
               patch.object(build_gold.shutil, "which", return_value=sys.executable),

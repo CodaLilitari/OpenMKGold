@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.3** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.4** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ On a computer both players can reach, open a terminal in the extracted package f
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` |
+| Windows PowerShell | `.\python\python.exe -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` |
 | Linux or macOS | `python3 -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` |
 
 The directory, chat and relay share UDP `7847`. The server operator must make this port reachable from both PCs. `0.0.0.0` tells the server to listen on all local interfaces. Players enter the server's reachable IPv4 address followed by `:7847` in **Online → Server**. Choose the same four-digit **Room Code** on both machines, for example `5632`. Room codes can appear in the directory. They are public.

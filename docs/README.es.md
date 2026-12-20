@@ -11,15 +11,18 @@ Para jugar **Mortal Kombat Gold** necesitas tu propia imagen CHD o GDI del disco
 
 ## Descarga e instalación
 
-**El ZIP de Windows incluye Python.** Deja la carpeta `python` junto a `OpenMKGold.exe`. En Linux y macOS, instala **Python 3.10 o posterior**. Todos los sistemas necesitan **OpenGL 3.3**. Estos paquetes incluyen el iniciador gráfico, SDL3 y Katana.
+**¿Es tu primera instalación en Windows? Elige el ZIP completo.** Incluye Python y Clang de LLVM-MinGW. No necesitas instalar Python ni un compilador por separado. El ZIP pequeño también incluye Python y está pensado para quienes ya tienen GCC de MinGW-w64 de 64 bits.
 
-| Descarga de v1.1.3 | Requisitos adicionales |
+Todos los paquetes incluyen el iniciador gráfico, SDL3 y Katana y requieren **OpenGL 3.3**. En Linux y macOS, instala **Python 3.10 o posterior**.
+
+| Descarga de v1.1.4 | Requisitos adicionales |
 | --- | --- |
-| [Windows x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `gcc` en `PATH` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-linux-x64.tar.gz) | `python3` y GCC o Clang disponible como `cc` |
-| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
+| **[Windows x64 · ZIP completo (recomendado)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64-full.zip)** | Python y Clang incluidos |
+| [Windows x64 · ZIP pequeño](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `gcc` en `PATH` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-linux-x64.tar.gz) | `python3` y GCC o Clang disponible como `cc` |
+| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
 
-1. Extrae todo el paquete en una carpeta nueva donde puedas guardar archivos, fuera de cualquier repositorio de Git. Deja la carpeta `sdl3` junto al iniciador.
+1. Extrae todo el paquete en una carpeta nueva donde puedas guardar archivos, fuera de cualquier repositorio de Git. Deja las carpetas incluidas junto al iniciador, entre ellas `sdl3` y, en Windows, `python`.
 2. Abre `OpenMKGold.exe` en Windows o ejecuta `./OpenMKGold` en Linux o macOS. El iniciador busca Python automáticamente. En Windows utiliza primero la copia incluida. Si no está disponible, prueba `py -3` y las instalaciones registradas. Si hace falta, usa **Browse for Python** para elegir `python.exe`. Los accesos directos `.lnk` no sirven.
 3. **Check Tools** comprueba Python y el compilador sin necesidad del disco. Luego pulsa **Browse Disc Image** y elige el archivo `.chd` o `.gdi`. Si usas GDI, conserva todas las pistas en su ubicación original.
 4. Ajusta la resolución y deja activada la opción **Online & Extra Fighters** para acceder al menú en línea y a los luchadores adicionales.
@@ -31,7 +34,7 @@ Si algo falla, **Open Setup Log** abre el registro local `game/setup.log`. Compa
 
 ## Cómo jugar en línea entre dos personas
 
-**Usen la v1.1.3 en ambos equipos** y dejen **Rollback** en `8`. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
+**Usen la v1.1.4 en ambos equipos** y dejen **Rollback** en `8`. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
 
 ### Conexión directa
 
@@ -51,12 +54,12 @@ Si algo falla, **Open Setup Log** abre el registro local `game/setup.log`. Compa
 - **Relay**. Ambos escriben en **Server** la IPv4 del [servidor compartido](online.md#run-a-lobby-server) seguida de `:7847`. El valor inicial `127.0.0.1` apunta a la propia computadora. P1 abre **Create Lobby** y P2 abre **Direct Join**. Ambos cambian **Connection** a **Relay**, usan el mismo **Room Code** de cuatro dígitos (por ejemplo, `5632`) y fijan **Rollback** en `8`. P1 pulsa **Host Match** y luego P2 pulsa **Join Match**.
 - **Lobby Chat**. Todos los visitantes del servidor pueden leer los mensajes. Evita compartir datos personales.
 
-**Para ofrecer un servidor**, abre una terminal en la carpeta del paquete que contiene `tools`. Ejecuta `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` (usa `python3` en Linux o macOS). Déjalo abierto. Ambos jugadores necesitan acceso al puerto UDP `7847` y deben escribir en **Server** la IPv4 real del servidor seguida de `:7847`.
+**Para ofrecer un servidor**, abre una terminal en la carpeta del paquete que contiene `tools`. Ejecuta `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` (usa `python3` en Linux o macOS). Si Windows no reconoce `python`, sustituye ese comando por la ruta al `python.exe` incluido. Déjalo abierto. Ambos jugadores necesitan acceso al puerto UDP `7847` y deben escribir en **Server** la IPv4 real del servidor seguida de `:7847`.
 
 ## Controles, partidas guardadas y actualizaciones
 
 Muévete con las flechas o `WASD`. Confirma con `J` o la barra espaciadora y vuelve con `K`. La tarjeta de memoria virtual está en `game/saves/A1.bin`. Antes de repetir la instalación, respalda `game/options.txt` y los tres archivos de controles, porque se reemplazan.
 
-**Auto Update Checks** viene desactivado. Para actualizar desde la v1.1.2, ejecuta `.\OpenMKGold.exe --check-updates` en PowerShell o `./OpenMKGold --check-updates` en Linux o macOS. **Install and play** crea otra instalación junto a la anterior y copia tus controles, opciones y partidas de la VMU.
+**¿Quieres pasar de la v1.1.3 al ZIP completo de Windows?** El actualizador de la v1.1.3 descarga el ZIP pequeño. Guarda la partida desde el juego y ciérralo. Descarga el ZIP completo, extráelo en una carpeta nueva y completa la instalación. Con el juego cerrado, copia las partidas de la VMU de `game/saves/` a la misma carpeta de la nueva instalación. Conserva la copia anterior y sus estados rápidos.
 
-Si el iniciador anterior no encuentra Python, extrae el paquete completo de la v1.1.3 en una carpeta nueva. Abre el nuevo iniciador y conserva los estados rápidos con la versión que los creó.
+A partir de la v1.1.4, el actualizador conserva la variante instalada. **Auto Update Checks** viene desactivado. Para buscar [actualizaciones](updates.md), ejecuta `.\OpenMKGold.exe --check-updates` en PowerShell o `./OpenMKGold --check-updates` en Linux o macOS. **Install and play** crea otra instalación junto a la anterior y copia tus controles, opciones y partidas de la VMU.

@@ -6,19 +6,22 @@
 
 You need your own Dreamcast **Mortal Kombat Gold** US V1.006 disc image (Redump Rev 1, `T-9701N`) in CHD or GDI format. The graphical launcher checks the SHA-256 of `1ST_READ.BIN` against the [supported build](../tools/build_gold.py) and compiles the player automatically. This takes several minutes the first time. No Dreamcast BIOS is required.
 
-[![The v1.1.3 Windows setup window with Check Tools, Browse for Python and Open Setup Log](screenshots/setup-gui.png)](screenshots/setup-gui.png)
+[![Windows setup with Check Tools, Browse for Python and Open Setup Log](screenshots/setup-gui.png)](screenshots/setup-gui.png)
 
 You can check your tools before choosing a disc. Setup also runs the checks automatically when you click **Extract Assets & Complete One-Time Setup**.
 
 ### Choose your package
 
-Under **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), select the package for your computer. The **Source code** archives omit the launcher executable. Each platform package includes SDL3 and the matching Katana toolkit. The Windows ZIP also includes a private [Python 3.14.11 runtime](https://www.python.org/downloads/release/python-31411/). Keep its `python` folder beside `OpenMKGold.exe`. It works offline and leaves your system Python alone. Linux and macOS require Python 3.10 or newer. All platforms need a C compiler and an OpenGL 3.3 graphics driver.
+Under **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), choose the package for your computer. The **Source code** archives omit the launcher executable. The platform packages include SDL3 and Katana. All require an OpenGL 3.3 graphics driver.
 
-| Platform | v1.1.3 download | What to install before opening the launcher |
+**Windows Full** is the recommended choice. It includes a private [Python 3.14.11 runtime](https://www.python.org/downloads/release/python-31411/) and the [LLVM-MinGW C compiler and linker](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215). Keep the `python`, `sdl3` and `toolchain` folders beside `OpenMKGold.exe`. Setup uses these tools offline, without changing your system Python or PATH. The smaller ZIP omits only the compiler bundle and its package marker. Both build the same game and support the same features.
+
+| Platform | v1.1.4 download | What to install before opening the launcher |
 | --- | --- | --- |
-| Windows x64 | [Download windows-x64.zip](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-windows-x64.zip) | The x64 MinGW-w64 GCC compiler. Put the folder containing `gcc.exe` on `PATH`. Python is included. |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-linux-x64.tar.gz) | `python3` and the development tools for GCC or Clang. The launcher uses `cc` by default. |
-| Apple silicon Mac | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.3/openmkgold-v1.1.3-macos-arm64.tar.gz) | `python3` and Xcode Command Line Tools, which provide Clang. |
+| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64-full.zip) | Both Python and the C compiler are included. |
+| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-windows-x64.zip) | Python is included. Install x64 MinGW-w64 GCC and put its `bin` folder on `PATH`. |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-linux-x64.tar.gz) | Python 3.10+ (`python3`) and the development tools for GCC or Clang. The launcher uses `cc` by default. |
+| Apple silicon Mac | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.4/openmkgold-v1.1.4-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Xcode Command Line Tools, which provide Clang. |
 
 ### Set up and play
 
@@ -43,8 +46,8 @@ Run `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` o
 ### If setup stops
 
 - **The disc does not verify.** Check the region and revision. A different release of the game can have a similar filename. For GDI, make sure none of the referenced track files moved.
-- **Python is missing, too old, or opens the Microsoft Store.** On Windows, unpack the entire v1.1.3 ZIP into a fresh folder. If the bundled runtime is unavailable, the launcher checks for Python on `PATH`, the `py` launcher, registered installations and common locations. If needed, install [Python 3.10 or newer](https://www.python.org/downloads/). Use **Browse for Python** to select the installed `python.exe` on Windows or `python3` on Linux or macOS. Then click **Check Tools**. This selection lasts for this setup session. To restore automatic detection, focus **Browse for Python** and press **Delete**.
-- **Compiler check failed.** On Windows use the 64-bit MinGW-w64 GCC toolchain. Its `bin` folder should come before any 32-bit compiler on `PATH`. Reopen the launcher after changing it. On Linux install GCC or Clang with the system development tools. On macOS install Xcode Command Line Tools. Run **Check Tools** again.
+- **Python is missing, too old, or opens the Microsoft Store.** On Windows, unpack the entire v1.1.4 ZIP into a fresh folder. If the bundled runtime is unavailable, the launcher checks for Python on `PATH`, the `py` launcher, registered installations and common locations. If needed, install [Python 3.10 or newer](https://www.python.org/downloads/). Use **Browse for Python** to select the installed `python.exe` on Windows or `python3` on Linux or macOS. Then click **Check Tools**. This selection lasts for this setup session. To restore automatic detection, focus **Browse for Python** and press **Delete**.
+- **Compiler check failed.** For Windows Full, check that `WINDOWS_FULL.txt` and `toolchain` are beside the launcher. Re-extract the entire ZIP in a new folder if any files are missing. For the smaller ZIP, switch to Full or install the 64-bit MinGW-w64 GCC toolchain. Its `bin` folder should come before any 32-bit compiler on `PATH`. Reopen the launcher after changing it. On Linux install GCC or Clang with the system development tools. On macOS install Xcode Command Line Tools. Run **Check Tools** again.
 - **Setup stopped or shows a syntax error.** Click **Open Setup Log** before retrying. The latest check or setup replaces `game/setup.log` with tool details and the full build output. If the button fails, open that file in a text editor. [Report the first error](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) with your operating system, release and tool versions. Remove private paths and omit the full log and game files.
 - **Antivirus alert or a comment offering a fix.** Keep flagged files quarantined and include the detection name and affected filename in your report. Use [official releases](https://github.com/CodaLilitari/OpenMKGold/releases/latest). Never paste scripts or commands from unsolicited replies into a terminal or disable protection to run them.
 - **Windows reports a missing `libiconv-2.dll` before the disc picker opens.** This affects the old v1.0.0 archive ([issue #4](https://github.com/CodaLilitari/OpenMKGold/issues/4)). Unpack the [latest Windows package](https://github.com/CodaLilitari/OpenMKGold/releases/latest) into a new folder and use its launcher. Keep the old folder for your saves.

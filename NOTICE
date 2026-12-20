@@ -7,7 +7,7 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   lobby chat, keyboard and gamepad profiles, roster navigation, optional
   offline slot, disc-driven robot variants and audio, the local MCP
   interface, rollback startup fix, Python discovery and packaging, setup
-  diagnostics and regression tests.
+  diagnostics, Windows compiler packaging and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation
   Muse Code (muse-wonder-full-1.0, by Meta): Phase 0 disc survey
@@ -46,6 +46,16 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   the docs/game-plan.md roadmap (18 December 2026)
 
 Third-party attribution:
+
+  The Windows x64 Full package contains a C compiler subset of LLVM-MinGW
+  20261215 (UCRT, x86_64), from https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215
+  LLVM/Clang and LLD 23.1.8, compiler-rt, libc++, libc++abi and libunwind
+  are distributed with their license notices in tools/llvm-notices and
+  toolchain/LICENSE.TXT. See tools/llvm-notices/wrapper.txt for the driver
+  wrapper notice. The MinGW-w64 runtime and header notices are under
+  toolchain/x86_64-w64-mingw32/share/mingw32/ and in the headers themselves.
+  MinGW-w64 source at https://github.com/mingw-w64/mingw-w64/tree/6bbf64ca2c67b4571e8bd46024f6cdfe2f9c4875
+  The subset is selected by tools/stage_windows_compiler.py.
 
   Windows packages include the official CPython 3.14.11 x64 embeddable
   distribution from https://www.python.org/downloads/release/python-31411/
