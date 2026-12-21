@@ -112,3 +112,52 @@ The Linux player ran under Xvfb in WSL. A local test server supplied twelve samp
 | Find Lobby | Lobby Chat |
 | --- | --- |
 | ![Six demo rooms with connection mode, code, delay, rollback and player count](lobbies.png) | ![Demo lobby conversation with the Say field selected](chat.png) |
+
+## Kombat Zones
+
+[Stage selector and fights](../../arenas.md) from the enhanced Windows player after v1.1.5. The online captures are 640×480 with two local processes, rollback 8 and delay 2. The direct game shows P1 selecting The Ladder at render 3180 and P2 fighting there at 3800. Dry Wind is P2's direct view at 3800. Red rain is P1's view at 3800 after P2 picked the stage through the relay. The Skull is an offline Practice capture at render 3200, 1708×960, widescreen and 4× MSAA, using locally imported MK4 PC data.
+
+## Online extra fighters and optional stage
+
+The [online fighter guide](../../online.md#extra-fighters) and [stage availability guide](../../arenas.md#online-availability) use in-game captures from the Windows x64 development build after v1.1.5, executable SHA-256 `dd3e7f5e53177c462def6fcb2c8c5c97ffb67b1755a39df34b3adb48ff271db0`. Two local clients used 640×480, delay 2, rollback 8 and injected latency (`KR_NET_LAG=40:10`).
+
+- Direct, both imports verified, P1 view. Render 2920 shows Skull Ready, 3320 shows both outer portraits selected, and 3915 shows Smoke and Cyber Sub-Zero fighting on The Skull. P2 ran muted while P1 used SDL dummy audio.
+- Local relay, only P2 has the import, P2 view. Render 2920 shows Skull Off, 3570 shows the Human Smoke and purple Smoke versus art, and 3915 shows both fighters on The Ladder. Both players used SDL dummy audio.
+
+In each run, the two players agreed on all 5,405 finalized gameplay records and all 32 sampled images outside the P1/P2 latency indicator. The audio state is local and was excluded from the mixed-audio comparison. The hits on Human Smoke had the oil flag clear. Hits on the three mechanical outfits had the oil flag set.
+
+The earlier [spear](net-smoke-spear.png) and [freeze](net-cyber-freeze.png) captures came from a third direct run on The Ladder with neither player importing The Skull. P1's renders 3980 and 4180 show the two special moves. With the same build, latency settings and SDL dummy audio on both sides, all 5,550 finalized records and 32 sampled images matched outside the latency indicator.
+
+## Smoke and Cyber Sub-Zero special moves
+
+The [move guide](../../local-robots.md#special-moves) shows full 640 × 480 frames from Windows x64 development player SHA-256 `38a1405fce294c92e606a2261eb6f9fbdf0a0993f6d9b8191fbd5cb05ee90ad9` with Gold US V1.006.
+
+- `cloak-vanish.png` shows Reptile and gray cyborg Smoke at local frame 6,400. `cloak-return.png` shows Human Smoke and purple cyborg Smoke at frame 6,756 of a second match. Both players pressed Block and High Kick together for 12 frames, released for 136 and repeated the chord. The offline driver captured every frame at 640 × 480.
+- `harpoon-flight.png` and `harpoon-pull.png` show charcoal Smoke at frames 6,311 and 6,323 of a local two-player run. The [offline driver](../../agent.md) advanced one frame per capture, starting after frame 6,280. P1 used Back, Back, Low Punch.
+- `sektor-missile.png` and `cyrax-net.png` show the split chest armor at frames 6,279 and 6,496 of a separate local two-player run. Starting after frame 6,250, P2 fired a straight missile with Forward, Forward, Low Punch. P1 answered with Back, Back, Low Kick for the net.
+- `human-hand-spear.png` and `purple-harpoon.png` show the two Smoke forms firing on The Ladder at P1 render requests 3,980 and 4,522 in a local relay match. Only P2 had the optional stage. P2 ran muted. Both clients logged suppression of the spear speech cue.
+- `freeze-bomb.png` and `ice-uppercut.png` show a frozen opponent and the follow-up teleport on The Skull, at P1 requests 4,090 and 4,230 in a direct loopback match. Both clients had the optional stage and used SDL dummy audio.
+
+Each online run used two frames of input delay, eight frames of rollback and simulated latency (`KR_NET_LAG=40:10`). In each, the peers matched on 5,700 finalized game states and 32 captures outside the ping indicator. The relay comparison excluded local audio state. These are same-machine tests.
+
+For historical comparison, the [older hand throw](net-smoke-spear.png) and [regular ice blast](net-cyber-freeze.png) document the earlier online build described above.
+
+## Chest launcher fatalities
+
+Both images show local two-player matches in the enhanced Windows development build with a US V1.006 disc. The offline driver captured the game at 640 × 480 after each frame. A test-only build enabled Gold’s one-button fatalities, set P1 one round from winning and lowered P2’s health. P1 scored the knockout with Low Kick and triggered the finisher with Low Punch. The game ran the original finisher scripts with the same torso renderer as the playable preview.
+
+- `sektor-compactor.png` shows orange Sektor against Baraka at frame 6,598, with the compactor extending from his chest.
+- `cyrax-barrage.png` shows unmasked Cyrax against Sektor at frame 6,648, midway through the barrage.
+
+The test executable had SHA-256 `8b0e2659d3b12f2ff41013fec7b388a7b650a3db8d47bfdc43db667363e4ed2e`. The playable preview omits the test shortcuts. Separate P2 runs checked red Sektor and masked Cyrax. In the latter, an interrupt during the torso draw previously left 16 requests without a scene. Replaying the same inputs with the fix drew all 5,888 requests.
+
+For the playable Windows build (`be663389e7fedd21497b1db0a074a069e1af56f476331e1cf4fe37eda6cc8814`), the [special move tests](#smoke-and-cyber-sub-zero-special-moves) were repeated over direct and relay loopback. Each pair matched on 5,700 finalized game states and 32 images outside the ping indicator. The relay test excluded local audio. These runs checked special moves online. The fatality captures above were offline.
+
+### Shared air throw
+
+These captures come from two Windows clients running the v1.1.6 candidate with eight frames of rollback. P1 jumped at input frame 4,800. P2 faced left, tapped Down at 4,802, held Left from 4,805, added Block at 4,807 and tapped Low Punch at 4,820.
+
+- [Purple Smoke catching Human Smoke](air-throw-smoke.png) shows the relay match on The Ladder at render 4,002. Only the guest had The Skull installed, so it stayed off the menu.
+- [Cyber Sub-Zero slamming Smoke](air-throw-cyber.png) shows the direct match on The Skull at render 4,008. Both clients had matching arena data.
+
+For each connection, 5,700 finalized gameplay states matched and all 32 captures matched outside the ping indicator. The relay comparison excluded local audio. Both sessions used the same executable with SHA-256 `f4e59044e668a40e8637b8d1847a8a0c4ebd0a5dc7fe4b0fb56d55940cb12958`.

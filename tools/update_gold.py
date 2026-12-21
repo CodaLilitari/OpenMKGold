@@ -175,7 +175,7 @@ def rebuild(root, dest, tag):
         raise ValueError("Original disc unavailable")
     marker = (old / "setup_complete.txt").read_bytes()
     bundled = dest / "python/python.exe"
-    python = str(bundled) if package == FULL_TARGET and bundled.is_file() else sys.executable
+    python = str(bundled) if package.endswith(".zip") and bundled.is_file() else sys.executable
     cmd = [python, "-B", str(dest / "tools" / "build_gold.py"), str(disc),
            "--out", str(new), "--sdl", str(dest / "sdl3")]
     if os.name == "nt":
@@ -185,7 +185,7 @@ def rebuild(root, dest, tag):
     with (dest / "update-build.log").open("xb") as log:
         subprocess.run(cmd, cwd=dest, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
     (new / EXE).rename(new / PLAYER)
-    for name in ("options.txt", "controls.txt", "controls-2p.txt", "controls-2pads.txt"):
+    for name in ("options.txt", "controls.txt", "controls-2p.txt", "controls-2pads.txt", "skull.bin"):
         source = old / name
         if source.is_file() and not source.is_symlink():
             shutil.copyfile(source, new / name)

@@ -13,18 +13,20 @@ Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own Dreamcast *
 
 OpenMKGold aims to run natively on the PC using assets from your own disc. The current build uses [katana-recomp](https://github.com/CodaLilitari/katana-recomp) to translate the Dreamcast executable into C on your computer. The [roadmap](#roadmap) explains how the project will replace that code and the hardware models in stages.
 
+[What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves)
+
 ## First launch
 
-**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
+**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
 
-Each [v1.1.5 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.5) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
+Each [v1.1.6 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.6) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
 
-| Your computer | v1.1.5 download | Required for setup | Launcher |
+| Your computer | v1.1.6 download | Required for setup | Launcher |
 | --- | --- | --- | --- |
-| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
-| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-linux-x64.tar.gz) | Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
-| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
+| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
+| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-linux-x64.tar.gz) | Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
 
 1. **Unpack the entire download** into a new writable folder outside any Git checkout. Keep the folders beside the launcher, including `python` on Windows and `toolchain` in Full.
 2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
@@ -41,13 +43,40 @@ Each [v1.1.5 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1
 
 **Upgrading on Windows?** Updaters through v1.1.3 select the smaller ZIP. To switch to Full, [install in a fresh folder and transfer your VMU saves](docs/updates.md#coming-from-v100). Starting with v1.1.4, [updates](docs/updates.md#check-for-updates) keep your package choice. Keep quick states with their original player.
 
-[Controls](docs/controls.md) · [Online play](docs/online.md) · [Offline fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
+[Controls](docs/controls.md) · [Online play](docs/online.md) · [Extra fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
+
+## What's been enhanced vs retail?
+
+Leave **Online & Extra Fighters** on in [one-time setup](docs/play.md#one-time-setup) for the expanded menus, roster and move sets. Turn it off for the original character grid and local game menus. You can still choose your display settings in setup.
+
+| Feature | Dreamcast Gold | OpenMKGold |
+| --- | --- | --- |
+| Multiplayer | Two players on one console | Local versus plus [direct and relay matches](#play-online) with rollback, lobbies and chat |
+| Character select | 20 portraits with secret selections | 25 visible portraits, including Goro, Noob Saibot, Sektor, Smoke and Cyber Sub-Zero. [Human Smoke](docs/local-robots.md#human-smoke) is hidden. |
+| Costumes and blood | Meat unlocks through Group mode | The [Meat costume](docs/meat.md) is also a portrait flip away. Choose cyborg oil, red blood or no blood in **Options → Blood**. |
+| Arenas | Standard stage rotation and Kombat Kodes | [Pick a Kombat Zone](docs/arenas.md) before a versus match or in Practice. **Auto** keeps the usual selection. |
+| Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
+
+## What's new in this release?
+
+**v1.1.6** brings all 25 portraits online. Update both players before connecting.
+
+- **Try the new [special moves](docs/local-robots.md#special-moves).** Both Smokes vanish in silver mist. Cyborg Smoke fires a three-pronged harpoon on a rope. Cyber Sub-Zero trades the ice clone for a freeze bomb. Both robots have a teleport uppercut.
+- **Catch a jumping opponent** with Cyrax, Sektor, cyborg Smoke or Cyber Sub-Zero. Press **Down, Forward + Block**, then **Low Punch** when you reach them in the air.
+- **Watch the armor open** for missiles, nets, bombs and harpoons, including alternate costumes, [Sektor’s compactor and Cyrax’s bomb barrage](docs/local-robots.md#chest-launchers). Smoke and Reptile also have smoother invisibility effects.
+- **Choose the stage.** With both cursors active, hold Start and tap Left from Auto for The Ladder. Tap Right from Auto to cycle through Wind World’s normal rain, red rain and dry weather.
+- **[The Skull](docs/arenas.md#import-the-skull-from-mk4-pc)** is an optional import from your own MK4 PC copy. Online it appears only when both players have a valid import. Everyone can use the expanded roster without MK4.
+- **Windows Smaller** upgrades now build with the new package’s tools. The updater keeps an existing local Skull import on future upgrades.
+
+| Cyborg Smoke’s harpoon | The Ladder |
+| --- | --- |
+| ![A three-pronged harpoon trails a rope from Smoke’s open chest](docs/screenshots/enhanced/harpoon-flight.png) | ![The Ladder under a moonlit sky](docs/screenshots/enhanced/zones-ladder.png) |
 
 ## Play online
 
 **Both players** need the same release and US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
 
-**Use v1.1.5 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
+**Use v1.1.6 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
 
 ### Play directly with a friend
 
@@ -66,6 +95,8 @@ The game restarts to connect. Look for **P1** or **P2** and a ping in the top ri
 To change the blood setting for both players, Player 1 can now open **Options → Blood** and press Left or Right. The default is **Cyborg Oil**. [Set this after connecting](docs/online.md#meat-and-cyborg-blood) because the game restarts when you connect.
 
 Player 1 chooses **Arcade → 1 on 1 Kombat** with `J` or the gamepad's bottom button. At **Select Your Fighter**, **Player 2 presses Start** (`Enter` on the keyboard). Once both cursors appear, pick your fighters. To [play as Meat](docs/meat.md), hold Start and tap Low Punch. Release both and wait for each flip to finish. Repeat until the skull appears, then press Low Punch alone. This also works after joining a relay room.
+
+**Stage select** — Once both cursors appear, hold **Start** and tap **Left** or **Right**. From **Auto**, tap Left for **The Ladder**, or Right once for **Wind World**, twice for **Red Rain** and three times for **No Rain**. Either player can choose. Both players can also [import The Skull](docs/arenas.md#import-the-skull-from-mk4-pc) from their own MK4 PC copies. When the bar says **Skull Ready**, tap Left twice from Auto.
 
 ### Use a relay
 
@@ -96,8 +127,9 @@ The lobby screenshots use test rooms and messages on a local server.
 
 ## Playing the game
 
-- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. In enhanced offline play, Smoke and Cyber Sub-Zero occupy the outer cells. There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Turn off **Online & Extra Fighters** in setup for the original menu and grid.
-- **[Meat](docs/meat.md)** is an extra costume for all 25 local and 23 online portraits with **Online & Extra Fighters** enabled. Hold Start, tap Low Punch and release both. Wait for each flip to finish and repeat until the red skull appears. Press Low Punch alone to confirm. The original 20-win Group unlock still works.
+- **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. **Smoke** and **Cyber Sub-Zero** occupy the outer cells both locally and [online](docs/online.md#extra-fighters). There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Turn off **Online & Extra Fighters** in setup for the original menu and grid.
+- **[Meat](docs/meat.md)** is an extra costume for all 25 portraits locally and online with **Online & Extra Fighters** enabled. Hold Start, tap Low Punch and release both. Wait for each flip to finish and repeat until the red skull appears. Press Low Punch alone to confirm. The original 20-win Group unlock still works.
+- **[Special moves](docs/local-robots.md#special-moves)** include gray-mist invisibility for both Smokes, a chest harpoon for cyborg Smoke, a freeze bomb for Cyber Sub-Zero and a teleport uppercut for both robots. All four cyborgs share Cyrax’s air throw in enhanced play. [Opening chest armor](docs/local-robots.md#chest-launchers) also appears on Cyrax’s net and bombs and Sektor’s missiles.
 - **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
 - **Options → Blood** lets you choose oil or red for cyborgs locally and online, or disable blood for everyone. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
 - [Online Kombat](#play-online) supports direct connections, relay rooms and [public lobby chat](docs/online.md#lobby-chat) with typed messages or gamepad quick replies.
@@ -179,7 +211,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
-- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection and disc-based portraits, and regression tests.
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection and disc-based portraits, and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

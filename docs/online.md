@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.5** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.6** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -28,6 +28,31 @@ The game restarts on both PCs. Watch the top right for **SYNC**, then your playe
 | --- | --- |
 | ![Player 1 ready with 1 on 1 Kombat highlighted](screenshots/enhanced/online-mode.png) | ![Player 2's screen with red 1 and green 2 cursors on the roster](screenshots/enhanced/online-select.png) |
 
+## Choose the arena
+
+In v1.1.6, use **Start + Left/Right** (keyboard **Enter + Left/Right**) on the grid after P2 joins. Both players see the same [Kombat Zone](arenas.md). The Ladder and the Wind weather options work in direct and relay sessions. Release Start before choosing a fighter.
+
+If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-pc), the bar says **Auto - Skull Ready**. Hold Start and tap Left twice from Auto. With **Skull Off**, either player can still choose every Gold stage. No stage files are transferred.
+
+## Extra fighters
+
+In v1.1.6, **Smoke** and **Cyber Sub-Zero** are in the two outer cells of row five. Both are included with the Gold setup and work without an MK4 import. From the starting positions, tap Up twice to reach Smoke, then Left to wrap to Cyber Sub-Zero.
+
+| Both outer cells selected | Direct match on The Skull |
+| --- | --- |
+| ![Online roster with Smoke and Cyber Sub-Zero selected](screenshots/enhanced/net-row-five.png) | ![Smoke fighting Cyber Sub-Zero on The Skull](screenshots/enhanced/net-skull-fight.png) |
+
+- **Purple Smoke** uses the standard costume flip on Smoke. Hold Start, tap Low Punch, release both and wait for the flip. Press Low Punch alone to confirm.
+- For **Human Smoke**, select Hidden, release Select, then tap Up, Right, Right. On Smoke press Block + Run together (`Q` + `E` on keyboard). See the [fighter guide](local-robots.md#human-smoke).
+
+| Human Smoke vs purple Smoke | Relay match on The Ladder |
+| --- | --- |
+| ![Online versus art for both forms of Smoke](screenshots/enhanced/net-smoke-vs.png) | ![Human Smoke and purple Smoke on The Ladder](screenshots/enhanced/net-smoke-fight.png) |
+
+The [special moves](local-robots.md#special-moves) work in direct and relay matches. Both players need the same enhanced build with the new move rules. The game checks the rules before play, even if neither player has The Skull. See the [two-client capture notes](screenshots/enhanced/README.md#smoke-and-cyber-sub-zero-special-moves).
+
+External fighter modules stay local and require a matching module build for online sessions.
+
 ## Meat and cyborg blood
 
 1. **Connect first.** Creating or joining a match restarts the game. Wait for P1 and P2 to appear on the respective screens, then have Player 1 press Start at the title screen.
@@ -35,11 +60,15 @@ The game restarts on both PCs. Watch the top right for **SYNC**, then your playe
 3. Return to the main menu and start **Arcade → 1 on 1 Kombat**. Player 2 presses Start when the roster appears.
 4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. Take turns flipping if you share a tile.
 
-The shortcut works on all 23 online portraits. Both players keep their chosen fighter's moves. Only Cyrax and Sektor bleed oil online. Meat bleeds red when blood is on, even if you picked him on a cyborg. Smoke, Human Smoke and Cyber Sub-Zero remain local extras.
+The shortcut works on all 25 online portraits. Both players keep their chosen fighter's moves. With Cyborg Oil on, Cyrax, Sektor, Cyber Sub-Zero and both mechanical Smoke outfits bleed oil. Human Smoke and Meat bleed red when blood is enabled.
 
 | Player 2 sees the shared setting | Both players have picked Meat |
 | --- | --- |
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
+
+### Connection checks for v1.1.6
+
+Two Windows players on one computer used rollback 8, two frames of input delay and simulated network lag. The direct test paired Smoke and Cyber Sub-Zero on The Skull. The relay test paired Human Smoke and purple Smoke on The Ladder with only one Skull import. Both sessions matched all 5,700 finalized game states and 32 sampled images per pair, excluding the ping display and local audio in the relay test. See the [capture notes](screenshots/enhanced/README.md#chest-launcher-fatalities).
 
 ### Connection checks for v1.1.5
 

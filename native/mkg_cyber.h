@@ -1,4 +1,4 @@
-/* Cyber Sub-Zero and Smoke, enhanced offline player only. US V1.006, 1ST_READ.BIN SHA-256
+/* Cyber Sub-Zero and Smoke, enhanced player. US V1.006, 1ST_READ.BIN SHA-256
  * 0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a.
  * Included by mkg_roster.c so both players share the deterministic roster state.
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
@@ -168,6 +168,7 @@ static void cyber_load_tagged(kr_ctx *c, kr_fn fn, uint32_t descriptor, unsigned
 
 void mkg_cyber_upload(kr_ctx *c) {
     uint32_t page = c->r[4], buf = c->r[5];
+    if (page == 13 && c->pr == 0x8c0618e0u) skull_upload(c, buf);
     if (!page) mkg_cyber_hud_texture(c, page, buf);
     if (page == 12 && c->pr == 0x8c0618e0u) robot_ladder_upload(c, buf);
     if (page >= 6 && page <= 9 && c->pr == 0x8c0618e0u &&

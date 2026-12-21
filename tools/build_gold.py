@@ -83,13 +83,26 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest().lower()
 
 
+def tool_python() -> str:
+    # Older Smaller updaters start this script with the previous package's
+    # embedded Python. Its ._pth points at the previous Katana tools, so
+    # play.py would import that version of headless.py and its runtime.
+    # Preserve a system interpreter explicitly selected during setup.
+    bundled = ROOT / "python" / "python.exe"
+    if sys.platform == "win32" and sys.flags.isolated and bundled.is_file():
+        current = Path(sys.executable).parent
+        if (current.parent / "katana-recomp" / "tools" / "headless.py").is_file():
+            return str(bundled)
+    return sys.executable
+
+
 def extract_boot(disc: Path, boot_dir: Path) -> Path:
     boot_dir.mkdir(parents=True, exist_ok=True)
     boot = boot_dir / "1ST_READ.BIN"
     if boot.is_file():
         boot.unlink()
     cmd = [
-        sys.executable,
+        tool_python(),
         "-B",
         str(KATANA / "tools" / "dcdisc.py"),
         "extract",
@@ -187,7 +200,7 @@ _Static_assert(sizeof(uint32_t) == 4, "Expected 32-bit uint32_t");
 
 def build_command(args, boot: Path, scratch: Path) -> list[str]:
     tool = KATANA / "tools" / ("headless.py" if args.headless else "play.py")
-    cmd = [sys.executable, "-B", str(tool), str(boot), "--scratch", str(scratch)]
+    cmd = [tool_python(), "-B", str(tool), str(boot), "--scratch", str(scratch)]
     gui = args.gui or getattr(args, "windows", False)
     if args.headless:
         cmd.append("--build-only")

@@ -11,8 +11,7 @@
 #define RAM_P1_MEAT 0x8c3162d4u
 enum { MEAT_LOCK = 0x80, MEAT_OWNED = 0x40, MEAT_SHARED = 0x20, MEAT_SLOT = 0x1f };
 
-/* Network sessions use the three stock fifth-row slots. The costume
- * still belongs to the selected fighter and uses the same input stream.
+/* Local and online play use the same costume inputs on all five slots.
  * A custom fighter module has its own offline costume contract. */
 static int meat_enabled(void) {
 #ifdef MKG_EXTRA_FIGHTER

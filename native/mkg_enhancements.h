@@ -26,6 +26,7 @@ int  mkg_online_event(const kr_overlay_event *ev);
 
 /* Expanded hidden character roster overlay (implemented in mkg_roster.c). */
 void mkg_roster_draw(void);
+void mkg_zone_bar(const char *name);
 void mkg_roster_agent_state(kr_ctx *c, char *out, unsigned capacity);
 int  mkg_roster_event(const kr_overlay_event *ev);
 

@@ -28,13 +28,15 @@ The reference is MK Gold's **Configure Controller 1** menu and the Maple polling
 
 Window hotkeys reserved by `kr_play`: `Esc` quit, `F5` save state, `F9` load state, `F11` fullscreen, `F12` screenshot.
 
+For [stage select](arenas.md) in enhanced play, hold **Start** and tap **Left** or **Right** when both players have joined. Release Start before selecting your fighter. In Practice use Left or Right on **Kombat Zone** without Start.
+
 To change [cyborg Smoke's costume](local-robots.md#smokes-costumes), hold **Start** and tap **Low Punch** on Smoke. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Press Low Punch again to select the outfit you see.
 
 With **Online & Extra Fighters** enabled, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade.
 
 To play as [Meat](meat.md) locally or online with **Online & Extra Fighters** enabled, use the same flip on any fighter. Keep flipping past the normal outfits until the red skull appears. Confirm with Low Punch alone. One more flip returns to the default costume.
 
-For [Human Smoke](local-robots.md#human-smoke) in enhanced offline play, select Hidden and release Select. Tap Up, Right, Right to reach Smoke. Press **Block + Run** together (`Q` + `E`, `L` + `O`, or both shoulder buttons).
+For [Human Smoke](local-robots.md#human-smoke) in local or online enhanced play, select Hidden and release Select. Tap Up, Right, Right to reach Smoke. Press **Block + Run** together (`Q` + `E`, `L` + `O`, or both shoulder buttons).
 
 Inside [Online Kombat](online.md), navigate with arrows, Enter and Escape or the D-pad, left stick and south/east buttons. Return the stick to center between steps. Typing goes to the highlighted text field. In Lobby Chat you can use Left and Right for preset messages. The menu consumes Tab, F5 and Escape while open.
 

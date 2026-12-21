@@ -1,5 +1,5 @@
 /* OpenMKGold: Expanded Character Select roster with Goro, Noob Saibot and Sektor.
- * The outer cells on Row 5 are Smoke and Cyber Sub-Zero in local enhanced play.
+ * The outer cells on Row 5 are Smoke and Cyber Sub-Zero in enhanced play.
  *
  * Clean-room design:
  *   - ZERO retail artwork is shipped in the repository.
@@ -111,14 +111,14 @@ static const hidden_fighter_def hidden_defs[] = {
     { 15u, 17u, 17u, 22u, 300u, 378u,  69u }, /* slot 1 (Col 2): Goro        */
     { 17u, 18u, 18u, 22u, 420u, 378u, 121u }, /* slot 2 (Col 3): Noob Saibot */
     { 22u, 19u, 19u, 23u, 240u, 438u, 172u }, /* slot 3 (Col 4): Sektor      */
-    {  4u, 20u, 20u, 24u, 240u, 438u, 223u }, /* Cyber Sub-Zero, offline only */
-    {  0u, 16u, 16u, 21u, 120u, 438u,  18u }, /* Smoke, offline only */
+    {  4u, 20u, 20u, 24u, 240u, 438u, 223u }, /* Cyber Sub-Zero */
+    {  0u, 16u, 16u, 21u, 120u, 438u,  18u }, /* Smoke */
 };
 
 static unsigned row5_count(void) {
-    if (kr_overlay_classic_mode() || kr_overlay_is_online()) return HIDDEN_COUNT;
+    if (kr_overlay_classic_mode()) return HIDDEN_COUNT;
 #ifdef MKG_EXTRA_FIGHTER
-    return EXTRA_SLOT;
+    return kr_overlay_is_online() ? HIDDEN_COUNT : EXTRA_SLOT;
 #else
     return SMOKE_SLOT;
 #endif
@@ -136,17 +136,20 @@ static struct {
         uint16_t flip_start;   /* only used during an 84-tick turn */
     } cursor[2];
     uint8_t particle[200];
-    uint8_t red_blood, meat[2], purple[2], human[2];
+    uint8_t red_blood, meat[2], purple[2], human[2], zone;
 } rs;
 _Static_assert(sizeof rs == 236, "preserve the v1.1.0 roster state size");
 
 static int roster_initialized;
+#include "mkg_arena.h"
 #include "mkg_meat.h"
 #include "mkg_cyber.h"
+#include "mkg_special.h"
+#include "mkg_harpoon.h"
 
 static unsigned portrait_tex[SMOKE_SLOT];
 static unsigned purple_tex, human_tex, flip_tex, meat_tex;
-static unsigned row5_stone_tex[2]; /* three or five cells, for online/offline transitions */
+static unsigned row5_stone_tex[2]; /* compact and full layouts */
 static unsigned cursor_num_tex[2]; /* authentic "1" (red) and "2" (green) sprites from SELECT_G.IMG */
 static uint32_t roster_frame(void) {
     return (uint32_t)(kr_cycles / KR_FRAME_CYCLES);
@@ -166,9 +169,14 @@ void mkg_roster_agent_state(kr_ctx *c, char *out, unsigned capacity) {
                        rs.purple[p] ? "\"smoke_purple\"" : "\"smoke\"";
     }
     snprintf(out, capacity,
-        "{\"select_visible\":%s,\"cyborg_blood\":\"%s\","
+        "{\"arena\":{\"choice\":\"%s\",\"stage_id\":%u,\"weather\":\"%s\"},"
+        "\"select_visible\":%s,\"cyborg_blood\":\"%s\","
         "\"p1\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s,\"meat\":%s,\"costume\":%u},"
         "\"p2\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s,\"meat\":%s,\"costume\":%u}}",
+        rs.zone ? (arena_vs_choice() < ZONE_COUNT ? zone_names[arena_vs_choice()] : "Auto") : "",
+        kr_read32(c, ZONE_CURRENT), kr_read32(c, ZONE_CURRENT) != WIND ? "" :
+        (kr_read32(c, ZONE_FLAGS) & WIND_DRY) ? "dry" :
+        (kr_read32(c, ZONE_FLAGS) & WIND_RED) ? "red" : "rain",
         left && left <= 6u ? "true" : "false", rs.red_blood ? "red" : "oil",
         kr_read32(c, RAM_P1_SLOT), rs.hidden_slot[0], kr_read32(c, RAM_P1_FIGHTER), robot[0],
         (rs.meat[0] || kr_read32(c, RAM_P1_MEAT)) ? "true" : "false",
@@ -195,7 +203,18 @@ static void register_roster_state(void) {
 /* Both blocks must precede kr_play's rollback ring. The mixer resets its
  * callback during startup, so attach that only when the roster goes live. */
 __attribute__((constructor)) static void register_player_roster(void) {
-    if (kr_overlay_is_player()) register_roster_state();
+    if (kr_overlay_is_player()) {
+        register_roster_state();
+        /* Version the input rules independently of the optional room.
+         * Both builds share launcher timing and Sektor's new throw.
+         * Module builds omit both extra robots and the Meat shortcut. */
+#ifdef MKG_EXTRA_FIGHTER
+        const uint64_t rules = UINT64_C(0x4d4b474d4f440003);
+#else
+        const uint64_t rules = UINT64_C(0x4d4b475a4f4e4505);
+#endif
+        kr_overlay_register_net_features(rules, arena_net_offer);
+    }
 }
 
 static void ensure_roster_init(kr_ctx *c) {
@@ -257,6 +276,7 @@ void mkg_options_refresh(kr_ctx *c) {
  * player mode even if the user's saved A1.bin had Goro, Noob Saibot, or Sektor locked. */
 void mkg_roster_vmu_load(kr_ctx *c) {
     f_8c090c40(c);
+    if (!kr_overlay_classic_mode()) kr_write8(c, ZONE_EXTRA, 0);
     mkg_ensure_hidden_unlocked(c);
 }
 
@@ -534,6 +554,10 @@ static int handle_dir(kr_ctx *c, int player, int dir) {
     if (kr_overlay_classic_mode()) return 0;
     uint32_t st = kr_read32(c, player ? RAM_P2_STATE : RAM_P1_STATE);
     if (st != 0u) return 0; /* Only intercept while actively browsing the fighter grid. */
+    if (arena_step(c, player, dir)) {
+        finish_cursor_move(c);
+        return 1;
+    }
     if (!meat_locked(player)) rs.meat[player] = 0;
 
     uint32_t cur = kr_read32(c, player ? RAM_P2_SLOT : RAM_P1_SLOT);
@@ -556,7 +580,7 @@ static int handle_dir(kr_ctx *c, int player, int dir) {
     /* Entering Row 5 from Row 4 (slots 16..20) by pressing Down:
      *   Col 1 (16 Kai) & Col 2 (17 Shinnok) -> Goro (Col 2)
      *   Col 3 (18 Reiko)                    -> Noob Saibot (Col 3)
-     *   Col 4 (19 Fujin) -> Sektor. Col 5 (20 Quan Chi) -> offline slot if present */
+     *   Col 4 (19 Fujin) -> Sektor. Col 5 (20 Quan Chi) -> outer slot if present */
     if (dir == 1 && cur >= 16u && cur <= 20u) {
         uint32_t target = cur <= 17u ? 1u : cur - 16u;
         if (cur == 16u && count == SMOKE_SLOT) target = SMOKE_SLOT;
@@ -607,6 +631,9 @@ void mkg_roster_enter(kr_ctx *c) {
         if (getenv("MKG_CYBER_TRACE"))
             fprintf(stderr, "[cyber] selection %u ladder=%u players=%u,%u\n", roster_frame(), ladder, a, b);
         mkg_ensure_hidden_unlocked(c);
+        rs.zone = 0;
+        kr_write8(c, ZONE_ACTIVE, 0);
+        skull_select(c, 0);
         rs.hidden_slot[0] = 0u;
         rs.hidden_slot[1] = 0u;
         for (unsigned p = 0; p < 2; ++p) {
@@ -618,7 +645,7 @@ void mkg_roster_enter(kr_ctx *c) {
         }
         rs.cursor[0].flip_slot = rs.cursor[1].flip_slot = 0;
         memset(rs.particle, 0, sizeof rs.particle);
-        if (bypass) return;
+        if (bypass || kr_overlay_is_online()) return;
         const char *test_slot = getenv("KR_TEST_HIDDEN_SLOT");
         if (test_slot && test_slot[0] >= '1' && test_slot[0] <= '0' + (int)row5_count()) {
             uint32_t hs = (uint32_t)(test_slot[0] - '0');
@@ -752,6 +779,7 @@ void mkg_roster_frame_tick(kr_ctx *c) {
     ensure_roster_init(c);
     if (!kr_overlay_classic_mode()) {
         rs.visible_until = roster_frame() + 4u;
+        arena_roster(c);
         rs.cursor[0].state = kr_read32(c, RAM_P1_STATE);
         rs.cursor[1].state = kr_read32(c, RAM_P2_STATE);
         /* If player entered a submode (GROUP / HIDDEN / WEAPON), clear Row 5 hover cleanly. */
@@ -892,14 +920,14 @@ static void meat_draw_shared(unsigned cell, float x, float y) {
     }
 }
 
-static void meat_draw_grid(void) {
+static void meat_draw_grid(float offset) {
     if (!meat_tex || !meat_enabled()) return;
     for (unsigned p = 0; p < 2; ++p) {
         unsigned cell = rs.meat[p] & MEAT_SLOT;
         if (!cell || cell > 20 || rs.cursor[p].flip_slot > SMOKE_SLOT ||
             (p && cell == (rs.meat[0] & MEAT_SLOT))) continue;
         float x = 39.0f + ((cell - 1) % 5) * 114.0f;
-        float y = 38.0f + ((cell - 1) / 5) * 80.0f;
+        float y = 38.0f + ((cell - 1) / 5) * 80.0f - offset;
         if (rs.meat[p] & MEAT_SHARED) {
             meat_draw_shared(cell, x, y);
             continue;
@@ -924,26 +952,34 @@ void mkg_roster_draw(void) {
      *   - Top band    src [27..421] (SELECT YOUR FIGHTER + 4x5 grid) -> dst [8..357]
      *   - Row 5 band  (Goro, Noob Saibot, Sektor under Cols 2..4)    -> dst [350..444]
      *   - Bottom band src [421..445] (RANDOM/GROUP/HIDDEN/WEAPON)    -> dst [443..467] */
-    kr_overlay_repack_bands(27.0f, 421.0f, 8.0f, 357.0f,
-                            421.0f, 445.0f, 443.0f, 467.0f);
+    float offset = rs.zone ? 8.0f : 0.0f;
+    kr_overlay_repack_bands(27.0f, 421.0f, 8.0f - offset, 357.0f - offset,
+                            421.0f, 445.0f, 443.0f - offset, rs.zone ? 455.0f : 467.0f);
+    if (rs.zone) {
+        unsigned zone = arena_vs_choice();
+        const char *name = zone < ZONE_COUNT ? zone_names[zone] : "Auto";
+        if (zone == ZONE_COUNT && kr_overlay_is_online())
+            name = skull_available() ? "Auto - Skull Ready" : "Auto - Skull Off";
+        mkg_zone_bar(name);
+    }
 
-    meat_draw_grid();
+    meat_draw_grid(offset);
     const float scale_x = ROW5_DST_W / (float)ROW5_TEX_W; /* 2.215278 px/texel (exact SELECT_G match) */
     const float scale_y = ROW5_DST_H / (float)ROW5_TEX_H; /* 1.678571 px/texel (matches Rows 1-4) */
 
     /* 1. Composite SELECT_G purple-stone Row 5 frame & seamless outer marble wings. */
     unsigned stone = row5_stone_tex[row5_count() > HIDDEN_COUNT];
     if (stone) {
-        kr_overlay_blit(stone, ROW5_DST_X, ROW5_DST_Y, ROW5_DST_W, ROW5_DST_H, 0xFFFFFFFFu);
+        kr_overlay_blit(stone, ROW5_DST_X, ROW5_DST_Y - offset, ROW5_DST_W, ROW5_DST_H, 0xFFFFFFFFu);
     } else {
-        kr_overlay_rect(ROW5_DST_X, ROW5_DST_Y + 6.0f, ROW5_DST_W, ROW5_DST_H - 6.0f, 0x6E668CFFu);
+        kr_overlay_rect(ROW5_DST_X, ROW5_DST_Y - offset + 6.0f, ROW5_DST_W, ROW5_DST_H - 6.0f, 0x6E668CFFu);
     }
 
     /* 2. Draw Goro (Col 2), Noob Saibot (Col 3), and Sektor (Col 4) mugshots inside their carved
      *    47x43-texel stone recesses — zero overlaid text, matching all 20 original portraits. */
     for (unsigned i = 0; i < row5_count(); i++) {
         float sx = ROW5_DST_X + (float)hidden_defs[i].cell_sx * scale_x;
-        float sy = ROW5_DST_Y + 4.0f * scale_y;
+        float sy = ROW5_DST_Y - offset + 4.0f * scale_y;
         float sw = 47.0f * scale_x;
         float sh = 43.0f * scale_y;
 
@@ -992,7 +1028,7 @@ void mkg_roster_draw(void) {
         if (!p1_here && !p2_here) continue;
 
         float sx = ROW5_DST_X + (float)hidden_defs[i].cell_sx * scale_x;
-        float sy = ROW5_DST_Y + 4.0f * scale_y;
+        float sy = ROW5_DST_Y - offset + 4.0f * scale_y;
         float sw = 47.0f * scale_x;
         float sh = 43.0f * scale_y;
         float cx = sx + sw * 0.5f;

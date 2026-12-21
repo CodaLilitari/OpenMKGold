@@ -5,8 +5,8 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
 
   Coda (Codex, OpenAI) worked with Andrei on the Online Kombat menus,
   lobby chat, keyboard and gamepad profiles, roster navigation, optional
-  offline slot, disc-driven robot variants and audio, the local MCP
-  interface, rollback startup fix, Python discovery and packaging, setup
+  offline slot, disc-driven robot variants, special moves, chest animation, audio,
+  the local MCP interface, rollback startup fix, Python discovery and packaging, setup
   diagnostics, Windows compiler packaging, Meat costume selection and
   disc-based portraits, and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and

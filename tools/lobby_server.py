@@ -251,7 +251,9 @@ class LobbyRelayServer:
             while True:
                 try:
                     data, addr = self.sock.recvfrom(2048)
-                except BlockingIOError:
+                except (BlockingIOError, ConnectionResetError):
+                    # Windows can report a departed UDP peer on the next
+                    # receive. Keep the socket and the other rooms alive.
                     break
                 self.handle_packet(data, addr, now)
                 count += 1

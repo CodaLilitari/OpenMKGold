@@ -26,6 +26,7 @@ class Updates(unittest.TestCase):
         (self.game / u.PLAYER).write_bytes(b"previous player")
         (self.game / "disc.txt").write_text(str(self.old), encoding="utf-8")
         (self.game / "controls.txt").write_text("personal")
+        (self.game / "skull.bin").write_bytes(b"local import")
         (self.game / "saves/A1.bin").write_bytes(b"my VMU")
         (self.game / "setup_complete.txt").write_bytes(b"version=v1.9.0\nenhanced=0\n")
         self.package()
@@ -200,6 +201,10 @@ class Updates(unittest.TestCase):
 
     def test_install_rebuilds_beside_old_game(self):
         self.info["assets"].insert(0, dict(self.asset, name=self.stem + "-full.zip"))
+        self.assert_installs_with(str(self.dest / "python/python.exe"))
+
+    def test_smaller_update_without_bundled_python_uses_running_interpreter(self):
+        self.package(omit="python/python.exe")
         self.assert_installs_with(sys.executable)
 
     def assert_installs_with(self, python):
@@ -220,5 +225,5 @@ class Updates(unittest.TestCase):
         self.assertEqual((new / "setup_complete.txt").read_bytes(), b"version=v1.10.0\nenhanced=0\n")
         self.assertEqual((new / u.PLAYER).read_bytes(), b"new player")
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
-        for item in ("saves/A1.bin", "controls.txt"):
+        for item in ("saves/A1.bin", "controls.txt", "skull.bin"):
             self.assertEqual((new / item).read_bytes(), (self.game / item).read_bytes())

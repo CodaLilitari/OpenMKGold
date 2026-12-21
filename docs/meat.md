@@ -1,6 +1,6 @@
 # Play as Meat
 
-In **v1.1.5**, leave **Online & Extra Fighters** on in setup to choose Meat as a costume on any visible portrait. There are 25 choices in local play and 23 [online](online.md#meat-and-cyborg-blood). If you have v1.1.4, use the [original Group unlock](#original-group-unlock) or [update](updates.md).
+Starting in **v1.1.5**, leave **Online & Extra Fighters** on in setup to choose Meat as a costume on any visible portrait. In v1.1.6, all 25 choices work locally and [online](online.md#meat-and-cyborg-blood), including Smoke and Cyber Sub-Zero. If you have v1.1.4, use the [original Group unlock](#original-group-unlock) or [update](updates.md).
 
 ## Select the costume
 

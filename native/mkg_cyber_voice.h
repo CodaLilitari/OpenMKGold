@@ -31,15 +31,17 @@ static int16_t robot_wave[14][34000];
 static unsigned robot_length[14];
 static unsigned robot_winner; /* transient guard for the nested 12FEA0 call */
 
-static int mkg_robot_audio_enabled(void) {
-    return kr_mixer_active() && !kr_overlay_classic_mode() && !kr_overlay_is_online();
+/* A replacement skips the guest sound call. Peers must take the same
+ * branch even if only one has a working host audio device or PCM cache. */
+static int robot_replace_cues(void) {
+    return !kr_overlay_classic_mode() && (kr_overlay_is_online() || kr_mixer_active());
 }
 
 static void mkg_robot_mix(int32_t *sum, unsigned count, void *user) {
     (void)user;
     if (!(robot_audio.announcer.gain | robot_audio.player[0].gain |
           robot_audio.player[1].gain)) return;
-    if (!mkg_robot_audio_enabled()) {
+    if (kr_overlay_classic_mode() || !kr_mixer_active()) {
         memset(&robot_audio, 0, sizeof robot_audio);
         return;
     }
@@ -72,7 +74,8 @@ static void mkg_robot_mix(int32_t *sum, unsigned count, void *user) {
 }
 
 static int mkg_robot_play(kr_ctx *c, unsigned p, unsigned clip) {
-    if (p >= 2 || clip >= 14 || !mkg_robot_audio_enabled()) return 0;
+    if (p >= 2 || clip >= 14 || !robot_replace_cues()) return 0;
+    if (!kr_mixer_active()) return 1;
     /* Gold 060840 scales a 120-level sample by SFX volume (0..10), then
      * 05FF60 divides by eight for the driver's 3 dB send control. */
     static const unsigned gain[11] = {
@@ -83,9 +86,9 @@ static int mkg_robot_play(kr_ctx *c, unsigned p, unsigned clip) {
         memset(&robot_audio, 0, sizeof robot_audio);
         return 1;
     }
-    if (volume > 10) return 0;
+    if (volume > 10) return kr_overlay_is_online();
     if (!robot_length[clip]) robot_length[clip] = mkg_robot_pcm(clip, robot_wave[clip]);
-    if (!robot_length[clip]) return 0;
+    if (!robot_length[clip]) return kr_overlay_is_online();
     kr_mixer_set_preclip(mkg_robot_mix, NULL);
     mkg_robot_cursor voice = {clip, 0, gain[volume]};
     if (clip >= 4) robot_audio.player[p] = voice;
@@ -111,7 +114,7 @@ static void robot_announce(kr_ctx *c, unsigned p, int wins) {
 void mkg_cyber_win(kr_ctx *c) {
     unsigned saved = robot_winner;
     robot_winner = 0;
-    if (!c->resume && c->pr == 0x8C09C45Cu && mkg_robot_audio_enabled()) {
+    if (!c->resume && c->pr == 0x8C09C45Cu && robot_replace_cues()) {
         unsigned side = kr_read32(c, 0x8C31622Cu);
         if (side >= 1 && side <= 2 && cyber_player(c, side - 1)) robot_winner = side;
     }
@@ -172,9 +175,12 @@ static int mkg_cyber_voice_group(kr_ctx *c, unsigned *player) {
     return -1;
 }
 
+static int mkg_smoke_spear_line(kr_ctx *c);
+
 /* Only replace a resolved victory cue from the winning task, or the
- * existing actor-voice paths. Missing media keeps the original call. */
+ * existing actor-voice paths. Offline, missing media keeps the original call. */
 void mkg_cyber_voice(kr_ctx *c) {
+    if (mkg_smoke_spear_line(c)) return;
     if (!c->resume && robot_winner && c->pr == 0x8C12FECEu) {
         unsigned p = robot_winner - 1;
         int smoke = mkg_robot_id(p) == 0;
@@ -182,7 +188,7 @@ void mkg_cyber_voice(kr_ctx *c) {
             mkg_robot_play(c, p, smoke ? 3u : 2u)) return;
     }
     if (!c->resume && (c->pr == 0x8C12FFB8u || c->pr == 0x8C130258u) &&
-        mkg_robot_audio_enabled()) {
+        robot_replace_cues()) {
         unsigned player = 0;
         int group = mkg_cyber_voice_group(c, &player);
         if (group >= 0) {

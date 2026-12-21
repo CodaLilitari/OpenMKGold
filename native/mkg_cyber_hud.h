@@ -70,7 +70,7 @@ static void mkg_cyber_hud_texture(kr_ctx *c, uint32_t page, uint32_t pixels)
 {
     /* Fonts load before fighter selection. The allocator at 8C0619C0
      * reserves 0x2000 bytes for MK4FONTN.GEO, of which 0x1B20 are used. */
-    if (page || kr_overlay_classic_mode() || kr_overlay_is_online()) return;
+    if (page || row5_count() != SMOKE_SLOT) return;
     uint32_t geo = kr_read32(c, 0x8C5726C4u);
     if (!geo || geo != kr_read32(c, 0x8C2F2118u) ||
         kr_read32(c, 0x8C2F2120u) - geo != 0x2000u ||

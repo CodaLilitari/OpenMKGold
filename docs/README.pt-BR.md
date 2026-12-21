@@ -13,21 +13,21 @@ Use uma imagem CHD ou GDI do seu próprio disco de **Mortal Kombat Gold** para D
 
 **Primeira instalação no Windows? Escolha o ZIP completo.** Ele já traz o Python e o compilador Clang do LLVM-MinGW. Você não precisa instalar nenhum dos dois à parte. O ZIP menor também inclui o Python e é indicado para quem já tem o GCC do MinGW-w64 de 64 bits.
 
-Todos os pacotes da v1.1.5 incluem o inicializador gráfico, a SDL3 e o Katana e exigem suporte a **OpenGL 3.3**. No Linux e no macOS, instale o **Python 3.10 ou mais recente**. Os arquivos **Source code** do GitHub vêm sem o inicializador.
+Todos os pacotes da v1.1.6 incluem o inicializador gráfico, a SDL3 e o Katana e exigem suporte a **OpenGL 3.3**. No Linux e no macOS, instale o **Python 3.10 ou mais recente**. Os arquivos **Source code** do GitHub vêm sem o inicializador.
 
 | Download | O que instalar |
 | --- | --- |
-| **[Windows x64 · ZIP completo (recomendado)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-windows-x64-full.zip)** | Python e Clang incluídos |
-| [Windows x64 · ZIP menor](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-windows-x64.zip) | GCC do MinGW-w64 de 64 bits, com `gcc` no `PATH` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-linux-x64.tar.gz) | `python3` e GCC ou Clang disponível como `cc` |
-| [Mac com Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.5/openmkgold-v1.1.5-macos-arm64.tar.gz) | `python3` e Clang das Xcode Command Line Tools |
+| **[Windows x64 · ZIP completo (recomendado)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64-full.zip)** | Python e Clang incluídos |
+| [Windows x64 · ZIP menor](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64.zip) | GCC do MinGW-w64 de 64 bits, com `gcc` no `PATH` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-linux-x64.tar.gz) | `python3` e GCC ou Clang disponível como `cc` |
+| [Mac com Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-macos-arm64.tar.gz) | `python3` e Clang das Xcode Command Line Tools |
 
 ## Primeira vez
 
-1. Extraia o pacote inteiro em uma pasta nova com permissão de escrita, fora de repositórios Git. Mantenha as pastas do pacote junto do inicializador, inclusive `sdl3` e, no Windows, `python`.
+1. Extraia o pacote inteiro em uma pasta nova com permissão de escrita, fora de repositórios Git. Mantenha as pastas do pacote junto do inicializador, inclusive `sdl3`, `python` no Windows e `toolchain` no ZIP completo.
 2. Abra `OpenMKGold.exe` no Windows ou execute `./OpenMKGold` no Linux ou macOS. O inicializador procura o Python automaticamente. No Windows, ele usa primeiro a versão incluída. Se ela não estiver disponível, testa `py -3` e as instalações cadastradas no Registro. Se precisar, use **Browse for Python** para escolher o arquivo `python.exe`. Atalhos `.lnk` não funcionam.
 3. **Check Tools** verifica o Python e o compilador sem precisar do disco. Depois, clique em **Browse Disc Image** e selecione o arquivo `.chd` ou `.gdi`. Se usar GDI, mantenha as faixas junto do `.gdi`.
-4. Ajuste a imagem e deixe **Online & Extra Fighters** ativado para acessar o menu online e os lutadores extras do modo offline.
+4. Ajuste a imagem e deixe **Online & Extra Fighters** ativado para acessar o menu online e os lutadores extras.
 5. Clique em **Extract Assets & Complete One-Time Setup**. O programa verifica o disco, compila o jogo localmente e o abre em alguns minutos.
 
 Se algo der errado, **Open Setup Log** abre o log local `game/setup.log`. Compartilhe só a primeira linha do erro após remover os dados pessoais.
@@ -36,9 +36,20 @@ Se algo der errado, **Open Setup Log** abre o log local `game/setup.log`. Compar
 
 Depois, use o mesmo inicializador e mantenha a imagem no lugar.
 
+## O que mudou em relação ao jogo de Dreamcast?
+
+Ative **Online & Extra Fighters** para jogar online e ter acesso a mais lutadores. Os 20 retratos originais continuam no mesmo lugar. A quinta fileira reúne **Smoke, Goro, Noob Saibot, Sektor e Cyber Sub-Zero**. Você também pode escolher o [Human Smoke](local-robots.md#human-smoke) e usar o visual do Meat com qualquer lutador. Desative a opção para voltar ao modo clássico, com o menu, a tela de seleção e as animações originais.
+
+## Quais são as novidades da v1.1.6?
+
+- **No modo online**, os 25 retratos já estão disponíveis. Cada jogador pode escolher o traje roxo do Smoke ou a forma humana dele.
+- **[Arenas](arenas.md)** — Escolha onde lutar nos duelos locais, nas partidas online e no modo **Practice**. O jogo verifica se os dois jogadores têm **The Skull** antes de liberar a arena online.
+- **[Golpes especiais](local-robots.md#special-moves)** — As duas versões do Smoke podem ficar invisíveis. O Cyber Sub-Zero lança uma bomba congelante. Ele e o Smoke ciborgue ganham um gancho com teletransporte. Os quatro ciborgues compartilham o arremesso aéreo do Cyrax. Aperte baixo, depois frente + defesa e use o soco baixo ao alcançar o adversário no ar.
+- **[Animações](local-robots.md#chest-launchers)** — A armadura do peito do Smoke se abre para disparar um arpão de três pontas. O Human Smoke lança a arma com a mão. A armadura do Cyber Sub-Zero, do Cyrax e do Sektor também se abre, inclusive nos golpes finais com a chuva de bombas do Cyrax e o compactador do Sektor.
+
 ## Como jogar online com um amigo
 
-**Usem a v1.1.5 nos dois computadores** e deixem **Rollback** em `8`. No menu principal, escolham **Online**, logo abaixo de **Tournament**. Usem as setas para cima e para baixo para navegar, as setas laterais para mudar os valores e **Enter** para confirmar. **Delete** limpa o campo selecionado.
+**Usem a v1.1.6 nos dois computadores** e deixem **Rollback** em `8`. No menu principal, escolham **Online**, logo abaixo de **Tournament**. Usem as setas para cima e para baixo para navegar, as setas laterais para mudar os valores e **Enter** para confirmar. **Delete** limpa o campo selecionado.
 
 ### Conexão direta
 
@@ -52,7 +63,7 @@ Depois, use o mesmo inicializador e mantenha a imagem no lugar.
 
 **O jogo reinicia quando vocês se conectam.** Se quiserem mudar a exibição de sangue, façam isso depois da conexão e antes de entrar em **Arcade**. Com os dois no menu principal, P1 abre **Options → Blood** e usa as setas para a esquerda ou para a direita para escolher **Cyborg Oil** (óleo, padrão), **Cyborg Red** (sangue vermelho) ou **Blood Disabled** (sem sangue). A escolha vale para os dois durante essa sessão.
 
-P1 volta ao menu principal e escolhe **Arcade → 1 on 1 Kombat** com `J` ou o botão inferior do controle. Na [seleção de personagens](screenshots/enhanced/online-select.png), **P2 aperta Start** no controle ou **Enter** no teclado. Quando os dois cursores aparecerem, cada um escolhe seu personagem.
+P1 volta ao menu principal e escolhe **Arcade → 1 on 1 Kombat** com `J` ou o botão inferior do controle. Na [seleção de personagens](screenshots/enhanced/zones-select.png), **P2 aperta Start** no controle ou **Enter** no teclado. Quando os dois cursores aparecerem, cada um escolhe seu personagem.
 
 ### Buscar salas ou usar um servidor
 
@@ -62,13 +73,21 @@ P1 volta ao menu principal e escolhe **Arcade → 1 on 1 Kombat** com `J` ou o b
 
 **Para oferecer um servidor**, abra um terminal na pasta do pacote que contém `tools`. Execute `python -B tools/lobby_server.py --bind 0.0.0.0 --port 7847` (use `python3` no Linux ou macOS). Se o Windows não reconhecer `python`, substitua essa palavra pelo caminho do `python.exe` incluído no pacote. Deixe o servidor em execução. Os dois jogadores precisam ter acesso à porta UDP `7847` e informar em **Server** o IPv4 real do servidor seguido de `:7847`.
 
-## Como escolher o Meat online e offline
+## Escolha de cenário
 
-Com **Online & Extra Fighters** ativado, você pode usar o visual do **Meat** com qualquer lutador disponível sem vencer 20 lutas no modo **Group**. Online, o atalho funciona com os 23 lutadores. Os robôs extras continuam exclusivos do modo offline.
+Em **Arcade → 1 on 1 Kombat**, quando os dois cursores aparecerem, qualquer um dos jogadores pode segurar **Start** e tocar em **Esquerda** ou **Direita**. A partir de **Auto**, toque uma vez para a esquerda para escolher **The Ladder**. Para a direita, um toque seleciona **Wind World**, dois ativam a chuva vermelha e três tiram a chuva. Solte **Start** antes de confirmar o lutador. Em **Practice**, use as setas em **Kombat Zone** sem segurar **Start**.
+
+Para jogar online em [The Skull](arenas.md#import-the-skull-from-mk4-pc), cada jogador precisa importar a arena da sua própria cópia de MK4 para PC e reiniciar o jogo. Se aparecer **Skull Ready**, segure **Start** e toque duas vezes para a esquerda a partir de **Auto**. Com **Skull Off**, as demais arenas continuam disponíveis.
+
+## Como escolher o Human Smoke e o Meat
+
+Para jogar com o **Human Smoke**, selecione **Hidden**, solte o botão e toque em Cima, Direita, Direita. No retrato do Smoke, pressione **Block + Run** ao mesmo tempo (`Q + E`).
+
+Com **Online & Extra Fighters** ativado, você pode escolher o **Meat** em qualquer um dos 25 retratos, online e offline, sem vencer 20 lutas no modo **Group**.
 
 1. Coloque o cursor sobre o retrato do lutador que quiser usar.
 2. Segure **Start** e dê um toque em **Low Punch** (`Enter` + `J` no teclado ou **Start/Menu** + o botão inferior do controle). Solte os dois e espere o retrato terminar de girar.
-3. Repita até aparecer o **Meat**, depois dos trajes normais. Confirme com **Low Punch**. Se girar o retrato mais uma vez, você volta ao traje padrão.
+3. Repita até aparecer o **Meat**, depois dos trajes normais. No retrato do Smoke, o primeiro giro mostra o traje roxo e o segundo mostra o Meat. Confirme com **Low Punch**. Se girar o retrato mais uma vez, você volta ao traje padrão.
 
 Você mantém os golpes do lutador escolhido e o nome dele continua na tela durante a luta. No modo clássico, o desbloqueio continua pelo modo **Group**.
 

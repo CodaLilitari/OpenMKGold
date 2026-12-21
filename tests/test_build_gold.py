@@ -112,6 +112,22 @@ class TestBuildGold(unittest.TestCase):
                 run.side_effect = exc
                 self.assertEqual(self.check_tools()[0], 2)
 
+    def test_smaller_upgrade_uses_destination_runtime_for_katana(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp) / "old", Path(tmp) / "new"
+            for root in (old, new):
+                (root / "python").mkdir(parents=True)
+                (root / "python/python.exe").touch()
+                (root / "katana-recomp/tools").mkdir(parents=True)
+                (root / "katana-recomp/tools/headless.py").touch()
+            with (patch.object(build_gold, "ROOT", new),
+                  patch.object(sys, "platform", "win32"),
+                  patch.object(sys, "executable", str(old / "python/python.exe")),
+                  patch.object(sys, "flags", argparse.Namespace(isolated=1))):
+                self.assertEqual(build_gold.tool_python(), str(new / "python/python.exe"))
+                sys.flags.isolated = 0
+                self.assertEqual(build_gold.tool_python(), sys.executable)
+
     def test_extractor_uses_current_python(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(build_gold.subprocess, "run") as run:
             run.side_effect = lambda cmd, **kw: (Path(tmp) / "1ST_READ.BIN").touch()

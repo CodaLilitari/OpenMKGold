@@ -6,6 +6,7 @@ import socket
 import struct
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -14,6 +15,18 @@ import lobby_server  # noqa: E402
 
 
 class LobbyRelayServerTests(unittest.TestCase):
+    def test_departed_peer_does_not_stop_relay(self):
+        server = lobby_server.LobbyRelayServer("127.0.0.1", 0)
+        try:
+            sock = Mock()
+            packet = (b"KRNP", ("127.0.0.1", 7890))
+            sock.recvfrom.side_effect = [ConnectionResetError(), packet, BlockingIOError()]
+            with patch.object(server, "sock", sock), patch("select.select", return_value=([sock], [], [])):
+                self.assertEqual(server.poll_once(), 0)
+                self.assertEqual(server.poll_once(), 1)
+        finally:
+            server.sock.close()
+
     def test_announce_list_and_remove_room(self):
         srv = lobby_server.LobbyRelayServer("127.0.0.1", 0)
         try:

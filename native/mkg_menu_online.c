@@ -1253,6 +1253,25 @@ static void draw_chat(void) {
     }
 }
 
+/* The VS selector uses the same disc font as the menu. The arrows are
+ * solid wedges so the layout also works with the fallback glyph set. */
+void mkg_zone_bar(const char *name) {
+    load_online_art_once();
+    kr_overlay_rect(0, 455, 640, 25, 0x171325ffu);
+    if (opt_backdrop_tex)
+        kr_overlay_blit_uv(opt_backdrop_tex, 0, 455, 640, 25, 0, 0.02f, 1, 0.09f, 0xb5a8d8ffu);
+    kr_overlay_rect(0, 455, 640, 1, 0x9482acffu);
+    kr_overlay_rect(0, 456, 640, 1, 0x231f33ffu);
+    uint32_t gold = 0xffc442ffu;
+    for (int i = 0; i < 7; ++i) {
+        kr_overlay_rect(166 + i, 468 - i, 1, 1 + 2 * i, gold);
+        kr_overlay_rect(474 - i, 468 - i, 1, 1 + 2 * i, gold);
+    }
+    browser_cell(85, 468, 148, 0.92f, gold, "KOMBAT ZONE");
+    browser_cell(320, 468, 280, 1.06f, 0xffffffffu, name);
+    browser_cell(555, 468, 153, 0.84f, gold, "START + LEFT/RIGHT");
+}
+
 void mkg_online_draw(void) {
     int online = kr_overlay_is_online();
     if (!ui.open && !online) return;
