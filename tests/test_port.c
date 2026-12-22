@@ -47,6 +47,7 @@ DECLARE(8c150da0); DECLARE(8c150fe0); DECLARE(8c151120); DECLARE(8c065dc0); DECL
 DECLARE(8c151300); DECLARE(8c165ee0); DECLARE(8c166000); DECLARE(8c166060); DECLARE(8c165f80); DECLARE(8c0a5080);
 DECLARE(8c137380); DECLARE(8c1372c0); DECLARE(8c136e40); DECLARE(8c138ee0); DECLARE(8c139200); DECLARE(8c12f9e0);
 DECLARE(8c1660c0); DECLARE(8c166160);
+DECLARE(8c135280); DECLARE(8c121280); DECLARE(8c122de0); DECLARE(8c122e40); DECLARE(8c1210e0);
 
 /* ---- lists --------------------------------------------------------------------------------------- */
 
@@ -455,6 +456,68 @@ static void fight(void) {
     CHECK(AR3 == ar3 && SP == sp);
 }
 
+/* What a blow takes off, and what is remembered about it. The fighters and their processes are those of fight(). */
+static void blows(void) {
+    kr_ctx c = {0};
+    AR7 = fighter_1_process = REF(PROCESS(20));
+    fighter_2_process = REF(PROCESS(21));
+    AR6 = fighter_1;
+    struct process *me = EDIT(struct process, AR7), *him = EDIT(struct process, fighter_2_process);
+    memset(me, 0, sizeof *me);
+    memset(him, 0, sizeof *him);
+    me->opponent = fighter_2;
+    me->opponent_process = fighter_2_process;
+    him->character = SONYA;
+    health_1 = health_2 = 1.0f;
+    round_winner = practising = 0;
+    GLOBAL(float, 0x8C31620Cu) = GLOBAL(float, 0x8C316210u) = 1.0f;
+
+    F0 = 0.25f;
+    port_8c135280(&c);
+    CHECK(health_2 == 0.75f && health_1 == 1.0f && him->damage == 0.25f && struck == 1);
+    him->character = GORO;                                              /* only half of it */
+    F0 = 0.25f;
+    port_8c135280(&c);
+    CHECK(health_2 == 0.625f && him->damage == 0.375f);
+    him->character = SONYA;
+    AR6 = fighter_2;                                                    /* the next ones hurt him less */
+    F0 = 0.5f;
+    port_8c121280(&c);
+    AR6 = fighter_1;
+    CHECK(GLOBAL(float, 0x8C316210u) == 0.5f && GLOBAL(float, 0x8C31620Cu) == 1.0f);
+    F0 = 0.25f;
+    port_8c135280(&c);
+    CHECK(health_2 == 0.5f);
+    practising = 1;
+    F0 = 0.25f;
+    port_8c135280(&c);
+    CHECK(health_2 == 0.5f);
+    practising = 0;
+    GLOBAL(float, 0x8C316210u) = 7.0f;                                  /* out of its range: all of it */
+    F0 = 0.75f;
+    port_8c135280(&c);
+    CHECK(health_2 == 0.0f && round_winner == 1);
+    health_2 = 1.0f;
+    F0 = 0.25f;
+    port_8c135280(&c);                                                  /* the round is over */
+    CHECK(health_2 == 1.0f);
+    round_winner = 0;
+
+    port_8c122e40(&c);
+    port_8c122e40(&c);
+    CHECK(me->blows == 2 && R0 == 2);
+    port_8c122de0(&c);
+    port_8c122de0(&c);
+    port_8c122de0(&c);
+    CHECK(me->blows == 0 && R0 == 0);
+    me->spare[WAS_DOING] = 0x2001;
+    port_8c1210e0(&c);
+    CHECK(FLAGS & CARRY);
+    me->spare[WAS_DOING] = 0x2003;
+    port_8c1210e0(&c);
+    CHECK(!(FLAGS & CARRY));
+}
+
 int main(void) {
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
     remember();
@@ -475,6 +538,9 @@ int main(void) {
     remember();
     fight();
     only_marked_pages_changed();
-    printf("PASS %u checks of the port's lists, processes, memory blocks, objects, animations and fighters\n", checks);
+    remember();
+    blows();
+    only_marked_pages_changed();
+    printf("PASS %u checks of the port's lists, processes, memory blocks, objects, animations, fighters and blows\n", checks);
     return 0;
 }

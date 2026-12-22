@@ -234,10 +234,10 @@ static void burst_begin(kr_ctx *c, ref burst) {
 /* ---- where they stand in the game --------------------------------------------------------------------- */
 
 PORT(8c150da0, 17700) { (void)c; particles_init(); }
-PORT(8c150e80, 6000) { (void)c; particles_take(R0); }
-PORT(8c150fe0, 6000) { (void)c; part_add_particles(AR0, R0); }
-PORT(8c1510e0, 6000) { (void)c; spend(ROUTINE); part_add_particles(AR0, R0); }
-PORT(8c151120, 900) { (void)c; part_free_particles(AR0); }
+PORT(8c150e80, 36000) { (void)c; particles_take(R0); }
+PORT(8c150fe0, 36000) { (void)c; part_add_particles(AR0, R0); }
+PORT(8c1510e0, 9000) { (void)c; spend(ROUTINE); part_add_particles(AR0, R0); }
+PORT(8c151120, 15000) { (void)c; part_free_particles(AR0); }
 PORT(8c151300, 6000) { (void)c; part_step_particles(AR0); }
 PORT(8c1513a0, 24) { (void)c; particle_place(AR0, AR1); }
 PORT(8c151460, 24) { (void)c; particle_throw(AR0, AR1); }

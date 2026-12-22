@@ -156,7 +156,7 @@ static void punch_throw(kr_ctx *c) {
 }
 PORT(8c09e560, 165000) { punch_throw(c); }
 PORT(8c09e160, 165000) { spend(ROUTINE); fighter_ready(); punch_throw(c); }
-PORT(8c09e1a0, 4000) {
+PORT(8c09e1a0, 5100) {
     spend(ROUTINE);
     drone_sees_through();
     if (FLAGS & CARRY) turned_round(c, 0x8C09E020u, 0x8C09E160u);

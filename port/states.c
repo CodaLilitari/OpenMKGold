@@ -43,8 +43,10 @@ static void see_if_lands(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t ar1 = AR1, r6 = R6, r4 = R4;
     R0 = R4;
+    SP += 3;                                       /* where the original keeps them; it leaves them there with LEAVE */
     port_call(c, AR1);
     if (LEAVE) return;
+    SP -= 3;
     R4 = r4;
     R6 = r6;
     AR1 = ar1;
@@ -582,7 +584,7 @@ PORT(8c0fcd40, 500) { spend(ROUTINE); R4 = 0x80001; do_move(c); }
 PORT(8c103d20, 500) { spend(ROUTINE); R4 = 0x80004; do_move(c); }
 PORT(8c103d60, 500) { spend(ROUTINE); R4 = 0x80000; do_move(c); }
 PORT(8c103da0, 500) { spend(ROUTINE); R4 = 0x80001; do_move(c); }
-PORT(8c0fa0c0, 100) { spend(ROUTINE); R4 = 0x20012; do_move(c); }
+PORT(8c0fa0c0, 610) { spend(ROUTINE); R4 = 0x20012; do_move(c); }
 
 /* With a weapon he does what it can do instead: its data has a routine for each button. */
 static void with_weapon(kr_ctx *c, unsigned button) {
@@ -743,7 +745,7 @@ static void maybe_throw(kr_ctx *c) {
         if (does == not[i]) return;
     port_go_on(c, THROW_HIGH);
 }
-PORT(8c0fee60, 9000) { port_hold(c, maybe_throw); }
+PORT(8c0fee60, 20000) { port_hold(c, maybe_throw); }
 static void low_punch(kr_ctx *c) {
     spend(ROUTINE);
     if (GLOBAL(uint32_t, 0x8C336224u)) {
@@ -760,7 +762,7 @@ static void low_punch(kr_ctx *c) {
     R0 = SELF->spare[6] = 257;
     do_script(c, 0x8C326C6Cu);
 }
-PORT(8c0fef80, 9000) { low_punch(c); }
+PORT(8c0fef80, 20000) { low_punch(c); }
 
 /* ---- the high punch: up to four of them ---------------------------------------------------------------------------------------------------- */
 
@@ -818,7 +820,7 @@ PORT(8c0ff180, 200000) {
     if (does == 268) {
         AR0 = SELF->opponent;
         R0 = (uint32_t)OBJECT(AR0)->frame;
-        if ((int32_t)R0 > 4 && (int32_t)R0 <= 24) return;
+        if ((int32_t)R0 <= 4) return;
     } else if (does == 258) {
         AR0 = SELF->opponent_process;
         R0 = VIEW(struct process, AR0)->spare[3];

@@ -88,8 +88,8 @@ static void queue_run(void) {
     queue_done();
 }
 PORT(8c0e13a0, 24) { (void)c; queue_done(); }
-PORT(8c0e12e0, 60000) { (void)c; queue_run(); }
-PORT(8c0e12a0, 60000) {
+PORT(8c0e12e0, 75000) { (void)c; queue_run(); }
+PORT(8c0e12a0, 75000) {
     (void)c;
     spend(ROUTINE);
     AR1 = queue_first;
@@ -225,7 +225,7 @@ static void find_move_2(kr_ctx *c, uint32_t list) {
     c->r[4] = list;
     port_call(c, 0x8C0E3480u);
 }
-PORT(8c0e3340, 200000) { find_move_1(c, c->r[4]); }
+PORT(8c0e3340, 310000) { find_move_1(c, c->r[4]); }
 PORT(8c0e33e0, 200000) { find_move_2(c, c->r[4]); }
 
 /* The same for fighter AR2, who also stops if he is on the ground. */
@@ -336,7 +336,7 @@ static void hit_2(kr_ctx *c, uint32_t button, uint32_t plain, uint32_t list) {
 PORT(8c0e16c0, 200000) { spend(ROUTINE); NOW(0x8C323ED0u); NOW(0x8C32406Cu); hit_1(c, HIGH_PUNCH, 0, 0x8C3225C0u); }
 PORT(8c0e1860, 200000) { spend(ROUTINE); NOW(0x8C323ED4u); hit_1(c, LOW_PUNCH, 1, 0x8C322734u); }
 PORT(8c0e1980, 200000) { spend(ROUTINE); NOW(0x8C324054u); hit_1(c, BLOCK, 2, 0x8C3227C8u); }
-PORT(8c0e1ac0, 200000) { spend(ROUTINE); hit_1(c, HIGH_KICK, 3, 0x8C32285Cu); }
+PORT(8c0e1ac0, 310000) { spend(ROUTINE); hit_1(c, HIGH_KICK, 3, 0x8C32285Cu); }
 PORT(8c0e1b80, 200000) { spend(ROUTINE); NOW(0x8C324058u); hit_1(c, LOW_KICK, 4, 0x8C3228F0u); }
 PORT(8c0e2000, 200000) { spend(ROUTINE); NOW(0x8C323ED8u); NOW(0x8C324070u); hit_2(c, HIGH_PUNCH, 0, 0x8C3225C0u); }
 PORT(8c0e20e0, 200000) { spend(ROUTINE); NOW(0x8C323EDCu); hit_2(c, LOW_PUNCH, 1, 0x8C322734u); }

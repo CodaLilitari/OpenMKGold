@@ -4,7 +4,7 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 
 ## Unreleased
 
-- **The first part of the game itself is now ours.** 176 of its 4,884 routines run as [hand-written C](docs/port.md) instead of recompiled Dreamcast code. The game plays the same. It is the start of the full port.
+- **A fifth of the game itself is now ours.** 1,614 of its 4,884 routines run as [hand-written C](docs/port.md) instead of recompiled Dreamcast code, among them most of a plain fight. The game plays the same. It is the way to the full port.
 - **Online, both players will need the same version** from the next release on.
 
 ## v1.1.8

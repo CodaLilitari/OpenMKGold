@@ -143,7 +143,7 @@ PORT(8c06b1e0, 12000) { (void)c; list_of_all(AR3, AR0, AR1, AR2, (int32_t)AR4); 
 PORT(8c06b300, 24)    { (void)c; list_append(AR1, AR0); }
 PORT(8c06b3e0, 24)    { (void)c; list_prepend(AR1, AR0); }
 PORT(8c06b4e0, 24)    { (void)c; list_remove(AR0, AR1); }
-PORT(8c06b680, 9000)  { list_each(c, AR0, R0); }
+PORT(8c06b680, 56000)  { list_each(c, AR0, R0); }
 PORT(8c165c40, 12000) { (void)c; store_of_all(AR3, AR0, AR1, AR2, (int32_t)AR4); }
 PORT(8c165d20, 24)    { (void)c; store_put(AR1, AR0); }
 PORT(8c165de0, 24)    { (void)c; store_take(AR0); }

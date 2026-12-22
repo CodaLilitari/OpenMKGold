@@ -91,7 +91,7 @@ static void drop_draw(void) {
     R3 = r3;
     AR6 = ar6;
 }
-PORT(8c073da0, 900) { (void)c; drop_draw(); }
+PORT(8c073da0, 3000) { (void)c; drop_draw(); }
 
 /* Drops from object AR4 towards the camera. */
 PORT(8c073f60, 60000) {

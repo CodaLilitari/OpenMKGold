@@ -220,7 +220,7 @@ The current playable build provides a reference for checking each native replace
 | SDK and middleware | In progress | Native file, save and controller support is in place. Sound, movies, graphics and system services remain. See the [library boundary](docs/library-boundary.md). |
 | Player features | In progress | Keep setup, widescreen rendering, controls, saves and rollback working through each replacement. |
 | Map the game code | In progress | All 4,884 routines are listed, and [three quarters of the code](docs/port.md#the-map) is matched with the PC or arcade Mortal Kombat 4. |
-| Replace the game code | Started | 176 routines (2.8% of the code) are [rewritten in C](docs/port.md) and checked call by call against the original. |
+| Replace the game code | In progress | 1,614 routines (21% of the code) are [rewritten in C](docs/port.md) and checked call by call against the original, among them most of a plain fight: standing, jumping, punches, kicks, throws and getting hit. |
 | Retire the recompiled executable | Planned | Build and run the native engine from the player's own assets without recompiled SH-4 code or a Dreamcast hardware model. |
 
 ## Verification tools

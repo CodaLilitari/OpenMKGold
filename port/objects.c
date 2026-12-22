@@ -506,7 +506,7 @@ PORT(8c066e80, 3300) { (void)c; spend(ROUTINE); part_detach(AR0, part_object(AR0
 PORT(8c067220, 15000) { (void)c; spend(ROUTINE); part_free(AR0, part_object(AR0)); }
 PORT(8c0682c0, 24) { (void)c; part_set_mesh(AR0, R0); }
 PORT(8c068200, 134) { (void)c; part_from_mesh(AR1); }
-PORT(8c068400, 20000) { (void)c; parts_from_model(); }
+PORT(8c068400, 97000) { (void)c; parts_from_model(); }
 PORT(8c069fa0, 104) { (void)c; part_add_motion(AR0); }
 PORT(8c06a480, 24) { (void)c; AR0 = part_with(AR6, R0); }
 PORT(8c06a520, 24) { (void)c; part_and_motion_with(R0); }
@@ -554,8 +554,8 @@ PORT(8c067c00, 48) { (void)c; object_leave_list(AR0); }
 PORT(8c068180, 48) { (void)c; object_stop(AR0); }
 PORT(8c068140, 72) { (void)c; spend(ROUTINE); AR0 = AR6; object_stop(AR0); }
 PORT(8c069da0, 20000) { (void)c; object_number_parts(AR0); }
-PORT(8c06a020, 6000) { (void)c; object_add_motions(AR0); }
-PORT(8c06a140, 26000) { (void)c; spend(ROUTINE); if (object_number_parts(AR0)) object_add_motions(AR0); }
+PORT(8c06a020, 37000) { (void)c; object_add_motions(AR0); }
+PORT(8c06a140, 42000) { (void)c; spend(ROUTINE); if (object_number_parts(AR0)) object_add_motions(AR0); }
 
 /* The lists objects are drawn from. */
 PORT(8c0676c0, 48) { (void)c; spend(ROUTINE); list_append(world_objects, AR0); }
@@ -673,7 +673,7 @@ static void object_drop(void) {
 }
 
 /* With numbers and motions: AR0 and AR6, or 0 with zero set. */
-PORT(8c068900, 60000) {
+PORT(8c068900, 84000) {
     spend(ROUTINE);
     uint32_t ar1 = AR1;
     port_call(c, OBJECT_FROM_MODEL);

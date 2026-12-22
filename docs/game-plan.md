@@ -137,7 +137,7 @@ The C library / libgcc / heap block stays recompiled only while game code is rec
 
 ### True port 3: clean-room native game engine, subsystem by subsystem
 
-**Status: started** (Red, 22 December 2026). 176 routines, 2.8% of the bytes, are C: the scheduler's processes, lists, objects, animations, vectors and memory blocks, which everything else stands on. All were [checked call by call](port.md#how-it-is-checked).
+**Status: under way** (Red, 22 December 2026). 1,614 routines, 21% of the bytes, are C: the scheduler's processes, objects, animations and vectors, which everything else stands on, then the camera, the buttons, and what two fighters do in a plain fight. All were [checked call by call](port.md#how-it-is-checked).
 
 Reimplement each subsystem in native C11, in an order that lets each one be verified on its own. A suggested order, to be revised once true port 2 maps the code:
 

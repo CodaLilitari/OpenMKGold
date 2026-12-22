@@ -46,7 +46,7 @@ static struct depth {
     uint8_t *twin;                                 /* the copy of memory */
     uint8_t stale[PAGES];                          /* what the game wrote since that was last brought up to date */
     uint8_t ours[PAGES], theirs[PAGES];            /* what each of the two wrote */
-} depths[DEPTHS];
+} depths[DEPTHS + 1];                              /* the last is for calls to libraries only */
 static unsigned depth, deepest = DEPTHS;
 static check_routine *in_ours;                     /* the one whose C is running, or 0 */
 static int checking;
@@ -68,6 +68,7 @@ static void poke(uint32_t address, uint32_t value) {
 }
 
 /* The pages the game marked since the last time: every copy is behind there, and each routine being checked wrote them. */
+static uint8_t changed[PAGES];                     /* since keep_game */
 static void note_pages(void) {
     for (unsigned p = 0; p < PAGES; p += 8) {
         uint64_t eight;
@@ -75,8 +76,9 @@ static void note_pages(void) {
         if (!eight) continue;
         for (unsigned q = p; q < p + 8; q++) {
             if (!kr_ram_pages[q]) continue;
-            for (unsigned d = 0; d < DEPTHS; d++) depths[d].stale[q] = 1;
-            for (unsigned d = 0; d < depth; d++) depths[d].theirs[q] = 1;
+            changed[q] = 1;
+            for (unsigned d = 0; d <= DEPTHS; d++) depths[d].stale[q] = 1;
+            for (unsigned d = 0; d < depth && d <= DEPTHS; d++) depths[d].theirs[q] = 1;
         }
     }
     memset(kr_ram_pages, 0, PAGES);
@@ -120,6 +122,7 @@ static struct change { uint32_t offset, value; } changes[CHANGES];
 static unsigned call_out_count, change_count, next_call_out;
 static int trying;                                 /* a call the game did not make: the libraries must not hear of it */
 static int moving;                                 /* and it can be left */
+static int simulating;                             /* a move is on trial, with the frames after it */
 static sigjmp_buf out;
 
 static void differs(check_routine *f, const char *what, uint32_t which, uint32_t theirs, uint32_t mine);
@@ -206,9 +209,28 @@ static void run_original(kr_ctx *c, const check_routine *f, struct depth *d) {
     depth--;
 }
 
+/* What a routine was called with, for the notes on it. */
+struct entry { uint32_t r4, r5, r6, r7, r15, ar[8], r[8]; };
+static struct entry entry_of(const kr_ctx *c) {
+    struct entry e = {.r4 = c->r[4], .r5 = c->r[5], .r6 = c->r[6], .r7 = c->r[7], .r15 = c->r[15]};
+    memcpy(e.ar, kr_ram + REGISTERS + 0x104u, sizeof e.ar);
+    memcpy(e.r, kr_ram + REGISTERS + 0x130u, sizeof e.r);
+    return e;
+}
+static void note_entry(const check_routine *f, const struct entry *e) {
+    fprintf(stderr, "port check with: %08x %s: r4 %08x r5 %08x r6 %08x r7 %08x r15 %08x, AR0..7", f->address,
+            trying ? "on trial" : "in the game", e->r4, e->r5, e->r6, e->r7, e->r15);
+    for (unsigned i = 0; i < 8; i++) fprintf(stderr, " %x", e->ar[i]);
+    fprintf(stderr, ", R0..7");
+    for (unsigned i = 0; i < 8; i++) fprintf(stderr, " %x", e->r[i]);
+    fprintf(stderr, "\n");
+}
+
 static void compare(kr_ctx *c, check_routine *f) {
     struct depth *d = &depths[depth];
     uint8_t *twin = catch_up(d), *real = kr_ram;
+    const struct entry entry = entry_of(c);
+    unsigned long wrong = f->wrong + f->other_time;
     kr_ctx mine = *c;
     uint64_t start = kr_cycles, event = kr_next_event;
     uint32_t stack = c->r[15] & (RAM_BYTES - 1u);
@@ -261,6 +283,7 @@ static void compare(kr_ctx *c, check_routine *f) {
         if (c->fr[r] != mine.fr[r]) differs(f, "SH-4 float register", r, c->fr[r], mine.fr[r]);
     if (f->returns & 1 && c->r[0] != mine.r[0]) differs(f, "result", 0, c->r[0], mine.r[0]);
     if (f->returns & 2 && c->fr[0] != mine.fr[0]) differs(f, "float result", 0, c->fr[0], mine.fr[0]);
+    if (f->wrong + f->other_time != wrong && f->noted++ < 4) note_entry(f, &entry);
     if (++compared % 200000 == 0) look_for_unmarked(d);
 }
 
@@ -320,6 +343,8 @@ static void keep_game(const kr_ctx *c) {
     kept.ram = malloc(RAM_BYTES);
     if (!kept.ram) exit(1);
     memcpy(kept.ram, kr_ram, RAM_BYTES);
+    note_pages();
+    memset(changed, 0, PAGES);
     kept.context = *c;
     kept.cycles = kr_cycles;
     kept.event = kr_next_event;
@@ -327,8 +352,13 @@ static void keep_game(const kr_ctx *c) {
 }
 
 static void restore_game(kr_ctx *c) {
-    memcpy(kr_ram, kept.ram, RAM_BYTES);
-    memset(kr_ram_pages, 1, PAGES);
+    note_pages();
+    for (unsigned p = 0; p < PAGES; p++) {
+        if (!changed[p]) continue;
+        memcpy(kr_ram + p * PAGE, kept.ram + p * PAGE, PAGE);
+        for (unsigned d = 0; d <= DEPTHS; d++) depths[d].stale[p] = 1;
+        changed[p] = 0;
+    }
     *c = kept.context;
     kr_cycles = kept.cycles;
 }
@@ -374,6 +404,13 @@ static void try_random(kr_ctx *c) {
 
 /* A part or an object of the running game, chosen at random. */
 static uint32_t arcade_word(uint32_t pointer) { return word_at(kr_ram, pointer << 2); }
+enum { POOLS = 0x2F7164u, POOLS_END = 0x2F719Cu };     /* where the game keeps the addresses of its lists and stores */
+static int one_of(uint32_t pointer, uint32_t pool, uint32_t count, uint32_t words) {
+    uint32_t at = pointer - word_at(kr_ram, pool);
+    return at < count * words && at % words == 0;
+}
+static int is_object(uint32_t pointer) { return one_of(pointer, POOLS, 200, 33); }
+static int is_part(uint32_t pointer) { return one_of(pointer, 0x2F718Cu, 450, 19); }
 
 static uint32_t some_object(void) {
     static uint32_t objects[2048];
@@ -443,7 +480,8 @@ static check_routine *choose(void) {
     for (unsigned again = 0; is_done(f) && again < 5000; again++) f = &check_table[candidates[dice() % n]];
     return f;
 }
-static void prepare_process(void) {                /* who goes back, in either way, waits */
+static void prepare(kr_ctx *c) {                   /* who goes back, in either way, waits */
+    for (unsigned r = 4; r < 8; r++) c->r[r] = SCRATCH + 64u * r;
     uint32_t process = word_at(kr_ram, 0x8C2F3120u) << 2, top = word_at(kr_ram, 0x8C2F30CCu);
     poke(process + 0x84u, dice() % 4u);            /* its step */
     poke(process + 0x88u, WAIT_FOREVER & 0xFFFFFFu);
@@ -458,11 +496,11 @@ static void try_on_objects(kr_ctx *c) {
     if (!choose() || !some_object()) return;
     keep_game(c);
     trying = 1;
-    for (unsigned round = 0; round < 120; round++) {
+    for (unsigned round = 0; round < 600; round++) {
         check_routine *const f = choose();
         restore_game(c);
         uint32_t object = some_object(), part = arcade_word(object + 6u);
-        if (!part || !arcade_word(object + 7u)) continue;                  /* it has parts, and numbers for them */
+        if (!is_object(object) || !is_part(part) || !arcade_word(object + 7u)) continue;   /* with numbers for its parts */
         for (unsigned down = dice() % 6u; down && arcade_word(part); down--) {
             part = arcade_word(part);
             for (unsigned along = dice() % 4u; along && arcade_word(part + 4u); along--) part = arcade_word(part + 4u);
@@ -471,7 +509,7 @@ static void try_on_objects(kr_ctx *c) {
         poke(0x8C2F3074u, 0);
         for (unsigned r = 4; r < 8; r++) c->fr[r] = random_float(2000.0f);
         if (!fill_registers(c, f->given ? f->given : ANYTHING, object, part)) continue;
-        if (!f->given) prepare_process();
+        if (!f->given) prepare(c);
         f->tried++;
         if (TRY_IT(3)) compare(c, f);
         else is_left();
@@ -525,6 +563,7 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
     poke(process + 0x208u, (word_at(kr_ram, process + 0x208u) & 0xFFFF0000u) | 1u);
     poke(process + 0x04u, (process & 0xFFFFFFu) / 4u + 0x88u / 4u);
     if (getenv("PORT_CHECK_NAMES")) fprintf(stderr, "port check move: %lu %08x %x side %u\n", number, routine, move, side);
+    simulating = 1;
     if (TRY_IT(20)) {
         for (unsigned long frame = 0; frame < move_frames; frame++) {
             if (frame % 6 == 0) {                  /* the players press something: a 0 is a button that is down */
@@ -538,6 +577,7 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
         is_left();
         moves_left++;
     }
+    simulating = 0;
     tried();
     trying = 0;
     put_game_back(c);
@@ -545,8 +585,19 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
 
 /* ---- the game's calls -------------------------------------------------------------------------------- */
 
+/* A move that makes no sense where it is tried can overwrite anything. Then it is chance which of two writes comes first.
+ * So a routine is only compared while the lists of objects are where they were, the fighter is an object and AR0 can be
+ * a pointer. */
+static int makes_no_sense(void) {
+    if (!simulating) return 0;
+    uint32_t top = word_at(kr_ram, 0x8C2F3104u) >> 24;
+    return !is_object(word_at(kr_ram, 0x8C2F311Cu)) || (top && top != 0x8Cu && top != 0xE3u && top != 0xFFu) ||
+           memcmp(kr_ram + POOLS, kept.ram + POOLS, POOLS_END - POOLS);
+}
+
 void check_enter(kr_ctx *c, check_routine *f) {
     static int started;
+    if (moving && c->r[15] < kept.context.r[15] - 0x8000u) siglongjmp(out, 1);         /* calls without end */
     if (!started) {
         started = 1;
         memset(kr_ram_pages, 1, PAGES);
@@ -567,9 +618,9 @@ void check_enter(kr_ctx *c, check_routine *f) {
         return;
     }
     if (f->mode == PLAY || (f->mode == CHECK && in_ours)) f->ours(c);
-    else if (f->mode == CHECK && depth < deepest) compare(c, f);
+    else if (f->mode == CHECK && depth < deepest && !makes_no_sense()) compare(c, f);
     else if (f->leaves && in_ours) repeat_call_out(c, f);
-    else if (f->leaves && depth && depth < deepest) note_call_out(c, f);
+    else if (f->leaves && depth && depth <= deepest) note_call_out(c, f);
     else f->original(c);
 }
 

@@ -84,7 +84,7 @@ PORT(8c0df8a0, 72) {                               /* a script for each characte
 /* Repeats a part of the script. Command 3A says how often, and the part begins after it. */
 enum { REPEAT = 0x3A };
 PORT(8c0df7a0, 72) { spend(ROUTINE); SELF->turns = number(); next_command(c); }
-PORT(8c0df800, 4000) {
+PORT(8c0df800, 25000) {
     spend(ROUTINE);
     R1 = --SELF->turns;
     if (R1) {

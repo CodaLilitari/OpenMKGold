@@ -869,7 +869,7 @@ PORT(8c11fda0, 100000) {                                                   /* 46
     if (step_now()) move_over(c);
     else process_call(c, sways, 0x8C11FDA0u, 1);
 }
-PORT(8c11fe60, 1000) {
+PORT(8c11fe60, 2400) {
     spend(ROUTINE);
     if (step_now()) wait_forever();
     else process_call(c, sways, 0x8C11FE60u, 1);
@@ -1210,7 +1210,7 @@ PORT(8c122740, 1000) {
     do_script(c, 0x8C32AD7Cu);
 }
 
-/* He stands and sways until the other one comes near, and may fall by himself. */
+/* For a second the other player chooses with the stick what becomes of him. The computer leaves it to chance. */
 static void waits_40(kr_ctx *c);
 static void drifts(kr_ctx *c) { spend(ROUTINE); OBJECT(AR6)->fall = F0 = 0.01f; do_script(c, 0x8C32ADACu); }
 static void drifts_perhaps(kr_ctx *c) {
@@ -1716,6 +1716,7 @@ PORT(8c124720, 100000) {                                                   /* 78
     default:
         stand_as_first(c);
         if (LEAVE) return;
+        spend(ROUTINE);
         onto_line(1.0f);
         move_over(c);
     }

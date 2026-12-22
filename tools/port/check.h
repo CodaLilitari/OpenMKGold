@@ -21,6 +21,7 @@ typedef struct check_routine {
     unsigned long calls, compared, interrupted, wrong, other_time;
     uint64_t longest;
     unsigned tried;                   /* calls that the game did not make */
+    unsigned noted;
 } check_routine;
 
 extern check_routine check_table[];
