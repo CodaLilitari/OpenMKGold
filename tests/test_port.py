@@ -227,6 +227,10 @@ L_8c070000:;
     }
     /* 8c070006: mov #7,r2 */
     c->r[2] = 0x00000007u;
+    c->r[3] = 0x8c300000u;
+    kr_write32(c, c->r[3] + 4u, c->r[2]);
+    c->r[3] += 0x00000010u;
+    kr_write32(c, c->r[3], c->r[2]);
 L_8c070008:;
     /* 8c070008: fcmp/gt fr1,fr2 */
     c->t = (kr_f(c, 2) > kr_f(c, 1));
@@ -238,11 +242,15 @@ L_8c070008:;
             check.mark_blocks(work, work)
             marked = (work / "func_000.c").read_text(encoding="utf-8")
             blocks = json.loads((work / "blocks.json").read_text())
-        self.assertEqual(blocks, {str(0x8C070000): [[[0x8C070000, 3], [0x8C070006, 1], [0x8C070008, 1]], [5, 7]]})
-        self.assertEqual(re.findall(r"BLOCK\((0x8c\w+)u\);", marked), ["0x8c070000", "0x8c070006", "0x8c070008"])
+        self.assertEqual(blocks, {str(0x8C070000): [[[0x8C070000, 3], [0x8C070006, 1], [0x8C070008, 1], [0x8C070003, 0]],
+                                                    [5, 7]], "written": [0x8C300004]})
+        self.assertEqual(re.findall(r"BLOCK\((0x8c\w+)u\);", marked),
+                         ["0x8c070000", "0x8c070003", "0x8c070006", "0x8c070008"])
+        self.assertIn("if (cond) { BLOCK(0x8c070003u); goto L_8c070008; }", marked)
         self.assertIn("check_floats(kr_f(c, 1), kr_f(c, 2));", marked)
         log = "port check seen: 8c070000 8c070008\nport check unmarked: 0\n"
-        self.assertEqual(check.what_ran(blocks, [log], [0x8C070000]), (5, 4, {0x8C070000: [(0x8C070006, 1)]}))
+        self.assertEqual(check.what_ran(blocks, [log], [0x8C070000]),
+                         ((5, 4), (1, 0), {0x8C070000: [(0x8C070006, 1), (0x8C070003, 0)]}))
 
 
 if __name__ == "__main__":

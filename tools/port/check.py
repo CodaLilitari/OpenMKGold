@@ -28,6 +28,7 @@ LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c
 NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do
 ANGLES = {0x8C08EF80, 0x8C08F000}
 BEGIN_SCRIPT = 0x8C0DC920
+LEAVE = 0x8C2F3074
 FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560, "practice": 800}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
@@ -68,7 +69,7 @@ ASKED = """0e4020 0e4080 0e4140 0e4180 0e41e0 0e42a0 0e4300 0e4360 0e4420 0e4480
     139d40 13a0c0 1361a0 0fd5e0 102fc0 101fa0 101ee0 1028a0 1030c0 103100"""
 ON_OBJECTS.update({0x8C000000 + int(low, 16): "AR7=f AR6=g" for low in ASKED.split()})
 ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n", 0x8C0E5560: "AR7=f AR6=g R1=n",
-                   0x8C0E4D60: "AR0=o", 0x8C139E00: "AR0=o", 0x8C139960: "AR6=o AR5=o", 0x8C1363C0: "AR7=f AR6=g R0=n",
+                   0x8C0E4D60: "AR0=o", 0x8C139E00: "AR0=o", 0x8C139960: "AR6=o AR5=o", 0x8C06A920: "AR0=o AR1=v", 0x8C1363C0: "AR7=f AR6=g R0=n",
                    0x8C139FE0: "AR7=f AR6=g R0=n", 0x8C0E75A0: "AR7=f AR6=g", 0x8C138020: "AR7=f AR6=g",
                    0x8C139E60: "AR7=f AR6=g", 0x8C0E59E0: "AR7=f AR6=g", 0x8C138780: "AR7=f AR6=g",
                    0x8C0FD1E0: "AR7=f AR6=g R4=w", 0x8C0FA060: "AR7=f AR6=g AR0=W", 0x8C0DFAA0: "AR7=f AR6=g R0=s",
@@ -85,10 +86,16 @@ COMPARED = re.compile(r"    /\* 8c[0-9a-f]{6}: fcmp/\w\w fr(\d+),fr(\d+)")
 WHOLE = re.compile(r"    /\* 8c[0-9a-f]{6}: ftrc fr(\d+)")
 LABEL = re.compile(r"L_(8c[0-9a-f]{6}):;$")
 STEP = re.compile(r" {4,}/\* (?:slot )?(8c[0-9a-f]{6}): (b[tf])?")
+JUMP = re.compile(r"( +if \((?:!?c->t|cond)\)) (?:\{ (.*goto L_\w+;) \}|(goto L_\w+;))$")
+LOADED = re.compile(r" {4}c->r\[(\d+)\] = 0x(8c[0-9a-f]{6})u;$")
+CHANGED = re.compile(r"\bc->r\[(\d+)\] (?:[-+|&^]|<<|>>)?= ")
+STORED = re.compile(r"kr_write32\(c, c->r\[(\d+)\](?: \+ (\d+)u)?, ")
+FETCHED = re.compile(r" {4}c->r\[(\d+)\] = kr_read32\(c, c->r\[(\d+)\]\);$")
+TESTED = re.compile(r"c->t = \(\(c->r\[(\d+)\] & c->r\[(\d+)\]\) == 0\);")
 NUMBER = re.compile(r"(\+=)? ?\b0x([0-9a-fA-F]{1,8})u")
 NOT_NUMBERS = {0xFFFFFF, 0xFFFFFFFA, 0x80000000}       # an address's and a sign's bits, and a shift
 INTO_THE_ORIGINALS = """extern uint8_t check_seen[]; void check_see(uint32_t place);
-#define BLOCK(a) do { if (!check_seen[((a) - 0x%08Xu) / 2u]) check_see(((a) - 0x%08Xu) / 2u); } while (0)
+#define BLOCK(a) do { if (!check_seen[(a) - 0x%08Xu]) check_see((a) - 0x%08Xu); } while (0)
 extern int check_on_trial; void check_read(uint32_t address), check_write(uint32_t address), check_call(uint32_t target);
 void check_floats(float a, float b), check_whole(float a);
 static inline uint32_t try_read32(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read32(c, a); }
@@ -109,31 +116,50 @@ static inline void try_call(kr_ctx *c, uint32_t target) { if (check_on_trial) ch
 
 
 def mark_blocks(out, work):
-    """Each stretch of recompiled code without a jump tells the checker that it runs. On trial, the checker also sees each
-    address it uses. blocks.json has the stretches with their lengths, so that main can say how much of the originals a
-    check has compared, and the numbers in the code, to try."""
-    blocks = {}
+    """Each stretch of recompiled code without a jump tells the checker that it runs, and so does each conditional jump that
+    is taken, under the odd address after its own. (One after a test of LEAVE hardly ever is, so it only counts if it
+    takes time.) On trial, the checker also sees each address the code uses. blocks.json has the stretches with their
+    lengths, the jumps with a 0, the numbers in the code, to try, and the variables that some routine writes."""
+    blocks, written = {}, set()
     for path in sorted(out.glob("func_*.c")):
-        lines, routine, begins = [], 0, False
+        lines, routine, begins, points_at, leave, asks = [], 0, 0, {}, set(), False
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.startswith("void f_8c"):
-                routine, begins = int(line[7:15], 16), False
+                routine, begins, points_at, leave = int(line[7:15], 16), 0, {}, set()
                 if table.GAME[0] <= routine < table.GAME[1]:
-                    found, numbers = blocks[routine] = [], []
+                    found, jumps, numbers = blocks[routine] = [], [], []
                 else:
                     routine = 0
             label, step = LABEL.match(line), STEP.match(line)
+            for register, offset in STORED.findall(line):
+                if register in points_at:
+                    written.add(points_at[register] + int(offset or 0))
+            fetched, tested = FETCHED.match(line), TESTED.search(line)
+            if "c->t = " in line:
+                asks = bool(tested) and tested.group(1) == tested.group(2) and tested.group(1) in leave
+            is_leave = fetched and points_at.get(fetched.group(2)) == LEAVE
+            for register in CHANGED.findall(line):
+                points_at.pop(register, None)
+                leave.discard(register)
+            if is_leave:
+                leave.add(fetched.group(1))
+            if loaded := LOADED.match(line):
+                points_at[loaded.group(1)] = int(loaded.group(2), 16)
             compared, whole = COMPARED.match(line), WHOLE.match(line)
             if routine and label:
                 found.append([int(label.group(1), 16), 0])
-                line, begins = f"{line} BLOCK(0x{label.group(1)}u);", False
+                line, begins = f"{line} BLOCK(0x{label.group(1)}u);", 0
             elif routine and step:
                 if begins and line.startswith("    /*"):
                     found.append([int(step.group(1), 16), 0])
                     lines.append(f"    BLOCK(0x{step.group(1)}u);")
-                    begins = False
+                    begins = 0
                 found[-1][1] += 1
-                begins = begins or bool(step.group(2))
+                begins = begins or (int(step.group(1), 16) if step.group(2) else 0)
+            elif routine and begins and (jump := JUMP.match(line)):
+                if not asks or "KR_POLL_AT" in line:
+                    jumps.append([begins + 1, 0])
+                    line = f"{jump.group(1)} {{ BLOCK(0x{begins + 1:08x}u); {jump.group(2) or jump.group(3)} }}"
             elif routine and found and "r[15]" not in line:
                 for added, digits in NUMBER.findall(line):
                     number = int(digits, 16)
@@ -149,7 +175,8 @@ def mark_blocks(out, work):
             if line == '#include "funcs.h"':
                 lines.append(INTO_THE_ORIGINALS)
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    write_if_changed(work / "blocks.json", json.dumps({a: (found, sorted(set(numbers))) for a, (found, numbers) in blocks.items()}))
+    known = {a: (found + jumps, sorted(set(numbers))) for a, (found, jumps, numbers) in blocks.items()}
+    write_if_changed(work / "blocks.json", json.dumps({**known, "written": sorted(written)}))
 
 
 def generate(program, boot, work):
@@ -159,7 +186,7 @@ def generate(program, boot, work):
     out, done = work / "generated", work / "generated.key"
     parts = [tables] + [ROOT / "native" / f"{n}-us-v1.006.csv" for n in LIBRARIES]
     parts += sorted((KATANA / "recomp").rglob("*.py"))
-    key = hashlib.sha256(b"blocks 6" + b"".join(p.read_bytes() for p in parts)).hexdigest()
+    key = hashlib.sha256(b"blocks 8" + b"".join(p.read_bytes() for p in parts)).hexdigest()
     if out.is_dir() and done.is_file() and done.read_text() == key:
         return out
     command = [sys.executable, "-B", KATANA / "tools/recompile.py", boot, "--out", out, "--base", hex(BASE)]
@@ -236,8 +263,10 @@ def wrappers(program, registers, work):
                     + f", {int(a in begin)}, {known}"
                     + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"
+    written = ", ".join(map(hex, blocks["written"]))
     write_if_changed(path, "\n".join(lines) + "\ncheck_routine check_table[] = {\n" + "\n".join(rows) +
-                     f"\n}};\nconst uint32_t check_count = {len(rows)};\n")
+                     f"\n}};\nconst uint32_t check_count = {len(rows)};\n"
+                     f"const uint32_t check_written[] = {{{written}}}, check_written_count = {len(blocks['written'])};\n")
     return path
 
 
@@ -329,17 +358,20 @@ def add_up(logs):
 
 
 def what_ran(blocks, logs, routines):
-    """How much of the originals has been compared: (instructions, those that ran in a comparison, {routine: [(block,
-    instructions) that did not]})."""
+    """How much of the originals has been compared: (instructions, those that ran in a comparison), (conditional jumps,
+    those that were taken in one) and {routine: [(block, instructions) that did not run]}. An odd block is a jump."""
     seen = {int(block, 16) for log in logs for line in log.splitlines() if line.startswith("port check seen:")
             for block in line.split()[3:]}
-    there, missing = 0, {}
+    code, jumps, missing = [0, 0], [0, 0], {}
     for routine in sorted(routines):
-        there += sum(length for _, length in blocks[str(routine)][0])
-        rest = [(block, length) for block, length in blocks[str(routine)][0] if block not in seen]
-        if rest:
-            missing[routine] = rest
-    return there, there - sum(length for rest in missing.values() for _, length in rest), missing
+        for block, length in blocks[str(routine)][0]:
+            count, step = (jumps, 1) if block & 1 else (code, length)
+            count[0] += step
+            if block in seen:
+                count[1] += step
+            else:
+                missing.setdefault(routine, []).append((block, length))
+    return tuple(code), tuple(jumps), missing
 
 
 def main(command, argv):
@@ -352,7 +384,7 @@ def main(command, argv):
     parser.add_argument("--random", type=int, default=20000, help="calls with random input for each routine that takes numbers")
     parser.add_argument("--probe", type=int, default=100, help="frames between calls on the running game's objects (0: none)")
     parser.add_argument("--moves", type=int, default=0, help="frames for each of the moves that fighters make on trial (0: none)")
-    parser.add_argument("--unseen", action="store_true", help="list the code of the originals that no comparison reached")
+    parser.add_argument("--unseen", action="store_true", help="list what no comparison reached: blocks+instructions, jumps>")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     args = parser.parse_args(argv)
     work = args.work.resolve()
@@ -388,11 +420,12 @@ def main(command, argv):
             print(f"{address:08x} {t.name}: {t.compared} calls compared, {t.wrong} differences, {t.other_time} took other cycles")
         if t.longest > longest[address]:
             print(f"{address:08x} {t.name}: took {t.longest} cycles; its PORT line says {longest[address]}")
-    there, ran, missing = what_ran(json.loads((work / "blocks.json").read_text()), [*logs.values(), *played.values()], totals)
+    code, jumps, missing = what_ran(json.loads((work / "blocks.json").read_text()), [*logs.values(), *played.values()], totals)
     for address, rest in missing.items() if args.unseen else ():
         print(f"{address:08x} {totals[address].name}: {sum(length for _, length in rest)} instructions never compared:",
-              " ".join(f"{block:08x}+{length}" for block, length in rest))
-    print(f"{ran:,} of the originals' {there:,} instructions ran in a comparison ({ran / max(there, 1):.1%}).")
+              " ".join(f"{block - 1:08x}>" if block & 1 else f"{block:08x}+{length}" for block, length in rest))
+    print(f"{code[1]:,} of the originals' {code[0]:,} instructions ran in a comparison ({code[1] / max(code[0], 1):.1%}), and "
+          f"{jumps[1]:,} of their {jumps[0]:,} conditional jumps were taken in one ({jumps[1] / max(jumps[0], 1):.1%}).")
     tried = {line.split()[2] for line in random_notes}
     alone = sum(1 for t in totals.values() if t.compared)
     unseen = [f"{a:08x}" for a, t in sorted(totals.items()) if not t.compared and f"{a:08x}" not in tried]

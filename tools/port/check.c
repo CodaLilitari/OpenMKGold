@@ -117,13 +117,14 @@ static void look_for_unmarked(struct depth *d) {
 
 /* ---- what of the originals ran ------------------------------------------------------------------------- */
 
-/* Each stretch of recompiled code without a jump asks for its place in here (mark_blocks in check.py), and calls check_see
- * while that is 0. It becomes 1 once the stretch has run in a comparison. Routines that are not compared have a 2. */
+/* Each stretch of recompiled code without a jump asks for its place in here, and so does each jump that is taken
+ * (mark_blocks in check.py). They call check_see while that is 0. It becomes 1 once the stretch has run in a comparison.
+ * Routines that are not compared have a 2. */
 #define GAME_START  0x8C05D6A0u
 #define GAME_END    0x8C16E76Cu
-uint8_t check_seen[(GAME_END - GAME_START) / 2];
+uint8_t check_seen[GAME_END - GAME_START];
 void check_see(uint32_t place);
-static uint32_t fresh[(GAME_END - GAME_START) / 2];    /* the ones since the outermost comparison began: it may come to nothing */
+static uint32_t fresh[GAME_END - GAME_START];      /* the ones since the outermost comparison began: it may come to nothing */
 static unsigned fresh_count;
 static int comparing;                              /* the original that runs is being compared */
 void check_see(uint32_t place) {
@@ -583,7 +584,7 @@ static uint32_t pointer_of_its_own(void) {
 /* Has all of its code run in comparisons? */
 static int is_seen(const check_routine *f) {
     for (unsigned i = 0; i < f->block_count; i++)
-        if (!check_seen[(f->blocks[i] - GAME_START) / 2]) return 0;
+        if (!check_seen[f->blocks[i] - GAME_START]) return 0;
     return 1;
 }
 
@@ -665,11 +666,16 @@ static int is_link(uint32_t offset) {
 /* Words of the register page that stay as they are: whether to leave, the stack, the object and the process. */
 #define AR(n) (0x104 / 4 + (n))
 
-/* Is it a constant? Those stand in memory as the disc has them, and the C has them in its code. */
+/* Is it a constant? Those stand in memory as the disc has them, and no routine writes them. The C has them in its code. */
 static uint8_t *at_first;                          /* memory when the game began */
+static int by_address(const void *one, const void *other) {
+    uint32_t a = *(const uint32_t *)one, b = *(const uint32_t *)other;
+    return a < b ? -1 : a > b;
+}
 static int is_constant(uint32_t offset) {
-    uint32_t value = word_at(at_first, offset);
-    return value && value == word_at(kept.ram, offset);
+    uint32_t value = word_at(at_first, offset), address = 0x8C000000u + offset;
+    return value && value == word_at(kept.ram, offset) &&
+           !bsearch(&address, check_written, check_written_count, sizeof address, by_address);
 }
 
 /* The same word of another object or part, or of the other fighter's process. *POINTER says whether it holds one. */
@@ -686,7 +692,7 @@ static int as_another_has_it(uint32_t offset, uint32_t *value, int *pointer) {
     } else if (at - first < 0x80u || at - second < 0x80u) {
         uint32_t word = at - first < 0x80u ? at - first : at - second;
         *pointer = (word >= 9u && word < 13u) || (word >= 14u && word < 20u);
-        *value = arcade_word((at - first < 0x80u ? second : first) + word);
+        *value = word == 12u ? a_weapon() : arcade_word((at - first < 0x80u ? second : first) + word);
     } else {
         return 0;
     }
@@ -738,8 +744,9 @@ static void try_out(kr_ctx *c, check_routine *f) {
                 uint32_t offset = first_reads[which].offset;
                 if (is_link(offset) || is_constant(offset)) continue;
                 uint32_t value = first_reads[which].value, index = (offset - REGISTERS) / 4u;
-                if (index == 0x74 / 4 || index == 0xCC / 4 || index == AR(6) || index == AR(7)) continue;
-                poke(offset, index >= AR(0) && index < AR(6) ? pointer_of_its_own() : other_value(f, offset, value));
+                int pointer = index >= AR(0) && index <= AR(7), stays = f->given || index == AR(6) || index == AR(7);
+                if (index == 0x74 / 4 || index == 0xCC / 4 || (pointer && stays)) continue;
+                poke(offset, pointer ? pointer_of_its_own() : other_value(f, offset, value));
             }
         }
         noting_pokes = 0;
@@ -924,7 +931,7 @@ __attribute__((constructor)) static void set_up(void) {
         snprintf(address, sizeof address, "%08x", check_table[i].address);
         if (!check_table[i].ours || (only && *only && !strstr(only, address))) continue;
         check_table[i].mode = strcmp(how, "check") ? PLAY : CHECK;
-        for (unsigned b = 0; b < check_table[i].block_count; b++) check_seen[(check_table[i].blocks[b] - GAME_START) / 2] = 0;
+        for (unsigned b = 0; b < check_table[i].block_count; b++) check_seen[check_table[i].blocks[b] - GAME_START] = 0;
     }
 }
 
@@ -941,7 +948,7 @@ static void report(void) {
         if (f->mode != CHECK) continue;
         fprintf(stderr, "port check seen:");
         for (unsigned b = 0; b < f->block_count; b++)
-            if (check_seen[(f->blocks[b] - GAME_START) / 2] == 1) fprintf(stderr, " %08x", f->blocks[b]);
+            if (check_seen[f->blocks[b] - GAME_START] == 1) fprintf(stderr, " %08x", f->blocks[b]);
         fprintf(stderr, "\n");
     }
     fprintf(stderr, "port check unmarked: %lu\n", unmarked);

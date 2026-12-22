@@ -17,7 +17,7 @@ typedef struct check_routine {
     uint8_t leaves;                   /* it calls the console's libraries, so it must not run twice */
     uint8_t arguments;                /* what it takes: a bit each for r4 to r7 and fr4 to fr7 */
     uint8_t begins;                   /* it begins the script of a move */
-    const uint32_t *blocks;           /* where each stretch of its code without a jump begins */
+    const uint32_t *blocks;           /* where each stretch of its code without a jump begins, and its jumps, plus 1 */
     unsigned block_count;
     const uint32_t *numbers;          /* that stand in its code */
     unsigned number_count;
@@ -30,6 +30,7 @@ typedef struct check_routine {
 
 extern check_routine check_table[];
 extern const uint32_t check_count;
+extern const uint32_t check_written[], check_written_count;      /* the variables that some routine writes, in order */
 
 /* Every routine of the game is replaced by one that comes here. */
 void check_enter(kr_ctx *c, check_routine *f);
