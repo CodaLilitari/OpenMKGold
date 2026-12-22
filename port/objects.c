@@ -296,16 +296,18 @@ static void write_numbers(ref part, ref table) {
     }
 }
 
-/* The part with a number, found by looking through the tree. */
-static ref part_find(ref part, uint32_t number) {
+/* Looks through the tree for the part with a number. */
+static int part_find(ref part, uint32_t number, ref *found) {
     spend(ROUTINE);
     const struct part *p = VIEW(struct part, part);
-    if (p->number == number) return part;
+    if (p->number == number) {
+        *found = part;
+        return 1;
+    }
     if (p->children.last) {
         spend(ROUTINE);
         for (ref child = p->children.last; child; child = VIEW(struct part, child)->siblings.previous) {
-            ref found = part_find(child, number);
-            if (found) return found;
+            if (part_find(child, number, found)) return 1;
             spend(32);
         }
     }
@@ -315,10 +317,12 @@ static ref part_find(ref part, uint32_t number) {
 /* The same for an object, with what the original leaves behind: AR0 and carry, and R0 from its walk. */
 ref object_find_part(ref object, uint32_t number) {
     spend(ROUTINE);
-    ref root = VIEW(struct object, object)->parts;
-    ref found = AR0 = part_find(root, number);
-    if (found != root) R0 = found ? 0x8C06A340u : 0;               /* its own routine, or none left to look at */
-    set_flag(CARRY, found != 0);
+    ref root = VIEW(struct object, object)->parts, found = 0;
+    int is_there = part_find(root, number, &found);
+    if (!is_there) R0 = 0;                         /* no part left to look at */
+    else if (found != root) R0 = 0x8C06A340u;      /* its own routine */
+    AR0 = found;
+    set_flag(CARRY, is_there);
     set_flag(ZERO, !found);
     return found;
 }
@@ -369,12 +373,14 @@ void part_and_motion_with(uint32_t number) {
 static void motion_with(uint32_t number) {
     spend(ROUTINE);
     ref at = OBJECT(AR6)->numbered;
-    if ((int32_t)at > 0) {
+    int none = (int32_t)at <= 0;
+    if (!none) {
         at = *VIEW(ref, at + number);
         if ((int32_t)at > 0) at = VIEW(struct part, at)->motion;
+        none = !at;
     }
     AR1 = at;
-    set_flag(ZERO, (int32_t)at == 0);
+    set_flag(ZERO, none);
 }
 
 /* ---- objects ----------------------------------------------------------------------------------- */
@@ -446,12 +452,12 @@ int object_number_parts(ref object) {
             spend_clearing((int)R1 + 1, 15, 6);
             *EDIT(uint32_t, table) = R1;
             write_numbers(o->parts, table);
+            R1 = 0;
             set_flag(CARRY, 0);
         }
     }
     AR0 = object;
     R0 = o->numbered;
-    R1 = 0;
     set_flag(ZERO, !o->numbered);
     return o->numbered != 0;
 }

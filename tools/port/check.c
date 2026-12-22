@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 extern uint64_t mkg_port_went_on;                  /* port/mkg_port.h */
@@ -61,8 +62,13 @@ static uint32_t word_at(const uint8_t *ram, uint32_t offset) {
     return v;
 }
 
+static struct change { uint32_t offset, value; } pokes[4096];      /* what a trial began with */
+static unsigned poke_count, plain_pokes;           /* those after the plain ones are other values, see try_out */
+static int noting_pokes;
+
 static void poke(uint32_t address, uint32_t value) {
     uint32_t offset = address & (RAM_BYTES - 1u);
+    if (noting_pokes && poke_count < sizeof pokes / sizeof pokes[0]) pokes[poke_count++] = (struct change){offset, value};
     memcpy(kr_ram + offset, &value, 4);
     kr_ram_pages[offset / PAGE] = 1;
 }
@@ -109,6 +115,26 @@ static void look_for_unmarked(struct depth *d) {
     memcpy(twin, kr_ram, RAM_BYTES);
 }
 
+/* ---- what of the originals ran ------------------------------------------------------------------------- */
+
+/* Each stretch of recompiled code without a jump asks for its place in here (mark_blocks in check.py), and calls check_see
+ * while that is 0. It becomes 1 once the stretch has run in a comparison. Routines that are not compared have a 2. */
+#define GAME_START  0x8C05D6A0u
+#define GAME_END    0x8C16E76Cu
+uint8_t check_seen[(GAME_END - GAME_START) / 2];
+void check_see(uint32_t place);
+static uint32_t fresh[(GAME_END - GAME_START) / 2];    /* the ones since the outermost comparison began: it may come to nothing */
+static unsigned fresh_count;
+static int comparing;                              /* the original that runs is being compared */
+void check_see(uint32_t place) {
+    if (!comparing) return;
+    check_seen[place] = 1;
+    fresh[fresh_count++] = place;
+}
+static void forget_seen(unsigned from) {
+    while (fresh_count > from) check_seen[fresh[--fresh_count]] = 0;
+}
+
 /* ---- calls that leave the game ----------------------------------------------------------------------- */
 
 enum { CALLS_OUT = 4096, CHANGES = 1 << 20 };
@@ -118,10 +144,10 @@ static struct call_out {
     unsigned first, last;                          /* what it changed */
     uint64_t cycles;
 } calls_out[CALLS_OUT];
-static struct change { uint32_t offset, value; } changes[CHANGES];
+static struct change changes[CHANGES];
 static unsigned call_out_count, change_count, next_call_out;
 static int trying;                                 /* a call the game did not make: the libraries must not hear of it */
-static int moving;                                 /* and it can be left */
+int check_on_trial;                                /* and it can be left */
 static int simulating;                             /* a move is on trial, with the frames after it */
 static sigjmp_buf out;
 
@@ -223,8 +249,14 @@ static void note_entry(const check_routine *f, const struct entry *e) {
     for (unsigned i = 0; i < 8; i++) fprintf(stderr, " %x", e->ar[i]);
     fprintf(stderr, ", R0..7");
     for (unsigned i = 0; i < 8; i++) fprintf(stderr, " %x", e->r[i]);
+    for (unsigned i = plain_pokes; trying && i < poke_count; i++)
+        fprintf(stderr, "%s %08x = %x", i == plain_pokes ? ", with" : ",", 0x8C000000u + pokes[i].offset, pokes[i].value);
     fprintf(stderr, "\n");
 }
+
+static struct entry ours_began;
+static void leave_after(unsigned milliseconds);
+enum { LONG_ENOUGH = 50 };                         /* milliseconds for a trial of one routine, for each of the two */
 
 static void compare(kr_ctx *c, check_routine *f) {
     struct depth *d = &depths[depth];
@@ -235,17 +267,23 @@ static void compare(kr_ctx *c, check_routine *f) {
     uint64_t start = kr_cycles, event = kr_next_event;
     uint32_t stack = c->r[15] & (RAM_BYTES - 1u);
     if (!stack) stack = RAM_BYTES;
-    if (!depth) call_out_count = change_count = 0;
-    unsigned first_call_out = call_out_count;
+    if (!depth) call_out_count = change_count = fresh_count = 0;
+    unsigned first_call_out = call_out_count, first_fresh = fresh_count;
 
+    int outside = comparing;
+    comparing = 1;
     run_original(c, f, d);
+    comparing = outside;
     if (c->resume || kr_next_event != event) {     /* an interrupt came in between: nothing to compare */
+        forget_seen(first_fresh);
         f->interrupted++;
         return;
     }
-    if (moving && d->theirs[0] && memcmp(kr_ram, twin, PAGE)) siglongjmp(out, 1);  /* it wrote where a null pointer leads */
+    if (check_on_trial && d->theirs[0] && memcmp(kr_ram, twin, PAGE)) siglongjmp(out, 1);  /* it wrote where a null pointer leads */
     uint64_t end = kr_cycles, time = end - start;
 
+    if (trying && !simulating && !depth) leave_after(LONG_ENOUGH);
+    ours_began = entry;
     in_ours = f;
     next_call_out = first_call_out;
     kr_ram = twin;
@@ -265,7 +303,7 @@ static void compare(kr_ctx *c, check_routine *f) {
                                                  call_out_count - first_call_out, next_call_out - first_call_out);
 
     f->compared++;
-    if (own_time > f->longest && (simulating || !moving)) f->longest = own_time;
+    if (own_time > f->longest && (simulating || !check_on_trial)) f->longest = own_time;
     if (time != our_time && f->other_time++ < 2)
         fprintf(stderr, "port check: %08x %s takes %llu cycles, ours %llu\n", f->address, f->name,
                 (unsigned long long)time, (unsigned long long)our_time);
@@ -309,7 +347,7 @@ static uint32_t random_float(float limit) {
 /* What is tried may never end, or call something that is not there. Then it is left where it is. */
 static uint8_t *real_ram;
 static void leave_it(int number) {
-    if (!moving) {
+    if (!check_on_trial) {
         signal(number, SIG_DFL);
         raise(number);
         return;
@@ -327,14 +365,25 @@ static void be_ready_to_leave(void) {
     sigaction(SIGSEGV, &how, NULL);
 }
 static void is_left(void) {
+    if (in_ours) {                                 /* the original came back */
+        differs(in_ours, "comes back", 0, 1, 0);
+        note_entry(in_ours, &ours_began);
+    }
+    forget_seen(0);
+    comparing = 0;
     kr_ram = real_ram;
     depth = 0;
     in_ours = 0;
 }
-#define TRY_IT(seconds) (be_ready_to_leave(), real_ram = kr_ram, !sigsetjmp(out, 1) && (moving = 1, alarm(seconds), 1))
+static void leave_after(unsigned milliseconds) {
+    struct itimerval when = {.it_value = {milliseconds / 1000, milliseconds % 1000 * 1000}};
+    setitimer(ITIMER_REAL, &when, NULL);
+}
+#define TRY_IT(milliseconds) \
+    (be_ready_to_leave(), real_ram = kr_ram, !sigsetjmp(out, 1) && (check_on_trial = 1, leave_after(milliseconds), 1))
 static void tried(void) {
-    alarm(0);
-    moving = 0;
+    leave_after(0);
+    check_on_trial = 0;
 }
 
 static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; } kept;
@@ -404,7 +453,7 @@ static void try_random(kr_ctx *c) {
 
 /* A part or an object of the running game, chosen at random. */
 static uint32_t arcade_word(uint32_t pointer) { return word_at(kr_ram, pointer << 2); }
-enum { POOLS = 0x2F7164u, POOLS_END = 0x2F719Cu };     /* where the game keeps the addresses of its lists and stores */
+enum { POOLS = 0x2F7164u, POOLS_END = 0x2F719Cu, HEAP = 0x319364u };   /* where the game keeps the addresses of its lists */
 static int one_of(uint32_t pointer, uint32_t pool, uint32_t count, uint32_t words) {
     uint32_t at = pointer - word_at(kr_ram, pool);
     return at < count * words && at % words == 0;
@@ -497,13 +546,44 @@ static int fill_registers(kr_ctx *c, const char *given, uint32_t object, uint32_
     return 1;
 }
 
-/* A routine for which the table says nothing, and which nothing has called: with a fighter, his process at any of its
- * first steps, and numbers. That may be nonsense for it. Then both do the same nonsense, or it is left. */
-#define ANYTHING "AR7=f AR6=g AR5=x AR4=o R0=n R1=n R2=n R4=n R5=n"
-enum { ENOUGH = 6, TOO_OFTEN = 60 };               /* calls of such a one, and tries */
+/* Something that a pointer of the arcade's often points at. */
+static uint32_t some_pointer(void) {
+    uint32_t object = some_object(), side = dice() & 4u, part = arcade_word(object + 6u), found = 0;
+    while (part && dice() & 1u && is_part(arcade_word(part + 4u))) part = arcade_word(part + 4u);
+    switch (dice() & 7u) {
+    case 0: found = arcade_word(object + 9u); break;                       /* its animation */
+    case 1: found = arcade_word(object + 14u); break;                      /* its model */
+    case 2: found = word_at(kr_ram, 0x8C3162F4u + side); break;            /* a fighter */
+    case 3: found = word_at(kr_ram, 0x8C316304u + side); break;            /* his process */
+    case 4: found = ((SCRATCH & 0xFFFFFFu) + 256u * (dice() & 7u)) >> 2; break;        /* numbers */
+    case 5: case 6: found = part; break;
+    }
+    return found ? found : object;
+}
+
+/* One that no other pointer register holds. */
+static uint32_t pointer_of_its_own(void) {
+    uint32_t pointer = 0;
+    for (unsigned again = 0, r = 0; r < 8 && again < 20; again++) {
+        pointer = some_pointer();
+        for (r = 0; r < 8 && word_at(kr_ram, REGISTERS + 0x104u + 4u * r) != pointer; r++) {}
+    }
+    return pointer;
+}
+
+/* A routine for which the table says nothing: with a fighter, his process at any of its first steps, and numbers. That
+ * may be nonsense for it. Then both do the same nonsense, or it is left. */
+#define ANYTHING "AR7=f AR6=g AR5=x R0=n R1=n R2=n R4=n R5=n"
 #define WAIT_FOREVER 0x8C0A5700u
 
-static int is_done(const check_routine *f) { return !f->given && (f->compared >= ENOUGH || f->tried >= TOO_OFTEN); }
+/* Has all of its code run in comparisons, and that often enough? Then others have more need of a trial. */
+enum { ENOUGH = 200 };
+static int is_done(const check_routine *f) {
+    unsigned ran = 0;
+    uint32_t end = f + 1 < check_table + check_count ? f[1].address : GAME_END;
+    for (uint32_t a = f->address; a < end; a += 2) ran += check_seen[(a - GAME_START) / 2] == 1;
+    return f->compared >= ENOUGH && ran >= f->blocks;
+}
 static check_routine *choose(void) {
     static uint32_t candidates[8192], n;
     if (!n)
@@ -513,11 +593,12 @@ static check_routine *choose(void) {
         }
     if (!n) return 0;
     check_routine *f = &check_table[candidates[dice() % n]];
-    for (unsigned again = 0; is_done(f) && again < 5000; again++) f = &check_table[candidates[dice() % n]];
+    for (unsigned again = 0; is_done(f) && again < 20; again++) f = &check_table[candidates[dice() % n]];
     return f;
 }
 static void prepare(kr_ctx *c) {                   /* who goes back, in either way, waits */
-    for (unsigned r = 4; r < 8; r++) c->r[r] = SCRATCH + 64u * r;
+    for (unsigned r = 4; r < 8; r++) c->r[r] = dice() & 1u ? SCRATCH + 64u * r : dice() & 1u ? some_pointer() : dice() % 12u;
+    for (unsigned r = 0; r < 5; r++) poke(0x8C2F3104u + 4u * r, pointer_of_its_own());
     uint32_t process = word_at(kr_ram, 0x8C2F3120u) << 2, top = word_at(kr_ram, 0x8C2F30CCu);
     poke(process + 0x84u, dice() % 4u);            /* its step */
     poke(process + 0x88u, WAIT_FOREVER & 0xFFFFFFu);
@@ -526,6 +607,149 @@ static void prepare(kr_ctx *c) {                   /* who goes back, in either w
     poke(0x8C2F30CCu, top + 1u);
     poke(0x8C2F3148u, random_float(2.0f));         /* R6 and R7 mostly hold floats */
     poke(0x8C2F314Cu, random_float(2.0f));
+}
+
+/* The words that the originals read on trial, with what was in them. */
+enum { READS = 1024, SLOTS = 4096 };
+static struct { uint32_t offset, value; int own; } reads[READS], first_reads[READS];
+static unsigned read_count, first_read_count;
+static uint16_t slots[SLOTS];                      /* where each is in the list, plus 1 */
+static int noting_reads;
+/* The originals ask these on trial. Where the answer is no, the trial makes no sense and is given up: only memory is there,
+ * only the game's own code is called, and floats that are compared or made whole are numbers. */
+void check_read(uint32_t address), check_write(uint32_t address), check_call(uint32_t target);
+void check_floats(float a, float b), check_whole(float a);
+void check_floats(float a, float b) { if (a != a || b != b) siglongjmp(out, 1); }
+void check_whole(float a) { if (!(a > -2147483648.0f && a < 2147483648.0f)) siglongjmp(out, 1); }
+void check_write(uint32_t address) { if (!kr_is_ram(address)) siglongjmp(out, 1); }
+void check_call(uint32_t target) { if (target < GAME_START || target >= GAME_END) siglongjmp(out, 1); }
+void check_read(uint32_t address) {
+    check_write(address);
+    uint32_t offset = address & (RAM_BYTES - 4u);
+    if (!noting_reads || read_count == READS || offset < 0x2F0000u || offset >= 0xF00000u) return;    /* tables, the stack */
+    uint32_t slot = (offset >> 2) * 2654435761u >> 20;
+    for (; slots[slot]; slot = (slot + 1u) % SLOTS)
+        if (reads[slots[slot] - 1u].offset == offset) return;
+    reads[read_count].offset = offset;
+    reads[read_count].value = word_at(kr_ram, offset);
+    reads[read_count].own = depth == 1;
+    slots[slot] = (uint16_t)++read_count;
+}
+
+/* Is it one of the links that hold the game's lists, objects, parts, processes and memory blocks together? With one of
+ * those wrong, nothing makes sense any more, so they stay. */
+static int is_link(uint32_t offset) {
+    uint32_t at = offset >> 2, object = at - (word_at(kr_ram, POOLS) & 0xFFFFFFu), part = at - (word_at(kr_ram, 0x2F718Cu) & 0xFFFFFFu);
+    if (within(offset, POOLS, POOLS_END + 4u) || within(offset, HEAP, HEAP + 8u)) return 1;
+    if ((object < 200u * 33u && object % 33u < 8u) || (part < 450u * 19u && part % 19u < 7u)) return 1;
+    uint32_t process = offset - 0x30CF6Cu;
+    if (process < 64u * 0x214u && (process % 0x214u < 8u || process % 0x214u >= 0x200u)) return 1;
+    for (uint32_t list = POOLS; list <= POOLS_END; list += 4)
+        if (at - (word_at(kr_ram, list) & 0xFFFFFFu) < 4u) return 1;
+    for (uint32_t list = HEAP; list <= HEAP + 4u; list += 4) {
+        uint32_t head = word_at(kr_ram, list) & 0xFFFFFFu, n = 0;
+        if (at - head < 4u) return 1;
+        for (uint32_t block = arcade_word(head) & 0xFFFFFFu; block && n < 4096u; n++, block = arcade_word(block) & 0xFFFFFFu)
+            if (at - block < 4u) return 1;
+    }
+    return 0;
+}
+
+/* Words of the register page that stay as they are: whether to leave, the stack, the object and the process. */
+#define AR(n) (0x104 / 4 + (n))
+
+/* Is it a constant? Those stand in memory as the disc has them, and the C has them in its code. */
+static uint8_t *at_first;                          /* memory when the game began */
+static int is_constant(uint32_t offset) {
+    uint32_t value = word_at(at_first, offset);
+    return value && value == word_at(kept.ram, offset);
+}
+
+/* The same word of another object or part, or of the other fighter's process. *POINTER says whether it holds one. */
+static int as_another_has_it(uint32_t offset, uint32_t *value, int *pointer) {
+    uint32_t at = offset >> 2, first = word_at(kr_ram, 0x8C316304u), second = word_at(kr_ram, 0x8C316308u);
+    uint32_t object = at - (word_at(kr_ram, POOLS) & 0xFFFFFFu), part = at - (word_at(kr_ram, 0x2F718Cu) & 0xFFFFFFu);
+    uint32_t other = some_object();
+    if (object < 200u * 33u) {
+        *pointer = (1u << object % 33u & (1u << 8 | 1u << 9 | 1u << 11 | 1u << 14 | 1u << 17)) != 0;
+        *value = arcade_word(other + object % 33u);
+    } else if (part < 450u * 19u) {
+        *pointer = part % 19u >= 9u && part % 19u < 12u;
+        *value = arcade_word(arcade_word(other + 6u) + part % 19u);
+    } else if (at - first < 0x80u || at - second < 0x80u) {
+        uint32_t word = at - first < 0x80u ? at - first : at - second;
+        *pointer = (word >= 9u && word < 13u) || (word >= 14u && word < 20u);
+        *value = arcade_word((at - first < 0x80u ? second : first) + word);
+    } else {
+        return 0;
+    }
+    return 1;
+}
+
+/* Something else for a word to hold: what another has there, nothing, a bit more or less, or a number that stands in the
+ * routine's code, since that may be what it looks for. A pointer stays, or becomes another or none. */
+static uint32_t other_value(const check_routine *f, uint32_t offset, uint32_t value) {
+    uint32_t another;
+    int pointer = 0;
+    if (as_another_has_it(offset, &another, &pointer) && (pointer || !(dice() & 3u))) return dice() & 3u ? another : 0;
+    uint32_t low = value & 0xFFFFFFu, top = value >> 24, exponent = value >> 23 & 0xFFu;
+    if (low >= 0x4000u && low < 0x400000u && (!top || top == 0x23u || top == 0x8Cu || top == 0xE3u))
+        return dice() & 3u ? value : dice() & 1u ? some_pointer() : 0;
+    int number = exponent > 100u && exponent < 150u;                                   /* a float */
+    switch (dice() & 7u) {
+    case 0: return 0;
+    case 1: return number ? value ^ 0x80000000u : value + 1u;
+    case 2: return number ? random_float(100.0f) : value - 1u;
+    case 3: return value ^ 1u << (dice() % 14u);
+    case 4: return dice() % 48u;
+    default: return f->numbers[dice() % f->number_count];
+    }
+}
+
+/* A trial, and then the same with other values in some of the words that the original read. What leads to code that no
+ * comparison has reached stays, and the next changes come on top. So each routine finds the way to its rare branches. */
+enum { TURNS = 24 };
+static void try_out(kr_ctx *c, check_routine *f) {
+    const kr_ctx begin = *c;
+    volatile unsigned steady = poke_count;
+    plain_pokes = poke_count;
+    first_read_count = 0;
+    for (volatile unsigned turn = 0; turn < TURNS; turn++) {
+        if (turn) {
+            if (!first_read_count) break;
+            restore_game(c);
+            *c = begin;
+            noting_pokes = 0;
+            for (unsigned i = 0; i < steady; i++) poke(pokes[i].offset, pokes[i].value);
+            poke_count = steady;
+            noting_pokes = 1;
+            for (unsigned n = 1u + dice() % 3u; n; n--) {
+                unsigned which = dice() % first_read_count;
+                for (unsigned again = 0; !first_reads[which].own && again < 6; again++) which = dice() % first_read_count;
+                uint32_t offset = first_reads[which].offset;
+                if (is_link(offset) || is_constant(offset)) continue;
+                uint32_t value = first_reads[which].value, index = (offset - REGISTERS) / 4u;
+                if (index == 0x74 / 4 || index == 0xCC / 4 || index == AR(6) || index == AR(7)) continue;
+                poke(offset, index >= AR(0) && index < AR(6) ? pointer_of_its_own() : other_value(f, offset, value));
+            }
+        }
+        noting_pokes = 0;
+        const unsigned long before = f->compared;
+        read_count = 0;
+        memset(slots, 0, sizeof slots);
+        noting_reads = 1;
+        f->tried++;
+        if (TRY_IT(LONG_ENOUGH)) compare(c, f);
+        else is_left();
+        tried();
+        noting_reads = 0;
+        if (!turn || (f->compared > before && fresh_count)) {
+            steady = poke_count;
+            first_read_count = read_count;
+            memcpy(first_reads, reads, read_count * sizeof reads[0]);
+        }
+    }
+    poke_count = plain_pokes = 0;
 }
 
 static void try_on_objects(kr_ctx *c) {
@@ -541,16 +765,17 @@ static void try_on_objects(kr_ctx *c) {
             part = arcade_word(part);
             for (unsigned along = dice() % 4u; along && is_part(arcade_word(part + 4u)); along--) part = arcade_word(part + 4u);
         }
+        poke_count = 0;
+        noting_pokes = 1;
         for (uint32_t w = 0; w < 8u * 64u; w++) poke(SCRATCH + 4u * w, random_float(2000.0f));
         poke(0x8C2F3074u, 0);
         for (unsigned r = 4; r < 8; r++) c->fr[r] = random_float(2000.0f);
-        if (!fill_registers(c, f->given ? f->given : ANYTHING, object, part)) continue;
-        if (!f->given) prepare(c);
-        f->tried++;
-        if (TRY_IT(3)) compare(c, f);
-        else is_left();
-        tried();
+        int filled = fill_registers(c, f->given ? f->given : ANYTHING, object, part);
+        if (filled && !f->given) prepare(c);
+        noting_pokes = 0;
+        if (filled) try_out(c, f);
     }
+    poke_count = plain_pokes = 0;
     trying = 0;
     put_game_back(c);
 }
@@ -601,7 +826,7 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
     poke(process + 0x04u, (process & 0xFFFFFFu) / 4u + 0x88u / 4u);
     if (getenv("PORT_CHECK_NAMES")) fprintf(stderr, "port check move: %lu %08x %x side %u\n", number, routine, move, side);
     simulating = 1;
-    if (TRY_IT(20)) {
+    if (TRY_IT(20000)) {
         for (unsigned long frame = 0; frame < move_frames; frame++) {
             if (frame % 6 == 0) {                  /* the players press something: a 0 is a button that is down */
                 poke(0x8C2F3078u, 0xFFFFu & ~(dice() & dice()));
@@ -626,7 +851,7 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
  * trial a routine is only compared while AR0 can be a pointer, and in a move also while the fighter is an object and the
  * lists of objects are where they were. */
 static int makes_no_sense(void) {
-    if (!moving) return 0;
+    if (!check_on_trial) return 0;
     uint32_t ar0 = word_at(kr_ram, 0x8C2F3104u), top = ar0 >> 24;
     if (top && top != 0x8Cu && top != 0xE3u && top != 0xFFu) return 1;
     return simulating && (within(ar0 << 2, REGISTERS, REGISTERS + 0x200u) || !is_object(word_at(kr_ram, 0x8C2F311Cu)) ||
@@ -635,10 +860,13 @@ static int makes_no_sense(void) {
 
 void check_enter(kr_ctx *c, check_routine *f) {
     static int started;
-    if (moving && c->r[15] < kept.context.r[15] - 0x8000u) siglongjmp(out, 1);         /* calls without end */
+    if (check_on_trial && c->r[15] < kept.context.r[15] - 0x8000u) siglongjmp(out, 1);         /* calls without end */
     if (simulating && f->address == FRAME && !lists_are_whole()) siglongjmp(out, 1);
     if (!started) {
         started = 1;
+        at_first = malloc(RAM_BYTES);
+        if (!at_first) exit(1);
+        memcpy(at_first, kr_ram, RAM_BYTES);
         memset(kr_ram_pages, 1, PAGES);
         if (random_rounds) try_random(c);
     }
@@ -660,7 +888,12 @@ void check_enter(kr_ctx *c, check_routine *f) {
     else if (f->mode == CHECK && depth < deepest && !makes_no_sense()) compare(c, f);
     else if (f->leaves && in_ours) repeat_call_out(c, f);
     else if (f->leaves && depth && depth <= deepest) note_call_out(c, f);
-    else f->original(c);
+    else {
+        int outside = comparing;
+        comparing = 0;
+        f->original(c);
+        comparing = outside;
+    }
 }
 
 static unsigned long number(const char *name) {
@@ -676,11 +909,14 @@ __attribute__((constructor)) static void set_up(void) {
     move_frames = number("PORT_CHECK_MOVES");
     next_move = number("PORT_CHECK_FIRST_MOVE");
     checking = 1;
+    memset(check_seen, 2, sizeof check_seen);
     for (uint32_t i = 0; i < check_count; i++) {
         char address[16];
         snprintf(address, sizeof address, "%08x", check_table[i].address);
         if (!check_table[i].ours || (only && *only && !strstr(only, address))) continue;
         check_table[i].mode = strcmp(how, "check") ? PLAY : CHECK;
+        uint32_t end = i + 1 < check_count ? check_table[i + 1].address : GAME_END;
+        memset(check_seen + (check_table[i].address - GAME_START) / 2, 0, (end - check_table[i].address) / 2);
     }
 }
 
@@ -692,6 +928,14 @@ static void report(void) {
         if (f->ours) fprintf(stderr, "port check total: %08x %s %lu %lu %lu %lu %lu %llu\n", f->address, f->name, f->calls,
                              f->compared, f->interrupted, f->wrong, f->other_time, (unsigned long long)f->longest);
     }
+    for (uint32_t i = 0; i < check_count; i++) {
+        uint32_t end = i + 1 < check_count ? check_table[i + 1].address : GAME_END;
+        if (check_table[i].mode != CHECK) continue;
+        fprintf(stderr, "port check seen:");
+        for (uint32_t a = check_table[i].address; a < end; a += 2)
+            if (check_seen[(a - GAME_START) / 2] == 1) fprintf(stderr, " %08x", a);
+        fprintf(stderr, "\n");
+    }
     fprintf(stderr, "port check unmarked: %lu\n", unmarked);
     if (move_frames) fprintf(stderr, "port check moves: up to %lu of %lu, %lu left\n", next_move, move_count, moves_left);
 }
@@ -700,7 +944,7 @@ static void report(void) {
 void __real__Exit(int status) __attribute__((noreturn));
 void __wrap__Exit(int status) __attribute__((noreturn));
 void __wrap__Exit(int status) {
-    if (moving) siglongjmp(out, 1);
+    if (check_on_trial) siglongjmp(out, 1);
     report();
     fflush(stderr);
     __real__Exit(status);

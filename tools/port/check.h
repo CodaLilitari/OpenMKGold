@@ -17,6 +17,9 @@ typedef struct check_routine {
     uint8_t leaves;                   /* it calls the console's libraries, so it must not run twice */
     uint8_t arguments;                /* what it takes: a bit each for r4 to r7 and fr4 to fr7 */
     uint8_t begins;                   /* it begins the script of a move */
+    const uint32_t *numbers;          /* that stand in its code */
+    unsigned number_count;
+    unsigned blocks;                  /* stretches of code without a jump */
     uint8_t mode;
     unsigned long calls, compared, interrupted, wrong, other_time;
     uint64_t longest;

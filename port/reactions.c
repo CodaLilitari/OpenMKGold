@@ -167,10 +167,7 @@ static void has_lost(void) {
         has_been_hit();
         return;
     }
-    R0 = 0x1000;
-    spend(ROUTINE);
-    process_find_exact();
-    set_flag(ZERO, !AR0);
+    process_find_id(0x1000);
     if (AR0) {
         AR1 = VIEW(struct process, AR0)->routine;
         AR2 = 0x8C08B100u;
@@ -1475,7 +1472,7 @@ PORT(8c1236c0, 1000) {                             /* the weapon's process */
     F2 = F4 * F4;
     F3 = F5 * F5;
     F2 = F3 + F2;
-    F6 = root_of(F2);
+    F1 = F6 = root_of(F2);
     F3 = divide_of(F4, F6);
     F0 = divide_of(F5, F6);
     F0 = F0 * 0.15f;

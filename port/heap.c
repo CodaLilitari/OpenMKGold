@@ -11,7 +11,7 @@ enum { HEAD = sizeof(struct block) / 4, SMALLEST = 4, WORTH_SPLITTING = 8 };
 #define used_blocks GLOBAL(ref, 0x8C319368u)
 #define BLOCK(r)    EDIT(struct block, r)
 
-static int holds(ref block, uint32_t words)     { return words < BLOCK(block)->words + 1; }
+static int holds(ref block, uint32_t words)     { return (int32_t)words <= (int32_t)BLOCK(block)->words; }
 static int ends_at(ref block, uint32_t end)     { return block + BLOCK(block)->words + HEAD == end; }
 static int starts_at(ref block, uint32_t start) { return block == start; }
 

@@ -36,11 +36,12 @@ static void try_from_air(kr_ctx *c) {
     R0 = VIEW(struct tries, AR4)->blow;
     AR0 = VIEW(struct tries, AR4)->tries;
     R3 = lazy_blows;
-    uint32_t r5 = R5, ar4 = AR4;
+    if (!lazy_blows) stack_push(R5);
+    stack_push(AR4);
     port_call(c, AR0);
     if (LEAVE) return;
-    AR4 = ar4;
-    R5 = r5;
+    AR4 = stack_pop();
+    R5 = stack_pop();
     if (FLAGS & CARRY) {
         doing_1006();
         AR0 = VIEW(struct tries, AR4)->landed;

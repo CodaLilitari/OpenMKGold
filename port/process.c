@@ -39,9 +39,9 @@ void process_create(uint32_t routine) {
         spend(116);
     }
     struct process *p = process_edit(slot(i));
-    p->next = 0;
     if (last) process_edit(last)->next = slot(i);
     else run_list = slot(i);
+    p->next = 0;
     live_count++;
 
     AR0 = REF(slot(i));

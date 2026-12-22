@@ -7,6 +7,7 @@ import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -80,6 +81,77 @@ def write_if_changed(path, text):
         path.write_text(text, encoding="utf-8")
 
 
+COMPARED = re.compile(r"    /\* 8c[0-9a-f]{6}: fcmp/\w\w fr(\d+),fr(\d+)")
+WHOLE = re.compile(r"    /\* 8c[0-9a-f]{6}: ftrc fr(\d+)")
+LABEL = re.compile(r"L_(8c[0-9a-f]{6}):;$")
+STEP = re.compile(r" {4,}/\* (?:slot )?(8c[0-9a-f]{6}): (b[tf])?")
+NUMBER = re.compile(r"(\+=)? ?\b0x([0-9a-fA-F]{1,8})u")
+NOT_NUMBERS = {0xFFFFFF, 0xFFFFFFFA, 0x80000000}       # an address's and a sign's bits, and a shift
+INTO_THE_ORIGINALS = """extern uint8_t check_seen[]; void check_see(uint32_t place);
+#define BLOCK(a) do { if (!check_seen[((a) - 0x%08Xu) / 2u]) check_see(((a) - 0x%08Xu) / 2u); } while (0)
+extern int check_on_trial; void check_read(uint32_t address), check_write(uint32_t address), check_call(uint32_t target);
+void check_floats(float a, float b), check_whole(float a);
+static inline uint32_t try_read32(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read32(c, a); }
+static inline uint16_t try_read16(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read16(c, a); }
+static inline uint8_t try_read8(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read8(c, a); }
+static inline void try_write32(kr_ctx *c, uint32_t a, uint32_t v) { if (check_on_trial) check_write(a); kr_write32(c, a, v); }
+static inline void try_write16(kr_ctx *c, uint32_t a, uint16_t v) { if (check_on_trial) check_write(a); kr_write16(c, a, v); }
+static inline void try_write8(kr_ctx *c, uint32_t a, uint8_t v) { if (check_on_trial) check_write(a); kr_write8(c, a, v); }
+static inline void try_call(kr_ctx *c, uint32_t target) { if (check_on_trial) check_call(target); kr_call(c, target); }
+#define kr_read32 try_read32
+#define kr_read16 try_read16
+#define kr_read8 try_read8
+#define kr_write32 try_write32
+#define kr_write16 try_write16
+#define kr_write8 try_write8
+#define kr_call try_call
+""" % (table.GAME[0], table.GAME[0])
+
+
+def mark_blocks(out, work):
+    """Each stretch of recompiled code without a jump tells the checker that it runs. On trial, the checker also sees each
+    address it uses. blocks.json has the stretches with their lengths, so that main can say how much of the originals a
+    check has compared, and the numbers in the code, to try."""
+    blocks = {}
+    for path in sorted(out.glob("func_*.c")):
+        lines, routine, begins = [], 0, False
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("void f_8c"):
+                routine, begins = int(line[7:15], 16), False
+                if table.GAME[0] <= routine < table.GAME[1]:
+                    found, numbers = blocks[routine] = [], []
+                else:
+                    routine = 0
+            label, step = LABEL.match(line), STEP.match(line)
+            compared, whole = COMPARED.match(line), WHOLE.match(line)
+            if routine and label:
+                found.append([int(label.group(1), 16), 0])
+                line, begins = f"{line} BLOCK(0x{label.group(1)}u);", False
+            elif routine and step:
+                if begins and line.startswith("    /*"):
+                    found.append([int(step.group(1), 16), 0])
+                    lines.append(f"    BLOCK(0x{step.group(1)}u);")
+                    begins = False
+                found[-1][1] += 1
+                begins = begins or bool(step.group(2))
+            elif routine and found and "r[15]" not in line:
+                for added, digits in NUMBER.findall(line):
+                    number = int(digits, 16)
+                    if added and number < 0x80000000:
+                        continue
+                    if number >> 24 != 0x8C and number not in NOT_NUMBERS:
+                        numbers += [-number & 0xFFFFFFFF] if added else [number]
+            lines.append(line)
+            if compared:
+                lines.append("    if (check_on_trial) check_floats(kr_f(c, %s), kr_f(c, %s));" % compared.groups())
+            if whole:
+                lines.append("    if (check_on_trial) check_whole(kr_f(c, %s));" % whole.group(1))
+            if line == '#include "funcs.h"':
+                lines.append(INTO_THE_ORIGINALS)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_if_changed(work / "blocks.json", json.dumps({a: (found, sorted(set(numbers))) for a, (found, numbers) in blocks.items()}))
+
+
 def generate(program, boot, work):
     """the recompiled game with every routine of its own going through check_enter"""
     tables = work / "every-routine.csv"
@@ -87,13 +159,14 @@ def generate(program, boot, work):
     out, done = work / "generated", work / "generated.key"
     parts = [tables] + [ROOT / "native" / f"{n}-us-v1.006.csv" for n in LIBRARIES]
     parts += sorted((KATANA / "recomp").rglob("*.py"))
-    key = hashlib.sha256(b"".join(p.read_bytes() for p in parts)).hexdigest()
+    key = hashlib.sha256(b"blocks 6" + b"".join(p.read_bytes() for p in parts)).hexdigest()
     if out.is_dir() and done.is_file() and done.read_text() == key:
         return out
     command = [sys.executable, "-B", KATANA / "tools/recompile.py", boot, "--out", out, "--base", hex(BASE)]
     for p in parts[:4]:
         command += ["--overrides", p]
     subprocess.run(command, check=True)
+    mark_blocks(out, work)
     done.write_text(key)
     return out
 
@@ -121,17 +194,33 @@ def begin_scripts(program, registers):
             if any(kind == "c" and targets and BEGIN_SCRIPT in targets for kind, targets in items)}
 
 
+def see_that_native_code_is_called(registers):
+    """Other native code stands at some addresses, the enhancements' above all. The C must call those. If it did their work
+    itself, an enhancement would be gone from the game, and a check without enhancements would not notice."""
+    elsewhere = table.others()
+    port = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "port").glob("*.[ch]")).lower()
+    for routine, _, name in table.ported():
+        called = {t for items, _ in registers.graph[routine].values() for kind, to in items if kind == "c" for t in to or ()}
+        for address in sorted(called & elsewhere.keys()):
+            if f"0x{address:08x}" not in port:
+                raise SystemExit(f"{name}: {routine:08x} calls {address:08x}, which {elsewhere[address]} replaces. "
+                                 f"Call it with port_call(c, 0x{address:08X}u).")
+
+
 def wrappers(program, registers, work):
     """the C file with one wrapper and one line of the table for each routine"""
     leave, begin = leave_the_game(program, registers), begin_scripts(program, registers)
+    blocks = json.loads((work / "blocks.json").read_text())
     ported = {address: name for address, _, name in table.ported()}
     lines = ['#include "check.h"']
     rows = []
     for i, a in enumerate(program.game):
         lines.append(f"void f_{a:08x}(kr_ctx *c); void check_{a:08x}(kr_ctx *c) {{ check_enter(c, &check_table[{i}]); }}")
-        ours, keep, returns, given = "0", [0] * 4, 0, None
+        ours, keep, returns, given, numbers = "0", [0] * 4, 0, None, []
         if a in ported:
+            numbers = blocks[str(a)][1] or [1]
             lines.append(f"void port_{a:08x}(kr_ctx *c);")
+            lines.append(f"static const uint32_t numbers_{a:08x}[] = {{{', '.join(map(hex, numbers))}}};")
             ours = f"port_{a:08x}"
             for name in registers.may_keep(a):
                 word = (ADDRESS_OF[name] & 0xFFF) // 4
@@ -142,7 +231,7 @@ def wrappers(program, registers, work):
         rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
                     + ("0" if given is None else f'"{given}"')
                     + f", {int(a in leave)}, {sum(1 << bit for bit in taken(registers, a)) if a in leave else 0}"
-                    + f", {int(a in begin)}"
+                    + f", {int(a in begin)}, {f'numbers_{a:08x}' if numbers else 0}, {len(numbers)}, {len(blocks[str(a)][0])}"
                     + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"
     write_if_changed(path, "\n".join(lines) + "\ncheck_routine check_table[] = {\n" + "\n".join(rows) +
@@ -237,6 +326,20 @@ def add_up(logs):
     return totals, notes, unmarked
 
 
+def what_ran(blocks, logs, routines):
+    """How much of the originals has been compared: (instructions, those that ran in a comparison, {routine: [(block,
+    instructions) that did not]})."""
+    seen = {int(block, 16) for log in logs for line in log.splitlines() if line.startswith("port check seen:")
+            for block in line.split()[3:]}
+    there, missing = 0, {}
+    for routine in sorted(routines):
+        there += sum(length for _, length in blocks[str(routine)][0])
+        rest = [(block, length) for block, length in blocks[str(routine)][0] if block not in seen]
+        if rest:
+            missing[routine] = rest
+    return there, there - sum(length for rest in missing.values() for _, length in rest), missing
+
+
 def main(command, argv):
     parser = argparse.ArgumentParser(prog="tools/port check", description=__doc__)
     parser.add_argument("boot", type=Path, help="1ST_READ.BIN of the US V1.006 disc")
@@ -247,6 +350,7 @@ def main(command, argv):
     parser.add_argument("--random", type=int, default=20000, help="calls with random input for each routine that takes numbers")
     parser.add_argument("--probe", type=int, default=100, help="frames between calls on the running game's objects (0: none)")
     parser.add_argument("--moves", type=int, default=0, help="frames for each of the moves that fighters make on trial (0: none)")
+    parser.add_argument("--unseen", action="store_true", help="list the code of the originals that no comparison reached")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     args = parser.parse_args(argv)
     work = args.work.resolve()
@@ -256,7 +360,9 @@ def main(command, argv):
     started = time.time()
     program = Program(args.boot, work)
     generated = generate(program, args.boot, work)
-    runner = compile_all(args.cc, generated, wrappers(program, Registers(program, work), work), work)
+    registers = Registers(program, work)
+    see_that_native_code_is_called(registers)
+    runner = compile_all(args.cc, generated, wrappers(program, registers, work), work)
     print(f"Built {runner} in {time.time() - started:.0f} s", flush=True)
 
     cases = [c for c in args.cases.split(",") if c]
@@ -265,9 +371,9 @@ def main(command, argv):
         if args.random else {}
     random_notes = [line for line in add_up(logs)[1] if "random input" in line]
     notes = [line for line in add_up(logs)[1] if "random input" not in line]
-    totals, more, unmarked = add_up(run_cases(runner, args.boot, args.tracks, cases,
-                                              {**settings, "PORT_CHECK_PROBE": str(args.probe),
-                                               "PORT_CHECK_MOVES": str(args.moves)}))
+    played = run_cases(runner, args.boot, args.tracks, cases,
+                       {**settings, "PORT_CHECK_PROBE": str(args.probe), "PORT_CHECK_MOVES": str(args.moves)})
+    totals, more, unmarked = add_up(played)
     notes += more
     if args.only:
         totals = {a: t for a, t in totals.items() if f"{a:08x}" in args.only.lower()}
@@ -280,6 +386,11 @@ def main(command, argv):
             print(f"{address:08x} {t.name}: {t.compared} calls compared, {t.wrong} differences, {t.other_time} took other cycles")
         if t.longest > longest[address]:
             print(f"{address:08x} {t.name}: took {t.longest} cycles; its PORT line says {longest[address]}")
+    there, ran, missing = what_ran(json.loads((work / "blocks.json").read_text()), [*logs.values(), *played.values()], totals)
+    for address, rest in missing.items() if args.unseen else ():
+        print(f"{address:08x} {totals[address].name}: {sum(length for _, length in rest)} instructions never compared:",
+              " ".join(f"{block:08x}+{length}" for block, length in rest))
+    print(f"{ran:,} of the originals' {there:,} instructions ran in a comparison ({ran / max(there, 1):.1%}).")
     tried = {line.split()[2] for line in random_notes}
     alone = sum(1 for t in totals.values() if t.compared)
     unseen = [f"{a:08x}" for a, t in sorted(totals.items()) if not t.compared and f"{a:08x}" not in tried]

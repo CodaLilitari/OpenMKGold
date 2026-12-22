@@ -18,7 +18,7 @@ void list_of_all(ref at, ref object, uint32_t link, uint32_t words, int32_t coun
     *list = (struct list){0, 0, link, count};
     set_flag(ZERO, count == 0);
     if (!count) return;
-    RC = count > 1 ? 0xFFFFFFFFu : 1;
+    RC = count > 1 ? 0xFFFFFFFFu : (uint32_t)count;
 
     list->last = object;
     EDIT(struct link, object + link)->next = 0;
@@ -104,7 +104,7 @@ void store_of_all(ref at, ref object, uint32_t link, uint32_t words, int32_t cou
     struct store *store = EDIT(struct store, at);
     *store = (struct store){0, link, count};
     if (!count) return;
-    RC = count > 1 ? 0xFFFFFFFFu : 1;
+    RC = count > 1 ? 0xFFFFFFFFu : (uint32_t)count;
 
     store->first = object;
     for (int32_t left = count - 1; left > 0; left--) {

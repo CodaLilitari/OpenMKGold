@@ -1,6 +1,7 @@
 """Tests for the port's tables, its map of the game's routines and the tools in tools/port, on made-up SH-4 code."""
 
 import csv
+import json
 from pathlib import Path
 import re
 import struct
@@ -212,6 +213,36 @@ class TestTools(unittest.TestCase):
         totals, notes, unmarked = check.add_up({"a": log, "b": log})
         self.assertEqual(totals[0x8C06B300], check.Total("lists.c", 20, 16, 2, 0, 0, 24))
         self.assertEqual((totals[0x8C06B4E0].wrong, len(notes), unmarked), (2, 2, 0))
+
+    def test_check_knows_which_code_it_has_compared(self):
+        code = """#include "funcs.h"
+void f_8c070000(kr_ctx *c) {
+L_8c070000:;
+    /* 8c070000: add #-5,r1 */
+    c->r[1] += 0xfffffffbu;
+    /* 8c070002: bt/s 0x8c070008 */
+    {
+        /* slot 8c070004: nop */ ;
+        if (cond) { goto L_8c070008; }
+    }
+    /* 8c070006: mov #7,r2 */
+    c->r[2] = 0x00000007u;
+L_8c070008:;
+    /* 8c070008: fcmp/gt fr1,fr2 */
+    c->t = (kr_f(c, 2) > kr_f(c, 1));
+}
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / "func_000.c").write_text(code, encoding="utf-8")
+            check.mark_blocks(work, work)
+            marked = (work / "func_000.c").read_text(encoding="utf-8")
+            blocks = json.loads((work / "blocks.json").read_text())
+        self.assertEqual(blocks, {str(0x8C070000): [[[0x8C070000, 3], [0x8C070006, 1], [0x8C070008, 1]], [5, 7]]})
+        self.assertEqual(re.findall(r"BLOCK\((0x8c\w+)u\);", marked), ["0x8c070000", "0x8c070006", "0x8c070008"])
+        self.assertIn("check_floats(kr_f(c, 1), kr_f(c, 2));", marked)
+        log = "port check seen: 8c070000 8c070008\nport check unmarked: 0\n"
+        self.assertEqual(check.what_ran(blocks, [log], [0x8C070000]), (5, 4, {0x8C070000: [(0x8C070006, 1)]}))
 
 
 if __name__ == "__main__":

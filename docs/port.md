@@ -134,8 +134,10 @@ The console's libraries talk to the hardware, so a call to them can't be made tw
 The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of the game, so there are three more ways:
 
 - **Random numbers** for routines that only take numbers.
-- **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them. Those that nothing calls get plausible ones. The memory is put back afterwards.
-- **Simulated moves** (`--moves 90`). In a fight, one move after the other is begun by one of the two: every state, every reaction and every routine that begins a script. Then 90 frames of the game's logic run with random buttons, and the memory is put back. The libraries hear nothing of it. Some moves make no sense where they are tried. One that crashes, hangs or writes through a null pointer is left. While one has lost its fighter or written over the lists of objects, nothing is compared, because then it is chance which of two writes comes first.
+- **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them. Those that nothing calls get plausible ones.
+- **Simulated moves** (`--moves 90`). In a fight, one of the two begins a move, now and then with a weapon in his hand. Then 90 frames of the game's logic run with random buttons. All states, all reactions and all routines that begin a script take their turn. The libraries hear nothing of it.
+
+After each trial the memory is put back. Some make no sense where they are tried. One that crashes, hangs, writes through a null pointer or spoils the lists of objects is given up. While its pointers are plainly wrong, nothing is compared, because then it is chance which of two writes comes first.
 
 RESULTS
 

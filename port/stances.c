@@ -749,7 +749,10 @@ static void walking(kr_ctx *c, int right, uint32_t routine) {
         process_sleep(1, routine, 1);
         return;
     }
-    if (round_is_over(c)) return;
+    if (round_is_over(c)) {
+        spend(11);
+        return;
+    }
     test_block_held();
     if (FLAGS & CARRY) {
         block(c);
