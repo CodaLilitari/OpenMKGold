@@ -216,11 +216,13 @@ def wrappers(program, registers, work):
     rows = []
     for i, a in enumerate(program.game):
         lines.append(f"void f_{a:08x}(kr_ctx *c); void check_{a:08x}(kr_ctx *c) {{ check_enter(c, &check_table[{i}]); }}")
-        ours, keep, returns, given, numbers = "0", [0] * 4, 0, None, []
+        ours, keep, returns, given, known = "0", [0] * 4, 0, None, "0, 0, 0, 0"
         if a in ported:
-            numbers = blocks[str(a)][1] or [1]
+            parts, numbers = [block for block, _ in blocks[str(a)][0]], blocks[str(a)][1] or [1]
             lines.append(f"void port_{a:08x}(kr_ctx *c);")
-            lines.append(f"static const uint32_t numbers_{a:08x}[] = {{{', '.join(map(hex, numbers))}}};")
+            for name, values in (("blocks", parts), ("numbers", numbers)):
+                lines.append(f"static const uint32_t {name}_{a:08x}[] = {{{', '.join(map(hex, values))}}};")
+            known = f"blocks_{a:08x}, {len(parts)}, numbers_{a:08x}, {len(numbers)}"
             ours = f"port_{a:08x}"
             for name in registers.may_keep(a):
                 word = (ADDRESS_OF[name] & 0xFFF) // 4
@@ -231,7 +233,7 @@ def wrappers(program, registers, work):
         rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
                     + ("0" if given is None else f'"{given}"')
                     + f", {int(a in leave)}, {sum(1 << bit for bit in taken(registers, a)) if a in leave else 0}"
-                    + f", {int(a in begin)}, {f'numbers_{a:08x}' if numbers else 0}, {len(numbers)}, {len(blocks[str(a)][0])}"
+                    + f", {int(a in begin)}, {known}"
                     + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"
     write_if_changed(path, "\n".join(lines) + "\ncheck_routine check_table[] = {\n" + "\n".join(rows) +

@@ -582,10 +582,9 @@ static uint32_t pointer_of_its_own(void) {
 
 /* Has all of its code run in comparisons? */
 static int is_seen(const check_routine *f) {
-    unsigned ran = 0;
-    uint32_t end = f + 1 < check_table + check_count ? f[1].address : GAME_END;
-    for (uint32_t a = f->address; a < end; a += 2) ran += check_seen[(a - GAME_START) / 2] == 1;
-    return ran >= f->blocks;
+    for (unsigned i = 0; i < f->block_count; i++)
+        if (!check_seen[(f->blocks[i] - GAME_START) / 2]) return 0;
+    return 1;
 }
 
 /* Any routine, and every other time one with code that no comparison has reached. */
@@ -634,6 +633,7 @@ void check_read(uint32_t address) {
     check_write(address);
     uint32_t offset = address & (RAM_BYTES - 4u);
     if (!noting_reads || read_count == READS || offset < 0x2F0000u || offset >= 0xF00000u) return;    /* tables, the stack */
+    if (word_at(kr_ram, offset) != word_at(depths[0].twin, offset)) return;            /* it was written on the way */
     uint32_t slot = (offset >> 2) * 2654435761u >> 20;
     for (; slots[slot]; slot = (slot + 1u) % SLOTS)
         if (reads[slots[slot] - 1u].offset == offset) return;
@@ -734,7 +734,7 @@ static void try_out(kr_ctx *c, check_routine *f) {
             noting_pokes = 1;
             for (unsigned n = 1u + dice() % 3u; n; n--) {
                 unsigned which = dice() % first_read_count;
-                for (unsigned again = 0; !first_reads[which].own && again < 6; again++) which = dice() % first_read_count;
+                for (unsigned again = 0; !first_reads[which].own && again < 3; again++) which = dice() % first_read_count;
                 uint32_t offset = first_reads[which].offset;
                 if (is_link(offset) || is_constant(offset)) continue;
                 uint32_t value = first_reads[which].value, index = (offset - REGISTERS) / 4u;
@@ -899,7 +899,7 @@ void check_enter(kr_ctx *c, check_routine *f) {
     else if (f->leaves && depth && depth <= deepest) note_call_out(c, f);
     else {
         int outside = comparing;
-        comparing = 0;
+        if (f->mode == CHECK) comparing = 0;       /* the others are part of whoever calls them */
         f->original(c);
         comparing = outside;
     }
@@ -924,8 +924,7 @@ __attribute__((constructor)) static void set_up(void) {
         snprintf(address, sizeof address, "%08x", check_table[i].address);
         if (!check_table[i].ours || (only && *only && !strstr(only, address))) continue;
         check_table[i].mode = strcmp(how, "check") ? PLAY : CHECK;
-        uint32_t end = i + 1 < check_count ? check_table[i + 1].address : GAME_END;
-        memset(check_seen + (check_table[i].address - GAME_START) / 2, 0, (end - check_table[i].address) / 2);
+        for (unsigned b = 0; b < check_table[i].block_count; b++) check_seen[(check_table[i].blocks[b] - GAME_START) / 2] = 0;
     }
 }
 
@@ -938,11 +937,11 @@ static void report(void) {
                              f->compared, f->interrupted, f->wrong, f->other_time, (unsigned long long)f->longest);
     }
     for (uint32_t i = 0; i < check_count; i++) {
-        uint32_t end = i + 1 < check_count ? check_table[i + 1].address : GAME_END;
-        if (check_table[i].mode != CHECK) continue;
+        const check_routine *f = &check_table[i];
+        if (f->mode != CHECK) continue;
         fprintf(stderr, "port check seen:");
-        for (uint32_t a = check_table[i].address; a < end; a += 2)
-            if (check_seen[(a - GAME_START) / 2] == 1) fprintf(stderr, " %08x", a);
+        for (unsigned b = 0; b < f->block_count; b++)
+            if (check_seen[(f->blocks[b] - GAME_START) / 2] == 1) fprintf(stderr, " %08x", f->blocks[b]);
         fprintf(stderr, "\n");
     }
     fprintf(stderr, "port check unmarked: %lu\n", unmarked);
