@@ -130,6 +130,8 @@ The Linux player ran under Xvfb in WSL. A local test server supplied twelve samp
 | Ice clone · 60 | Options |
 | ![Light on the clone's shoulder](arcade-clone.png) | ![The Arcade Effects row](arcade-options.png) |
 
+The clip in the [main README](../../../README.md#arcade-effects) is 20.4 seconds long, 540 × 1,216 at 60 frames a second, SHA-256 `aa0b0b1148be5ad8f1a952ff48147218c0198cb463bf61b6eb3c8a25eda56673`. It is attached on GitHub and not stored in this repository. Its Gold panels are from the build above at `--scale 2 --msaa 4`, with the switch off and on. The arcade panel is MK4 version 3.0 in MAME 0.264, given the same fighters, arena and moves. MAME does not emulate the board's lighting of models, so compare the effects and not how the fighters are lit.
+
 ## Kombat Zones
 
 [Stage selector and fights](../../arenas.md) from the enhanced Windows player after v1.1.5. The online captures are 640×480 with two local processes, rollback 8 and delay 2. The direct game shows P1 selecting The Ladder at render 3180 and P2 fighting there at 3800. Dry Wind is P2's direct view at 3800. Red rain is P1's view at 3800 after P2 picked the stage through the relay. The Skull is an offline Practice capture at render 3200, 1708×960, widescreen and 4× MSAA, using locally imported MK4 PC data.

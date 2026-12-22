@@ -13,7 +13,7 @@ Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own Dreamcast *
 
 OpenMKGold aims to run natively on the PC using assets from your own disc. The current build uses [katana-recomp](https://github.com/CodaLilitari/katana-recomp) to translate the Dreamcast executable into C on your computer. The [roadmap](#roadmap) explains how the project will replace that code and the hardware models in stages.
 
-[What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves)
+[What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Arcade effects](#arcade-effects) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves) · [Changelog](CHANGELOG.md)
 
 ## First launch
 
@@ -55,8 +55,21 @@ Leave **Online & Extra Fighters** on in [one-time setup](docs/play.md#one-time-s
 | Character select | 20 portraits with secret selections | 25 visible portraits, including Goro, Noob Saibot, Sektor, Smoke and Cyber Sub-Zero. [Human Smoke](docs/local-robots.md#human-smoke) is hidden. |
 | Costumes and blood | Meat unlocks through Group mode | The [Meat costume](docs/meat.md) is also a portrait flip away. Choose cyborg oil, red blood or no blood in **Options → Blood**. |
 | Arenas | Standard stage rotation and Kombat Kodes | [Pick a Kombat Zone](docs/arenas.md) before a versus match or in Practice. **Auto** keeps the usual selection. |
-| Arcade effects (after v1.1.6) | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](docs/arcade-effects.md), with a switch in **Options → Arcade Effects** |
+| Arcade effects (next release) | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
 | Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
+
+## Arcade effects
+
+The arcade's Mortal Kombat 4 had effects that Gold lost on its way to the Dreamcast. Seven of them are back: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden's lightning, steam in The Prison and the glitter on Sub-Zero's ice clone. Nearly all of it was still on the disc, unused.
+
+**They are on by default** with **Online & Extra Fighters**. To turn them off, open **Options → Arcade Effects**. They are on `main` now and come with the next release after v1.1.6. [How they work and what was checked](docs/arcade-effects.md)
+
+> [!WARNING]
+> This clip contains flashing lights. So does the game while the effects are on.
+
+https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
+
+From top to bottom: the arcade game, Gold without the effects, and Gold with them. The knockout and Raiden's pose are matched frame for frame.
 
 ## What's new in this release?
 
@@ -72,6 +85,8 @@ Leave **Online & Extra Fighters** on in [one-time setup](docs/play.md#one-time-s
 | Cyborg Smoke’s harpoon | The Ladder |
 | --- | --- |
 | ![A three-pronged harpoon trails a rope from Smoke’s open chest](docs/screenshots/enhanced/harpoon-flight.png) | ![The Ladder under a moonlit sky](docs/screenshots/enhanced/zones-ladder.png) |
+
+[Changes since v1.1.6 and in earlier releases](CHANGELOG.md)
 
 ## Play online
 
@@ -133,6 +148,7 @@ The lobby screenshots use test rooms and messages on a local server.
 - **[Special moves](docs/local-robots.md#special-moves)** include gray-mist invisibility for both Smokes, a chest harpoon for cyborg Smoke, a freeze bomb for Cyber Sub-Zero and a teleport uppercut for both robots. All four cyborgs share Cyrax’s air throw in enhanced play. [Opening chest armor](docs/local-robots.md#chest-launchers) also appears on Cyrax’s net and bombs and Sektor’s missiles.
 - **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
 - **Options → Blood** lets you choose oil or red for cyborgs locally and online, or disable blood for everyone. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
+- **Options → Arcade Effects**, after v1.1.6, turns the [arcade effects](#arcade-effects) off and on. Online, Player 1 sets this for both players after connecting.
 - [Online Kombat](#play-online) supports direct connections, relay rooms and [public lobby chat](docs/online.md#lobby-chat) with typed messages or gamepad quick replies.
 - **Local controls** support a keyboard, one gamepad, keyboard versus gamepad or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
 - **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.

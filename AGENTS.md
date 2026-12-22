@@ -20,7 +20,7 @@ Anything every Katana game can use goes to [katana-recomp](https://github.com/Co
 
 No retail game data: no disc images, no files extracted from the disc (executables, models, textures, sound banks, movies, streams, drivers), no CDDA audio, and nothing converted from them (a texture saved as a PNG is still the texture). **Recompiler output is derived from the game's code: generate it locally under `generated/` and never commit it.**
 
-The same goes for **MK4 PC** and the **MK4 arcade ROMs**, which this project uses as references: no installer, no executable, no ROM images, no data files, and nothing converted from them, program listings and pictures of the arcade game included. Findings from them (addresses, formats, behaviour, names) go in `docs/` like any other evidence.
+The same goes for **MK4 PC** and the **MK4 arcade ROMs**, which this project uses as references: no installer, no executable, no ROM images, no data files, and nothing converted from them, program listings included. The one exception is the comparison clip in the README, which shows the arcade game running. Andrei chose to include it on 21 December 2026. Findings from them (addresses, formats, behaviour, names) go in `docs/` like any other evidence.
 
 Screenshots of our build running are documentation, not game data, and are welcome; keep them in `docs/screenshots/` with a note of how each was made. Code, documentation, hashes, addresses, sizes and short identifying strings are fine. `.gitignore` blocks the common extensions, but check what you stage anyway.
 
@@ -53,6 +53,10 @@ Every claim in `docs/` should point at something checkable: an address, a string
 - Python tools target Python 3.10+ and prefer the standard library; name any extra dependency at the top of the script.
 - Tools that read game files must be read-only.
 - Game-specific code (config, patches, feature glue) is C11, built against katana-recomp.
+
+## Changelog
+
+Add what a player would notice to [CHANGELOG.md](CHANGELOG.md) under **Unreleased**, in plain words. A release moves that section under its version number.
 
 ## Credits
 

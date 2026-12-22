@@ -85,7 +85,7 @@ jobs:
             katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
           cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
           find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp AGENTS.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
+          cp AGENTS.md CHANGELOG.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (Linux x64)
           ======================
@@ -218,7 +218,7 @@ jobs:
             katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
           cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
           find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp AGENTS.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
+          cp AGENTS.md CHANGELOG.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
           "$STAGE/python/python.exe" -I -B -c 'import sys, headless, ssl; assert sys.version_info[:3] == (3, 14, 11)'
           "$STAGE/python/python.exe" -I -B "$STAGE/tools/build_gold.py" --check-tools
           "$STAGE/python/python.exe" -I -B "$STAGE/tools/update_gold.py" --help
@@ -376,7 +376,7 @@ jobs:
             katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
           cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
           find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp AGENTS.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
+          cp AGENTS.md CHANGELOG.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
           cat > "$STAGE/QUICKSTART.txt" <<'EOF'
           OpenMKGold (macOS arm64)
           ========================
@@ -492,7 +492,7 @@ jobs:
                                    "tools/import_skull.py", "tools/skull_pc.py", "docs/arenas.md", "docs/local-robots.md",
                                    "native/mkg_arena.h", "native/mkg_skull.h", "native/mkg_special.h", "native/mkg_launcher.h",
                                    "native/mkg_invisibility.h", "native/mkg_harpoon.h", "native/mkg_fork.h",
-                                   "native/mkg_freeze_bomb.h", "native/mkg_arcade.h", "docs/arcade-effects.md",
+                                   "native/mkg_freeze_bomb.h", "native/mkg_arcade.h", "docs/arcade-effects.md", "CHANGELOG.md",
                                    "native/enhancements-us-v1.006.csv",
                                    "katana-recomp/LICENSE", ("sdl3/x86_64-w64-mingw32" if windows else "sdl3") + "/include/SDL3/SDL.h"):
                       if not (root / filename).is_file():

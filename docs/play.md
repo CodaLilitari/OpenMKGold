@@ -58,7 +58,7 @@ Run `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` o
 - The [enhanced roster](screenshots/enhanced/roster.png) adds a fifth row to character select. See the [fighter guide](local-robots.md) for character options and ladder portraits. Select **Online** below **Tournament** to open [Online Kombat](online.md).
 - **[Meat](meat.md)** is the last costume on each visible fighter with **Online & Extra Fighters** enabled, locally or online. Flip the portrait with Start + Low Punch, release both and wait. Repeat until you see the red skull, then confirm with Low Punch alone. The original 20-win Group unlock also works.
 - Use **Options → Blood** to change [cyborg blood](local-robots.md#cyborg-blood). For online play, Player 1 sets this for both sides after connecting and before starting Arcade.
-- After v1.1.6, enhanced play includes the [arcade cabinet's effects](arcade-effects.md), such as the flash when a fighter explodes. It blinks quickly. **Options → Arcade Effects** turns them off. For online play, Player 1 sets this for both sides after connecting.
+- After v1.1.6, enhanced play has the [arcade's effects](arcade-effects.md) on by default, such as the flash when a fighter explodes. It blinks quickly. **Options → Arcade Effects** turns them off. For online play, Player 1 sets this for both sides after connecting.
 - In enhanced local and online play, to switch [Smoke's costume](local-robots.md#smokes-costumes), hold Start and tap Low Punch, release both, then confirm after the portrait flips.
 - The game stores [VMU saves](saves.md) in `game/saves`. For a quick state, press **F5** to save and **F9** to reload offline. Quick states can depend on the build that created them.
 

@@ -1,0 +1,73 @@
+# Changelog
+
+What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
+
+## Unreleased
+
+On `main`, not in a download yet.
+
+- **[Arcade effects](docs/arcade-effects.md), on by default.** Seven effects from the arcade's Mortal Kombat 4 are back in enhanced play: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden's lightning, steam in The Prison and the glitter on Sub-Zero's ice clone. [Watch them beside the arcade](README.md#arcade-effects)
+- **Options → Arcade Effects** turns them off and on. Do this if flashing pictures can harm you or someone watching. The row takes the place of Jump Pack, which had nothing to switch in this port.
+- **Online**, the effects show when both players have them. Against v1.1.6 you can still play, and they stay off for both.
+- **In the log**, the online `features` numbers now add 2 for the arcade effects, next to 1 for The Skull. [How to read them](docs/arenas.md#online-availability)
+
+## v1.1.6
+
+20 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.6)
+
+- **All 25 portraits work online.** Smoke and Cyber Sub-Zero join the fifth row in direct and relay matches, along with purple Smoke, Human Smoke and Meat.
+- **[Kombat Zones](docs/arenas.md):** pick the arena with Start + Left or Right, or in Practice. The Ladder and Wind World with red rain or no rain are new choices.
+- **[The Skull](docs/arenas.md#import-the-skull-from-mk4-pc)** can be imported from your own MK4 PC copy.
+- **[New special moves](docs/local-robots.md#special-moves):** invisibility and a rope harpoon for Smoke, a freeze bomb for Cyber Sub-Zero, a teleport uppercut for both, and an air throw shared by all four cyborgs.
+- **[Chest armor opens](docs/local-robots.md#chest-launchers)** for missiles, nets, bombs and harpoons.
+- Upgrades of the smaller Windows package use the new package's build tools and keep your Skull import.
+
+## v1.1.5
+
+20 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.5)
+
+- **[Play as Meat](docs/meat.md)** on any portrait, offline and online, by flipping it with Start + Low Punch.
+- **Cyborg blood works online.** Player 1 picks oil, red or none for both players in **Options → Blood**.
+
+## v1.1.4
+
+20 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.4)
+
+- **Windows Full ZIP:** Python and a C compiler are included, so setup works offline with nothing else installed. The smaller ZIP stays available, and updates keep your choice.
+
+## v1.1.3
+
+20 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.3)
+
+- **Windows packages include Python.**
+- Setup gains **Check Tools**, **Browse for Python** and **Open Setup Log**.
+
+## v1.1.2
+
+19 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.2)
+
+- **Fixed online play stopping at the main menu** with `no rollback checkpoint` when Online & Extra Fighters was on.
+- Illustrated guides to hosting and joining a match, in four languages.
+
+## v1.1.1
+
+19 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.1)
+
+- **Options → Blood** offers cyborg oil, cyborg red or no blood in offline play.
+- **Smoke's purple costume** uses the normal portrait flip, Start + Low Punch.
+- Both of cyborg Smoke's costumes now face the opposite way from Cyrax at character select and on the ladder.
+
+## v1.1.0
+
+19 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.0)
+
+- **New offline fighters:** cyborg Smoke in charcoal and purple, Cyber Sub-Zero, and a [hidden Human Smoke](docs/local-robots.md#human-smoke).
+- **Online Kombat** adds lobby chat, room browsing, and direct and relay play.
+- New keyboard, gamepad and two-player control profiles.
+- Optional update checks, off by default.
+
+## v1.0.0
+
+17 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.0.0)
+
+- First release: one-time setup from your own US V1.006 disc image, online play with rollback, Goro, Noob Saibot and Sektor on the select screen, 16:9 widescreen, anti-aliasing, texture packs and save states.

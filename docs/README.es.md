@@ -36,6 +36,19 @@ Si algo falla, **Open Setup Log** abre el registro local `game/setup.log`. Compa
 
 Activa **Online & Extra Fighters** para jugar en línea y ampliar la selección de personajes. Los 20 retratos originales siguen en su sitio. La quinta fila reúne a **Smoke, Goro, Noob Saibot, Sektor y Cyber Sub-Zero**. También puedes elegir a [Human Smoke](local-robots.md#human-smoke) y usar el aspecto de Meat en cualquier casilla. Desactiva la opción para volver al modo clásico, con el menú, la selección y las animaciones originales.
 
+## Efectos del arcade
+
+La versión arcade de Mortal Kombat 4 tenía efectos que Gold perdió al llegar a Dreamcast. Siete de ellos han vuelto: el destello de las explosiones, los órganos, el ganador que sale despedido, la sangre en la cámara, el rayo de Raiden, el vapor de The Prison y el brillo del clon de hielo de Sub-Zero. Casi todo seguía en el disco, sin usarse.
+
+**Vienen activados** con **Online & Extra Fighters**. Para quitarlos, abre **Options → Arcade Effects**. Ya están en `main` y llegarán con la próxima versión, después de la v1.1.6. [Más detalles, en inglés](arcade-effects.md)
+
+> [!WARNING]
+> Este video contiene luces intermitentes. El juego también, mientras los efectos están activados.
+
+https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
+
+De arriba abajo: el arcade, Gold sin los efectos y Gold con ellos.
+
 ## ¿Qué novedades trae la v1.1.6?
 
 - **En línea** ya están disponibles los 25 retratos, con la opción de elegir el traje morado de Smoke o a Human Smoke.

@@ -84,6 +84,12 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 [Compare oil and red on the same hit](screenshots/enhanced/README.md#online-meat-and-cyborg-blood). These tests used loopback connections. Performance over the internet also depends on the route and the players' computers.
 
+## Arcade effects
+
+After v1.1.6, the [arcade effects](arcade-effects.md) work online too, and they are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
+
+You can still play someone on v1.1.6. The effects then stay off for both, and that row of the menu keeps its old name, Jump Pack. [What was checked](arcade-effects.md#what-was-checked)
+
 ## Connection help
 
 - **Can't see Online?** Reopen [setup](play.md#one-time-setup) and check **Online & Extra Fighters** on both machines.

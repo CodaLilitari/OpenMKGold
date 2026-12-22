@@ -1,6 +1,6 @@
 # Arcade effects
 
-Mortal Kombat 4 was an arcade game first, and some of what the cabinet showed never made it to Gold. These effects are back in OpenMKGold after v1.1.6, in the normal enhanced mode. They need nothing but your Gold disc: almost all of it was still on there.
+Mortal Kombat 4 was an arcade game first, and some of what the cabinet showed never made it to Gold. These effects are back in OpenMKGold after v1.1.6, on by default in the normal enhanced mode. They need nothing but your Gold disc: almost all of it was still on there. [Watch the arcade and Gold side by side](../README.md#arcade-effects)
 
 | Effect | What you see |
 | --- | --- |
@@ -32,7 +32,7 @@ Open **Options**, highlight **Arcade Effects** and press Left or Right. It takes
 
 ![Arcade Effects in the Options menu](screenshots/enhanced/arcade-options.png)
 
-- **Keeping your choice.** Gold saves this setting with its others under **Options → Memory Card → Save Configuration Data**. Like the others, it comes back only when you pick **Load Configuration Data**. The game does not load settings by itself when it starts.
+- **Keeping your choice.** Gold saves this setting with its others under **Options → Memory Card → Save Configuration Data**. Like the others, it comes back only when you pick **Load Configuration Data**. The game does not load settings by itself when it starts. If you once saved them with Jump Pack off, loading them turns the effects off.
 - **Blood Disabled** also turns off the organs and the blood on the lens.
 - **Online**, Player 1 can change the setting for both players after connecting. If the other player's OpenMKGold is v1.1.6, the effects stay off for both and the row still says Jump Pack.
 - **Classic mode** (**Online & Extra Fighters** off, or `--classic`) leaves the game as it was.

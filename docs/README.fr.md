@@ -38,6 +38,19 @@ Pour rejouer, ouvrez le même lanceur. Gardez l’image du disque au même endro
 
 Activez **Online & Extra Fighters** pour jouer en ligne et accéder à la sélection étendue. Les 20 portraits d’origine restent à leur place. La cinquième rangée réunit **Smoke, Goro, Noob Saibot, Sektor et Cyber Sub-Zero**. Vous pouvez aussi choisir [Human Smoke](local-robots.md#human-smoke) et donner l’apparence de Meat à chaque combattant. Désactivez cette option pour retrouver le menu, la grille et les animations d’origine en mode classique.
 
+## Effets de la borne d’arcade
+
+La borne de Mortal Kombat 4 affichait des effets que Gold a perdus en passant sur Dreamcast. Sept d’entre eux sont de retour : l’éclair des explosions, les organes, le vainqueur projeté par le souffle, le sang sur l’objectif, la foudre de Raiden, la vapeur de The Prison et les reflets du clone de glace de Sub-Zero. Presque tout se trouvait encore sur le disque, inutilisé.
+
+**Ils sont activés par défaut** avec **Online & Extra Fighters**. Pour les couper, ouvrez **Options → Arcade Effects**. Ils sont déjà sur `main` et arriveront avec la prochaine version, après la v1.1.6. [En savoir plus, en anglais](arcade-effects.md)
+
+> [!WARNING]
+> Cette vidéo contient des lumières clignotantes. Le jeu aussi, tant que les effets sont activés.
+
+https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
+
+De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les effets.
+
 ## Quoi de neuf dans la v1.1.6 ?
 
 - **En ligne**, les 25 portraits sont désormais disponibles. Chaque joueur peut choisir la tenue violette de Smoke ou sa forme humaine.
