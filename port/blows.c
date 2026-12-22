@@ -17,8 +17,6 @@ struct blow {
 _Static_assert(sizeof(struct blow) == 6 * 4, "a blow is 6 words");
 enum { LOW = 1, SPECIAL = 2 };                     /* LOW: only who ducks can block it */
 
-#define no_blows    GLOBAL(uint32_t, 0x8C316238u)  /* none lands */
-#define struck      GLOBAL(uint32_t, 0x8C31623Cu)  /* somebody has been hit in this round */
 
 /* ---- the boxes --------------------------------------------------------------------------------------------- */
 
@@ -152,10 +150,11 @@ void for_opponent(kr_ctx *c, uint32_t routine) {
     AR4 = ar4;
 }
 PORT(8c138540, 100000) { for_opponent(c, AR0); }
-PORT(8c0a82c0, 100000) { spend(ROUTINE); for_opponent(c, c->r[4]); }
+void opponent_calls(kr_ctx *c, uint32_t routine) { spend(ROUTINE); for_opponent(c, routine); }
+PORT(8c0a82c0, 100000) { opponent_calls(c, c->r[4]); }
 
 /* He is made to do something else: AR1 is the routine his process begins again with. */
-static void opponent_does(kr_ctx *c) {
+void opponent_does(kr_ctx *c) {
     spend(ROUTINE);
     AR0 = SELF->opponent_process;
     spend(ROUTINE);
@@ -173,7 +172,7 @@ void opponent_begins(kr_ctx *c) {
 }
 PORT(8c11e880, 400) { opponent_begins(c); }
 
-static void opponent_marked(kr_ctx *c) { spend(2 * ROUTINE); for_opponent(c, 0x8C11EA00u); }
+static void opponent_marked(kr_ctx *c) { spend(ROUTINE); opponent_calls(c, 0x8C11EA00u); }
 PORT(8c11e9e0, 60000) { opponent_marked(c); }
 void opponent_reacts(kr_ctx *c) {
     spend(ROUTINE);
@@ -183,6 +182,34 @@ void opponent_reacts(kr_ctx *c) {
     if (!LEAVE) opponent_marked(c);
 }
 PORT(8c11e8e0, 60500) { opponent_reacts(c); }
+
+/* And another list: what he does in a throw. */
+#define SUFFERINGS 0x000CAC95u
+void opponent_suffers(kr_ctx *c) {
+    spend(ROUTINE);
+    AR0 = R0 + SUFFERINGS;
+    AR1 = *VIEW(uint32_t, AR0);
+    opponent_does(c);
+    if (!LEAVE) opponent_marked(c);
+}
+PORT(8c11e960, 61000) { opponent_suffers(c); }
+
+/* Before a blow with a weapon: he stops what he does, unless he is in the air. */
+void interrupt_opponent(kr_ctx *c) {
+    spend(ROUTINE);
+    AR0 = SELF->opponent;
+    R0 = OBJECT(AR0)->state;
+    uint32_t fixed = R5 = (R0 & 8) != 0;
+    opponent_in_air();
+    if (!(FLAGS & CARRY)) {
+        R0 = 120;
+        opponent_reacts(c);
+        if (LEAVE) return;
+    }
+    R5 = fixed;
+    if (fixed) opponent_calls(c, 0x8C138B00u);
+}
+PORT(8c13db60, 62000) { interrupt_opponent(c); }
 
 static void opponent_stands(void) {
     spend(ROUTINE);
@@ -197,7 +224,6 @@ PORT(8c139360, 100) { (void)c; opponent_stands(); }
 /* ---- what a blow does ------------------------------------------------------------------------------------------------ */
 
 /* Takes R0 off the opponent's health. R7 is what he has left, and who has nothing left has lost. */
-enum { GORO = 15 };                                /* hard to hurt */
 void take_health(kr_ctx *c) {
     spend(ROUTINE);
     struck = 1;
@@ -223,7 +249,7 @@ void take_health(kr_ctx *c) {
     AR3 = first ? REF(0x8C316248u) : REF(0x8C31624Cu);
     AR2 = REF(0x8C31624Cu);
     float left = *VIEW(float, AR3);
-    if (!endless_health) left = left - damage;
+    if (!practising) left = left - damage;
     if (0.0f > left) left = 0.0f;
     *EDIT(float, AR3) = F7 = left;
     if (left == 0.0f) round_winner = R1;

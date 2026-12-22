@@ -41,7 +41,8 @@ static void note(uint32_t doing) {
     *EDIT(uint32_t, for_side(SEEN_1, SEEN_2)) = doing;
 }
 PORT(8c0a8ea0, 24) { (void)c; note(R0); }
-PORT(8c0a8d20, 24) { (void)c; R0 = 0; note(0); }
+void forget_seen(void) { R0 = 0; note(0); }
+PORT(8c0a8d20, 24) { (void)c; forget_seen(); }
 PORT(8c0a8da0, 24) { (void)c; plan_take_up(); }
 
 /* ---- what to do ------------------------------------------------------------------------------------------------ */
@@ -66,7 +67,7 @@ PORT(8c0a8c40, 72) { note_and_go_on(c); }
 PORT(8c0a8c00, 120) { take_up_and_go_on(c); }
 
 /* The top of the arcade's stack is the routine to go on with. */
-static void look_and_go_on(kr_ctx *c) {
+void look_and_go_on(kr_ctx *c) {
     spend(ROUTINE);
     F0 = AR6 == fighter_1 ? health_1 : health_2;
     if (F0 == 0.0f) {
@@ -112,8 +113,7 @@ static void drone_answers(void) {
 PORT(8c0b2460, 72) { (void)c; drone_answers(); }
 
 /* Does the computer, as the opponent, see through a player? */
-PORT(8c09df40, 200) {
-    (void)c;
+void drone_sees_through(void) {
     spend(ROUTINE);
     opponent_doing();
     if (R0 != 0x1003 && is_human(AR6) && !is_human(AR0 = SELF->opponent)) {
@@ -125,6 +125,7 @@ PORT(8c09df40, 200) {
     }
     set_flag(CARRY, 0);
 }
+PORT(8c09df40, 200) { (void)c; drone_sees_through(); }
 
 /* ---- he runs at the opponent ---------------------------------------------------------------------------------------- */
 
@@ -158,7 +159,7 @@ PORT(8c0b0a40, 100100) { run_sounds(c); }
 
 /* He keeps turned to the opponent. If he looks the other way, he turns round first. */
 static void turn_round(kr_ctx *c) { stack_push(0x8C1029A0u); go_through(c, 5); }
-static void keep_facing(kr_ctx *c) {
+void keep_facing(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t r6 = R6;
     turn_to_opponent();
@@ -256,7 +257,7 @@ PORT(8c0b0660, 400) { run_at_opponent(c); }
 /* ---- what he does when a move is over ---------------------------------------------------------------------------------- */
 
 /* Is the opponent doing one of these? */
-static int one_of_these(uint32_t doing) {
+int one_of_these(uint32_t doing) {
     spend(ROUTINE);
     int so = doing == 0x2001 || doing == 0x2002 || doing == 0x2010 || doing == 262 || doing == 263;
     set_flag(CARRY, so);
@@ -359,3 +360,16 @@ void after_move(kr_ctx *c) {
     else drone_after_move(c);
 }
 PORT(8c1037c0, 110000) { after_move(c); }
+
+/* ---- he thinks of something --------------------------------------------------------------------------------------------- */
+
+#define THINKS 0x8C0A84A0u
+void drone_begins(kr_ctx *c) {
+    spend(ROUTINE);
+    process_forget_callers();
+    fighter_stand(AR6);
+    if (round_is_over(c)) return;
+    stack_push(THINKS);
+    look_and_go_on(c);
+}
+PORT(8c0a8420, 200000) { drone_begins(c); }

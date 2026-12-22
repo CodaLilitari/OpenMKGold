@@ -29,13 +29,13 @@ struct process {
         struct { uint32_t two[2]; struct vector place, velocity; };        /* where what it makes is to be, and how fast */
         struct { uint32_t frames; struct vector goal, goal_angles; };      /* where the camera is to be, and when */
         struct {                                   /* a fighter's */
-            ref data;                              /* 30: his own tables, if he does not use those of the program */
+            ref weapon;                            /* 30: the one in his hand, with animations and moves of its own, or 0 */
             uint32_t character;                    /* 34 */
             ref opponent, opponent_process;        /* 38, 3C */
             ref toward_x, toward_z;                /* 40, 44: where the direction to the opponent is kept */
             ref script;                            /* 48: where in the script of his move he is (moves.c) */
             uint32_t on_landing;                   /* 4C: a routine to call when he reaches the ground, or 0 */
-            uint32_t spare[7];                     /* 50: for the move */
+            uint32_t spare[7];                     /* 50: for the move; 60 is what he was doing when he was hit */
             uint32_t otherwise;                    /* 6C: what the computer does if nothing comes up */
             uint32_t unknown70;
             uint32_t doing;                        /* 74: his move or state, by number */
@@ -54,6 +54,7 @@ struct process {
 };
 _Static_assert(sizeof(struct process) == 0x214, "a process is 532 bytes");
 #define SELF EDIT(struct process, AR7)
+enum { WAS_DOING = 4 };                            /* of the spare ones */
 
 /* While this is set, only processes with that routine run: whoever paused the game. */
 #define paused_by GLOBAL(uint32_t, 0x8C336970u)
@@ -93,6 +94,9 @@ void process_start(uint32_t routine, uint32_t id);
 void process_end(void);
 void process_end_self(void);
 void process_restart(void);
+void process_find_exact(void);
+void process_replace(uint32_t routine, uint32_t id);
+void process_start_as_this(uint32_t routine);
 void process_kill_others(void);
 void process_kill_all_of(uint32_t id);
 void process_kill_id(uint32_t id);
@@ -135,7 +139,7 @@ struct object {                                    /* something with a place in 
     int32_t frame;                                 /* 28 */
     ref pose;                                      /* 2C: where the frame puts the object */
     uint32_t kind;                                 /* 30 */
-    uint32_t flags;                                /* 34: MIRRORED, HELD */
+    uint32_t flags;                                /* 34: MIRRORED, HIDDEN, HELD */
     ref model;                                     /* 38 */
     union {
         ref light;                                 /* 3C: the object that lights it, or 0 for the scene's */
@@ -152,7 +156,7 @@ struct object {                                    /* something with a place in 
     struct vector spin;                            /* 78 */
 };
 _Static_assert(sizeof(struct object) == 33 * 4, "an object is 33 words");
-enum { MIRRORED = 1, HELD = 0x800 };               /* HELD: its parts' motions stand still */
+enum { MIRRORED = 1, HIDDEN = 4, HELD = 0x800 };   /* HIDDEN: it is not drawn. HELD: its parts' motions stand still */
 
 struct part {                                      /* a piece of an object's model */
     struct list children;                          /* 00 */
@@ -265,6 +269,9 @@ static inline void object_show_world(kr_ctx *c, ref object) {
 #define fighter_2_process GLOBAL(ref, 0x8C316308u)
 #define character_1   GLOBAL(uint32_t, 0x8C3162B4u)
 #define character_2   GLOBAL(uint32_t, 0x8C3162BCu)
+#define from_centre_1 GLOBAL(float, 0x8C3162ACu)       /* the square of how far each is from the middle of the arena */
+#define from_centre_2 GLOBAL(float, 0x8C3162B0u)
+#define edge          GLOBAL(float, 0x8C3161FCu)       /* and that of the edge */
 #define first_human   GLOBAL(uint32_t, 0x8C33619Cu)    /* is a player at the controls? 0 if the computer is */
 #define second_human  GLOBAL(uint32_t, 0x8C3361A0u)
 
@@ -278,7 +285,14 @@ static inline void object_show_world(kr_ctx *c, ref object) {
 #define game_phase    GLOBAL(uint32_t, 0x8C31631Cu)    /* 4 is a fight */
 #define round_number  GLOBAL(int32_t, 0x8C316260u)
 #define round_winner  GLOBAL(uint32_t, 0x8C31622Cu)    /* 1 or 2 once somebody has nothing left */
-#define endless_health GLOBAL(uint32_t, 0x8C3377A4u)
+#define practising     GLOBAL(uint32_t, 0x8C3377A4u)   /* the practice mode: nobody loses health */
+#define struck        GLOBAL(uint32_t, 0x8C31623Cu)    /* somebody has been hit in this round */
+#define no_blows      GLOBAL(uint32_t, 0x8C316238u)    /* none lands any more */
+#define finish_timer  GLOBAL(uint32_t, 0x8C316320u)
+enum {                                             /* characters, as in the list of names at 8C3364F4 */
+    SCORPION, RAIDEN, SONYA, LIU_KANG, SUB_ZERO, FUJIN, SHINNOK, REIKO, QUAN_CHI, TANYA, REPTILE, KAI,
+    JAREK, JAX, CAGE, GORO, KITANA, NOOB_SAIBOT, BARAKA, MILEENA, CYRAX, KUNG_LAO, SEKTOR
+};
 #define the_arena     GLOBAL(int32_t, 0x8C316264u)
 #define kodes         GLOBAL(uint32_t, 0x8C316268u)    /* a bit for each that two players can enter before a match */
 enum { ENDLESS_RUN = 0x4000 };
@@ -297,6 +311,43 @@ void fighter_stop(ref object);
 void fighter_stand(ref object);
 void go_towards(float speed);
 void fighter_ready(void);
+void fighter_free(kr_ctx *c);
+void shinnok_again(kr_ctx *c);
+void find_winner(void);
+int  round_is_over(kr_ctx *c);
+void set_moves(void);
+void no_moves(void);
+void set_hook(uint32_t routine);
+void clear_hook(void);
+#define SLIDE 0x8C13A0E0u                           /* the hook with which he slides to a stop */
+void walks(void);
+void go_right(float speed);
+void speed_up(float times);
+void rise(float up, float fall);
+void leap(float ahead, float up, float fall);
+void turn_over(void);
+void look_straight(void);
+void look_ahead(void);
+void shift_height(float by);
+void settle_height(void);
+void own_height(void);
+void closing_in(void);
+void direction_to_opponent(void);
+void take_hold(kr_ctx *c);
+void empty_run_meter(void);
+void happens_now(uint32_t what);
+uint32_t frames_since(uint32_t what);
+void test_block_held(void);
+void test_left_held(void);
+void test_right_held(void);
+void holds_back(void);
+void opponent_holds_back(kr_ctx *c);
+void test_opponent_open(void);
+uint32_t opponent_blows(void);
+int  opponent_on_right(void);
+ref  own_animations(void);
+ref  animation_for(ref plain, ref armed);
+void animation_of_three(ref plain, ref armed, ref other);
 void fighter_ready_kept(void);
 #define FIGHTER_LANDS 0x8C0DAB40u
 void fighter_lands(kr_ctx *c);
@@ -304,12 +355,24 @@ void face_opponent(void);
 void turn_to_opponent(void);
 int  looks_at_opponent(void);
 void test_in_air(ref fighter);
+static inline void he_in_air(void) { spend(ROUTINE); test_in_air(AR0 = AR6); }
 void opponent_in_air(void);
 void opponent_guards(void);
 void opponent_guards_low(void);
 void test_down_held(void);
 void test_opponent_at_edge(void);
 void watch_edge(void);
+void both_move_in(void);
+void test_at_edge(void);
+void stand_as_first(kr_ctx *c);
+void opponent_in_front(void);
+void opponent_same_way(void);
+void look_same_way(ref object);
+void onto_line(float side);                        /* throws.c */
+void dust_at(void);
+void put_velocity_aside(void);
+void allow_if_held(uint32_t list);                 /* stances.c */
+#define along_line GLOBAL(struct flat, 0x8C31621Cu)    /* the direction of a throw */
 void driven(void);
 void go_four_ways(void);
 void shift_towards(void);
@@ -332,11 +395,17 @@ void frame_play_back(kr_ctx *c);
 void frame_run(kr_ctx *c);
 void frame_run_new(kr_ctx *c);
 void frame_next(void);
+void frame_go_next(kr_ctx *c);
+void frame_run_back(kr_ctx *c);
+void show_last_of(kr_ctx *c, ref animation);
+void show_one_new(kr_ctx *c);
 void frame_count_up(void);
 void both_play(kr_ctx *c, void (*play)(kr_ctx *c));
 void object_blend(void);
 void animation_waits(ref animation);
 void animation_runs(ref animation);
+void animation_run(void);
+enum { SOMERSAULT = 0x0014D11A, JUMP = 0x0014D123, TURN = 0x0014D126 };
 
 /* For process_call: these return when it is done. */
 void play_from_here(kr_ctx *c);
@@ -356,10 +425,47 @@ void play_slowly_on(kr_ctx *c);
 void play_slowly_frames(kr_ctx *c);
 void play_new_fast(kr_ctx *c);
 void blend_into(kr_ctx *c);
+void blend_into_stand(kr_ctx *c);
+void blend_to(kr_ctx *c);
+void play_from_frame(kr_ctx *c);
+void play_from_next(kr_ctx *c);
+void play_new(kr_ctx *c);
+void play_new_back(kr_ctx *c);
+void play_new_frames(kr_ctx *c);
+void play_three(kr_ctx *c);
+void play_unless_moved(kr_ctx *c);
+void play_new_from_first(kr_ctx *c);
+void play_or_think(kr_ctx *c);
+void play_then(kr_ctx *c, uint32_t list);          /* throws.c */
+void glow_while_above(kr_ctx *c);
+void show_first_picture(kr_ctx *c, ref animation);
+void show_last_picture(kr_ctx *c, ref animation);
+
+/* For the running process. */
+#define WAIT_FOREVER 0x8C0A5700u
+void wait_forever(void);
+void wait_for_height(kr_ctx *c);
+void wait_to_fall(kr_ctx *c);
+void wait_to_land(kr_ctx *c);
+void wait_until_rising(kr_ctx *c);                 /* for process_call */
 
 /* ---- moves (moves.c), blows (blows.c), the computer's fighter (drone.c) ---------------------------------- */
 
+#define NEXT_MOVE 0x8C1029A0u                       /* where a process goes on after a move, by address */
+#define MOVE_OVER 0x8C1016A0u
+void next_move(kr_ctx *c);                         /* states.c */
+void move_over(kr_ctx *c);
+static inline void doing(uint32_t what) { R0 = SELF->doing = what; }
+void doing_1006(void);                             /* after a blow */
+void do_script(kr_ctx *c, uint32_t script);
+static inline void do_script_held(kr_ctx *c, uint32_t script) {    /* one that comes back to its caller */
+    struct port_hold then = port_holds(c);
+    do_script(c, script);
+    port_held(c, then);
+}
 void do_move(kr_ctx *c);
+#define STATES 0x000C9D7Cu
+void put_into(uint32_t state);
 void go_into(kr_ctx *c, uint32_t state);
 void go_through(kr_ctx *c, uint32_t state);
 
@@ -369,9 +475,37 @@ void take_health(kr_ctx *c);
 void opponent_reacts(kr_ctx *c);
 void opponent_begins(kr_ctx *c);
 void for_opponent(kr_ctx *c, uint32_t routine);
+void opponent_calls(kr_ctx *c, uint32_t routine);
 void bleed(kr_ctx *c);                             /* hits.c */
 
+void opponent_does(kr_ctx *c);
+void opponent_suffers(kr_ctx *c);
+void interrupt_opponent(kr_ctx *c);
+
+/* What a fighter does by himself (stances.c, air.c). */
+void sway(void);
+void show_block(void);
+void stand_anew(kr_ctx *c);
+void by_stick(kr_ctx *c, uint32_t list);
+void may_finish(void);
+void high_punch(kr_ctx *c);
+void high_kick(kr_ctx *c);
+#define DIZZY 0x8C0FA680u                           /* where the loser waits for the end */
+void hop_back(kr_ctx *c);
+void jump_back_after(kr_ctx *c);
+void ducked_at_once(kr_ctx *c);
+void blocking_low(kr_ctx *c);
+void low_kick(kr_ctx *c);
+void landing(kr_ctx *c);
+void somersault(kr_ctx *c);
+
 void after_move(kr_ctx *c);
+void look_and_go_on(kr_ctx *c);
+void keep_facing(kr_ctx *c);
+void forget_seen(void);
+int  one_of_these(uint32_t doing);
+void drone_sees_through(void);
+void drone_begins(kr_ctx *c);
 
 /* ---- sounds (sounds.c) ------------------------------------------------------------------------------- */
 
@@ -380,7 +514,11 @@ void play_sound(kr_ctx *c, int32_t number);
 void play_numbered(kr_ctx *c);
 void play_from_list(kr_ctx *c, int list, uint32_t which);
 void play_voice(kr_ctx *c);
+void play_one_of(kr_ctx *c, uint32_t list);
+void play_some(kr_ctx *c, uint32_t list);
 void play_by_character(kr_ctx *c);
+void play_random_step(kr_ctx *c);
+void air_sound(kr_ctx *c);
 void sounds_let_go(void);
 
 /* ---- buttons (buttons.c) ------------------------------------------------------------------------------ */
@@ -391,6 +529,7 @@ void buttons_reset(void);
 
 void shake(uint32_t how);
 void after_finish(uint32_t routine);
+void camera_does(uint32_t id, uint32_t routine);
 void towards_place(void);
 void camera_forward(float steps);
 void camera_begin(void);

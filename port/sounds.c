@@ -28,16 +28,30 @@ void play_numbered(kr_ctx *c) { spend(ROUTINE); play_sound(c, (int16_t)R2); }
 PORT(8c12fd80, 100000) { play_numbered(c); }
 
 /* One of several, by chance: a list that begins with how many there are. */
-static void play_one_of(kr_ctx *c, uint32_t list) {
+void play_one_of(kr_ctx *c, uint32_t list) {
     spend(ROUTINE);
     uint32_t which = random_below(*(const uint32_t *)port_view(list));
     R0 = *(const uint32_t *)port_view(list + 4 + 4 * which);
     play_sound(c, (int16_t)R0);
 }
 PORT(8c12fd20, 100000) { play_one_of(c, c->r[4]); }
-PORT(8c1301e0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32BFECu); }
-PORT(8c130200, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C018u); }
-PORT(8c130280, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C094u); }
+void play_some(kr_ctx *c, uint32_t list) { spend(ROUTINE); play_one_of(c, list); }
+PORT(8c1301a0, 100000) { play_some(c, 0x8C32BFC8u); }
+PORT(8c1301e0, 100000) { play_some(c, 0x8C32BFECu); }
+PORT(8c130200, 100000) { play_some(c, 0x8C32C018u); }
+PORT(8c1302a0, 100000) { play_some(c, 0x8C32C0A8u); }
+PORT(8c1302c0, 100000) { play_some(c, 0x8C32C0B4u); }
+PORT(8c1302e0, 100000) { play_some(c, 0x8C32C0C0u); }
+PORT(8c130300, 100000) { play_some(c, 0x8C32C0D0u); }
+PORT(8c130320, 100000) { play_some(c, 0x8C32C0E4u); }
+PORT(8c130340, 100000) { play_some(c, 0x8C32C0F4u); }
+PORT(8c130360, 100000) { play_some(c, 0x8C32C104u); }
+PORT(8c1303c0, 100000) { play_some(c, 0x8C32C144u); }
+PORT(8c1303e0, 100000) { play_some(c, 0x8C32C158u); }
+void play_random_step(kr_ctx *c) { spend(ROUTINE); play_one_of(c, 0x8C32C094u); }
+PORT(8c130280, 100000) { play_random_step(c); }
+void air_sound(kr_ctx *c) { spend(ROUTINE); play_one_of(c, 0x8C32C164u); }
+PORT(8c130400, 100000) { air_sound(c); }
 PORT(8c130380, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C128u); }
 PORT(8c1303a0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C138u); }
 
@@ -46,7 +60,7 @@ PORT(8c1303a0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C138u); }
 void play_voice(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t character = SELF->character;
-    R1 = (uint32_t)(int32_t)*(const int8_t *)port_view(0x8C32BE18u + (character == 15 ? 10 : character));
+    R1 = (uint32_t)(int32_t)*(const int8_t *)port_view(0x8C32BE18u + (character == GORO ? REPTILE : character));
     uint32_t table = AR0 = *(const uint32_t *)port_view(0x8C32BA98u + 4 * R0);
     R0 = *(const uint32_t *)port_view(table);
     uint32_t at;

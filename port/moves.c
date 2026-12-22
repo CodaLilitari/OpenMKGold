@@ -34,12 +34,13 @@ static void next_command(kr_ctx *c) {
 static void and_next(kr_ctx *c) { if (!LEAVE) next_command(c); }
 PORT(8c0dc960, 48) { next_command(c); }            /* also the command that does nothing */
 
-/* Begins a script. */
-PORT(8c0dc920, 72) {
+/* Begins a script. It may come back, if a command does not go on with the next. */
+void do_script(kr_ctx *c, uint32_t script) {
     spend(ROUTINE);
-    SELF->script = AR3 = HALVED(c->r[4]);
+    SELF->script = AR3 = HALVED(script);
     next_command(c);
 }
+PORT(8c0dc920, 72) { do_script(c, c->r[4]); }
 
 /* The number in a command's lowest byte, or the two of twelve bits. */
 static uint32_t number(void) { return R1 = (uint8_t)R1; }
@@ -145,8 +146,8 @@ PORT(8c0df960, 24) {
 
 PORT(8c0df900, 120) { spend(ROUTINE); jump_if(c, R7 == 1); }
 PORT(8c0dcde0, 200) {                              /* is he in the air? */
-    spend(2 * ROUTINE);
-    test_in_air(AR0 = AR6);
+    spend(ROUTINE);
+    he_in_air();
     jump_if(c, FLAGS & CARRY);
 }
 PORT(8c0dce40, 200) { spend(ROUTINE); test_opponent_at_edge(); jump_if(c, FLAGS & CARRY); }
@@ -204,7 +205,7 @@ PORT(8c0dcfe0, 96) {
 }
 
 /* Until he does not fall any more. The arcade's stack has the routine to go on with. */
-static void wait_to_land(kr_ctx *c) {
+void wait_to_land(kr_ctx *c) {
     spend(ROUTINE);
     if (!step_now()) AR4 = stack_pop();
     F0 = OBJECT(AR6)->fall;
@@ -485,7 +486,7 @@ PORT(8c0ddb80, 20200) {
 }
 PORT(8c0ddb00, 9400) { spend(ROUTINE); R5 = number(); one_and_between(c); }
 PORT(8c0dda60, 9400) { spend(ROUTINE); next_animation(); R0 = 0; OBJECT(AR6)->frame = 0; R5 = 200; one_and_between(c); }
-PORT(8c0ddac0, 48) { (void)c; spend(ROUTINE); R5 = number(); next_word(); }    /* and the script stops: nothing uses it */
+PORT(8c0ddac0, 48) { (void)c; spend(ROUTINE); R5 = number(); next_word(); }    /* the script stops here */
 
 /* ---- how he moves ------------------------------------------------------------------------------------------------------------ */
 
@@ -521,7 +522,7 @@ PORT(8c0df140, 200) {
 /* ---- what he is doing, for the others to see ------------------------------------------------------------------------------------ */
 
 PORT(8c0dcd60, 72) { spend(ROUTINE); R0 = SELF->doing = 0x1007; next_command(c); }
-static void doing_1006(void) { spend(ROUTINE); SELF->doing = 0x1006; }
+void doing_1006(void) { spend(ROUTINE); SELF->doing = 0x1006; }
 PORT(8c103760, 24) { (void)c; doing_1006(); }
 PORT(8c0df360, 100) { spend(ROUTINE); doing_1006(); next_command(c); }
 PORT(8c0dcda0, 150) { spend(ROUTINE); state_set(8); next_command(c); }
@@ -640,7 +641,6 @@ void do_move(kr_ctx *c) {
 PORT(8c0e5680, 900) { do_move(c); }
 
 /* States he can be put into, by number. */
-#define STATES 0x000C9D7Cu
 void go_into(kr_ctx *c, uint32_t state) {
     R0 = state;
     spend(ROUTINE);

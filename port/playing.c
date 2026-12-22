@@ -320,3 +320,324 @@ void frame_count_up(void) {
     set_flag(ZERO, *VIEW(int32_t, AR0 + 1) == o->frame);
 }
 PORT(8c0967c0, 24) { (void)c; frame_count_up(); }
+
+/* A new one, from the beginning or back from its end. */
+void play_from_frame(kr_ctx *c) { spend(ROUTINE); OBJECT(AR6)->frame = (int32_t)R1; to_end(c); }
+void play_from_next(kr_ctx *c) { spend(ROUTINE); R1 = (uint32_t)OBJECT(AR6)->frame + 1; play_from_frame(c); }
+void play_new(kr_ctx *c) { spend(ROUTINE); R1 = 0; OBJECT(AR6)->animation = AR1; play_from_frame(c); }
+void play_new_back(kr_ctx *c) { spend(ROUTINE); OBJECT(AR6)->animation = AR1; play_back(c); }
+void play_three(kr_ctx *c) { spend(ROUTINE); R5 = 3; play_frames(c); }
+PORT(8c097720, 9400) { play_from_frame(c); }
+PORT(8c0974a0, 9500) { play_from_next(c); }
+PORT(8c0976c0, 9500) { play_new(c); }
+PORT(8c098400, 9500) { play_new_back(c); }
+PORT(8c097480, 9500) { play_three(c); }
+void show_last_of(kr_ctx *c, ref animation) {
+    spend(ROUTINE);
+    AR0 = OBJECT(AR6)->animation = animation;
+    show_last(c);
+}
+PORT(8c0a8160, 9400) { show_last_of(c, c->r[4]); }
+static void show_first(kr_ctx *c) { spend(ROUTINE); R0 = 0; frame_go(c, 0); }
+PORT(8c098e40, 9200) { show_first(c); }
+static void changes_to_ar1(void) { spend(ROUTINE); OBJECT(AR6)->animation = AR1; }
+void show_last_picture(kr_ctx *c, ref animation) { AR1 = animation; changes_to_ar1(); show_last(c); }
+void show_first_picture(kr_ctx *c, ref animation) { AR1 = animation; changes_to_ar1(); show_first(c); }
+PORT(8c098d20, 9400) { changes_to_ar1(); show_last(c); }
+PORT(8c098dc0, 9200) { changes_to_ar1(); frame_go(c, R0); }
+PORT(8c098e00, 9300) { changes_to_ar1(); show_first(c); }
+PORT(8c096a20, 9400) { spend(ROUTINE); AR3 = HALVED(c->r[4]); AR0 = *VIEW(ref, AR3++); OBJECT(AR6)->animation = AR0; show_last(c); }
+
+/* The next picture of AR5, and then on in the routine on top of the arcade's stack: zero says that it was the last. */
+#define ONE_NEW 0x8C096940u
+void show_one_new(kr_ctx *c) {
+    spend(ROUTINE);
+    if (!step_now()) {
+        AR4 = stack_pop();
+        frame_run_new(c);
+        if (!LEAVE) process_sleep(1, ONE_NEW, 1);
+        return;
+    }
+    R0 = (uint32_t)OBJECT(AR6)->frame;
+    AR5 = OBJECT(AR6)->animation;
+    set_flag(ZERO, *VIEW(uint32_t, AR5 + 1) == R0);
+    port_go_on(c, AR4);
+}
+PORT(8c096940, 9200) { show_one_new(c); }
+
+/* From how he stands into his own way to stand. AR5 is a routine to call every frame, or 0. */
+void blend_into_stand(kr_ctx *c) {
+    spend(ROUTINE);
+    if (!step_now()) {
+        blend_begin(c);
+        if (LEAVE) return;
+        AR4 = own_animations();
+    } else {
+        F7 = F6 + F7;
+        if (F7 > 1.0f) {
+            process_return(c);
+            return;
+        }
+        spend(52);
+    }
+    R0 = R7;
+    R1 = 0;
+    object_blend();
+    REGISTER(0x8C2F30D0u) = AR5;
+    if (AR5) port_call(c, AR5);
+    if (!LEAVE) process_sleep(1, 0x8C097360u, 1);
+}
+PORT(8c097360, 120000) { blend_into_stand(c); }
+
+/* The same into picture R4 of animation AR4. */
+void blend_to(kr_ctx *c) {
+    spend(ROUTINE);
+    if (!step_now()) {
+        frame_show(c);
+        if (LEAVE) return;
+        F7 = 0.0f;
+    } else if (1.0f > F7) {
+        spend(41);
+    } else {
+        process_return(c);
+        return;
+    }
+    F7 = F6 + F7;
+    if (!(1.0f > F7)) F7 = 1.0f;
+    R0 = R7;
+    R1 = R4;
+    object_blend();
+    process_sleep(1, 0x8C138620u, 1);
+}
+PORT(8c138620, 29000) { blend_to(c); }
+
+/* ---- waiting ---------------------------------------------------------------------------------------------------------- */
+
+/* Nothing more happens in this process, until another one gives it something to do. */
+void wait_forever(void) {
+    spend(ROUTINE);
+    step_now();
+    process_sleep(40, WAIT_FOREVER, 1);
+}
+PORT(8c0a5700, 24) { (void)c; wait_forever(); }
+
+/* Until he is as high as R6, or does not rise any more. The arcade's stack has the routine to go on with. Heights are
+ * negative. */
+void wait_for_height(kr_ctx *c) {
+    spend(ROUTINE);
+    if (!step_now()) {
+        AR4 = stack_pop();
+    } else {
+        F0 = OBJECT(AR6)->position.y;
+        if (!(F6 > F0)) {
+            port_go_on(c, AR4);
+            return;
+        }
+        spend(36);
+    }
+    process_sleep(1, 0x8C137880u, 1);
+}
+PORT(8c137880, 100) { wait_for_height(c); }
+void wait_to_fall(kr_ctx *c) {
+    spend(ROUTINE);
+    if (!step_now()) {
+        AR4 = stack_pop();
+    } else {
+        F0 = OBJECT(AR6)->velocity.y;
+        if (!(0.0f > F0)) {
+            port_go_on(c, AR4);
+            return;
+        }
+        spend(35);
+    }
+    process_sleep(1, 0x8C137940u, 1);
+}
+PORT(8c137940, 100) { wait_to_fall(c); }
+
+/* These return when it is so. */
+void wait_until_rising(kr_ctx *c) {
+    spend(ROUTINE);
+    if (step_now()) {
+        F0 = OBJECT(AR6)->velocity.y;
+        if (0.0f > F0) {
+            process_return(c);
+            return;
+        }
+        spend(23);
+    }
+    process_sleep(1, 0x8C137A00u, 1);
+}
+PORT(8c137a00, 100) { wait_until_rising(c); }
+static void glow_until(kr_ctx *c, int higher, uint32_t routine) {
+    spend(ROUTINE);
+    if (step_now()) {
+        glow_add(0x201000);
+        glow_from(AR6);
+        F0 = OBJECT(AR6)->position.y;
+        if (!(higher ? F6 > F0 : F0 > F6)) {
+            process_return(c);
+            return;
+        }
+        spend(31);
+    }
+    process_sleep(1, routine, 1);
+}
+PORT(8c137aa0, 300) { glow_until(c, 1, 0x8C137AA0u); }
+void glow_while_above(kr_ctx *c) { glow_until(c, 0, 0x8C137B60u); }
+PORT(8c137b60, 300) { glow_while_above(c); }
+
+/* Takes R6 off the number at AR5 in every frame, until it is not above R7. */
+PORT(8c139b40, 100) {
+    spend(ROUTINE);
+    if (step_now()) {
+        F0 = *EDIT(float, AR5) = *VIEW(float, AR5) - F6;
+        if (!(F0 > F7)) {
+            process_return(c);
+            return;
+        }
+        spend(29);
+    }
+    process_sleep(1, 0x8C139B40u, 1);
+}
+
+/* The new animation AR5, for R5 pictures or to its end. */
+static void new_picture(kr_ctx *c) { spend(ROUTINE); stack_push(0x8C096580u); show_one_new(c); }
+void play_new_frames(kr_ctx *c) { spend(ROUTINE); hold(); new_picture(c); }
+PORT(8c096540, 9400) { new_picture(c); }
+PORT(8c096500, 9600) { play_new_frames(c); }
+PORT(8c096580, 9400) {
+    spend(ROUTINE);
+    if (!(FLAGS & ZERO) && --R5) new_picture(c);
+    else process_return(c);
+}
+
+/* The new animation AR5 to its end. */
+static void new_to_end(kr_ctx *c) { spend(ROUTINE); stack_push(0x8C0962A0u); show_one_new(c); }
+PORT(8c096260, 9400) { new_to_end(c); }
+PORT(8c0962a0, 9500) { spend(ROUTINE); if (FLAGS & ZERO) process_return(c); else new_to_end(c); }
+static void hold_and_new(kr_ctx *c) { spend(ROUTINE); hold(); new_to_end(c); }
+PORT(8c096220, 9500) { hold_and_new(c); }
+PORT(8c0962e0, 9500) { hold_and_new(c); }
+static void new_from(kr_ctx *c, uint32_t frame) { spend(ROUTINE); OBJECT(AR6)->frame = (int32_t)(R0 = frame); hold_and_new(c); }
+PORT(8c0961e0, 9600) { new_from(c, R0); }
+void play_new_from_first(kr_ctx *c) { spend(ROUTINE); OBJECT(AR6)->animation = AR5; new_from(c, 0); }
+PORT(8c096180, 9600) { play_new_from_first(c); }
+PORT(8c096320, 9600) {                             /* which one stands behind the call, with its first picture */
+    spend(ROUTINE);
+    AR3 = stack_pop();
+    AR5 = *VIEW(ref, AR3++);
+    OBJECT(AR6)->animation = AR5;
+    R0 = *VIEW(uint32_t, AR3++);
+    OBJECT(AR6)->frame = (int32_t)R0;
+    AR0 = SELF->stack;
+    *EDIT(uint32_t, AR0) = AR3;
+    SELF->stack = ++AR0;
+    hold_and_new(c);
+}
+static void new_for(kr_ctx *c, uint32_t less) {
+    spend(ROUTINE);
+    hold();
+    R5 = *VIEW(uint32_t, AR5 + 1) - less;
+    show_frame_for(c);
+}
+PORT(8c0965c0, 9500) { new_for(c, 1); }
+PORT(8c0966c0, 9500) { new_for(c, 2); }
+PORT(8c096720, 9400) {                             /* R5 pictures backwards, while it stands still in between */
+    spend(ROUTINE);
+    if (step_now()) {
+        if (!--R5) {
+            process_return(c);
+            return;
+        }
+        spend(35);
+    }
+    frame_run_back(c);
+    if (!LEAVE) process_sleep(1, 0x8C096720u, 1);
+}
+
+/* To the end, whose last R1 pictures run over into the first of it: for one that goes round. */
+PORT(8c096ba0, 9400) {
+    spend(ROUTINE);
+    uint32_t step = step_now();
+    if (step == 0) {
+        R3 = R1;
+        SELF->spare[3] = R3;
+        F1 = (float)(int32_t)R1;
+        F0 = divide_of(100.0f, F1);
+        F6 = F0 = F0 * 0.01f;
+        AR0 = OBJECT(AR6)->animation;
+        R5 = *VIEW(uint32_t, AR0 + 1) - R3 - 1;
+        process_call(c, play_until, 0x8C096BA0u, 1);
+        return;
+    }
+    if (step == 1) {
+        F7 = F6;
+        R5 = 0;
+        R0 = (uint32_t)OBJECT(AR6)->frame;
+    } else {
+        R5++;
+        F7 = F6 + F7;
+        R0 = (uint32_t)OBJECT(AR6)->frame;
+        AR0 = OBJECT(AR6)->animation;
+        R0++;
+        R1 = *VIEW(uint32_t, AR0 + 1);
+        if ((int32_t)R0 >= (int32_t)R1) {
+            R3 = SELF->spare[3];
+            OBJECT(AR6)->frame = (int32_t)R3;
+            process_return(c);
+            return;
+        }
+        spend(65);
+    }
+    OBJECT(AR6)->frame = (int32_t)R0;
+    R1 = R5;
+    F0 = F7;
+    object_blend();
+    if (!LEAVE) process_sleep(1, 0x8C096BA0u, 2);
+}
+
+/* Picture R1 and on, while the computer may already begin something else. */
+#define PLAYS_ON 0x8C096FC0u
+static void one_or_thinks(kr_ctx *c);
+static void plays_on(kr_ctx *c) {
+    spend(ROUTINE);
+    if (step_now()) one_or_thinks(c);
+    else process_sleep(1, PLAYS_ON, 1);
+}
+PORT(8c096fc0, 9500) { plays_on(c); }
+static void goes_on(kr_ctx *c) {                   /* a player's stick begins it by itself */
+    if (is_human(AR6)) {
+        plays_on(c);
+    } else {
+        stack_push(PLAYS_ON);
+        look_and_go_on(c);
+    }
+}
+static void one_or_thinks(kr_ctx *c) {
+    spend(ROUTINE);
+    frame_play(c);
+    if (LEAVE) return;
+    if (FLAGS & CARRY) play_over(c);
+    else goes_on(c);
+}
+PORT(8c096e40, 9500) { one_or_thinks(c); }
+void play_or_think(kr_ctx *c) { spend(ROUTINE); hold(); OBJECT(AR6)->frame = (int32_t)R1; one_or_thinks(c); }
+PORT(8c096de0, 9600) { play_or_think(c); }
+
+/* The same, and the stick may too. */
+#define BY_STICK_THEN 0x8C31B7E8u
+void play_unless_moved(kr_ctx *c);
+static void one_unless_moved(kr_ctx *c) {
+    spend(ROUTINE);
+    frame_play(c);
+    if (LEAVE) return;
+    if (FLAGS & CARRY) {
+        play_over(c);
+        return;
+    }
+    by_stick(c, BY_STICK_THEN);
+    if (!LEAVE) goes_on(c);
+}
+PORT(8c096f20, 120000) { one_unless_moved(c); }
+void play_unless_moved(kr_ctx *c) { spend(ROUTINE); hold(); OBJECT(AR6)->frame = (int32_t)R1; one_unless_moved(c); }
+PORT(8c096ec0, 120000) { play_unless_moved(c); }

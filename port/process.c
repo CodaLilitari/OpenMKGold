@@ -160,7 +160,7 @@ static void process_find(void) {
 }
 
 /* The first process whose id is R0 & R1: AR0, with carry set and zero clear, or AR0 = 0 and the other way round. */
-static void process_find_exact(void) {
+void process_find_exact(void) {
     spend(ROUTINE);
     R0 &= R1;
     uint32_t found = 0;
@@ -189,7 +189,7 @@ void process_start(uint32_t routine, uint32_t id) {
 }
 
 /* Starts a process in place of any that has its id. R0 to R2 are kept; zero is set if there was no room. */
-static void process_replace(uint32_t routine, uint32_t id) {
+void process_replace(uint32_t routine, uint32_t id) {
     spend(ROUTINE);
     uint32_t r0 = R0, r1 = R1, r2 = R2;
     for (;;) {
@@ -223,6 +223,12 @@ void process_find_id(uint32_t id) {
     R1 = 0xFFFFFFFFu;
     spend(ROUTINE);
     through(process_find_exact);
+}
+void process_start_as_this(uint32_t routine) {      /* with the running one's id */
+    AR2 = routine;
+    spend(2 * ROUTINE);
+    R2 = SELF->id;
+    process_create(routine);
 }
 void process_kill_id(uint32_t id) {                /* every one that has it */
     R0 = id;
@@ -398,13 +404,7 @@ void process_return(kr_ctx *c) {
 PORT(8c088300, 24) { process_return(c); }
 PORT(8c065ba0, 9900) { process_start_once(c->r[4], c->r[5]); }
 
-/* A new process with the id of the running one. */
-PORT(8c065f00, 7950) {
-    spend(2 * ROUTINE);
-    AR2 = c->r[4];
-    R2 = VIEW(struct process, AR7)->id;
-    process_create(AR2);
-}
+PORT(8c065f00, 7950) { process_start_as_this(c->r[4]); }
 
 PORT(8c065aa0, 24) { process_push(c->fr[4]); }
 PORT(8c065ae0, 24) { c->fr[0] = process_pop(); }

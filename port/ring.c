@@ -12,7 +12,6 @@ enum { ON_HIS_OWN = 0x80 };                        /* a state: thrown, say. Then
 #define both_sides  (&GLOBAL(struct flat, 0x8C32B4A8u))    /* that place, and the one across */
 #define swapped     GLOBAL(uint32_t, 0x8C31632Cu)      /* the first fighter stands to the right on the screen */
 #define comes       (&GLOBAL(float, 0x8C3162A4u))      /* for each: 1 if he walks towards the other, -1 away, or 0 */
-#define edge        GLOBAL(float, 0x8C3161FCu)         /* the square of how far it is from the middle of the arena */
 
 /* Frames for which these are left alone, for moves that need it. */
 #define hold_side     GLOBAL(int32_t, 0x8C316324u)

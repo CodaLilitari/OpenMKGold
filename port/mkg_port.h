@@ -100,23 +100,27 @@ static inline void pointers_pop(struct pointers kept) { spend(ROUTINE); POINTERS
 /* Calls a routine of the game by its address, recompiled or not. An interrupt waits until the port's routine has
  * returned: taking one here would throw away the C function that is calling. */
 extern uint64_t mkg_port_went_on;                  /* when a routine first went on in another, for tools/port check */
-static inline void port_call(kr_ctx *c, uint32_t routine) {
-    uint32_t mask = c->sr & KR_SR_IMASK;
-    uint64_t went_on = mkg_port_went_on;
+struct port_hold { uint32_t mask; uint64_t went_on; };
+static inline struct port_hold port_holds(kr_ctx *c) {
+    struct port_hold now = {c->sr & KR_SR_IMASK, mkg_port_went_on};
     c->sr |= KR_SR_IMASK;
+    return now;
+}
+static inline void port_held(kr_ctx *c, struct port_hold then) {
+    c->sr = (c->sr & ~KR_SR_IMASK) | then.mask;
+    mkg_port_went_on = then.went_on;
+}
+static inline void port_call(kr_ctx *c, uint32_t routine) {
+    struct port_hold then = port_holds(c);
     kr_call(c, 0x8C000000u | (routine & 0x00FFFFFFu));
-    c->sr = (c->sr & ~KR_SR_IMASK) | mask;
-    mkg_port_went_on = went_on;
+    port_held(c, then);
 }
 
 /* The same for one of the port's own that may go on in such a routine, when there is something to do after it. */
 static inline void port_hold(kr_ctx *c, void (*routine)(kr_ctx *c)) {
-    uint32_t mask = c->sr & KR_SR_IMASK;
-    uint64_t went_on = mkg_port_went_on;
-    c->sr |= KR_SR_IMASK;
+    struct port_hold then = port_holds(c);
     routine(c);
-    c->sr = (c->sr & ~KR_SR_IMASK) | mask;
-    mkg_port_went_on = went_on;
+    port_held(c, then);
 }
 
 /* Goes on in another routine, as the last thing a routine does. Interrupts come in it as ever: nothing waits for it. */

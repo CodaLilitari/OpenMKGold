@@ -303,6 +303,15 @@ void frame_go(kr_ctx *c, uint32_t frame) {
     frame_show(c);
 }
 
+void frame_go_next(kr_ctx *c) { spend(ROUTINE); R0 = (uint32_t)OBJECT(AR6)->frame + 1; frame_go(c, R0); }
+
+/* Shows a frame and takes the one before. */
+void frame_run_back(kr_ctx *c) {
+    spend(ROUTINE);
+    pose(c);
+    if (!LEAVE) R0 = (uint32_t)--OBJECT(AR6)->frame;
+}
+
 /* Shows a frame and takes the next, with zero set when that is past the end. */
 void frame_run(kr_ctx *c) {
     spend(ROUTINE);
@@ -482,15 +491,11 @@ PORT(8c098b60, 9100) { frame_play(c); }
 PORT(8c098ca0, 9100) { frame_play_fast(c); }
 PORT(8c098aa0, 9100) { frame_play_back(c); }
 PORT(8c098e60, 9100) { frame_go(c, R0); }
-PORT(8c098c60, 9100) { spend(ROUTINE); R0 = (uint32_t)OBJECT(AR6)->frame + 1; frame_go(c, R0); }
+PORT(8c098c60, 9100) { frame_go_next(c); }
 PORT(8c098ea0, 9100) { frame_go(c, R5); }
 PORT(8c096860, 9000) { frame_run(c); }
 PORT(8c096820, 9000) { frame_run_new(c); }
-PORT(8c0968e0, 9000) {
-    spend(ROUTINE);
-    pose(c);
-    if (!LEAVE) R0 = (uint32_t)--OBJECT(AR6)->frame;
-}
+PORT(8c0968e0, 9000) { frame_run_back(c); }
 /* One that waits to be played. */
 void animation_waits(ref animation) {
     spend(2 * ROUTINE);
@@ -502,7 +507,7 @@ void animation_waits(ref animation) {
 PORT(8c0a80a0, 100) { animation_waits(c->r[4]); }
 
 /* One that goes on by itself. */
-static void animation_run(void) {
+void animation_run(void) {
     spend(ROUTINE);
     animation_begin(AR1);
     object_start(AR6);

@@ -119,6 +119,8 @@ static struct call_out {
 static struct change { uint32_t offset, value; } changes[CHANGES];
 static unsigned call_out_count, change_count, next_call_out;
 static int trying;                                 /* a call the game did not make: the libraries must not hear of it */
+static int moving;                                 /* and it can be left */
+static sigjmp_buf out;
 
 static void differs(check_routine *f, const char *what, uint32_t which, uint32_t theirs, uint32_t mine);
 static void run_original(kr_ctx *c, const check_routine *f, struct depth *d);
@@ -219,6 +221,7 @@ static void compare(kr_ctx *c, check_routine *f) {
         f->interrupted++;
         return;
     }
+    if (moving && d->theirs[0] && memcmp(kr_ram, twin, PAGE)) siglongjmp(out, 1);  /* it wrote where a null pointer leads */
     uint64_t end = kr_cycles, time = end - start;
 
     in_ours = f;
@@ -278,6 +281,37 @@ static uint32_t random_float(float limit) {
     if (!(dice() & 31u)) f = 0.0f;
     if (!(dice() & 63u)) f = 1.0f;
     return kr_f_bits(f);
+}
+
+/* What is tried may never end, or call something that is not there. Then it is left where it is. */
+static uint8_t *real_ram;
+static void leave_it(int number) {
+    if (!moving) {
+        signal(number, SIG_DFL);
+        raise(number);
+        return;
+    }
+    siglongjmp(out, 1);
+}
+static void be_ready_to_leave(void) {
+    static char stack[1 << 16];                    /* its own: the other may be used up */
+    static int ready;
+    if (ready) return;
+    ready = 1;
+    sigaltstack(&(stack_t){.ss_sp = stack, .ss_size = sizeof stack}, NULL);
+    struct sigaction how = {.sa_handler = leave_it, .sa_flags = SA_ONSTACK | SA_NODEFER};
+    sigaction(SIGALRM, &how, NULL);
+    sigaction(SIGSEGV, &how, NULL);
+}
+static void is_left(void) {
+    kr_ram = real_ram;
+    depth = 0;
+    in_ours = 0;
+}
+#define TRY_IT(seconds) (be_ready_to_leave(), real_ram = kr_ram, !sigsetjmp(out, 1) && (moving = 1, alarm(seconds), 1))
+static void tried(void) {
+    alarm(0);
+    moving = 0;
 }
 
 static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; } kept;
@@ -353,6 +387,7 @@ static uint32_t some_object(void) {
 
 /* What a letter in the table of check.py stands for. 0: this object has none, so take another. */
 static uint32_t what(char letter, uint32_t object, uint32_t part) {
+    static uint32_t side;
     switch (letter) {
     case 'o': return object;
     case 'p': return part;
@@ -367,7 +402,9 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'c': return dice() & 0xFFFFFFu;                                   /* a colour */
     case 'v': return ((SCRATCH & 0xFFFFFFu) + 256u * (dice() & 7u)) >> 2;  /* numbers */
     case 'r': return FRAME;                                                /* a routine */
-    case 'f': return word_at(kr_ram, 0x8C316304u + (dice() & 4u));         /* a fighter's process */
+    case 'f': return word_at(kr_ram, 0x8C316304u + (side = dice() & 4u));  /* a fighter's process */
+    case 'g': return word_at(kr_ram, 0x8C3162F4u + side);                  /* and that fighter */
+    case 'x': return arcade_word(word_at(kr_ram, 0x8C3162F4u + side) + 9u);     /* and what he is showing */
     case 'b': return dice() & 1u;
     default: return (uint32_t)(letter - '0');
     }
@@ -387,18 +424,42 @@ static int fill_registers(kr_ctx *c, const char *given, uint32_t object, uint32_
     return 1;
 }
 
-static void try_on_objects(kr_ctx *c) {
+/* A routine for which the table says nothing, and which nothing has called: with a fighter, his process at any of its
+ * first steps, and numbers. That may be nonsense for it. Then both do the same nonsense, or it is left. */
+#define ANYTHING "AR7=f AR6=g AR5=x AR4=o R0=n R1=n R2=n R4=n R5=n"
+enum { ENOUGH = 6, TOO_OFTEN = 60 };               /* calls of such a one, and tries */
+#define WAIT_FOREVER 0x8C0A5700u
+
+static int is_done(const check_routine *f) { return !f->given && (f->compared >= ENOUGH || f->tried >= TOO_OFTEN); }
+static check_routine *choose(void) {
     static uint32_t candidates[8192], n;
     if (!n)
         for (uint32_t i = 0; i < check_count && n < 8192; i++) {
             const char *given = check_table[i].given;
-            if (check_table[i].mode == CHECK && given && *given != 'n' && *given != 'a') candidates[n++] = i;
+            if (check_table[i].mode == CHECK && !(given && (*given == 'n' || *given == 'a'))) candidates[n++] = i;
         }
-    if (!n || !some_object()) return;
+    if (!n) return 0;
+    check_routine *f = &check_table[candidates[dice() % n]];
+    for (unsigned again = 0; is_done(f) && again < 5000; again++) f = &check_table[candidates[dice() % n]];
+    return f;
+}
+static void prepare_process(void) {                /* who goes back, in either way, waits */
+    uint32_t process = word_at(kr_ram, 0x8C2F3120u) << 2, top = word_at(kr_ram, 0x8C2F30CCu);
+    poke(process + 0x84u, dice() % 4u);            /* its step */
+    poke(process + 0x88u, WAIT_FOREVER & 0xFFFFFFu);
+    poke(process + 0x04u, ((process & 0xFFFFFFu) + 0x8Cu) >> 2);
+    poke((top + 1u) << 2, WAIT_FOREVER);
+    poke(0x8C2F30CCu, top + 1u);
+    poke(0x8C2F3148u, random_float(2.0f));         /* R6 and R7 mostly hold floats */
+    poke(0x8C2F314Cu, random_float(2.0f));
+}
+
+static void try_on_objects(kr_ctx *c) {
+    if (!choose() || !some_object()) return;
     keep_game(c);
     trying = 1;
     for (unsigned round = 0; round < 120; round++) {
-        check_routine *f = &check_table[candidates[dice() % n]];
+        check_routine *const f = choose();
         restore_game(c);
         uint32_t object = some_object(), part = arcade_word(object + 6u);
         if (!part || !arcade_word(object + 7u)) continue;                  /* it has parts, and numbers for them */
@@ -409,7 +470,12 @@ static void try_on_objects(kr_ctx *c) {
         for (uint32_t w = 0; w < 8u * 64u; w++) poke(SCRATCH + 4u * w, random_float(2000.0f));
         poke(0x8C2F3074u, 0);
         for (unsigned r = 4; r < 8; r++) c->fr[r] = random_float(2000.0f);
-        if (fill_registers(c, f->given, object, part)) compare(c, f);
+        if (!fill_registers(c, f->given ? f->given : ANYTHING, object, part)) continue;
+        if (!f->given) prepare_process();
+        f->tried++;
+        if (TRY_IT(3)) compare(c, f);
+        else is_left();
+        tried();
     }
     trying = 0;
     put_game_back(c);
@@ -437,28 +503,6 @@ static void collect_moves(void) {
         if (check_table[i].begins) moves[move_count++].routine = check_table[i].address;
 }
 
-/* A move of somebody else's may never end, or call something that is not there. Then it is left where it is. */
-static sigjmp_buf out;
-static int moving;
-static void leave_it(int number) {
-    if (!moving) {
-        signal(number, SIG_DFL);
-        raise(number);
-        return;
-    }
-    siglongjmp(out, 1);
-}
-static void be_ready_to_leave(void) {
-    static char stack[1 << 16];                    /* its own: the other may be used up */
-    static int ready;
-    if (ready) return;
-    ready = 1;
-    sigaltstack(&(stack_t){.ss_sp = stack, .ss_size = sizeof stack}, NULL);
-    struct sigaction how = {.sa_handler = leave_it, .sa_flags = SA_ONSTACK | SA_NODEFER};
-    sigaction(SIGALRM, &how, NULL);
-    sigaction(SIGSEGV, &how, NULL);
-}
-
 /* A fighter begins a move, and the game goes on from there for a while. */
 static void try_a_move(kr_ctx *c, unsigned long number) {
     if (!move_count) collect_moves();
@@ -481,23 +525,20 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
     poke(process + 0x208u, (word_at(kr_ram, process + 0x208u) & 0xFFFF0000u) | 1u);
     poke(process + 0x04u, (process & 0xFFFFFFu) / 4u + 0x88u / 4u);
     if (getenv("PORT_CHECK_NAMES")) fprintf(stderr, "port check move: %lu %08x %x side %u\n", number, routine, move, side);
-    uint8_t *real = kr_ram;
-    be_ready_to_leave();
-    if (!sigsetjmp(out, 1)) {
-        moving = 1;
-        alarm(20);
+    if (TRY_IT(20)) {
         for (unsigned long frame = 0; frame < move_frames; frame++) {
+            if (frame % 6 == 0) {                  /* the players press something: a 0 is a button that is down */
+                poke(0x8C2F3078u, 0xFFFFu & ~(dice() & dice()));
+                poke(0x8C2F307Cu, 0xFFFFu & ~(dice() & dice() & dice()));
+            }
             c->r[4] = 0;
             kr_call(c, GAME_TICK);
         }
     } else {
-        kr_ram = real;
-        depth = 0;
-        in_ours = 0;
+        is_left();
         moves_left++;
     }
-    alarm(0);
-    moving = 0;
+    tried();
     trying = 0;
     put_game_back(c);
 }
@@ -512,7 +553,7 @@ void check_enter(kr_ctx *c, check_routine *f) {
         if (random_rounds) try_random(c);
     }
     if (!in_ours) f->calls++;
-    if (!depth && !in_ours && probe_frames && f->address == FRAME) {
+    if (!depth && !in_ours && !trying && probe_frames && f->address == FRAME) {
         static unsigned long frames;
         if (++frames % probe_frames == 0) try_on_objects(c);
     }

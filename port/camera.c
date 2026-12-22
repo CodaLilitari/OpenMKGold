@@ -53,7 +53,7 @@ PORT(8c0da9e0, 170) {
 
 /* The camera's own process shows something else for a while, in a finishing move or anywhere but in phase 2. R0 is for
  * its routine. */
-static void camera_does(uint32_t id, uint32_t routine) {
+void camera_does(uint32_t id, uint32_t routine) {
     spend(ROUTINE);
     process_find_id(id);
     AR1 = routine;

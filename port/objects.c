@@ -910,23 +910,23 @@ PORT(8c06aae0, 24) {
     p->position.y = F0 = 0.0f;
 }
 
-/* Flag 4 of one object, or of all on a list. */
-static void object_set_4(void) {
+/* One object, or all on a list, are not drawn any more. */
+static void object_unseen(void) {
     spend(ROUTINE);
-    R0 = OBJECT(AR0)->flags |= 4;
+    R0 = OBJECT(AR0)->flags |= HIDDEN;
     set_flag(CARRY, 0);
 }
-static void all_set_4(ref list) {
+static void all_unseen(ref list) {
     spend(ROUTINE);
-    list_visit(list, 0x8C06AB60u, object_set_4);
+    list_visit(list, 0x8C06AB60u, object_unseen);
 }
-PORT(8c06ab60, 24) { object_set_4(); c->r[0] = R0; }
-PORT(8c06aba0, 24) { (void)c; spend(ROUTINE); OBJECT(AR0)->flags &= ~4u; set_flag(CARRY, 0); }
-PORT(8c06abe0, 12000) { (void)c; all_set_4(list_7174); }
-PORT(8c06ac20, 12000) { (void)c; all_set_4(list_7170); }
-PORT(8c06ac60, 12000) { (void)c; all_set_4(world_objects); }
-PORT(8c06aca0, 12000) { (void)c; all_set_4(list_7178); }
-PORT(8c06ace0, 12000) { (void)c; all_set_4(list_7180); }
+PORT(8c06ab60, 24) { object_unseen(); c->r[0] = R0; }
+PORT(8c06aba0, 24) { (void)c; spend(ROUTINE); OBJECT(AR0)->flags &= ~(uint32_t)HIDDEN; set_flag(CARRY, 0); }
+PORT(8c06abe0, 12000) { (void)c; all_unseen(list_7174); }
+PORT(8c06ac20, 12000) { (void)c; all_unseen(list_7170); }
+PORT(8c06ac60, 12000) { (void)c; all_unseen(world_objects); }
+PORT(8c06aca0, 12000) { (void)c; all_unseen(list_7178); }
+PORT(8c06ace0, 12000) { (void)c; all_unseen(list_7180); }
 
 /* Its last child shows the same mesh. */
 PORT(8c06c420, 48) {
