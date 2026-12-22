@@ -142,7 +142,22 @@ After each trial the memory is put back. Some make no sense where they are tried
 
 At the end, `check` says how much of the originals' code ran in a comparison, and how many of its conditional jumps were taken in one. `--unseen` lists the rest. Look at those shares, not only at the number of calls: a branch that never ran proves nothing.
 
-RESULTS
+| 22 December 2026, all 1,614 routines | Result |
+| --- | --- |
+| Calls compared, trials and simulated moves included | 41,775,116, 0 differences |
+| The originals' code that ran in one of them | 78,545 of 79,491 instructions (98.8%), 1,594 of 1,876 conditional jumps (85.0%) |
+| All 28 in `vectors.c`, on random numbers | 20,000 calls each, 0 differences |
+| Calls that took another time | 0 |
+| Memory written without marking its page | 0 |
+| Seven cases against their pinned results, [to the cycle](#time-and-interrupts) | All seven the same |
+| The same with the C always running, as in play | Every counter the same. Three stop 4 to 12 cycles apart. |
+| An explosive knockout with all effects, played by both builds | 16 of 16 pictures the same. After 640 frames, 46 words of memory differ, all on the two stacks. |
+| Two builds with the port online, 40 ms of lag ± 10, rollback 8, one whole fight | All 6,066 checks of the whole memory the same, with 13 and 45 rollbacks |
+| A build with the port against one without, online | Refused both ways: `the host plays another build` |
+
+Trials differ from run to run, because a slow one is given up by the clock. In seven runs together, 517 instructions were never compared. Much of that looks out of reach, such as giving up a turn after a call that never does. We have read the longer stretches again beside their C.
+
+Not tested yet: the port on a real Windows PC with sound, a match between two homes, and playing it by hand.
 
 Without a disc, [`tests/test_port.sh`](../tests/test_port.sh) runs lists, processes, memory blocks, objects, animations and blows on made-up memory. CI does that on Windows, Linux and macOS.
 
