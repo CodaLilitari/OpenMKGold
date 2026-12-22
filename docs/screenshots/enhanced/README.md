@@ -115,7 +115,7 @@ The Linux player ran under Xvfb in WSL. A local test server supplied twelve samp
 
 ## Arcade effects
 
-[Arcade effects](../../arcade-effects.md), 640 × 480 at `--scale 1`, from a Linux x64 build of the `arcade-effects` branch after v1.1.6 (player SHA-256 `27802902a9ecbbe1c9fedd97efe699ab6cf8e52332deea2bf74216103be2a8fb`). Whole frames taken with `--shot`, driven by scripted controller input in The Prison (Kode `303-303`). To reach these moments quickly, the runs start from save states with a few words of memory set: Explosive Kombat (bit 4 of `0x8C316268`, as Kode `050-050` sets it), Player 2's health nearly gone (`0x8C31624C`), and for Raiden one round already won (`0x8C31626C`). The two frames without the effects are from the same build with the Options switch off. Numbers count frames from the start of the scripted fight.
+[Arcade effects](../../arcade-effects.md), 640 × 480 at `--scale 1`, from a Linux x64 build of the v1.1.7 code (player SHA-256 `27802902a9ecbbe1c9fedd97efe699ab6cf8e52332deea2bf74216103be2a8fb`). Whole frames taken with `--shot`, driven by scripted controller input in The Prison (Kode `303-303`). To reach these moments quickly, the runs start from save states with a few words of memory set: Explosive Kombat (bit 4 of `0x8C316268`, as Kode `050-050` sets it), Player 2's health nearly gone (`0x8C31624C`), and for Raiden one round already won (`0x8C31626C`). The two frames without the effects are from the same build with the Options switch off. Numbers count frames from the start of the scripted fight.
 
 | Effects on | Effects off |
 | --- | --- |

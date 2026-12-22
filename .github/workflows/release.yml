@@ -112,10 +112,14 @@ jobs:
             or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
             blood is on, even on a cyborg's portrait.
           - Online. Use the same version on both PCs. Once connected, Player 1
-            can set Blood for both players before starting Arcade. When Player
-            2 joins on character select with Start, either player can pick Meat.
+            can set Blood and Arcade Effects for both players before starting
+            Arcade. When Player 2 joins on character select with Start, either
+            player can pick Meat.
 
           New in enhanced local and online play
+          - Arcade effects. Explosions flash the scene and knock the winner over,
+            blood hits the lens, and more. They contain flashing lights and start
+            on. Options > Arcade Effects turns them off.
           - All 25 portraits are available online. Update both players.
           - With both cursors active, hold Start and tap Left for The Ladder
             from Auto, or Right to cycle through the Wind World variants.
@@ -249,10 +253,14 @@ jobs:
             or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
             blood is on, even on a cyborg's portrait.
           - Online. Use the same version on both PCs. Once connected, Player 1
-            can set Blood for both players before starting Arcade. When Player
-            2 joins on character select with Start, either player can pick Meat.
+            can set Blood and Arcade Effects for both players before starting
+            Arcade. When Player 2 joins on character select with Start, either
+            player can pick Meat.
 
           New in enhanced local and online play
+          - Arcade effects. Explosions flash the scene and knock the winner over,
+            blood hits the lens, and more. They contain flashing lights and start
+            on. Options > Arcade Effects turns them off.
           - All 25 portraits are available online. Update both players.
           - With both cursors active, hold Start and tap Left for The Ladder
             from Auto, or Right to cycle through the Wind World variants.
@@ -403,10 +411,14 @@ jobs:
             or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
             blood is on, even on a cyborg's portrait.
           - Online. Use the same version on both PCs. Once connected, Player 1
-            can set Blood for both players before starting Arcade. When Player
-            2 joins on character select with Start, either player can pick Meat.
+            can set Blood and Arcade Effects for both players before starting
+            Arcade. When Player 2 joins on character select with Start, either
+            player can pick Meat.
 
           New in enhanced local and online play
+          - Arcade effects. Explosions flash the scene and knock the winner over,
+            blood hits the lens, and more. They contain flashing lights and start
+            on. Options > Arcade Effects turns them off.
           - All 25 portraits are available online. Update both players.
           - With both cursors active, hold Start and tap Left for The Ladder
             from Auto, or Right to cycle through the Wind World variants.
@@ -519,18 +531,18 @@ jobs:
           cat > /tmp/release-notes.md <<'EOF'
           ### What's new in this release?
 
-          **RELEASE_TAG brings the full 25-portrait roster online.** Update both players before connecting. Smoke and Cyber Sub-Zero join the fifth row in direct and relay games. Purple Smoke, hidden Human Smoke and the Meat costume are available too.
+          **RELEASE_TAG brings back the arcade’s effects.** Seven things the arcade’s Mortal Kombat 4 showed are in Gold again: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden’s lightning, steam in The Prison and the glitter on Sub-Zero’s ice clone. [Watch them beside the arcade](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#arcade-effects).
 
-          - **[Choose your arena](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/arenas.md)** with Start + Left/Right once both cursors appear, or use Kombat Zone in Practice. Try The Ladder, Wind World with red rain or Wind World without rain.
-          - **[The Skull](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/arenas.md#import-the-skull-from-mk4-pc)** can be imported locally from your MK4 PC copy. It uses The Ladder’s floor and rules. Online it appears only if both players have a valid import. No MK4 installation is needed for the other arenas or fighters.
-          - **[New specials](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md#special-moves)** include Smoke’s silver mist and rope harpoon, Cyber Sub-Zero’s freeze bomb and a teleport uppercut for both cyborg variants. Reptile keeps his green invisibility effect with smoother filtering.
-          - **Cyrax, Sektor, cyborg Smoke and Cyber Sub-Zero** share an air throw in enhanced play. Press **Down, Forward + Block**, then **Low Punch** as you reach a jumping opponent. Classic mode keeps the original moves.
-          - **[Opening chest armor](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md#chest-launchers)** follows the launcher on alternate costumes and stays open for Cyrax’s bomb barrage and Sektor’s compactor.
-          - **Windows Smaller upgrades** now use the incoming package’s Katana tools. Future updates also preserve your local Skull import.
+          **The effects contain flashing lights, and they start on.** To turn them off, open **Options → Arcade Effects**.
+
+          - **See an explosion** in a two-player match. Both players press **Block** five times on the versus screen (Kombat Kode `050-050`). Then win a round.
+          - **Online**, update both players to see the effects. Player 1 can turn them off for both after connecting. You can still play someone on v1.1.6, without the effects.
+          - **They come from your own disc.** Nearly all of them were still on it, unused. [How they work and what was checked](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/arcade-effects.md)
+          - **Coming from v1.1.5 or older?** You also get what v1.1.6 added, such as all 25 portraits online, a stage selector and new special moves. [All changes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/CHANGELOG.md)
 
           ### What's been enhanced vs retail?
 
-          OpenMKGold adds online rollback, lobbies and chat, keyboard and modern gamepad support, widescreen and higher resolutions. Enhanced play includes the fifth row, costume shortcuts, a stage selector and cyborg blood options. Turn off **Online & Extra Fighters** during setup to keep the original menus and fighter grid. [See the full comparison](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#whats-been-enhanced-vs-retail).
+          OpenMKGold adds online rollback, lobbies and chat, keyboard and modern gamepad support, widescreen and higher resolutions. Enhanced play includes the arcade’s effects, the fifth row, costume shortcuts, a stage selector and cyborg blood options. Turn off **Online & Extra Fighters** during setup to keep the original menus and fighter grid. [See the full comparison](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#whats-been-enhanced-vs-retail).
 
 
           ### Download and play
@@ -556,7 +568,7 @@ jobs:
 
           - Update both PCs. The v1.1.2 rollback fix is included. Leave **Rollback** at `8` with **Input Delay** at `2`.
           - [Host or join a match](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#play-online) using the illustrated guide. The [Spanish](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.es.md), [Brazilian Portuguese](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.pt-BR.md) and [French](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.fr.md) guides also cover the updated settings.
-          - [Direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#connection-checks-for-v116) used two Windows players on one computer with simulated network lag and rollback enabled.
+          - [Direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#connection-checks-for-v117) used two players on one computer with simulated network lag and rollback enabled. The Windows build ran under Wine. The arcade effects have not been tried between two homes yet.
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           gh release create "$TAG" openmkgold-* SHA256SUMS.txt \

@@ -17,16 +17,16 @@ OpenMKGold aims to run natively on the PC using assets from your own disc. The c
 
 ## First launch
 
-**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
+**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
 
-Each [v1.1.6 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.6) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
+Each [v1.1.7 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.7) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
 
-| Your computer | v1.1.6 download | Required for setup | Launcher |
+| Your computer | v1.1.7 download | Required for setup | Launcher |
 | --- | --- | --- | --- |
-| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
-| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-linux-x64.tar.gz) | Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
-| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
+| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
+| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-linux-x64.tar.gz) | Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
 
 1. **Unpack the entire download** into a new writable folder outside any Git checkout. Keep the folders beside the launcher, including `python` on Windows and `toolchain` in Full.
 2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
@@ -55,14 +55,14 @@ Leave **Online & Extra Fighters** on in [one-time setup](docs/play.md#one-time-s
 | Character select | 20 portraits with secret selections | 25 visible portraits, including Goro, Noob Saibot, Sektor, Smoke and Cyber Sub-Zero. [Human Smoke](docs/local-robots.md#human-smoke) is hidden. |
 | Costumes and blood | Meat unlocks through Group mode | The [Meat costume](docs/meat.md) is also a portrait flip away. Choose cyborg oil, red blood or no blood in **Options → Blood**. |
 | Arenas | Standard stage rotation and Kombat Kodes | [Pick a Kombat Zone](docs/arenas.md) before a versus match or in Practice. **Auto** keeps the usual selection. |
-| Arcade effects (next release) | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
+| Arcade effects | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
 | Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
 
 ## Arcade effects
 
 The arcade's Mortal Kombat 4 had effects that Gold lost on its way to the Dreamcast. Seven of them are back: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden's lightning, steam in The Prison and the glitter on Sub-Zero's ice clone. Nearly all of it was still on the disc, unused.
 
-**They are on by default** with **Online & Extra Fighters**. To turn them off, open **Options → Arcade Effects**. They are on `main` now and come with the next release after v1.1.6. [How they work and what was checked](docs/arcade-effects.md)
+**They are on by default** with **Online & Extra Fighters**. To turn them off, open **Options → Arcade Effects**. [How they work and what was checked](docs/arcade-effects.md)
 
 > [!WARNING]
 > This clip contains flashing lights. So does the game while the effects are on.
@@ -73,26 +73,32 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
-**v1.1.6** brings all 25 portraits online. Update both players before connecting.
+**v1.1.7** brings back [the arcade's effects](#arcade-effects). Update both players before connecting.
+
+- **Set off an explosion.** In a two-player match, both players press **Block** five times on the versus screen (Kombat Kode `050-050`). Then win a round. The scene flashes, organs fly and the blast knocks the winner over too.
+- **Look for the others.** Blood splatters across the lens, Raiden darkens the arena in his victory pose, steam drifts through The Prison and light plays over Sub-Zero's ice clone.
+- **Turn them off** in **Options → Arcade Effects** if flashing pictures can harm you or someone watching. Online, Player 1 sets this for both players after connecting.
+- **Is your friend still on v1.1.6?** You can play each other. The effects stay off for both of you until they update.
+
+**v1.1.6**, one day earlier, brought all 25 portraits online.
 
 - **Try the new [special moves](docs/local-robots.md#special-moves).** Both Smokes vanish in silver mist. Cyborg Smoke fires a three-pronged harpoon on a rope. Cyber Sub-Zero trades the ice clone for a freeze bomb. Both robots have a teleport uppercut.
 - **Catch a jumping opponent** with Cyrax, Sektor, cyborg Smoke or Cyber Sub-Zero. Press **Down, Forward + Block**, then **Low Punch** when you reach them in the air.
 - **Watch the armor open** for missiles, nets, bombs and harpoons, including alternate costumes, [Sektor’s compactor and Cyrax’s bomb barrage](docs/local-robots.md#chest-launchers). Smoke and Reptile also have smoother invisibility effects.
 - **Choose the stage.** With both cursors active, hold Start and tap Left from Auto for The Ladder. Tap Right from Auto to cycle through Wind World’s normal rain, red rain and dry weather.
 - **[The Skull](docs/arenas.md#import-the-skull-from-mk4-pc)** is an optional import from your own MK4 PC copy. Online it appears only when both players have a valid import. Everyone can use the expanded roster without MK4.
-- **Windows Smaller** upgrades now build with the new package’s tools. The updater keeps an existing local Skull import on future upgrades.
 
 | Cyborg Smoke’s harpoon | The Ladder |
 | --- | --- |
 | ![A three-pronged harpoon trails a rope from Smoke’s open chest](docs/screenshots/enhanced/harpoon-flight.png) | ![The Ladder under a moonlit sky](docs/screenshots/enhanced/zones-ladder.png) |
 
-[Changes since v1.1.6 and in earlier releases](CHANGELOG.md)
+[What changed in each release](CHANGELOG.md)
 
 ## Play online
 
 **Both players** need the same release and US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
 
-**Use v1.1.6 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
+**Use v1.1.7 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
 
 ### Play directly with a friend
 
@@ -108,7 +114,7 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 The game restarts to connect. Look for **P1** or **P2** and a ping in the top right. **Player 1** presses Start at the title screen.
 
-To change the blood setting for both players, Player 1 can now open **Options → Blood** and press Left or Right. The default is **Cyborg Oil**. [Set this after connecting](docs/online.md#meat-and-cyborg-blood) because the game restarts when you connect.
+To change the blood setting for both players, Player 1 can now open **Options → Blood** and press Left or Right. The default is **Cyborg Oil**. **Options → Arcade Effects** works the same way and starts on. [Set these after connecting](docs/online.md#meat-and-cyborg-blood) because the game restarts when you connect.
 
 Player 1 chooses **Arcade → 1 on 1 Kombat** with `J` or the gamepad's bottom button. At **Select Your Fighter**, **Player 2 presses Start** (`Enter` on the keyboard). Once both cursors appear, pick your fighters. To [play as Meat](docs/meat.md), hold Start and tap Low Punch. Release both and wait for each flip to finish. Repeat until the skull appears, then press Low Punch alone. This also works after joining a relay room.
 
@@ -148,7 +154,7 @@ The lobby screenshots use test rooms and messages on a local server.
 - **[Special moves](docs/local-robots.md#special-moves)** include gray-mist invisibility for both Smokes, a chest harpoon for cyborg Smoke, a freeze bomb for Cyber Sub-Zero and a teleport uppercut for both robots. All four cyborgs share Cyrax’s air throw in enhanced play. [Opening chest armor](docs/local-robots.md#chest-launchers) also appears on Cyrax’s net and bombs and Sektor’s missiles.
 - **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
 - **Options → Blood** lets you choose oil or red for cyborgs locally and online, or disable blood for everyone. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
-- **Options → Arcade Effects**, after v1.1.6, turns the [arcade effects](#arcade-effects) off and on. Online, Player 1 sets this for both players after connecting.
+- **Options → Arcade Effects** turns the [arcade effects](#arcade-effects) off and on. Online, Player 1 sets this for both players after connecting.
 - [Online Kombat](#play-online) supports direct connections, relay rooms and [public lobby chat](docs/online.md#lobby-chat) with typed messages or gamepad quick replies.
 - **Local controls** support a keyboard, one gamepad, keyboard versus gamepad or two gamepads. On layouts with `^` left of `1`, [the binding aliases](docs/controls.md#keyboard-layouts) let you use that key.
 - **Offline automation** uses a separate local player. The [MCP server](docs/agent.md) can read the roster, step two controllers and capture frames.

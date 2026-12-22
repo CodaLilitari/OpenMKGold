@@ -66,7 +66,7 @@ The player tile follows the locked outfit. The tower still shows the regular por
 
 ## Special moves
 
-These moves work locally and online in v1.1.6 with **Online & Extra Fighters** enabled. Both players need the same build. **Forward** means toward your opponent and **Back** means away. Tap the directions in order and press the attack with the last direction. Keyboard examples assume you are facing right. On the other side, swap the left and right arrows.
+Since v1.1.6, these moves work locally and online with **Online & Extra Fighters** enabled. Both players need the same build. **Forward** means toward your opponent and **Back** means away. Tap the directions in order and press the attack with the last direction. Keyboard examples assume you are facing right. On the other side, swap the left and right arrows.
 
 | Fighter | Move | Controller input | Default keyboard |
 | --- | --- | --- | --- |

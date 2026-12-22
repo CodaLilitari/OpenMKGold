@@ -13,14 +13,14 @@ Use uma imagem CHD ou GDI do seu próprio disco de **Mortal Kombat Gold** para D
 
 **Primeira instalação no Windows? Escolha o ZIP completo.** Ele já traz o Python e o compilador Clang do LLVM-MinGW. Você não precisa instalar nenhum dos dois à parte. O ZIP menor também inclui o Python e é indicado para quem já tem o GCC do MinGW-w64 de 64 bits.
 
-Todos os pacotes da v1.1.6 incluem o inicializador gráfico, a SDL3 e o Katana e exigem suporte a **OpenGL 3.3**. No Linux e no macOS, instale o **Python 3.10 ou mais recente**. Os arquivos **Source code** do GitHub vêm sem o inicializador.
+Todos os pacotes da v1.1.7 incluem o inicializador gráfico, a SDL3 e o Katana e exigem suporte a **OpenGL 3.3**. No Linux e no macOS, instale o **Python 3.10 ou mais recente**. Os arquivos **Source code** do GitHub vêm sem o inicializador.
 
 | Download | O que instalar |
 | --- | --- |
-| **[Windows x64 · ZIP completo (recomendado)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64-full.zip)** | Python e Clang incluídos |
-| [Windows x64 · ZIP menor](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-windows-x64.zip) | GCC do MinGW-w64 de 64 bits, com `gcc` no `PATH` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-linux-x64.tar.gz) | `python3` e GCC ou Clang disponível como `cc` |
-| [Mac com Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.6/openmkgold-v1.1.6-macos-arm64.tar.gz) | `python3` e Clang das Xcode Command Line Tools |
+| **[Windows x64 · ZIP completo (recomendado)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip)** | Python e Clang incluídos |
+| [Windows x64 · ZIP menor](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64.zip) | GCC do MinGW-w64 de 64 bits, com `gcc` no `PATH` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-linux-x64.tar.gz) | `python3` e GCC ou Clang disponível como `cc` |
+| [Mac com Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-macos-arm64.tar.gz) | `python3` e Clang das Xcode Command Line Tools |
 
 ## Primeira vez
 
@@ -44,7 +44,7 @@ Ative **Online & Extra Fighters** para jogar online e ter acesso a mais lutadore
 
 A versão de arcade do Mortal Kombat 4 tinha efeitos que o Gold perdeu ao chegar ao Dreamcast. Sete deles voltaram: o clarão das explosões, os órgãos, o vencedor arremessado pelo impacto, o sangue na câmera, os raios do Raiden, o vapor da The Prison e o brilho do clone de gelo do Sub-Zero. Quase tudo ainda estava no disco, sem uso.
 
-**Eles vêm ativados** com **Online & Extra Fighters**. Para desligar, abra **Options → Arcade Effects**. Já estão na `main` e chegam na próxima versão, depois da v1.1.6. [Mais detalhes, em inglês](arcade-effects.md)
+**Eles vêm ativados** com **Online & Extra Fighters**. Para desligar, abra **Options → Arcade Effects**. [Mais detalhes, em inglês](arcade-effects.md)
 
 > [!WARNING]
 > Este vídeo contém luzes piscantes. O jogo também, enquanto os efeitos estiverem ativados.
@@ -53,7 +53,13 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De cima para baixo: o arcade, o Gold sem os efeitos e o Gold com eles.
 
-## Quais são as novidades da v1.1.6?
+## Quais são as novidades da v1.1.7?
+
+- **[Efeitos do arcade](#efeitos-do-arcade)** — Sete deles voltaram e já vêm ativados. Para ver uma explosão em uma luta de dois jogadores, os dois apertam **Block** cinco vezes na tela de versus (Kombat Kode `050-050`). Depois, é só vencer um round.
+- **Como desligar** — Abra **Options → Arcade Effects** e use as setas para a esquerda ou para a direita. Faça isso se luzes piscantes puderem fazer mal a você ou a quem estiver assistindo.
+- **Online** — P1 liga ou desliga os efeitos para os dois depois da conexão. Se um de vocês ainda estiver na v1.1.6, dá para jogar do mesmo jeito, mas sem os efeitos.
+
+### Novidades da v1.1.6
 
 - **No modo online**, os 25 retratos já estão disponíveis. Cada jogador pode escolher o traje roxo do Smoke ou a forma humana dele.
 - **[Arenas](arenas.md)** — Escolha onde lutar nos duelos locais, nas partidas online e no modo **Practice**. O jogo verifica se os dois jogadores têm **The Skull** antes de liberar a arena online.
@@ -62,7 +68,7 @@ De cima para baixo: o arcade, o Gold sem os efeitos e o Gold com eles.
 
 ## Como jogar online com um amigo
 
-**Usem a v1.1.6 nos dois computadores** e deixem **Rollback** em `8`. No menu principal, escolham **Online**, logo abaixo de **Tournament**. Usem as setas para cima e para baixo para navegar, as setas laterais para mudar os valores e **Enter** para confirmar. **Delete** limpa o campo selecionado.
+**Usem a v1.1.7 nos dois computadores** e deixem **Rollback** em `8`. No menu principal, escolham **Online**, logo abaixo de **Tournament**. Usem as setas para cima e para baixo para navegar, as setas laterais para mudar os valores e **Enter** para confirmar. **Delete** limpa o campo selecionado.
 
 ### Conexão direta
 
