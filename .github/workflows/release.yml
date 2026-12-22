@@ -571,8 +571,18 @@ jobs:
           - [Direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#connection-checks-for-v117) used two players on one computer with simulated network lag and rollback enabled. The Windows build ran under Wine. The arcade effects have not been tried between two homes yet.
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
-          gh release create "$TAG" openmkgold-* SHA256SUMS.txt \
-            --repo "$REPO" \
-            --title "OpenMKGold ${TAG}" \
-            --notes-file /tmp/release-notes.md \
-            --verify-tag --latest
+          # Publishing a new tag on GitHub's release page starts this workflow too.
+          # That page exists already, so attach the packages and then finish it.
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            gh release upload "$TAG" openmkgold-* SHA256SUMS.txt --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" \
+              --title "OpenMKGold ${TAG}" \
+              --notes-file /tmp/release-notes.md \
+              --verify-tag --prerelease=false --latest
+          else
+            gh release create "$TAG" openmkgold-* SHA256SUMS.txt \
+              --repo "$REPO" \
+              --title "OpenMKGold ${TAG}" \
+              --notes-file /tmp/release-notes.md \
+              --verify-tag --latest
+          fi
