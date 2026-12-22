@@ -28,8 +28,8 @@ NUMBERS = {"vectors.c"}                      # routines here only take numbers, 
 ANGLES = {0x8C08EF80, 0x8C08F000}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
-# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process. Upper-case registers are the
-# arcade's.
+# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process, b 0 or 1, a digit itself.
+# Upper-case registers are the arcade's, and 8C...... is a variable of the game.
 ON_OBJECTS = {
     0x8C065C20: "", 0x8C065C60: "r4=c", 0x8C065CE0: "R0=n r4=c", 0x8C065D80: "r4=o", 0x8C065E60: "AR2=v AR6=o",
     0x8C065EC0: "AR0=o", 0x8C065F00: "r4=r", 0x8C066220: "", 0x8C066440: "", 0x8C066B20: "AR0=o", 0x8C066C60: "AR0=o",
@@ -47,7 +47,14 @@ ON_OBJECTS = {
     0x8C12FDA0: "R0=n", 0x8C12FE60: "R0=n", 0x8C130040: "R0=n", 0x8C130080: "R0=n", 0x8C1300E0: "", 0x8C1301E0: "",
     0x8C130200: "", 0x8C130280: "", 0x8C130380: "", 0x8C1303A0: "", 0x8C136440: "AR6=o R0=n", 0x8C136A80: "AR7=f",
     0x8C13DC40: "AR7=f R0=n", 0x8C150DA0: "", 0x8C150E80: "R0=n", 0x8C150FE0: "AR0=p R0=n",
+    0x8C08B9E0: "", 0x8C08BAA0: "", 0x8C08BB00: "", 0x8C093000: "AR7=f", 0x8C095260: "",
 }
+# What a button starts, in the phases that the cases press nothing in.
+PRESSED = """1520 15c0 15e0 1600 1680 18e0 1920 1960 1980 1a00 1a40 1a80 1b20 1b60 1b80 1c00 1c40 1c80 1cc0 1d80 1da0 1e20 1e60
+    1e80 1ea0 1f20 1f40 1fa0 1fc0 2080 20c0 20e0 2160 21a0 21e0 2600 2680 26c0 2700 2720 2780 27c0 27e0 2860 28a0 28e0 2900
+    2980 2ca0 2d00 2da0 2e00"""
+ON_OBJECTS.update({0x8C0E0000 + int(low, 16): "AR7=f 8C33619C=b 8C3361A0=b" for low in PRESSED.split()})
+ON_OBJECTS.update({a: "AR7=f 8C31631C=4 8C33619C=1 8C3361A0=1" for a in (0x8C0E2200, 0x8C0E2300, 0x8C0E2400, 0x8C0E2500)})
 
 
 def write_if_changed(path, text):

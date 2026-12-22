@@ -362,7 +362,8 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'v': return ((SCRATCH & 0xFFFFFFu) + 256u * (dice() & 7u)) >> 2;  /* numbers */
     case 'r': return FRAME;                                                /* a routine */
     case 'f': return word_at(kr_ram, 0x8C316304u + (dice() & 4u));         /* a fighter's process */
-    default: return 0;
+    case 'b': return dice() & 1u;
+    default: return (uint32_t)(letter - '0');
     }
 }
 
@@ -372,8 +373,9 @@ static int fill_registers(kr_ctx *c, const char *given, uint32_t object, uint32_
         const char *is = strchr(given, '=');
         unsigned n = (unsigned)(is[-1] - '0');
         uint32_t value = what(is[1], object, part);
-        if (!value && !strchr("zk", is[1])) return 0;
+        if (!value && !strchr("zkb0", is[1])) return 0;
         if (*given == 'r') c->r[n] = value;
+        else if (*given == '8') poke((uint32_t)strtoul(given, NULL, 16), value);
         else poke((*given == 'A' ? 0x8C2F3104u : 0x8C2F3130u) + 4u * n, value);
     }
     return 1;
