@@ -109,6 +109,16 @@ static inline void port_call(kr_ctx *c, uint32_t routine) {
     mkg_port_went_on = went_on;
 }
 
+/* The same for one of the port's own that may go on in such a routine, when there is something to do after it. */
+static inline void port_hold(kr_ctx *c, void (*routine)(kr_ctx *c)) {
+    uint32_t mask = c->sr & KR_SR_IMASK;
+    uint64_t went_on = mkg_port_went_on;
+    c->sr |= KR_SR_IMASK;
+    routine(c);
+    c->sr = (c->sr & ~KR_SR_IMASK) | mask;
+    mkg_port_went_on = went_on;
+}
+
 /* Goes on in another routine, as the last thing a routine does. Interrupts come in it as ever: nothing waits for it. */
 static inline void port_go_on(kr_ctx *c, uint32_t routine) {
     if (!mkg_port_went_on) mkg_port_went_on = kr_cycles;

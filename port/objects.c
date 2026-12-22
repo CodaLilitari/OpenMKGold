@@ -884,8 +884,7 @@ PORT(8c065e60, 24) { (void)c; spend(ROUTINE); OBJECT(AR6)->position = *VIEW(stru
 PORT(8c065ec0, 24) { (void)c; spend(ROUTINE); OBJECT(AR0)->angles = (struct vector){0, 0, 0}; }
 
 /* Clears two flags of every motion the object has. */
-PORT(8c06a180, 12000) {
-    (void)c;
+void motions_start_over(void) {
     spend(ROUTINE);
     ref at = OBJECT(AR6)->numbered;
     int32_t left = (int32_t)*VIEW(uint32_t, at++) - 1;
@@ -899,6 +898,8 @@ PORT(8c06a180, 12000) {
     }
     RC = (uint32_t)left;
 }
+
+PORT(8c06a180, 12000) { (void)c; motions_start_over(); }
 
 /* The height of part 4 goes to the object itself. */
 PORT(8c06aae0, 24) {

@@ -11,18 +11,21 @@ void play_sound(kr_ctx *c, int32_t number) {
 
 /* The lists have a sound in each word; 0 is none. */
 static int32_t sound_at(uint32_t address) { return *(const int16_t *)port_view(address); }
-static void play_listed(kr_ctx *c, uint32_t list, uint32_t count) {
+void play_from_list(kr_ctx *c, int list, uint32_t which) {
+    static const struct { uint32_t first, count; } lists[] = {
+        [SOUNDS_1] = {0x8C32B4B8, 51}, [SOUNDS_2] = {0x8C32B580, 122}, [SOUNDS_3] = {0x8C32B764, 20}, [SOUNDS_4] = {0x8C32BE30, 66}};
     spend(ROUTINE);
-    uint32_t at = list + 4 * R0;
-    if (R0 < count && *(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+    R0 = which;
+    uint32_t at = lists[list].first + 4 * which;
+    if (which < lists[list].count && *(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
 }
-PORT(8c12fda0, 100000) { play_listed(c, 0x8C32B4B8u, 51); }
-PORT(8c12fe60, 100000) { play_listed(c, 0x8C32B580u, 122); }
-PORT(8c130040, 100000) { play_listed(c, 0x8C32B764u, 20); }
-void play_from_list(kr_ctx *c, uint32_t which) { R0 = which; play_listed(c, 0x8C32BE30u, 66); }
-PORT(8c130000, 100000) { play_listed(c, 0x8C32BE30u, 66); }
+PORT(8c12fda0, 100000) { play_from_list(c, SOUNDS_1, R0); }
+PORT(8c12fe60, 100000) { play_from_list(c, SOUNDS_2, R0); }
+PORT(8c130040, 100000) { play_from_list(c, SOUNDS_3, R0); }
+PORT(8c130000, 100000) { play_from_list(c, SOUNDS_4, R0); }
 
-PORT(8c12fd80, 100000) { spend(ROUTINE); play_sound(c, (int16_t)R2); }
+void play_numbered(kr_ctx *c) { spend(ROUTINE); play_sound(c, (int16_t)R2); }
+PORT(8c12fd80, 100000) { play_numbered(c); }
 
 /* One of several, by chance: a list that begins with how many there are. */
 static void play_one_of(kr_ctx *c, uint32_t list) {
@@ -40,7 +43,7 @@ PORT(8c1303a0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C138u); }
 
 /* The voice of the fighter AR7, for occasion R0. Each occasion has a table by the kind of voice: a sound for each, or,
  * if it begins with 0, a list of several to choose from. */
-PORT(8c12ff00, 100000) {
+void play_voice(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t character = SELF->character;
     R1 = (uint32_t)(int32_t)*(const int8_t *)port_view(0x8C32BE18u + (character == 15 ? 10 : character));
@@ -59,15 +62,17 @@ PORT(8c12ff00, 100000) {
     }
     if (*(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
 }
+PORT(8c12ff00, 100000) { play_voice(c); }
 
-/* What the fighter AR7 is called: list R0 has a sound for each character. */
-PORT(8c130220, 100000) {
+/* A sound for the character of the fighter AR7, from list R0. In list 1 it is how he falls. */
+void play_by_character(kr_ctx *c) {
     spend(ROUTINE);
     AR0 = *(const uint32_t *)port_view(0x8C32C08Cu + 4 * R0);
     R1 = SELF->character;
     uint32_t at = AR0 + 4 * R1;
     if (*(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
 }
+PORT(8c130220, 100000) { play_by_character(c); }
 
 /* ---- two sounds that go on for as long as they are wanted -------------------------------------------------- */
 

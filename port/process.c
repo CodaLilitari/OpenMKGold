@@ -217,6 +217,19 @@ static void process_start_once(uint32_t routine, uint32_t id) {
     if (!(FLAGS & CARRY)) process_start(routine, id);
 }
 
+/* The process with an id: AR0, with zero set if there is none. */
+void process_find_id(uint32_t id) {
+    R0 = id;
+    R1 = 0xFFFFFFFFu;
+    spend(ROUTINE);
+    through(process_find_exact);
+}
+void process_kill_id(uint32_t id) {                /* every one that has it */
+    R0 = id;
+    R1 = 0xFFFFFFFFu;
+    through(process_kill_all);
+}
+
 /* ---- the running process's stack ----------------------------------------------------------------- */
 
 static void process_push(uint32_t value) {
@@ -252,7 +265,7 @@ PORT(8c150a60, 7924) { process_start(c->r[4], c->r[5]); }
 PORT(8c150aa0, 7924) { (void)c; spend(ROUTINE); process_create(AR2); }
 PORT(8c150ac0, 1924) { (void)c; through(process_find); }
 PORT(8c150ae0, 648)  { (void)c; through(process_kill); }
-PORT(8c150b00, 2448) { (void)c; R1 = 0xFFFFFFFFu; spend(ROUTINE); through(process_find_exact); }
+PORT(8c150b00, 2448) { (void)c; process_find_id(R0); }
 PORT(8c150b20, 2424) { (void)c; through(process_find_exact); }
 PORT(8c150b40, 72)   { (void)c; spend(ROUTINE); through(process_end_self); }
 PORT(8c150b60, 48)   { (void)c; through(process_end_self); }
@@ -288,7 +301,11 @@ void process_kill_all_of(uint32_t id) {
 PORT(8c065940, 40000) { process_kill_all_of(c->r[4]); }
 
 /* The running process forgets where it was to return to. */
-PORT(8c136500, 24) { (void)c; spend(ROUTINE); R0 = SELF->stack = AR7 + offsetof(struct process, stack_words) / 4; }
+void process_forget_callers(void) {
+    spend(ROUTINE);
+    R0 = SELF->stack = AR7 + offsetof(struct process, stack_words) / 4;
+}
+PORT(8c136500, 24) { (void)c; process_forget_callers(); }
 
 /* Its registers go on its own stack, and come back. */
 #define W0E4 REGISTER(0x8C2F30E4u)
@@ -367,8 +384,9 @@ PORT(8c094360, 24) {
     give_ar1_back();
 }
 
-/* The process goes back to where it was called from: a step in the top byte, and the routine. */
-PORT(8c088300, 24) {
+/* The process goes back to where it was called from: a step in the top byte, and the routine. A plain address has 8C
+ * there, and that is step 0. */
+void process_return(kr_ctx *c) {
     spend(ROUTINE);
     struct process *self = SELF;
     AR0 = --self->stack;
@@ -377,6 +395,7 @@ PORT(8c088300, 24) {
     R0 = back & 0xFFFFFF;
     port_go_on(c, R0);
 }
+PORT(8c088300, 24) { process_return(c); }
 PORT(8c065ba0, 9900) { process_start_once(c->r[4], c->r[5]); }
 
 /* A new process with the id of the running one. */

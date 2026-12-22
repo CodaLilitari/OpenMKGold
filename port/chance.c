@@ -13,7 +13,7 @@ static uint32_t draw(void) {
     random_growth += random_state - (random_state >> 31);
     return R0 = random_state;
 }
-static uint32_t random_word(void) { spend(ROUTINE); return draw(); }
+uint32_t random_word(void) { spend(ROUTINE); return draw(); }
 
 /* A whole number from 0 up, smaller than n. */
 uint32_t random_below(uint32_t n) {

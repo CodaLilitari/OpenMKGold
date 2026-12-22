@@ -328,3 +328,16 @@ static void bursts_from_object(void) {
 }
 PORT(8c0736c0, 8100) { (void)c; bursts_from_object(); }
 PORT(8c073680, 8124) { (void)c; spend(ROUTINE); AR5 = 0x000C27DCu; bursts_from_object(); }
+
+/* One of the ways to bleed, by number: a list of routines, which get the fighter in AR4. */
+void bleed(kr_ctx *c) {
+    spend(ROUTINE);
+    if (!blood_is_on) return;
+    struct pointers kept = pointers_push();
+    AR4 = AR6;
+    AR0 = R0 + 0x000C26DCu;
+    R0 = *VIEW(uint32_t, AR0);
+    port_call(c, R0);
+    if (!LEAVE) pointers_pop(kept);
+}
+PORT(8c06c0e0, 200000) { bleed(c); }

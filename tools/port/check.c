@@ -16,14 +16,19 @@
  *     PORT_CHECK_ONLY      addresses with commas: only these are checked
  *     PORT_CHECK_RANDOM    N: before the game starts, call the routines that take plain numbers N times each at random
  *     PORT_CHECK_PROBE     N: every N frames, call some routines on objects of the running game, then put memory back
+ *     PORT_CHECK_MOVES     N: in a fight, make a fighter do one move after the other that no case reaches, for N frames of
+ *                          the game's logic each, then put memory back. The hardware takes no part in it.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "check.h"
 
+#include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 extern uint64_t mkg_port_went_on;                  /* port/mkg_port.h */
 
@@ -33,6 +38,7 @@ extern uint64_t mkg_port_went_on;                  /* port/mkg_port.h */
 #define REGISTERS   0x2F3000u                      /* the register page, in main memory */
 #define SCRATCH     0x8CE00000u                    /* where random input goes; memory is put back afterwards */
 #define FRAME       0x8C0664A0u                    /* called once a frame */
+#define GAME_TICK   0x8C088AE0u                    /* one frame of the game's logic, without drawing it */
 
 enum { OFF, PLAY, CHECK };
 enum { DEPTHS = 24 };                              /* routines being checked inside one another */
@@ -44,7 +50,7 @@ static struct depth {
 static unsigned depth, deepest = DEPTHS;
 static check_routine *in_ours;                     /* the one whose C is running, or 0 */
 static int checking;
-static unsigned long random_rounds, probe_frames, compared, unmarked;
+static unsigned long random_rounds, probe_frames, move_frames, compared, unmarked;
 static unsigned reported;
 
 /* ---- memory --------------------------------------------------------------------------------------- */
@@ -409,6 +415,93 @@ static void try_on_objects(kr_ctx *c) {
     put_game_back(c);
 }
 
+/* ---- moves that no case reaches ------------------------------------------------------------------------ */
+
+/* The game's lists of moves, as pointers of the arcade's, and the bits that say which one a move is from. The last list
+ * is what a fighter does when he is hit. Then there are the routines that begin a script. */
+static const struct { uint32_t list, bits, count; } move_lists[] = {
+    {0xC9D7Cu, 1, 89}, {0xCBECBu, 2, 42}, {0xCA420u, 4, 44}, {0xC9DD5u, 8, 5}, {0xC762Cu, 32, 8}, {0xCABC6u, 0, 216}};
+#define DO_MOVE 0x8C0E5680u
+static struct { uint32_t routine, move; } moves[4096];
+static unsigned long move_count, next_move, moves_left;
+
+static void collect_moves(void) {
+    for (unsigned i = 0; i < sizeof move_lists / sizeof move_lists[0]; i++)
+        for (uint32_t n = 0; n < move_lists[i].count; n++) {
+            uint32_t routine = arcade_word(move_lists[i].list + n), bits = move_lists[i].bits;
+            if (routine < 0x8C05D6A0u || routine >= 0x8C16E76Cu) continue;
+            moves[move_count].routine = bits ? DO_MOVE : routine;
+            moves[move_count++].move = bits ? bits << 16 | n : 0;
+        }
+    for (uint32_t i = 0; i < check_count && move_count < 4096; i++)
+        if (check_table[i].begins) moves[move_count++].routine = check_table[i].address;
+}
+
+/* A move of somebody else's may never end, or call something that is not there. Then it is left where it is. */
+static sigjmp_buf out;
+static int moving;
+static void leave_it(int number) {
+    if (!moving) {
+        signal(number, SIG_DFL);
+        raise(number);
+        return;
+    }
+    siglongjmp(out, 1);
+}
+static void be_ready_to_leave(void) {
+    static char stack[1 << 16];                    /* its own: the other may be used up */
+    static int ready;
+    if (ready) return;
+    ready = 1;
+    sigaltstack(&(stack_t){.ss_sp = stack, .ss_size = sizeof stack}, NULL);
+    struct sigaction how = {.sa_handler = leave_it, .sa_flags = SA_ONSTACK | SA_NODEFER};
+    sigaction(SIGALRM, &how, NULL);
+    sigaction(SIGSEGV, &how, NULL);
+}
+
+/* A fighter begins a move, and the game goes on from there for a while. */
+static void try_a_move(kr_ctx *c, unsigned long number) {
+    if (!move_count) collect_moves();
+    uint32_t side = (number / move_count + number) & 1u;
+    uint32_t routine = moves[number % move_count].routine, move = moves[number % move_count].move;
+    keep_game(c);
+    trying = 1;
+    uint32_t process = word_at(kr_ram, 0x8C316304u + 4 * side) << 2;
+    uint32_t fighter = word_at(kr_ram, 0x8C3162F4u + 4 * side) << 2, other = word_at(kr_ram, 0x8C3162F8u - 4 * side) << 2;
+    if (dice() & 3u) {                             /* mostly near enough to hit */
+        float near = 0.3f + (float)(dice() % 100u) / 60.0f;
+        poke(other + 0x54u, kr_f_bits(kr_bits_f(word_at(kr_ram, fighter + 0x54u)) + near));
+        poke(other + 0x5Cu, word_at(kr_ram, fighter + 0x5Cu));
+    }
+    poke(process + 0x14u, move);
+    poke(process + 0x08u, routine);
+    poke(process + 0x204u, routine);
+    poke(process + 0x84u, 0);
+    poke(process + 0x10u, 1);
+    poke(process + 0x208u, (word_at(kr_ram, process + 0x208u) & 0xFFFF0000u) | 1u);
+    poke(process + 0x04u, (process & 0xFFFFFFu) / 4u + 0x88u / 4u);
+    if (getenv("PORT_CHECK_NAMES")) fprintf(stderr, "port check move: %lu %08x %x side %u\n", number, routine, move, side);
+    uint8_t *real = kr_ram;
+    be_ready_to_leave();
+    if (!sigsetjmp(out, 1)) {
+        moving = 1;
+        alarm(20);
+        for (unsigned long frame = 0; frame < move_frames; frame++) {
+            c->r[4] = 0;
+            kr_call(c, GAME_TICK);
+        }
+    } else {
+        kr_ram = real;
+        depth = 0;
+        in_ours = 0;
+        moves_left++;
+    }
+    alarm(0);
+    moving = 0;
+    trying = 0;
+    put_game_back(c);
+}
+
 /* ---- the game's calls -------------------------------------------------------------------------------- */
 
 void check_enter(kr_ctx *c, check_routine *f) {
@@ -422,6 +515,15 @@ void check_enter(kr_ctx *c, check_routine *f) {
     if (!depth && !in_ours && probe_frames && f->address == FRAME) {
         static unsigned long frames;
         if (++frames % probe_frames == 0) try_on_objects(c);
+    }
+    if (!depth && !in_ours && !trying && move_frames && f->address == GAME_TICK && word_at(kr_ram, 0x8C31631Cu) == 4 &&
+        word_at(kr_ram, 0x8C316304u) && word_at(kr_ram, 0x8C316308u)) {
+        static unsigned long frames;
+        if (++frames % 4 == 0) try_a_move(c, next_move++);
+    }
+    if (trying && !depth && !in_ours && f->leaves) {           /* no library hears of it */
+        c->r[0] = c->fr[0] = 0;
+        return;
     }
     if (f->mode == PLAY || (f->mode == CHECK && in_ours)) f->ours(c);
     else if (f->mode == CHECK && depth < deepest) compare(c, f);
@@ -440,6 +542,8 @@ __attribute__((constructor)) static void set_up(void) {
     if (!how) return;
     random_rounds = number("PORT_CHECK_RANDOM");
     probe_frames = number("PORT_CHECK_PROBE");
+    move_frames = number("PORT_CHECK_MOVES");
+    next_move = number("PORT_CHECK_FIRST_MOVE");
     checking = 1;
     for (uint32_t i = 0; i < check_count; i++) {
         char address[16];
@@ -458,12 +562,14 @@ static void report(void) {
                              f->compared, f->interrupted, f->wrong, f->other_time, (unsigned long long)f->longest);
     }
     fprintf(stderr, "port check unmarked: %lu\n", unmarked);
+    if (move_frames) fprintf(stderr, "port check moves: up to %lu of %lu, %lu left\n", next_move, move_count, moves_left);
 }
 
 /* The headless runner leaves with _Exit, which skips atexit: the linker sends it here first. */
 void __real__Exit(int status) __attribute__((noreturn));
 void __wrap__Exit(int status) __attribute__((noreturn));
 void __wrap__Exit(int status) {
+    if (moving) siglongjmp(out, 1);
     report();
     fflush(stderr);
     __real__Exit(status);

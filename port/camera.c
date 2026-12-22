@@ -11,6 +11,72 @@
 #define beside     GLOBAL(struct flat, 0x8C31627Cu)   /* from the middle to the side the camera is on: length 1 */
 #define side       GLOBAL(struct flat, 0x8C316274u)   /* a place on that side */
 
+/* ---- shakes --------------------------------------------------------------------------------------------- */
+
+/* A blow or a fall shakes it: R4 says in which way of several. */
+struct shaking { uint32_t times, frames; float height; };
+#define SHAKES 0x000C8729u
+#define SHAKE  0x8C0DA9E0u
+void shake(uint32_t how) {
+    R4 = how;
+    spend(ROUTINE);
+    process_kill_id(32);                           /* one at a time */
+    process_start(SHAKE, 32);
+}
+PORT(8c0da980, 45000) { (void)c; shake(R4); }
+PORT(8c0da9e0, 170) {
+    (void)c;
+    spend(ROUTINE);
+    switch (step_now()) {
+    case 0:
+        R4 = 3 * R4;
+        AR0 = R4 + SHAKES;
+        R5 = VIEW(struct shaking, AR0)->times;
+        R4 = VIEW(struct shaking, AR0)->frames;
+        F6 = VIEW(struct shaking, AR0)->height;
+        break;
+    case 1:
+        F0 = OBJECT(AR6)->position.y = OBJECT(AR6)->position.y - F6;
+        process_sleep(R4, SHAKE, 2);
+        return;
+    default:
+        if (!--R5) {
+            process_end();
+            return;
+        }
+        spend(76);
+    }
+    AR6 = the_camera;
+    F0 = OBJECT(AR6)->position.y = F6 + OBJECT(AR6)->position.y;
+    process_sleep(R4, SHAKE, 1);
+}
+
+/* The camera's own process shows something else for a while, in a finishing move or anywhere but in phase 2. R0 is for
+ * its routine. */
+static void camera_does(uint32_t id, uint32_t routine) {
+    spend(ROUTINE);
+    process_find_id(id);
+    AR1 = routine;
+    spend(ROUTINE);
+    process_restart();
+}
+PORT(8c0a8320, 2600) { camera_does(c->r[4], c->r[5]); }
+void after_finish(uint32_t routine) {
+    spend(ROUTINE);
+    R1 = finishing_move;
+    if (!R1) {
+        R1 = game_phase;
+        if (R1 == 2) return;
+    }
+    uint32_t which = R0;
+    camera_does(18, routine);
+    R0 = which;
+    EDIT(struct process, AR0)->r5 = which;
+    EDIT(struct process, AR0)->ar4 = AR6;
+}
+PORT(8c0a5760, 2700) { (void)c; after_finish(0x8C0A59C0u); }
+PORT(8c0a5800, 2700) { (void)c; after_finish(0x8C0A5900u); }
+
 /* ---- where things are in the picture ------------------------------------------------------------------ */
 
 /* The angle at which the camera would look straight at an object. */

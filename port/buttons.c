@@ -228,18 +228,6 @@ static void find_move_2(kr_ctx *c, uint32_t list) {
 PORT(8c0e3340, 200000) { find_move_1(c, c->r[4]); }
 PORT(8c0e33e0, 200000) { find_move_2(c, c->r[4]); }
 
-/* He gets ready for a move, and looks the same way as before. */
-static void fighter_ready_kept(void) {
-    spend(ROUTINE);
-    R0 = OBJECT(AR6)->flags & MIRRORED;
-    uint32_t mirrored = R0;
-    fighter_ready();
-    R0 = mirrored;
-    R1 = (OBJECT(AR6)->flags & ~(uint32_t)MIRRORED) | mirrored;
-    OBJECT(AR6)->flags = R1;
-}
-PORT(8c0e32a0, 700) { (void)c; fighter_ready_kept(); }
-
 /* The same for fighter AR2, who also stops if he is on the ground. */
 static void fighter_interrupt(void) {
     spend(ROUTINE);

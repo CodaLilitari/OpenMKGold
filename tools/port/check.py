@@ -26,6 +26,8 @@ KATANA = ROOT / "katana-recomp"
 LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c"}
 NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do
 ANGLES = {0x8C08EF80, 0x8C08F000}
+BEGIN_SCRIPT = 0x8C0DC920
+FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
 # small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process, b 0 or 1, a digit itself.
@@ -98,9 +100,15 @@ def leave_the_game(program, registers):
     return found
 
 
+def begin_scripts(program, registers):
+    """the routines that begin the script of a move"""
+    return {routine for routine in program.game for items, _ in registers.graph[routine].values()
+            if any(kind == "c" and targets and BEGIN_SCRIPT in targets for kind, targets in items)}
+
+
 def wrappers(program, registers, work):
     """the C file with one wrapper and one line of the table for each routine"""
-    leave = leave_the_game(program, registers)
+    leave, begin = leave_the_game(program, registers), begin_scripts(program, registers)
     ported = {address: name for address, _, name in table.ported()}
     lines = ['#include "check.h"']
     rows = []
@@ -119,6 +127,7 @@ def wrappers(program, registers, work):
         rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
                     + ("0" if given is None else f'"{given}"')
                     + f", {int(a in leave)}, {sum(1 << bit for bit in taken(registers, a)) if a in leave else 0}"
+                    + f", {int(a in begin)}"
                     + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"
     write_if_changed(path, "\n".join(lines) + "\ncheck_routine check_table[] = {\n" + "\n".join(rows) +
@@ -180,6 +189,7 @@ def run_cases(runner, boot, tracks, cases, settings):
             return case, kept.read_text(encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("KR_", "PORT_CHECK", "MKG_"))}
         env.update(KR_CYCLES=str(cycles), KR_TIMEOUT="3600", KR_WATCH=check_startup.WATCH, KR_DISC=str(tracks), **settings)
+        env["PORT_CHECK_FIRST_MOVE"] = str(FIRST_MOVES.get(case, 0))
         if "KR_LIBFLAC" in os.environ:
             env["KR_LIBFLAC"] = os.environ["KR_LIBFLAC"]
         if script:
@@ -221,6 +231,7 @@ def main(command, argv):
     parser.add_argument("--only", default="", help="addresses with commas: check just these routines")
     parser.add_argument("--random", type=int, default=20000, help="calls with random input for each routine that takes numbers")
     parser.add_argument("--probe", type=int, default=100, help="frames between calls on the running game's objects (0: none)")
+    parser.add_argument("--moves", type=int, default=0, help="frames for each of the moves that fighters make on trial (0: none)")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     args = parser.parse_args(argv)
     work = args.work.resolve()
@@ -240,7 +251,8 @@ def main(command, argv):
     random_notes = [line for line in add_up(logs)[1] if "random input" in line]
     notes = [line for line in add_up(logs)[1] if "random input" not in line]
     totals, more, unmarked = add_up(run_cases(runner, args.boot, args.tracks, cases,
-                                              {**settings, "PORT_CHECK_PROBE": str(args.probe)}))
+                                              {**settings, "PORT_CHECK_PROBE": str(args.probe),
+                                               "PORT_CHECK_MOVES": str(args.moves)}))
     notes += more
     if args.only:
         totals = {a: t for a, t in totals.items() if f"{a:08x}" in args.only.lower()}
