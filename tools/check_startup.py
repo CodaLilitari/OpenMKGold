@@ -12,7 +12,9 @@ Usage:
 
 Environment: KR_LIBFLAC is passed through when set (WSL builds need it to
 read the cdfl-compressed tracks). All other KR_* variables are set by the
-checker itself so a stray environment cannot change a run.
+checker itself so a stray environment cannot change a run. MKG_PORT_EXACT
+makes a runner with the port (docs/port.md) take interrupts at the same
+cycle as one without, so the digests hold for both.
 """
 
 import argparse
@@ -64,7 +66,7 @@ def run_runner(runner, boot, tracks, cycles, script, with_disc=True):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KR_")}
     if "KR_LIBFLAC" in os.environ:
         env["KR_LIBFLAC"] = os.environ["KR_LIBFLAC"]
-    env.update(KR_CYCLES=str(cycles), KR_TIMEOUT="600", KR_WATCH=WATCH)
+    env.update(KR_CYCLES=str(cycles), KR_TIMEOUT="600", KR_WATCH=WATCH, MKG_PORT_EXACT="1")
     if with_disc:
         env["KR_DISC"] = str(tracks)
     if script:

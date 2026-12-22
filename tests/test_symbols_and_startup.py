@@ -34,6 +34,7 @@ class TestSymbolsAndOverrides(unittest.TestCase):
             "native/files-check-us-v1.006.csv",
             "native/backup-us-v1.006.csv",
             "native/pad-us-v1.006.csv",
+            "native/port-us-v1.006.csv",
         ):
             path = ROOT / rel
             self.assertTrue(path.is_file(), f"missing {rel}")

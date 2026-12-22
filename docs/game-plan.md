@@ -57,7 +57,7 @@ Which PC executable to compare against is OpenMK4's first decision (the CD's, if
 Added 21 December 2026, after reading the MK4 arcade program (version 3.0, MAME's `mk4` set) next to Gold's. Gold's own game code is a translation of the arcade's assembly, routine by routine and in the same order. It even keeps the arcade processor's registers, as fixed words in memory (R0 at `0x8C2F3130`, AR0 at `0x8C2F3104`), and its 32-bit word addresses. So for the parts Gold did not rewrite, the arcade program answers "what is this meant to do", down to the constant.
 
 - **What it gave us first:** [seven effects Gold lost](arcade-effects.md), most of them still in its executable.
-- **What it can give the true port:** the intent behind each game routine. A scripted comparison has paired 1,256 of the arcade's 2,358 routines with one of Gold's so far. Some of those pairs rest on weak evidence, so check a pair before relying on it.
+- **What it can give the true port:** the intent behind each game routine. A scripted comparison has paired 1,256 of the arcade's 2,358 routines with one of Gold's so far. [The map](port.md#the-map) lists them and says how strong the evidence is for each.
 - **What it cannot give:** the renderer, which Eurocom wrote anew for the Dreamcast, and everything Gold added.
 
 ## Phase 0: know the disc
@@ -110,6 +110,8 @@ Each library family replaced natively and checked against the baseline, in katan
 
 Added 18 December 2026. These phases carry OpenMKGold from the recompiled baseline to a true native port. True port 1 finishes Phase 3 and can run alongside the start of true port 2.
 
+**On 22 December 2026 Andrei made this the main job**, ahead of new enhancements. [The port](port.md) describes the method, the map and how each replacement is checked. Replacements go in routine by routine, from the bottom of the call graph up, so every version stays playable. The subsystems below are the goals along that way, not separate builds.
+
 ### True port 1: finish SDK and middleware independence
 
 Complete the remaining Phase 3 native replacements, each shadow-verified against the baseline and checked for 0 device traffic, as files, saves and controllers were:
@@ -125,13 +127,17 @@ The C library / libgcc / heap block stays recompiled only while game code is rec
 
 ### True port 2: name and map Eurocom's game code
 
-- Extend `symbols/mkg_us_v1.006.csv` (295 confirmed symbols today) across the game-code range, and divide it into subsystems: startup and main loop, file and asset loading, formats, renderer and camera, fight state machine, combat script interpreter, animation, sound glue, menus and UI, movies, saves and options.
+**Status: under way** (Red, 22 December 2026). All 4,884 routines are in [the map](port.md#the-map), and 4,006 of them (75% of the bytes) have a twin in MK4 PC or the arcade program. Still open: names for the ones without, and the division into subsystems.
+
+- Extend the names across the game-code range (295 confirmed symbols in `symbols/mkg_us_v1.006.csv` before the map), and divide it into subsystems: startup and main loop, file and asset loading, formats, renderer and camera, fight state machine, combat script interpreter, animation, sound glue, menus and UI, movies, saves and options.
 - Cross-reference names and notes from OpenMK4 and mk4decomp where the MK4 engine is shared, matching by behaviour, strings, constants and call shape ([MK4 PC as a reference](#mk4-pc-as-a-reference)). Credit mk4decomp in `NOTICE`.
 - Record each subsystem's inputs, outputs and state, so it can be shadowed.
 
 **Exit:** a subsystem map with named entry points and a replacement order.
 
 ### True port 3: clean-room native game engine, subsystem by subsystem
+
+**Status: started** (Red, 22 December 2026). 113 routines, 1.7% of the bytes, are C: the scheduler's processes, lists, objects, vectors and memory blocks, which everything else stands on. All were [checked call by call](port.md#how-it-is-checked).
 
 Reimplement each subsystem in native C11, in an order that lets each one be verified on its own. A suggested order, to be revised once true port 2 maps the code:
 

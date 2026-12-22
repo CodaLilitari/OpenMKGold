@@ -27,6 +27,11 @@
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
+#ifdef MKG_NO_PORT
+#define MKG_PORT_REVISION 0u
+#else
+#include "../port/mkg_port_revision.h"
+#endif
 #include "mkg_enhancements.h"
 #include "kr/kr_disc.h"
 #include "kr/kr_lib.h"
@@ -218,7 +223,9 @@ __attribute__((constructor)) static void register_player_roster(void) {
 #else
         const uint64_t rules = UINT64_C(0x4d4b475a4f4e4505);
 #endif
-        kr_overlay_register_net_features(rules, roster_net_offer);
+        /* A port that is not the same leaves other values in dead registers,
+         * which the comparison of the two machines would take for a fault. */
+        kr_overlay_register_net_features(rules ^ (uint64_t)MKG_PORT_REVISION << 8, roster_net_offer);
     }
 }
 

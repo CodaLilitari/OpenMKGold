@@ -41,6 +41,8 @@ PAD_C = ROOT / "native" / "mkg_pad.c"
 ENH_CSV = ROOT / "native" / "enhancements-us-v1.006.csv"
 MENU_C = ROOT / "native" / "mkg_menu_online.c"
 ROSTER_C = ROOT / "native" / "mkg_roster.c"
+PORT_CSV = ROOT / "native" / "port-us-v1.006.csv"
+PORT_DIR = ROOT / "port"
 CONTROLS_TXT = ROOT / "play" / "controls.txt"
 CONTROLS_2P_TXT = ROOT / "play" / "controls-2p.txt"
 CONTROLS_2PADS_TXT = ROOT / "play" / "controls-2pads.txt"
@@ -225,6 +227,12 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
         cmd.extend(["--overrides", str(BACKUP_CSV), "--native", str(BACKUP_C)])
     if not getattr(args, "no_native_pad", False):
         cmd.extend(["--overrides", str(PAD_CSV), "--native", str(PAD_C)])
+    if not getattr(args, "no_port", False):
+        cmd.extend(["--overrides", str(PORT_CSV)])
+        for source in sorted(PORT_DIR.glob("*.c")):
+            cmd.extend(["--native", str(source)])
+    elif not args.headless:
+        cmd.extend(["--define", "MKG_NO_PORT"])              # the online rules name the port
     if not getattr(args, "no_enhancements", False):
         cmd.extend(["--overrides", str(ENH_CSV), "--native", str(MENU_C), "--native", str(ROSTER_C)])
         module = getattr(args, "fighter_module", None)
@@ -308,6 +316,8 @@ def main(argv=None) -> int:
     parser.add_argument("--no-native-files", action="store_true", help="disable native gdFs files library")
     parser.add_argument("--no-native-saves", action="store_true", help="disable native VMU bu* saves library")
     parser.add_argument("--no-native-pad", action="store_true", help="disable native Shinobi pd* controller library")
+    parser.add_argument("--no-port", action="store_true",
+                        help="run all of the game's own code recompiled, without the routines rewritten in port/")
     parser.add_argument(
         "--no-enhancements",
         action="store_true",

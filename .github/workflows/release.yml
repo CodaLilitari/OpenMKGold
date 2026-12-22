@@ -96,7 +96,7 @@ jobs:
           cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so.0"
           cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so"
           printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
-          cp -R data docs launcher native play symbols tests tools "$STAGE/"
+          cp -R data docs launcher native play port symbols tests tools "$STAGE/"
           mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
           cp .github/workflows/release.yml "$STAGE/.github/workflows/"
           cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
@@ -234,7 +234,7 @@ jobs:
           strip "$STAGE/OpenMKGold.exe"
           cp "$SDK/bin/SDL3.dll" "$STAGE/SDL3.dll"
           printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
-          cp -R data docs launcher native play symbols tests tools "$STAGE/"
+          cp -R data docs launcher native play port symbols tests tools "$STAGE/"
           mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
           cp .github/workflows/release.yml "$STAGE/.github/workflows/"
           cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
@@ -396,7 +396,7 @@ jobs:
           cp "$SDL" "$STAGE/sdl3/lib/libSDL3.0.dylib"
           cp "$SDL" "$STAGE/sdl3/lib/libSDL3.dylib"
           printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
-          cp -R data docs launcher native play symbols tests tools "$STAGE/"
+          cp -R data docs launcher native play port symbols tests tools "$STAGE/"
           mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
           cp .github/workflows/release.yml "$STAGE/.github/workflows/"
           cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
@@ -525,7 +525,8 @@ jobs:
                                    "native/mkg_arena.h", "native/mkg_skull.h", "native/mkg_special.h", "native/mkg_launcher.h",
                                    "native/mkg_invisibility.h", "native/mkg_harpoon.h", "native/mkg_fork.h",
                                    "native/mkg_freeze_bomb.h", "native/mkg_arcade.h", "docs/arcade-effects.md", "CHANGELOG.md",
-                                   "native/enhancements-us-v1.006.csv",
+                                   "native/enhancements-us-v1.006.csv", "native/port-us-v1.006.csv", "port/mkg_port.h",
+                                   "port/mkg_port_revision.h", "port/process.c", "port/vectors.c", "docs/port.md",
                                    "katana-recomp/LICENSE", ("sdl3/x86_64-w64-mingw32" if windows else "sdl3") + "/include/SDL3/SDL.h"):
                       if not (root / filename).is_file():
                           raise FileNotFoundError(f"Missing {filename} in {archive.name}")

@@ -163,7 +163,7 @@ The lobby screenshots use test rooms and messages on a local server.
 
 ## Developer setup
 
-OpenMKGold is a native PC port. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time. OpenMKGold replaces the file, save and controller libraries with native code.
+OpenMKGold is a native PC port. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) translates Eurocom's SH-4 executable (`1ST_READ.BIN`, 8,019 functions) into C ahead of time. OpenMKGold replaces the file, save and controller libraries with native code, and is rewriting the game's own code in C, [one routine at a time](docs/port.md).
 
 For a source build, install Python 3.10 or newer, a C compiler and SDL3 development files. Keep generated files outside your checkout. If you already have the source, run `git submodule update --init --recursive` after pulling changes. See the [Windows source build](docs/play.md#windows-setup) for the SDL3 package.
 
@@ -219,13 +219,14 @@ The current playable build provides a reference for checking each native replace
 | Disc survey and baseline | Complete | Identify US V1.006, recompile the executable and record the seven scripted reference cases. |
 | SDK and middleware | In progress | Native file, save and controller support is in place. Sound, movies, graphics and system services remain. See the [library boundary](docs/library-boundary.md). |
 | Player features | In progress | Keep setup, widescreen rendering, controls, saves and rollback working through each replacement. |
-| Map the game code | Planned | Extend the [symbol map](symbols/mkg_us_v1.006.csv) and identify the state each subsystem reads and writes. |
-| Replace the game code | Planned | Implement each subsystem in clean-room C and compare its behavior against the reference build. |
+| Map the game code | In progress | All 4,884 routines are listed, and [three quarters of the code](docs/port.md#the-map) is matched with the PC or arcade Mortal Kombat 4. |
+| Replace the game code | Started | 113 routines (1.7% of the code) are [rewritten in C](docs/port.md) and checked call by call against the original. |
 | Retire the recompiled executable | Planned | Build and run the native engine from the player's own assets without recompiled SH-4 code or a Dreamcast hardware model. |
 
 ## Verification tools
 
 - `python3 -B -m unittest discover tests` — offline unit tests (disc wrapper, VMU save parser, symbol map, native override CSVs, and local builder).
+- `python3 -B tools/port check 1ST_READ.BIN TRACKS --work FOLDER`: runs the game with every routine of [the port](docs/port.md#how-it-is-checked) compared with the original, call by call.
 - `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` — verifies all 7 deterministic baseline cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc` (pass `--native` for native-library runners, asserting 0 GD-ROM calls).
 - `python3 -B tools/check_saves.py [--native] RUNNER 1ST_READ.BIN TRACKS` — verifies VMU Save, Load, and Erase byte-for-byte against `data/saves-us-v1.006.json` (with 0 Maple storage frames under `--native`).
 - `python3 -B tools/check_play.py PLAY 1ST_READ.BIN DISC.chd` checks HD rendering, texture replacement and state reload. Add `--online` to exercise the [rollback test](docs/online.md#earlier-rollback-benchmark).
@@ -238,7 +239,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 - **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection and disc-based portraits, and regression tests.
 - **Andrei Kiralv**: project lead
-- **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's
+- **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's; [the port](docs/port.md) of the game's code to C (`port/`, `tools/port/`) and the map of its routines
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots
 - **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), native Shinobi 1.43 `pd*` controller replacement ([`native/mkg_pad.c`](native/mkg_pad.c), `kr_maple_port_read`), hardware MSAA (`--msaa 0|2|4|8`) + true unstretched 16:9 widescreen (`--wide`), `kr_overlay` 2D overlay & UDP relay netplay (`kr_net_relay`) in `katana-recomp`, in-game Main Menu `ONLINE` entry & Lobbies GUI ([`native/mkg_menu_online.c`](native/mkg_menu_online.c), [`tools/lobby_server.py`](tools/lobby_server.py)), expanded Row 5 Hidden Character roster for Goro, Noob Saibot & Sektor ([`native/mkg_roster.c`](native/mkg_roster.c)), original SDL3/OpenGL One-Time Setup GUI & multi-platform CI/release workflow ([`launcher/mkg_setup.c`](launcher/mkg_setup.c)), `kr_state` FPSCR rounding restore, fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), and one-command local builder (`tools/build_gold.py`)
 - **Wren (AI collaborator, via Grok Bot)**: true-port direction in this README and the [game plan](docs/game-plan.md) roadmap (18 December 2026)

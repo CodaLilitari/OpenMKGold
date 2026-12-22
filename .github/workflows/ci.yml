@@ -66,6 +66,7 @@ jobs:
           python3 -B -m unittest discover -s tests
           bash tests/test_roster.sh
           bash tests/test_online.sh
+          bash tests/test_port.sh
           python3 -B -m unittest discover -s katana-recomp/tests
           python3 -B katana-recomp/tools/test_runtime.py --cc gcc
 
@@ -113,6 +114,7 @@ jobs:
           gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
             tests/test_setup_tools.c $(pkg-config --libs sdl3) -o /tmp/test_setup_tools.exe
           /tmp/test_setup_tools.exe
+          CC=gcc bash tests/test_port.sh
 
   test-macos:
     name: macOS arm64 (setup GUI)
@@ -135,3 +137,4 @@ jobs:
           clang -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
             tests/test_setup_tools.c $(pkg-config --libs sdl3) -lm -o /tmp/test_setup_tools
           python3 -c 'import subprocess; subprocess.run(["/tmp/test_setup_tools"], check=True, timeout=30)'
+          CC=clang bash tests/test_port.sh

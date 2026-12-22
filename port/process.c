@@ -1,0 +1,295 @@
+/* The game's processes: the arcade's cooperative scheduler.
+ *
+ * Whatever goes on in the game is a process: a fighter's move, a flame, a menu. It has a routine, an id, a few
+ * registers of its own and a small stack. Once a frame the scheduler runs them all in the order they were made. A
+ * routine goes on from the step it stopped at, and stops by setting LEAVE.
+ *
+ * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
+ */
+#include "mkg_game.h"
+
+enum { PROCESSES = 64, GUARD = 0x12345678, ENDED = -1 };
+
+struct process {
+    uint32_t unused;                               /* 000: the arcade's link to the next one */
+    ref stack;                                     /* 004: top of its own stack, which grows upwards */
+    uint32_t routine;                              /* 008: where it goes on */
+    uint32_t id;                                   /* 00C */
+    int32_t wait;                                  /* 010: frames until then */
+    uint32_t r4, r5, r6, r7;                       /* 014: the registers it keeps */
+    ref ar4, ar5, ar6;                             /* 024 */
+    uint32_t local[21];                            /* 030 */
+    uint32_t step;                                 /* 084: which part of the routine to go on with */
+    uint32_t stack_words[94];                      /* 088 */
+    uint32_t guard;                                /* 200 */
+    int32_t running;                               /* 204: the routine again; 0 for a free slot, ENDED to be freed */
+    int16_t countdown, unused2;                    /* 208: wait, as the scheduler counts it down */
+    uint32_t tag;                                  /* 20C: the id again */
+    uint32_t next;                                 /* 210: address of the next to run */
+};
+_Static_assert(sizeof(struct process) == 0x214, "a process is 532 bytes");
+
+#define SLOTS      0x8C30CF6Cu
+#define live_count GLOBAL(int32_t, 0x8C30CF68u)
+#define run_list   GLOBAL(uint32_t, 0x8C31546Cu)   /* address of the first to run */
+
+static const struct process *process_at(uint32_t address) { return port_view(address); }
+static struct process *process_edit(uint32_t address) { return port_edit(address, sizeof(struct process)); }
+static uint32_t slot(int i) { return SLOTS + (uint32_t)i * sizeof(struct process); }
+
+/* ---- making and ending them -------------------------------------------------------------------- */
+
+/* A new process at the end of the run list, with the id in R2 and its maker's AR4 to AR6 and R4 to R7. AR0 is the
+ * process and carry and zero are clear, or AR0 is 0 and both are set when all the slots are taken. */
+static void process_create(uint32_t routine) {
+    spend(ROUTINE);
+    uint32_t last = run_list;
+    while (last && process_at(last)->next) {
+        last = process_at(last)->next;
+        spend(8);
+    }
+    int i = 0;
+    while (process_at(slot(i))->running) {
+        if (++i == PROCESSES) {
+            AR0 = 0;
+            FLAGS |= CARRY | ZERO;
+            return;
+        }
+        spend(116);
+    }
+    struct process *p = process_edit(slot(i));
+    p->next = 0;
+    if (last) process_edit(last)->next = slot(i);
+    else run_list = slot(i);
+    live_count++;
+
+    AR0 = REF(slot(i));
+    p->stack = R0 = AR0 + offsetof(struct process, stack_words) / 4;
+    p->routine = AR2;
+    p->running = (int32_t)routine;
+    p->id = p->tag = R2;
+    p->wait = p->countdown = 0;
+    p->r4 = R4;
+    p->r5 = R5;
+    p->r6 = R6;
+    p->r7 = R7;
+    p->ar4 = AR4;
+    p->ar5 = AR5;
+    p->ar6 = AR6;
+    memset(p->local, 0, sizeof p->local);
+    p->step = 0;
+    p->guard = GUARD;
+    FLAGS &= ~(uint32_t)(CARRY | ZERO);
+}
+
+/* Takes a process off the run list and frees its slot. */
+static void process_free(uint32_t address) {
+    spend(ROUTINE);
+    struct process *p = process_edit(address);
+    if (run_list == address) {
+        run_list = p->next;
+    } else {
+        int before = 0;
+        while (process_at(slot(before))->next != address) {
+            if (++before == PROCESSES) return;
+            spend(8);
+        }
+        process_edit(slot(before))->next = p->next;
+        spend(28);
+    }
+    p->running = 0;
+    p->next = 0;
+    live_count--;
+}
+
+/* Ends process AR2, if it is one. */
+static void process_kill(void) {
+    spend(ROUTINE);
+    if (process_at(ADDRESS(AR2))->running) process_free(0x8C000000u | ADDRESS(AR2));
+}
+
+/* The running process ends: the scheduler frees it when its routine has returned. */
+static void process_end_self(void) {
+    spend(ROUTINE);
+    if (!process_at(ADDRESS(AR7))->running) return;
+    process_edit(ADDRESS(AR7))->running = ENDED;
+    LEAVE = 1;
+}
+
+static void process_end(void) {
+    spend(ROUTINE);
+    process_end_self();
+    LEAVE = 1;
+}
+
+/* Ends every process but the running one. */
+static void process_kill_others(void) {
+    spend(ROUTINE);
+    for (int i = 0; i < PROCESSES; i++) {
+        if (i) spend(20);
+        if (!process_at(slot(i))->running) continue;
+        AR0 = REF(slot(i));
+        if (AR0 != AR7) process_free(slot(i));
+    }
+}
+
+/* Ends every process whose id is R0 in the bits of R1. AR0 and R2 are left with the last one looked at. */
+static void process_kill_all(void) {
+    spend(ROUTINE);
+    R0 &= R1;
+    for (int i = 0; i < PROCESSES; i++) {
+        if (i) spend(31);
+        if (!process_at(slot(i))->running) continue;
+        AR0 = REF(slot(i));
+        R2 = process_at(slot(i))->id & R1;
+        if (R2 == R0) process_free(slot(i));
+    }
+}
+
+/* Process AR0 starts over with the routine in AR1, on the next frame. */
+static void process_restart(void) {
+    spend(ROUTINE);
+    if (!AR0) return;
+    struct process *p = EDIT(struct process, AR0);
+    p->routine = AR1;
+    p->running = (int32_t)AR1;
+    p->step = 0;
+    p->wait = p->countdown = 1;
+    p->stack = R0 = AR0 + offsetof(struct process, stack_words) / 4;
+}
+
+/* ---- finding them ------------------------------------------------------------------------------ */
+
+/* The first process whose id is R0 in the bits of R1: AR0, with carry set. Carry is clear if there is none, and AR0
+ * and R2 are left with the last one looked at. */
+static void process_find(void) {
+    spend(ROUTINE);
+    R0 &= R1;
+    for (uint32_t at = run_list; at; at = process_at(at)->next) {
+        if (at != run_list) spend(29);
+        if (!process_at(at)->running) continue;
+        AR0 = REF(at);
+        R2 = process_at(at)->id & R1;
+        if (R2 == R0) {
+            set_flag(CARRY, 1);
+            return;
+        }
+    }
+    set_flag(CARRY, 0);
+}
+
+/* The first process whose id is R0 & R1: AR0, with carry set and zero clear, or AR0 = 0 and the other way round. */
+static void process_find_exact(void) {
+    spend(ROUTINE);
+    R0 &= R1;
+    uint32_t found = 0;
+    for (uint32_t at = run_list; at && !found; at = process_at(at)->next) {
+        if (at != run_list) spend(37);
+        if (process_at(at)->running && process_at(at)->id == R0) found = REF(at);
+    }
+    AR0 = found;
+    set_flag(CARRY, found != 0);
+    set_flag(ZERO, found == 0);
+}
+
+/* ---- in one call ------------------------------------------------------------------------------- */
+
+/* The game reaches the routines above through a second set of entry points. */
+static void through(void (*routine)(void)) {
+    spend(ROUTINE);
+    routine();
+}
+
+static void process_start(uint32_t routine, uint32_t id) {
+    AR2 = routine;
+    R2 = id;
+    spend(ROUTINE);
+    process_create(routine);
+}
+
+/* Starts a process in place of any that has its id. R0 to R2 are kept; zero is set if there was no room. */
+static void process_replace(uint32_t routine, uint32_t id) {
+    spend(ROUTINE);
+    uint32_t r0 = R0, r1 = R1, r2 = R2;
+    for (;;) {
+        R0 = id;
+        R1 = 0xFFFF;
+        through(process_find);
+        if (!(FLAGS & CARRY)) break;
+        AR2 = AR0;
+        through(process_kill);
+        spend(29);
+    }
+    process_start(routine, id);
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    set_flag(ZERO, AR0 == 0);
+}
+
+/* Starts a process unless there is one with its id already. */
+static void process_start_once(uint32_t routine, uint32_t id) {
+    spend(ROUTINE);
+    R0 = id;
+    R1 = 0xFFFF;
+    through(process_find);
+    if (!(FLAGS & CARRY)) process_start(routine, id);
+}
+
+/* ---- the running process's stack ----------------------------------------------------------------- */
+
+static void process_push(uint32_t value) {
+    spend(ROUTINE);
+    struct process *self = EDIT(struct process, AR7);
+    *EDIT(uint32_t, self->stack) = value;
+    AR0 = ++self->stack;
+}
+
+static uint32_t process_pop(void) {
+    spend(ROUTINE);
+    struct process *self = EDIT(struct process, AR7);
+    AR0 = --self->stack;
+    return *VIEW(uint32_t, AR0);
+}
+
+/* ---- where they stand in the game ---------------------------------------------------------------- */
+
+PORT(8c087e40, 7900) { process_create(c->r[4]); }
+PORT(8c088020, 24)   { spend(ROUTINE); process_edit(ADDRESS(AR7))->tag = c->r[4]; }
+PORT(8c088280, 600)  { process_free(c->r[4]); }
+PORT(8c088380, 36000) { (void)c; process_kill_others(); }
+PORT(8c088400, 624)  { (void)c; process_kill(); }
+PORT(8c088440, 48)   { (void)c; process_end(); }
+PORT(8c088460, 24)   { (void)c; process_end_self(); }
+PORT(8c0884a0, 1900) { (void)c; process_find(); }
+PORT(8c088560, 2400) { (void)c; process_find_exact(); }
+PORT(8c0887e0, 24)   { (void)c; process_restart(); }
+PORT(8c088880, 12000) { process_replace(c->r[4], c->r[5]); }
+PORT(8c0889c0, 36000) { (void)c; process_kill_all(); }
+
+PORT(8c150a60, 7924) { process_start(c->r[4], c->r[5]); }
+PORT(8c150aa0, 7924) { (void)c; spend(ROUTINE); process_create(AR2); }
+PORT(8c150ac0, 1924) { (void)c; through(process_find); }
+PORT(8c150ae0, 648)  { (void)c; through(process_kill); }
+PORT(8c150b00, 2448) { (void)c; R1 = 0xFFFFFFFFu; spend(ROUTINE); through(process_find_exact); }
+PORT(8c150b20, 2424) { (void)c; through(process_find_exact); }
+PORT(8c150b40, 72)   { (void)c; spend(ROUTINE); through(process_end_self); }
+PORT(8c150b60, 48)   { (void)c; through(process_end_self); }
+PORT(8c150b80, 48)   { (void)c; through(process_restart); }
+PORT(8c150be0, 36024) { (void)c; through(process_kill_all); }
+
+PORT(8c065a20, 1950) {
+    uint32_t r0 = R0, r1 = R1;
+    spend(ROUTINE);
+    R0 = c->r[4];
+    R1 = 0xFFFF;
+    through(process_find);
+    R0 = r0;
+    R1 = r1;
+}
+PORT(8c065ba0, 9900) { process_start_once(c->r[4], c->r[5]); }
+
+PORT(8c065aa0, 24) { process_push(c->fr[4]); }
+PORT(8c065ae0, 24) { c->fr[0] = process_pop(); }
+PORT(8c065b20, 24) { process_push(c->r[4]); }
+PORT(8c065b60, 24) { c->r[0] = process_pop(); }

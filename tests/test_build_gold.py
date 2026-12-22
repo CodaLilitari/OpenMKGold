@@ -182,6 +182,25 @@ class TestBuildGold(unittest.TestCase):
         self.assertEqual(extra, cmd + ["--define", "MKG_EXTRA_FIGHTER", "--native",
                                        str(args.fighter_module.resolve())])
 
+    def test_the_port_is_built_in_unless_left_out(self):
+        from types import SimpleNamespace
+
+        args = SimpleNamespace(headless=False, cc=None, gui=False, sdl=None,
+                               discard_intermediates=False, jobs=1,
+                               no_native_files=False, no_native_saves=False)
+        cmd = build_gold.build_command(args, Path("boot"), Path("scratch"))
+        sources = sorted(str(p) for p in (build_gold.ROOT / "port").glob("*.c"))
+        self.assertGreater(len(sources), 4)
+        self.assertIn(str(build_gold.PORT_CSV), cmd)
+        self.assertEqual([c for c in cmd if c in sources], sources)
+        self.assertNotIn("MKG_NO_PORT", cmd)
+        args.no_port = True
+        cmd = build_gold.build_command(args, Path("boot"), Path("scratch"))
+        self.assertFalse([c for c in cmd if c in sources or c == str(build_gold.PORT_CSV)])
+        self.assertIn("MKG_NO_PORT", cmd)                      # such a build must not meet one with the port online
+        args.headless = True
+        self.assertNotIn("--define", build_gold.build_command(args, Path("boot"), Path("scratch")))
+
     def test_checkout_guard_blocks_repo_paths(self):
         self.assertTrue(build_gold.is_inside(build_gold.ROOT / "sub", build_gold.ROOT))
         with tempfile.TemporaryDirectory() as tmp:

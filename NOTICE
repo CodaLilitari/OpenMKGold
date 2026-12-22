@@ -11,7 +11,9 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   disc-based portraits, and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation; arcade effects (native/mkg_arcade.h, docs/arcade-effects.md),
-  found by reading the MK4 arcade program beside Gold's
+  found by reading the MK4 arcade program beside Gold's; the port of the
+  game's code to C (port/, tools/port/, docs/port.md) and the map of its
+  routines (symbols/mkg_us_v1.006-routines.csv)
   Muse Code (muse-wonder-full-1.0, by Meta): Phase 0 disc survey
   (data/known-files.json, data/disc-files-us.tsv, docs/disc-notes.md,
   tools/mkg_disc.py); Phases 1-2 baseline: headless boot and scripted
@@ -68,7 +70,9 @@ Third-party attribution:
   https://github.com/nathan-casabieille/mk4decomp): nine shared Eurocom MK4
   game-function names carried into symbols/mkg_us_v1.006.csv via
   OpenMK4/symbols/mk4_cd.csv and verified by exact string cross-references in
-  1ST_READ.BIN.
+  1ST_READ.BIN. The mk4decomp column of symbols/mkg_us_v1.006-routines.csv
+  gives its names for the PC twins of 1,410 of the game's routines, by the
+  same way. None of its code is used.
 
 These credits are attribution notices under Section 4(d) of the Apache License,
 Version 2.0, and are covered by the OpenMKGold AI Attribution Addendum
