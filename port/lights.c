@@ -18,8 +18,8 @@ static uint16_t brighter(uint16_t now, uint32_t by) {
     return (uint16_t)(sum > BRIGHTEST ? BRIGHTEST : sum);
 }
 
-/* Adds a colour given as RRGGBB, times 256 or times a number. It then comes from nowhere in particular. */
-static void glow_add(uint32_t colour, uint32_t times) {
+/* Adds a colour given as RRGGBB, that many times. It then comes from nowhere in particular. */
+static void glow_add_times(uint32_t colour, uint32_t times) {
     spend(ROUTINE);
     struct glow *glow = &the_glow;
     glow->red = brighter(glow->red, times * (uint32_t)((int32_t)colour >> 16));
@@ -34,14 +34,16 @@ PORT(8c065c20, 24) {
     for (int i = 0; i < 3; i++) glow->base[i] = c->fr[4 + i];
     glow->position = (struct vector){0, 0, 0};
 }
-PORT(8c065c60, 24) { glow_add(c->r[4], 256); c->r[0] = 0x8C337C60u; }
-PORT(8c065ce0, 24) { glow_add(c->r[4], R0); }
+void glow_add(uint32_t colour) { glow_add_times(colour, 256); }
+PORT(8c065c60, 24) { glow_add(c->r[4]); c->r[0] = 0x8C337C60u; }
+PORT(8c065ce0, 24) { glow_add_times(c->r[4], R0); }
 
 /* The glow comes from an object. */
-PORT(8c065d80, 24) {
+void glow_from(ref object) {
     spend(ROUTINE);
-    if (c->r[4]) the_glow.position = VIEW(struct object, c->r[4])->position;
+    if (object) the_glow.position = VIEW(struct object, object)->position;
 }
+PORT(8c065d80, 24) { glow_from(c->r[4]); }
 
 PORT(8c065dc0, 24) {
     (void)c;
@@ -50,3 +52,17 @@ PORT(8c065dc0, 24) {
     glow->position = (struct vector){0, 0, 0};
     glow->red = glow->green = glow->blue = NEUTRAL;
 }
+
+/* ---- shades -------------------------------------------------------------------------------------------- */
+
+/* The part drawn next is as bright as its motion says: 255 is all of the light there is. */
+void part_shade(ref motion) {
+    spend(ROUTINE);
+    int32_t shade = (int32_t)(GLOBAL(uint32_t, 0x8C337C94u) * MOTION(motion)->shade) >> 8;
+    shade = shade < 0 ? 0 : shade > 256 ? 256 : shade;
+    GLOBAL(int32_t, 0x8C337C80u) = GLOBAL(int32_t, 0x8C337C84u) = shade;
+    uint32_t level = (uint32_t)(shade > 0 ? shade - 1 : 0);
+    GLOBAL(uint32_t, 0x8C337C8Cu) = level;
+    GLOBAL(uint32_t, 0x8C337C88u) = 0xFF000000u | level << 16 | level << 8 | level;
+}
+PORT(8c167ba0, 24) { (void)c; part_shade(AR1); }

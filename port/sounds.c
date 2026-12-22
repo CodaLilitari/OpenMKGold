@@ -1,0 +1,94 @@
+/* Which sounds the game plays when. Playing them is the work of the library behind 8c060a60.
+ *
+ * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
+ */
+#include "mkg_game.h"
+
+void play_sound(kr_ctx *c, int32_t number) {
+    c->r[4] = (uint32_t)number;
+    port_call(c, 0x8C060A60u);
+}
+
+/* The lists have a sound in each word; 0 is none. */
+static int32_t sound_at(uint32_t address) { return *(const int16_t *)port_view(address); }
+static void play_listed(kr_ctx *c, uint32_t list, uint32_t count) {
+    spend(ROUTINE);
+    uint32_t at = list + 4 * R0;
+    if (R0 < count && *(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+}
+PORT(8c12fda0, 100000) { play_listed(c, 0x8C32B4B8u, 51); }
+PORT(8c12fe60, 100000) { play_listed(c, 0x8C32B580u, 122); }
+PORT(8c130040, 100000) { play_listed(c, 0x8C32B764u, 20); }
+void play_from_list(kr_ctx *c, uint32_t which) { R0 = which; play_listed(c, 0x8C32BE30u, 66); }
+PORT(8c130000, 100000) { play_listed(c, 0x8C32BE30u, 66); }
+
+PORT(8c12fd80, 100000) { spend(ROUTINE); play_sound(c, (int16_t)R2); }
+
+/* One of several, by chance: a list that begins with how many there are. */
+static void play_one_of(kr_ctx *c, uint32_t list) {
+    spend(ROUTINE);
+    uint32_t which = random_below(*(const uint32_t *)port_view(list));
+    R0 = *(const uint32_t *)port_view(list + 4 + 4 * which);
+    play_sound(c, (int16_t)R0);
+}
+PORT(8c12fd20, 100000) { play_one_of(c, c->r[4]); }
+PORT(8c1301e0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32BFECu); }
+PORT(8c130200, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C018u); }
+PORT(8c130280, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C094u); }
+PORT(8c130380, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C128u); }
+PORT(8c1303a0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32C138u); }
+
+/* The voice of the fighter AR7, for occasion R0. Each occasion has a table by the kind of voice: a sound for each, or,
+ * if it begins with 0, a list of several to choose from. */
+PORT(8c12ff00, 100000) {
+    spend(ROUTINE);
+    uint32_t character = SELF->character;
+    R1 = (uint32_t)(int32_t)*(const int8_t *)port_view(0x8C32BE18u + (character == 15 ? 10 : character));
+    uint32_t table = AR0 = *(const uint32_t *)port_view(0x8C32BA98u + 4 * R0);
+    R0 = *(const uint32_t *)port_view(table);
+    uint32_t at;
+    if (R0) {
+        at = table + 4 * R1;
+    } else {
+        AR0 = HALVED(table) + 1 + R1;
+        AR0 = *VIEW(uint32_t, AR0);
+        if (!AR0) return;
+        spend(ROUTINE);
+        R0 = random_below(*VIEW(uint32_t, AR0));
+        at = ADDRESS(AR0 + 1 + R0);
+    }
+    if (*(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+}
+
+/* What the fighter AR7 is called: list R0 has a sound for each character. */
+PORT(8c130220, 100000) {
+    spend(ROUTINE);
+    AR0 = *(const uint32_t *)port_view(0x8C32C08Cu + 4 * R0);
+    R1 = SELF->character;
+    uint32_t at = AR0 + 4 * R1;
+    if (*(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+}
+
+/* ---- two sounds that go on for as long as they are wanted -------------------------------------------------- */
+
+#define wanted       GLOBAL(uint32_t, 0x8C32C184u)     /* a bit for each */
+#define first_voice  GLOBAL(uint32_t, 0x8C2E781Cu)     /* the library's number for each while it plays, or 0 */
+#define second_voice GLOBAL(uint32_t, 0x8C2E7820u)
+#define last_voice   GLOBAL(uint32_t, 0x8C2E8958u)     /* its number for the sound it started last */
+
+PORT(8c130080, 24) { (void)c; spend(ROUTINE); wanted |= R0; R1 = wanted; }
+PORT(8c1300e0, 200000) {
+    spend(ROUTINE);
+    if (!first_voice && wanted & 1) {
+        spend(ROUTINE);
+        play_sound(c, (int32_t)(R2 = 505));
+        first_voice = last_voice;
+    }
+    if (!second_voice && wanted & 2) {
+        spend(ROUTINE);
+        play_sound(c, (int32_t)(R2 = 510));
+        second_voice = last_voice;
+    }
+}
+PORT(8c1300c0, 24) { (void)c; spend(ROUTINE); first_voice = 0; }
+PORT(8c130160, 24) { (void)c; spend(ROUTINE); R1 = wanted &= ~2u; second_voice = 0; }

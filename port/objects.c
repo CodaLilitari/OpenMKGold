@@ -22,7 +22,7 @@ static ref motion_create(void) {
     ref motion = store_take(motion_store);
     AR0 = ar0;
     if (motion) {
-        *MOTION(motion) = (struct motion){.owner = AR7};
+        *MOTION(motion) = (struct motion){.shade = AR7};
         spend_clearing(6, 11, 5);
         spend_clearing(13, 11, 5);
         R0 = 0;
@@ -46,83 +46,6 @@ void motion_set_script(ref motion, ref script) {
     MOTION(motion)->next = 0;
     MOTION(motion)->wait = 0;
     R0 = 0;
-}
-
-/* ---- trails: small extra pieces kept on a chain of their own ---------------------------------------- */
-
-#define spare_effects  GLOBAL(ref, 0x8C32FFDCu)
-#define effects_in_use GLOBAL(int32_t, 0x8C335760u)
-
-/* All of them on the spare chain. */
-#define SPARE_EFFECTS 0x000CBFF8u
-enum { EFFECTS = 800, EFFECT_WORDS = 7 };
-static void effects_init(void) {
-    spend(ROUTINE);
-    effects_in_use = 0;
-    *EDIT(int32_t, scratch_a) = -EFFECT_WORDS;
-    ref after = 0;
-    for (int i = EFFECTS - 1; i >= 0; i--) {
-        ref effect = SPARE_EFFECTS + (ref)i * EFFECT_WORDS;
-        *EDIT(ref, effect) = after;
-        after = effect;
-        if (i < EFFECTS - 1 && i) spend(22);
-    }
-    AR0 = SPARE_EFFECTS;
-    AR1 = scratch_a;
-    RC = 0xFFFFFFFFu;
-    IR0 = (uint32_t)-EFFECT_WORDS;
-    spare_effects = R0 = SPARE_EFFECTS;
-}
-
-/* Takes that many effects, or as many as there are, from the spare chain: from AR0 to AR1, and R0 says how many. */
-static void effects_take(uint32_t wanted) {
-    spend(ROUTINE);
-    uint32_t taken = 0;
-    ref effect = AR0 = spare_effects;
-    while (effect) {
-        effects_in_use++;
-        AR1 = effect;
-        uint32_t *words = &GLOBAL(uint32_t, ADDRESS(effect));
-        for (int i = 1; i < EFFECT_WORDS; i++) words[i] = 0;
-        effect = words[0];
-        if (++taken == wanted) {
-            words[0] = 0;
-            break;
-        }
-        if (effect) spend(37);
-    }
-    if (taken) spare_effects = effect;
-    R0 = taken;
-    set_flag(ZERO, !taken);
-}
-
-static void part_add_effects(ref part, uint32_t wanted) {
-    spend(ROUTINE);
-    uint32_t kept = AR1;
-    effects_take(wanted);
-    if (R0) {
-        *EDIT(ref, AR1) = PART(part)->effects;
-        PART(part)->effects = AR0;
-    }
-    AR1 = kept;
-    set_flag(ZERO, !AR0);
-}
-
-static void part_free_effects(ref part) {
-    spend(ROUTINE);
-    ref first = PART(part)->effects;
-    R0 = first;
-    if (!first) return;
-    ref last = first;
-    for (;;) {
-        effects_in_use--;
-        ref next = *VIEW(ref, last);
-        if (!next) break;
-        last = next;
-        spend(15);
-    }
-    *EDIT(ref, last) = spare_effects;
-    spare_effects = R0 = first;
 }
 
 /* ---- parts ------------------------------------------------------------------------------------- */
@@ -161,7 +84,7 @@ void part_free(ref part, ref object) {
         part_free(p->children.last, object);
         spend(19);
     }
-    if (p->effects) part_free_effects(part);
+    if (p->particles) part_free_particles(part);
     ref motion = p->motion;
     set_flag(ZERO, !motion);
     if (motion) {
@@ -174,7 +97,7 @@ void part_free(ref part, ref object) {
 }
 
 /* The object a part belongs to. */
-static ref part_object(ref part) {
+ref part_object(ref part) {
     spend(ROUTINE);
     while (VIEW(struct part, part)->siblings.list) {
         part = VIEW(struct part, part)->siblings.list;
@@ -185,14 +108,13 @@ static ref part_object(ref part) {
 }
 
 /* Writes a part and those below it into the object's table, or out of it. */
-#define keep_hidden_parts GLOBAL(int32_t, 0x8C316240u)
 static void part_forget(ref part, ref object) {
     spend(ROUTINE);
     const struct part *p = VIEW(struct part, part);
     R0 = p->number;
     if ((int32_t)p->number <= 0) return;
     R1 = p->flags;
-    *EDIT(uint32_t, OBJECT(object)->numbered + p->number) = keep_hidden_parts && p->flags & 0x100 ? 0xFFFFFFFFu : 0;
+    *EDIT(uint32_t, OBJECT(object)->numbered + p->number) = finishing_move && p->flags & 0x100 ? 0xFFFFFFFFu : 0;
     for (ref child = R0 = p->children.last; child; child = R0) {
         part_forget(child, object);
         R0 = VIEW(struct part, child)->siblings.previous;
@@ -281,7 +203,8 @@ static void part_add_beside(ref part, ref beside) {
 }
 
 /* A part for one mesh. The mesh begins with a number and flags. */
-static ref part_from_mesh(ref mesh) {
+ref part_from_mesh(ref mesh) {
+    spend(ROUTINE);
     ref part = part_create();
     if (part) {
         uint32_t head = *VIEW(uint32_t, mesh);
@@ -435,7 +358,7 @@ ref part_with(ref object, uint32_t number) {
 }
 
 /* That part's motion as well: AR0 and AR1. Zero is set if either is missing. */
-static void part_and_motion_with(uint32_t number) {
+void part_and_motion_with(uint32_t number) {
     AR0 = part_with(AR6, number);
     if ((int32_t)AR0 <= 0) return;
     AR1 = VIEW(struct part, AR0)->motion;
@@ -460,7 +383,7 @@ ref object_create(void) {
     spend(ROUTINE);
     ref object = store_take(object_store);
     if (object) {
-        *OBJECT(object) = (struct object){.owner = AR7, .scale = {1.0f, 1.0f, 1.0f}};
+        *OBJECT(object) = (struct object){.owner = AR7, .ground = 1.0f, .fall = 1.0f, .depth = 1.0f};
         spend_clearing(21, 15, 6);
         spend_clearing(12, 11, 5);
         R0 = 0;
@@ -470,7 +393,7 @@ ref object_create(void) {
     return object;
 }
 
-static void object_stop(ref object) {
+void object_stop(ref object) {
     spend(ROUTINE);
     R0 = VIEW(struct object, object)->moving.list;
     if (R0) list_remove(object, offsetof(struct object, moving) / 4);
@@ -501,6 +424,14 @@ void object_free(ref object) {
     set_flag(CARRY, 0);
 }
 
+/* AR0 stays what it was. */
+void object_free_quietly(ref object) {
+    spend(ROUTINE);
+    uint32_t ar0 = AR0;
+    object_free(object);
+    AR0 = ar0;
+}
+
 /* Makes the object's table of numbered parts. Zero is set if it has none. */
 int object_number_parts(ref object) {
     spend(ROUTINE);
@@ -526,7 +457,7 @@ int object_number_parts(ref object) {
 }
 
 /* Gives a part a motion if it has none: AR1. */
-static ref part_add_motion(ref part) {
+ref part_add_motion(ref part) {
     spend(ROUTINE);
     R0 = VIEW(struct part, part)->motion;
     if (R0) {
@@ -559,12 +490,11 @@ int object_add_motions(ref object) {
     return ok;
 }
 
-/* ---- where they stand in the game: motions, effects and parts ------------------------------------------ */
+/* ---- where they stand in the game: motions and parts ----------------------------------------------------- */
 
 PORT(8c0666c0, 80) { (void)c; motion_create(); }
 PORT(8c066820, 48) { (void)c; motion_free(AR0); }
 PORT(8c06aa80, 24) { (void)c; motion_set_script(AR1, R0); }
-PORT(8c151120, 600) { (void)c; part_free_effects(AR0); }
 
 PORT(8c0668c0, 110) { (void)c; part_create(); }
 PORT(8c066ac0, 24) { (void)c; part_set_draw_mode(AR0, R0); }
@@ -575,7 +505,7 @@ PORT(8c067040, 3000) { (void)c; part_detach(AR0, AR6); }
 PORT(8c066e80, 3300) { (void)c; spend(ROUTINE); part_detach(AR0, part_object(AR0)); }
 PORT(8c067220, 15000) { (void)c; spend(ROUTINE); part_free(AR0, part_object(AR0)); }
 PORT(8c0682c0, 24) { (void)c; part_set_mesh(AR0, R0); }
-PORT(8c068200, 134) { (void)c; spend(ROUTINE); part_from_mesh(AR1); }
+PORT(8c068200, 134) { (void)c; part_from_mesh(AR1); }
 PORT(8c068400, 20000) { (void)c; parts_from_model(); }
 PORT(8c069fa0, 104) { (void)c; part_add_motion(AR0); }
 PORT(8c06a480, 24) { (void)c; AR0 = part_with(AR6, R0); }
@@ -592,9 +522,6 @@ PORT(8c066de0, 72) { (void)c; part_add_beside(AR0, AR1); }
 PORT(8c068300, 120000) { (void)c; object_change_meshes(); }
 PORT(8c069b60, 12000) { (void)c; part_highest(); }
 PORT(8c069d00, 12000) { (void)c; part_enter(); }
-PORT(8c150da0, 17700) { (void)c; effects_init(); }
-PORT(8c150e80, 6000) { (void)c; effects_take(R0); }
-PORT(8c150fe0, 6000) { (void)c; part_add_effects(AR0, R0); }
 
 /* A part, with those below it, for the object AR6: on the list AR1 and in the object's table. */
 PORT(8c069be0, 12000) {
@@ -619,11 +546,11 @@ PORT(8c069c80, 12000) {
 
 PORT(8c067500, 160) { (void)c; object_create(); }
 PORT(8c067cc0, 18000) { (void)c; object_free(AR0); }
-PORT(8c067c60, 18000) { (void)c; uint32_t ar0 = AR0; spend(ROUTINE); object_free(AR6); AR0 = ar0; }
+PORT(8c067c60, 18000) { (void)c; object_free_quietly(AR6); }
 PORT(8c0671a0, 18000) { (void)c; uint32_t ar0 = AR0; spend(2 * ROUTINE); object_free(part_object(ar0)); AR0 = ar0; }
 PORT(8c067ea0, 18000) { (void)c; spend(ROUTINE); if (R1 == VIEW(struct object, AR0)->kind) object_free(AR0); set_flag(CARRY, 0); }
 PORT(8c067bc0, 72) { (void)c; object_hide(AR0); }
-PORT(8c067c00, 48) { (void)c; spend(ROUTINE); list_remove(AR0, 0); }
+PORT(8c067c00, 48) { (void)c; object_leave_list(AR0); }
 PORT(8c068180, 48) { (void)c; object_stop(AR0); }
 PORT(8c068140, 72) { (void)c; spend(ROUTINE); AR0 = AR6; object_stop(AR0); }
 PORT(8c069da0, 20000) { (void)c; object_number_parts(AR0); }
@@ -637,16 +564,17 @@ PORT(8c067840, 48) { (void)c; spend(ROUTINE); list_prepend(list_7184, AR0); }
 PORT(8c067a80, 48) { (void)c; spend(ROUTINE); list_append(list_7174, AR0); }
 PORT(8c067ae0, 48) { (void)c; spend(ROUTINE); list_prepend(list_7174, AR0); }
 PORT(8c0680e0, 48) { (void)c; spend(ROUTINE); list_append(moving_objects, AR0); }
-PORT(8c067660, 72) { (void)c; spend(2 * ROUTINE); list_append(world_objects, AR6); }
-PORT(8c068080, 72) {
-    (void)c;
+PORT(8c067660, 72) { (void)c; object_show_last(AR6); }
+/* It moves by itself from now on. */
+void object_start(ref object) {
     spend(ROUTINE);
-    R0 = VIEW(struct object, AR6)->moving.list;
+    R0 = VIEW(struct object, object)->moving.list;
     if (R0) return;
-    AR0 = AR6;
+    AR0 = object;
     spend(ROUTINE);
-    list_append(moving_objects, AR0);
+    list_append(moving_objects, object);
 }
+PORT(8c068080, 72) { (void)c; object_start(AR6); }
 
 /* Flat pictures: drawn at depth 1, with flags that say so. */
 static void show_flat(ref list, ref object, uint32_t flags) {
@@ -826,7 +754,7 @@ static void objects_init(void) {
     empty_list(moving_objects, offsetof(struct object, moving) / 4);
     fill_store(part_store, the_parts, PART_SIBLINGS, sizeof(struct part) / 4, 450);
     fill_store(motion_store, the_motions, 0, sizeof(struct motion) / 4, 200);
-    effects_init();
+    particles_init();
     object_create();
     OBJECT(AR0)->kind = 12;
     GLOBAL(ref, 0x8C309A54u) = AR0;
@@ -856,8 +784,14 @@ PORT(8c06aac0, 24) { picture_set_layer(R0); c->r[0] = picture_flags; }
 
 /* ---- small things ---------------------------------------------------------------------------------- */
 
-PORT(8c0666a0, 24) { (void)c; spend(ROUTINE); R0 = 0; set_flag(ZERO, 1); }
-PORT(8c066660, 48) { (void)c; spend(2 * ROUTINE); R0 = 0; set_flag(ZERO, 1); }
+/* The arcade made less of a mess when it had no time for it. The Dreamcast always has: zero is always set. */
+void never_busy(void) {
+    spend(ROUTINE);
+    R0 = 0;
+    set_flag(ZERO, 1);
+}
+PORT(8c0666a0, 24) { (void)c; never_busy(); }
+PORT(8c066660, 48) { (void)c; spend(ROUTINE); never_busy(); }
 PORT(8c067720, 72) {
     spend(ROUTINE);
     uint32_t ar0 = AR0;
@@ -866,21 +800,51 @@ PORT(8c067720, 72) {
     if (!LEAVE) AR0 = ar0;
 }
 
-/* The first part's motion belongs to R0 from now on, and is drawn by another routine. */
+/* The first part is drawn in a shade, R0, from now on. */
 PORT(8c067b40, 24) {
     (void)c;
     spend(ROUTINE);
     struct motion *m = MOTION(PART(OBJECT(AR0)->parts)->motion);
-    m->owner = R0;
+    m->shade = R0;
     m->draw = R0 = 0x8C167BA0u;
 }
-PORT(8c065e00, 24) {
-    (void)c;
+/* The first part of object AR6 is drawn in a size of its own, which its motion says: AR0 and AR1 are the two. */
+void object_sized(void) {
     spend(ROUTINE);
     AR0 = OBJECT(AR6)->parts;
     AR1 = PART(AR0)->motion;
-    R0 = MOTION(AR1)->flags |= 8;
+    R0 = MOTION(AR1)->flags |= SIZED;
 }
+PORT(8c065e00, 24) { (void)c; object_sized(); }
+
+/* An object goes where another one is. */
+void object_go_to(ref object, ref other) {
+    spend(ROUTINE);
+    OBJECT(object)->position = VIEW(struct object, other)->position;
+    F0 = OBJECT(object)->position.z;
+}
+PORT(8c166880, 24) { (void)c; object_go_to(AR6, AR4); }
+
+/* The other fighter's object: AR0. */
+ref opponent_of(ref object) {
+    spend(ROUTINE);
+    return AR0 = object == fighter_1 ? fighter_2 : fighter_1;
+}
+PORT(8c166980, 24) { (void)c; opponent_of(AR6); }
+
+void object_stand_still(ref object) {
+    spend(ROUTINE);
+    OBJECT(object)->velocity = (struct vector){0, 0, 0};
+    R0 = 0;
+}
+PORT(8c166800, 24) { (void)c; object_stand_still(AR6); }
+
+void object_stop_turning(ref object) {
+    spend(ROUTINE);
+    OBJECT(object)->spin = (struct vector){0, 0, 0};
+    R0 = 0;
+}
+PORT(8c166840, 24) { (void)c; object_stop_turning(AR6); }
 PORT(8c065e60, 24) { (void)c; spend(ROUTINE); OBJECT(AR6)->position = *VIEW(struct vector, AR2 + 15); }
 PORT(8c065ec0, 24) { (void)c; spend(ROUTINE); OBJECT(AR0)->angles = (struct vector){0, 0, 0}; }
 

@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-from program import ADDRESS_OF, BASE, ROOT, Program
+from program import ADDRESS_OF, BASE, FP, ROOT, Program
 from registers import Registers
 import table
 
@@ -26,21 +26,27 @@ KATANA = ROOT / "katana-recomp"
 LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c"}
 NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do
 ANGLES = {0x8C08EF80, 0x8C08F000}
-# Routines the cases hardly call are tried on objects of the running game. What each is given in AR0, AR1, AR2, AR6, R0,
-# R1 and the SH-4's r4: o an object, p a part of it, m its model, M the part's motion, t its table of parts, a its
-# animation, z its frame, k its kind, n a small number, l the world's list, c a colour, v numbers, r a routine.
+# Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
+# p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
+# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process. Upper-case registers are the
+# arcade's.
 ON_OBJECTS = {
-    0x8C065C20: ".......", 0x8C065C60: "......c", 0x8C065CE0: "....n.c", 0x8C065D80: "......o", 0x8C065E60: "..vo...",
-    0x8C065EC0: "o......", 0x8C065F00: "......r", 0x8C066220: ".......", 0x8C066440: ".......", 0x8C066B20: "o......",
-    0x8C066C60: "o......", 0x8C066D40: "p..onk.", 0x8C066DC0: "pl.....", 0x8C066DE0: "pp.....", 0x8C066E80: "p..onk.",
-    0x8C066F00: "p..onk.", 0x8C067040: "p..onk.", 0x8C067220: "p..onk.", 0x8C0672A0: "p..onk.", 0x8C067CC0: "o..onk.",
-    0x8C067AE0: "o......", 0x8C067E20: "....k..", 0x8C067EA0: "o..onk.", 0x8C067F00: "....k..", 0x8C068300: ".m.o...", 0x8C068B20: "o......",
-    0x8C068C00: "pv.....", 0x8C068CC0: "pv.....", 0x8C068EC0: "o..o...", 0x8C069800: ".a.oz..", 0x8C069960: "...o...",
-    0x8C069A00: "v..o...", 0x8C069B60: "p....n.", 0x8C069BE0: "pl.o...", 0x8C069C80: "p..o...", 0x8C069D00: "pt.....",
-    0x8C069DA0: "o..onk.", 0x8C06A140: "o..onk.", 0x8C06A180: "...o...", 0x8C06A280: "o..onk.", 0x8C06A3E0: "...on..",
-    0x8C06A500: "...o...", 0x8C06A520: "o..onk.", 0x8C06A5C0: ".M.....", 0x8C06AB60: "o......", 0x8C06ABA0: "o......", 0x8C06ABE0: ".......",
-    0x8C06AC20: ".......", 0x8C06AC60: ".......", 0x8C06ACA0: ".......", 0x8C06ACE0: ".......", 0x8C150DA0: ".......",
-    0x8C150E80: "....n..", 0x8C150FE0: "p...n..",
+    0x8C065C20: "", 0x8C065C60: "r4=c", 0x8C065CE0: "R0=n r4=c", 0x8C065D80: "r4=o", 0x8C065E60: "AR2=v AR6=o",
+    0x8C065EC0: "AR0=o", 0x8C065F00: "r4=r", 0x8C066220: "", 0x8C066440: "", 0x8C066B20: "AR0=o", 0x8C066C60: "AR0=o",
+    0x8C066D40: "AR0=p AR6=o R0=n R1=k", 0x8C066DC0: "AR0=p AR1=l", 0x8C066DE0: "AR0=p AR1=p",
+    0x8C066E80: "AR0=p AR6=o R0=n R1=k", 0x8C066F00: "AR0=p AR6=o R0=n R1=k", 0x8C067040: "AR0=p AR6=o R0=n R1=k",
+    0x8C067220: "AR0=p AR6=o R0=n R1=k", 0x8C0672A0: "AR0=p AR6=o R0=n R1=k", 0x8C067AE0: "AR0=o",
+    0x8C067CC0: "AR0=o AR6=o R0=n R1=k", 0x8C067E20: "R0=k", 0x8C067EA0: "AR0=o AR6=o R0=n R1=k", 0x8C067F00: "R0=k",
+    0x8C068300: "AR1=m AR6=o", 0x8C068B20: "AR0=o", 0x8C068C00: "AR0=p AR1=v", 0x8C068CC0: "AR0=p AR1=v",
+    0x8C068EC0: "AR0=o AR6=o", 0x8C069800: "AR1=a AR6=o R0=z", 0x8C069960: "AR6=o", 0x8C069A00: "AR0=v AR6=o",
+    0x8C069B60: "AR0=p R1=n", 0x8C069BE0: "AR0=p AR1=l AR6=o", 0x8C069C80: "AR0=p AR6=o", 0x8C069D00: "AR0=p AR1=t",
+    0x8C069DA0: "AR0=o AR6=o R0=n R1=k", 0x8C06A140: "AR0=o AR6=o R0=n R1=k", 0x8C06A180: "AR6=o",
+    0x8C06A280: "AR0=o AR6=o R0=n R1=k", 0x8C06A3E0: "AR6=o R0=n", 0x8C06A500: "AR6=o",
+    0x8C06A520: "AR0=o AR6=o R0=n R1=k", 0x8C06A5C0: "AR1=M", 0x8C06AB60: "AR0=o", 0x8C06ABA0: "AR0=o",
+    0x8C06ABE0: "", 0x8C06AC20: "", 0x8C06AC60: "", 0x8C06ACA0: "", 0x8C06ACE0: "", 0x8C073F60: "AR4=o",
+    0x8C12FDA0: "R0=n", 0x8C12FE60: "R0=n", 0x8C130040: "R0=n", 0x8C130080: "R0=n", 0x8C1300E0: "", 0x8C1301E0: "",
+    0x8C130200: "", 0x8C130280: "", 0x8C130380: "", 0x8C1303A0: "", 0x8C136440: "AR6=o R0=n", 0x8C136A80: "AR7=f",
+    0x8C13DC40: "AR7=f R0=n", 0x8C150DA0: "", 0x8C150E80: "R0=n", 0x8C150FE0: "AR0=p R0=n",
 }
 
 
@@ -68,8 +74,26 @@ def generate(program, boot, work):
     return out
 
 
+def taken(registers, routine):
+    """the arguments of a routine, as bits: r4 to r7, then fr4 to fr7"""
+    bits = [q - 4 if q < 8 else q - FP for q in registers.arguments(routine)]
+    return [bit for bit in bits if bit < 8]
+
+
+def leave_the_game(program, registers):
+    """the routines that call the console's libraries"""
+    low, high = table.GAME
+    found = set()
+    for routine in program.game:
+        for items, _ in registers.graph[routine].values():
+            if any(kind == "c" and targets and any(not low <= t < high for t in targets) for kind, targets in items):
+                found.add(routine)
+    return found
+
+
 def wrappers(program, registers, work):
     """the C file with one wrapper and one line of the table for each routine"""
+    leave = leave_the_game(program, registers)
     ported = {address: name for address, _, name in table.ported()}
     lines = ['#include "check.h"']
     rows = []
@@ -86,7 +110,9 @@ def wrappers(program, registers, work):
             given = "angles" if a in ANGLES else "numbers" if ported[a] in NUMBERS else ON_OBJECTS.get(a)
         words = ", ".join(f"0x{k:x}u" for k in keep)
         rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
-                    + (f'"{given}"' if given else "0") + ", 0, 0, 0, 0, 0, 0, 0},")
+                    + ("0" if given is None else f'"{given}"')
+                    + f", {int(a in leave)}, {sum(1 << bit for bit in taken(registers, a)) if a in leave else 0}"
+                    + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"
     write_if_changed(path, "\n".join(lines) + "\ncheck_routine check_table[] = {\n" + "\n".join(rows) +
                      f"\n}};\nconst uint32_t check_count = {len(rows)};\n")
@@ -205,24 +231,12 @@ def main(command, argv):
     logs = run_cases(runner, args.boot, args.tracks, cases[:1], {**settings, "PORT_CHECK_RANDOM": str(args.random)}) \
         if args.random else {}
     random_notes = [line for line in add_up(logs)[1] if "random input" in line]
-    totals, notes, unmarked = {}, [line for line in add_up(logs)[1] if "random input" not in line], 0
-    chosen = args.only
-    for turn in range(8):
-        found, more, lost = add_up(run_cases(runner, args.boot, args.tracks, cases, {
-            **settings, "PORT_CHECK_ONLY": chosen, "PORT_CHECK_PROBE": str(args.probe if not turn else 0)}))
-        notes += more
-        unmarked += lost
-        for address, now in found.items():
-            old = totals.get(address, Total(now.name, 0, 0, 0, 0, 0, 0))
-            totals[address] = Total(now.name, max(old.calls, now.calls), *(x + y for x, y in zip(old[2:6], now[2:6])),
-                                    max(old.longest, now.longest))
-        # A routine that is only called from inside others was never compared by itself: do those alone.
-        inside = ",".join(f"{a:08x}" for a, t in sorted(totals.items()) if t.calls and not t.compared)
-        print(f"Pass {turn + 1}: {sum(t.compared for t in found.values()):,} calls compared, "
-              f"{sum(t.wrong for t in found.values())} differences", flush=True)
-        if not inside or inside == chosen:
-            break
-        chosen = inside
+    notes = [line for line in add_up(logs)[1] if "random input" not in line]
+    totals, more, unmarked = add_up(run_cases(runner, args.boot, args.tracks, cases,
+                                              {**settings, "PORT_CHECK_PROBE": str(args.probe)}))
+    notes += more
+    if args.only:
+        totals = {a: t for a, t in totals.items() if f"{a:08x}" in args.only.lower()}
 
     for line in notes[:40]:
         print(line)

@@ -19,6 +19,7 @@
 typedef uint32_t ref;                              /* a pointer the arcade way: address / 4, 24 bits */
 #define REF(address) (((address) & 0x00FFFFFFu) >> 2)
 #define ADDRESS(r)   ((r) << 2)
+#define HALVED(address) ((ref)((int32_t)(address) >> 2))   /* as the game's own code does it: the top bit stays */
 
 /* Rewinding and online play copy only the 4 KB pages marked as written, so nothing may be written through a pointer
  * that did not come from port_edit. VIEW gives a const pointer to keep that honest. */
@@ -56,12 +57,21 @@ static inline void *port_edit(uint32_t address, uint32_t bytes) {
 #define F1  GLOBAL(float, 0x8C2F3134u)
 #define F2  GLOBAL(float, 0x8C2F3138u)
 #define F3  GLOBAL(float, 0x8C2F313Cu)
+#define F4  GLOBAL(float, 0x8C2F3140u)
+#define F5  GLOBAL(float, 0x8C2F3144u)
+#define F6  GLOBAL(float, 0x8C2F3148u)
+#define F7  GLOBAL(float, 0x8C2F314Cu)
 
+#define SP  REGISTER(0x8C2F30CCu)                  /* top of the software stack, which grows upwards */
 #define IR0 REGISTER(0x8C2F30E4u)                  /* an index register */
 #define RC  REGISTER(0x8C2F30ECu)                  /* the repeat counter: turns a loop has left */
 #define FLAGS REGISTER(0x8C2F3128u)                /* of the last comparison or result */
 enum { CARRY = 1, ZERO = 4 };
 static inline void set_flag(uint32_t flag, int on) { FLAGS = on ? FLAGS | flag : FLAGS & ~flag; }
+
+/* All eight pointers, for a routine that puts them back when it is done: the original has them on the software stack. */
+struct pointers { ref ar[8]; };
+#define POINTERS GLOBAL(struct pointers, 0x8C2F3104u)
 
 /* Set when the running process gives up the CPU. Every routine on the way out then returns at once. */
 #define LEAVE REGISTER(0x8C2F3074u)
@@ -73,13 +83,36 @@ static inline void set_flag(uint32_t flag, int on) { FLAGS = on ? FLAGS | flag :
 static inline void spend(unsigned cycles) { kr_cycles += cycles; }
 #define ROUTINE KR_CYCLES_PER_CALL
 
+/* The arcade's own stack grows upwards. C has no use for it, but some routines hand an address over on it. */
+static inline void stack_push(uint32_t value) {
+    SP++;
+    *EDIT(uint32_t, SP) = value;
+}
+static inline uint32_t stack_pop(void) {
+    uint32_t value = *VIEW(uint32_t, SP);
+    SP--;
+    return value;
+}
+
+static inline struct pointers pointers_push(void) { spend(ROUTINE); return POINTERS; }
+static inline void pointers_pop(struct pointers kept) { spend(ROUTINE); POINTERS = kept; }
+
 /* Calls a routine of the game by its address, recompiled or not. An interrupt waits until the port's routine has
  * returned: taking one here would throw away the C function that is calling. */
+extern uint64_t mkg_port_went_on;                  /* when a routine first went on in another, for tools/port check */
 static inline void port_call(kr_ctx *c, uint32_t routine) {
     uint32_t mask = c->sr & KR_SR_IMASK;
+    uint64_t went_on = mkg_port_went_on;
     c->sr |= KR_SR_IMASK;
     kr_call(c, 0x8C000000u | (routine & 0x00FFFFFFu));
     c->sr = (c->sr & ~KR_SR_IMASK) | mask;
+    mkg_port_went_on = went_on;
+}
+
+/* Goes on in another routine, as the last thing a routine does. Interrupts come in it as ever: nothing waits for it. */
+static inline void port_go_on(kr_ctx *c, uint32_t routine) {
+    if (!mkg_port_went_on) mkg_port_went_on = kr_cycles;
+    kr_call(c, 0x8C000000u | (routine & 0x00FFFFFFu));
 }
 
 /* The game's own check of its lists: it stops the arcade machine. */

@@ -1,4 +1,4 @@
-/* The port's lists, processes, memory blocks and objects (port/) on made-up memory: no game data, no runtime.
+/* The port's C (port/) on made-up memory: no game data, no runtime.
  *
  * tools/port check compares every routine with the original on a real disc. This is for everyone else: it checks that
  * the C does what its comments say, and that every compiler agrees.
@@ -44,6 +44,9 @@ DECLARE(8c065ba0); DECLARE(8c065b20); DECLARE(8c065b60); DECLARE(8c0889c0); DECL
 DECLARE(8c069da0); DECLARE(8c06a020); DECLARE(8c067cc0); DECLARE(8c068400);
 DECLARE(8c069800); DECLARE(8c068ee0); DECLARE(8c069140); DECLARE(8c06a6e0); DECLARE(8c06a920); DECLARE(8c069340);
 DECLARE(8c150da0); DECLARE(8c150fe0); DECLARE(8c151120); DECLARE(8c065dc0); DECLARE(8c065c60);
+DECLARE(8c151300); DECLARE(8c165ee0); DECLARE(8c166000); DECLARE(8c166060); DECLARE(8c165f80); DECLARE(8c0a5080);
+DECLARE(8c137380); DECLARE(8c1372c0); DECLARE(8c136e40); DECLARE(8c138ee0); DECLARE(8c139200); DECLARE(8c12f9e0);
+DECLARE(8c1660c0); DECLARE(8c166160);
 
 /* ---- lists --------------------------------------------------------------------------------------- */
 
@@ -216,7 +219,7 @@ static void objects(void) {
     }
     AR7 = 0x1234;
     ref object = object_create();
-    CHECK(object && OBJECT(object)->owner == 0x1234 && OBJECT(object)->scale.y == 1.0f);
+    CHECK(object && OBJECT(object)->owner == 0x1234 && OBJECT(object)->depth == 1.0f);
     AR1 = MODEL;
     port_8c068400(&c);
     ref root = AR0;
@@ -228,7 +231,7 @@ static void objects(void) {
     CHECK(part_with(object, 1) == root && PART(part_with(object, 3))->position.x == 2.0f);
     CHECK(PART(part_with(object, 3))->siblings.list == part_with(object, 5));
     CHECK(!part_with(object, 4) && FLAGS & ZERO);
-    CHECK(object_add_motions(object) && spare_in(MOTIONS) == 4 && MOTION(PART(root)->motion)->owner == 0x1234);
+    CHECK(object_add_motions(object) && spare_in(MOTIONS) == 4 && MOTION(PART(root)->motion)->shade == 0x1234);
 
     list_append(SHOWN, object);
     part_free(part_with(object, 5), object);                            /* and the 3 below it */
@@ -331,12 +334,20 @@ static void animations(void) {
     CHECK(calls_back == 1 && c.r[4] == 7 && MOTION(motion)->next == SCRIPT + 3);
     object_free(object);
 
-    /* Three effects off the spare chain of 800, and back. */
+    /* Three particles off the spare chain of 800, one step, and back. */
     port_8c150da0(&c);
     ref part = part_create();
     R0 = 3;
     port_8c150fe0(&c);
-    CHECK(AR0 == 0xCBFF8u && PART(part)->effects == AR0 && GLOBAL(ref, 0x8C32FFDCu) == AR0 + 21 && GLOBAL(int32_t, 0x8C335760u) == 3);
+    CHECK(AR0 == 0xCBFF8u && PART(part)->particles == AR0 && GLOBAL(ref, 0x8C32FFDCu) == AR0 + 21 && GLOBAL(int32_t, 0x8C335760u) == 3);
+    struct particle *second = EDIT(struct particle, AR0 + 7);
+    second->velocity = (struct vector){1, 2, 3};
+    for (int i = 0; i < 3; i++) {
+        paused_by = i == 1;
+        AR0 = part;
+        port_8c151300(&c);
+    }
+    CHECK(second->position.x == 2 && second->position.z == 6);
     AR0 = part;
     port_8c151120(&c);
     CHECK(GLOBAL(ref, 0x8C32FFDCu) == 0xCBFF8u && GLOBAL(int32_t, 0x8C335760u) == 0);
@@ -346,6 +357,102 @@ static void animations(void) {
     c.r[4] = 0x7F0010;
     port_8c065c60(&c);
     CHECK(GLOBAL(uint16_t, 0x8C337C60u) == 0xFE00 && GLOBAL(uint16_t, 0x8C337C62u) == 0x8000 && GLOBAL(uint16_t, 0x8C337C64u) == 0x9000);
+}
+
+/* ---- a fight ---------------------------------------------------------------------------------------- */
+
+static void fight(void) {
+    kr_ctx c = {.sr = 0};
+
+    /* Both sides of an online match draw the same numbers. */
+    GLOBAL(uint32_t, 0x8C337B30u) = 0x12345678;
+    GLOBAL(uint32_t, 0x8C337B34u) = 0x9ABCDEF0;
+    static const uint32_t draws[] = {20, 28};
+    for (int i = 0; i < 2; i++) {
+        R0 = 100;
+        port_8c165ee0(&c);
+        CHECK(R0 == draws[i]);
+    }
+    unsigned hits = 0;
+    for (int i = 0; i < 4000; i++) {
+        F0 = 2.0f;
+        port_8c166000(&c);
+        CHECK(F0 >= 0 && F0 <= 2);
+        F0 = 2.0f;
+        port_8c166060(&c);
+        CHECK(F0 >= -2 && F0 <= 2);
+        R0 = 250;
+        port_8c165f80(&c);
+        hits += FLAGS & CARRY;
+    }
+    CHECK(hits > 800 && hits < 1200);
+
+    /* The first fighter on the left, the second on the right, and the camera in front. */
+    fighter_1 = object_create();
+    fighter_2 = object_create();
+    the_camera = object_create();
+    OBJECT(fighter_1)->position = (struct vector){-1, 0, 0};
+    OBJECT(fighter_2)->position = (struct vector){1, -3, 0};
+    OBJECT(the_camera)->position = (struct vector){0, 0, -5};
+    OBJECT(fighter_1)->ground = 0;
+    towards[0] = (struct flat){1, 0};
+    middle = (struct flat){0, 0};
+    GLOBAL(struct flat, 0x8C31627Cu) = (struct flat){0, -1};
+    apart = 2;
+    AR6 = the_camera;
+    port_8c0a5080(&c);
+    CHECK(F4 == 0 && F5 == -7.05f);                                     /* never nearer than that */
+
+    AR7 = REF(PROCESS(2));
+    SELF->opponent = fighter_2;
+    SELF->toward_x = 0xC58A5;
+    SELF->toward_z = 0xC58A6;
+    AR6 = fighter_1;
+    port_8c137380(&c);
+    CHECK(FLAGS & CARRY);
+    port_8c1372c0(&c);
+    CHECK(FLAGS & CARRY);
+    OBJECT(fighter_1)->flags |= MIRRORED;
+    port_8c1372c0(&c);
+    CHECK(!(FLAGS & CARRY));
+
+    /* The first player's block button: a 0 in the arcade's port. Only a player has one. */
+    REGISTER(0x8C2F3078u) = 0xFFFF & ~32u;
+    REGISTER(0x8C2F307Cu) = 0xFFFF;
+    port_8c136e40(&c);
+    CHECK(!(FLAGS & CARRY));
+    GLOBAL(uint32_t, 0x8C33619Cu) = GLOBAL(uint32_t, 0x8C3361A0u) = 1;
+    port_8c136e40(&c);
+    CHECK(FLAGS & CARRY);
+    AR6 = fighter_2;
+    port_8c136e40(&c);
+    CHECK(!(FLAGS & CARRY));
+
+    AR6 = fighter_1;
+    F0 = 0.25f;
+    port_8c138ee0(&c);
+    CHECK(OBJECT(fighter_1)->velocity.x == 0.25f && OBJECT(fighter_1)->velocity.z == 0);
+
+    /* The edge of the arena, 4 from the middle. One step too far, and he is back where he was last inside. */
+    GLOBAL(float, 0x8C3161FCu) = 16;
+    AR2 = fighter_1;
+    AR3 = REF(0x8C3162ACu);
+    OBJECT(fighter_1)->position.x = 3.75f;
+    port_8c12f9e0(&c);
+    CHECK(OBJECT(fighter_1)->position.x == 3.75f && GLOBAL(float, 0x8C3162ACu) == 3.75f * 3.75f);
+    OBJECT(fighter_1)->position.x = 4;
+    port_8c12f9e0(&c);
+    CHECK(OBJECT(fighter_1)->position.x == 3.75f && OBJECT(fighter_1)->velocity.x == 0);
+    OBJECT(fighter_1)->position.y = -2;
+    port_8c139200(&c);
+    CHECK(OBJECT(fighter_1)->position.y == 0);
+
+    /* What is pushed on the arcade's stack comes off it again. */
+    uint32_t sp = SP = 0x60000, ar3 = AR3;
+    port_8c1660c0(&c);
+    AR3 = 0;
+    port_8c166160(&c);
+    CHECK(AR3 == ar3 && SP == sp);
 }
 
 int main(void) {
@@ -365,6 +472,9 @@ int main(void) {
     remember();
     animations();
     only_marked_pages_changed();
-    printf("PASS %u checks of the port's lists, processes, memory blocks, objects and animations\n", checks);
+    remember();
+    fight();
+    only_marked_pages_changed();
+    printf("PASS %u checks of the port's lists, processes, memory blocks, objects, animations and fighters\n", checks);
     return 0;
 }

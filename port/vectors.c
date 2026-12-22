@@ -134,7 +134,7 @@ static const struct trig *trig_of(const struct vector *angles) {
 
 static void rotation_none(struct rotation *r) { *r = (struct rotation){{1, 0, 0, 0, 1, 0, 0, 0, 1}}; }
 
-static void rotation_from_angles(struct rotation *out, const struct vector *angles) {
+static void rotation_make(struct rotation *out, const struct vector *angles) {
     const struct trig *t = trig_of(angles);
     RC = 0xFFFFFFFFu;
     const float *s = t->s, *c = t->c;
@@ -156,8 +156,13 @@ void rotation_from_angles_or_none(struct rotation *out, const struct vector *ang
         F0 = angles->z;
         rotation_none(out);
     } else {
-        rotation_from_angles(out, angles);
+        rotation_make(out, angles);
     }
+}
+
+void rotation_from_angles(ref out, ref angles) {
+    spend(ROUTINE);
+    rotation_make(EDIT(struct rotation, out), VIEW(struct vector, angles));
 }
 
 /* About the upright axis only. */
@@ -166,7 +171,7 @@ static void rotation_upright(struct rotation *out, float s, float c) {
 }
 
 /* The rotation's columns times v: into its frame. */
-static void rotate(struct vector *out, const struct rotation *r, const struct vector *v) {
+static void turn(struct vector *out, const struct rotation *r, const struct vector *v) {
     const float *m = r->m;
     float x = v->x, y = v->y, z = v->z;
     F0 = y * m[7];
@@ -179,12 +184,38 @@ static void rotate(struct vector *out, const struct rotation *r, const struct ve
 void rotate_and_add(struct vector *out, const struct rotation *r, const struct vector *v, const struct vector *add) {
     spend(ROUTINE);
     struct vector turned;
-    rotate(&turned, r, v);
+    turn(&turned, r, v);
     F1 = add->x + turned.x;
     F2 = add->y + turned.y;
     F3 = add->z + turned.z;
     *out = (struct vector){F1, F2, F3};
 }
+
+void rotate(ref to, ref rotation, ref v) {
+    spend(ROUTINE);
+    struct vector *out = VECTOR(to);
+    turn(out, VIEW(struct rotation, rotation), VIEW(struct vector, v));
+    F2 = out->x;
+    F3 = out->y;
+    F1 = out->z;
+}
+
+/* ---- the same as whole routines of the game --------------------------------------------------------- */
+
+float angle_wrap_r0(float angle) { spend(ROUTINE); return F0 = angle_wrap(angle); }
+float cosine_of(float angle)     { spend(ROUTINE); F2 = angle_wrap(angle); return F0 = cosine(F2); }
+float sine_of(float angle)       { spend(ROUTINE); F2 = angle_wrap(angle); return F0 = sine(F2); }
+/* Of the angle in R2: the sine in R0 and the cosine in R1. */
+void sine_and_cosine(void) {
+    spend(ROUTINE);
+    F2 = angle_wrap(F2);
+    F1 = cosine(F2);
+    F0 = sine(F2);
+}
+float direction_of(float x, float z) { spend(ROUTINE); return F0 = direction(x, z); }
+float inverse_of(float number)   { spend(ROUTINE); return F0 = inverse(number); }
+float root_of(float number)      { spend(ROUTINE); return F0 = root(number); }
+float divide_of(float a, float b) { spend(ROUTINE); return F0 = divide(a, b); }
 
 /* ---- where they stand in the game ---------------------------------------------------------------- */
 
@@ -192,24 +223,24 @@ void rotate_and_add(struct vector *out, const struct rotation *r, const struct v
 #define ROTATION(r)    EDIT(struct rotation, r)
 #define ROTATION_IN(r) VIEW(struct rotation, r)
 
-PORT(8c068ae0, 24) { (void)c; spend(ROUTINE); F0 = angle_wrap(F0); }
+PORT(8c068ae0, 24) { (void)c; angle_wrap_r0(F0); }
 
-PORT(8c08e820, 24) { (void)c; spend(ROUTINE); F2 = angle_wrap(F2); F0 = cosine(F2); }
-PORT(8c08e8e0, 24) { (void)c; spend(ROUTINE); F2 = angle_wrap(F2); F0 = sine(F2); }
-PORT(8c08e980, 24) { (void)c; spend(ROUTINE); F2 = angle_wrap(F2); F1 = cosine(F2); F0 = sine(F2); }
-PORT(8c08ea40, 24) { (void)c; spend(ROUTINE); F0 = direction(F2, F3); }
+PORT(8c08e820, 24) { (void)c; cosine_of(F2); }
+PORT(8c08e8e0, 24) { (void)c; sine_of(F2); }
+PORT(8c08e980, 24) { (void)c; sine_and_cosine(); }
+PORT(8c08ea40, 24) { (void)c; direction_of(F2, F3); }
 PORT(8c08ebc0, 24) {
     (void)c;
     spend(ROUTINE);
     struct vector *v = VECTOR(AR0);
     *v = (struct vector){angle_wrap(v->x), angle_wrap(v->y), F0 = angle_wrap(v->z)};
 }
-PORT(8c08ec80, 72) {
-    (void)c;
+void rotation_upright_of(ref out) {
     spend(3 * ROUTINE);
     F2 = angle_wrap(angle_wrap(F2));
-    rotation_upright(ROTATION(AR2), sine(F2), cosine(F2));
+    rotation_upright(ROTATION(out), sine(F2), cosine(F2));
 }
+PORT(8c08ec80, 72) { (void)c; rotation_upright_of(AR2); }
 PORT(8c08ed80, 48) { (void)c; spend(2 * ROUTINE); F0 = length(IN(AR0)); }
 PORT(8c08ede0, 96) {
     (void)c;
@@ -229,7 +260,7 @@ PORT(8c08ee60, 48) {
 
 PORT(8c08ef20, 24) { (void)c; spend(ROUTINE); rotation_none(ROTATION(AR0)); }
 PORT(8c08ef80, 158) { (void)c; rotation_from_angles_or_none(ROTATION(AR0), IN(AR1)); }
-PORT(8c08f000, 134) { (void)c; spend(ROUTINE); rotation_from_angles(ROTATION(AR0), IN(AR1)); }
+PORT(8c08f000, 134) { (void)c; rotation_from_angles(AR0, AR1); }
 
 PORT(8c08fca0, 24) { (void)c; vector_subtract(VECTOR(AR0), IN(AR1), IN(AR2)); }
 PORT(8c08fd20, 24) { (void)c; vector_add(VECTOR(AR0), IN(AR1), IN(AR2)); }
@@ -254,22 +285,13 @@ PORT(8c08ffe0, 24) {
     out->y = F2 = v->y * scale;
     out->z = F0 = v->z * scale;
 }
-PORT(8c090080, 24) {
-    (void)c;
+void vector_negate(ref at) {
     spend(ROUTINE);
-    struct vector *v = VECTOR(AR0);
+    struct vector *v = VECTOR(at);
     *v = (struct vector){-v->x, -v->y, -v->z};
 }
-PORT(8c090320, 24) {
-    (void)c;
-    spend(ROUTINE);
-    struct vector *out = VECTOR(AR0);
-    rotate(out, ROTATION_IN(AR1), IN(AR2));
-    F2 = out->x;
-    F3 = out->y;
-    F1 = out->z;
-    AR1 += 7;
-}
+PORT(8c090080, 24) { (void)c; vector_negate(AR0); }
+PORT(8c090320, 24) { (void)c; rotate(AR0, AR1, AR2); AR1 += 7; }
 PORT(8c090480, 24) { (void)c; rotate_and_add(VECTOR(AR0), ROTATION_IN(AR1), IN(AR2), IN(AR3)); AR1 += 7; }
 PORT(8c090860, 84) { (void)c; spend(ROUTINE); vector_limit(VECTOR(AR0), IN(AR1), F0); }
 PORT(8c090920, 24) {
@@ -280,7 +302,7 @@ PORT(8c090920, 24) {
     octant_table = 0x000C590C;
 }
 
-PORT(8c165a60, 24) { (void)c; spend(ROUTINE); F0 = divide(F0, F1); }
-PORT(8c165ae0, 24) { (void)c; spend(ROUTINE); F0 = inverse(F0); }
-PORT(8c165c00, 24) { (void)c; spend(ROUTINE); F0 = root(F2); }
+PORT(8c165a60, 24) { (void)c; divide_of(F0, F1); }
+PORT(8c165ae0, 24) { (void)c; inverse_of(F0); }
+PORT(8c165c00, 24) { (void)c; root_of(F2); }
 PORT(8c165bc0, 48) { (void)c; spend(2 * ROUTINE); F2 = F0; F0 = root(F2); }

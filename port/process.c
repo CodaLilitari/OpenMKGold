@@ -10,25 +10,6 @@
 
 enum { PROCESSES = 64, GUARD = 0x12345678, ENDED = -1 };
 
-struct process {
-    uint32_t unused;                               /* 000: the arcade's link to the next one */
-    ref stack;                                     /* 004: top of its own stack, which grows upwards */
-    uint32_t routine;                              /* 008: where it goes on */
-    uint32_t id;                                   /* 00C */
-    int32_t wait;                                  /* 010: frames until then */
-    uint32_t r4, r5, r6, r7;                       /* 014: the registers it keeps */
-    ref ar4, ar5, ar6;                             /* 024 */
-    uint32_t local[21];                            /* 030 */
-    uint32_t step;                                 /* 084: which part of the routine to go on with */
-    uint32_t stack_words[94];                      /* 088 */
-    uint32_t guard;                                /* 200 */
-    int32_t running;                               /* 204: the routine again; 0 for a free slot, ENDED to be freed */
-    int16_t countdown, unused2;                    /* 208: wait, as the scheduler counts it down */
-    uint32_t tag;                                  /* 20C: the id again */
-    uint32_t next;                                 /* 210: address of the next to run */
-};
-_Static_assert(sizeof(struct process) == 0x214, "a process is 532 bytes");
-
 #define SLOTS      0x8C30CF6Cu
 #define live_count GLOBAL(int32_t, 0x8C30CF68u)
 #define run_list   GLOBAL(uint32_t, 0x8C31546Cu)   /* address of the first to run */
@@ -41,7 +22,7 @@ static uint32_t slot(int i) { return SLOTS + (uint32_t)i * sizeof(struct process
 
 /* A new process at the end of the run list, with the id in R2 and its maker's AR4 to AR6 and R4 to R7. AR0 is the
  * process and carry and zero are clear, or AR0 is 0 and both are set when all the slots are taken. */
-static void process_create(uint32_t routine) {
+void process_create(uint32_t routine) {
     spend(ROUTINE);
     uint32_t last = run_list;
     while (last && process_at(last)->next) {
@@ -109,14 +90,14 @@ static void process_kill(void) {
 }
 
 /* The running process ends: the scheduler frees it when its routine has returned. */
-static void process_end_self(void) {
+void process_end_self(void) {
     spend(ROUTINE);
     if (!process_at(ADDRESS(AR7))->running) return;
     process_edit(ADDRESS(AR7))->running = ENDED;
     LEAVE = 1;
 }
 
-static void process_end(void) {
+void process_end(void) {
     spend(ROUTINE);
     process_end_self();
     LEAVE = 1;
@@ -200,7 +181,7 @@ static void through(void (*routine)(void)) {
     routine();
 }
 
-static void process_start(uint32_t routine, uint32_t id) {
+void process_start(uint32_t routine, uint32_t id) {
     AR2 = routine;
     R2 = id;
     spend(ROUTINE);

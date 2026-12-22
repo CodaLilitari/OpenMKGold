@@ -11,6 +11,78 @@
 
 struct vector { float x, y, z; };
 struct rotation { float m[9]; };
+struct flat { float x, z; };                       /* a place or a direction on the ground */
+
+/* ---- processes (process.c) ------------------------------------------------------------------------- */
+
+struct process {
+    uint32_t unused;                               /* 000: the arcade's link to the next one */
+    ref stack;                                     /* 004: top of its own stack, which grows upwards */
+    uint32_t routine;                              /* 008: where it goes on */
+    uint32_t id;                                   /* 00C */
+    int32_t wait;                                  /* 010: frames until then */
+    uint32_t r4, r5, r6, r7;                       /* 014: the registers it keeps */
+    ref ar4, ar5, ar6;                             /* 024 */
+    union {                                        /* 030: for whatever its routine wants to keep */
+        uint32_t local[21];
+        float number[21];
+        struct { uint32_t two[2]; struct vector place, velocity; };        /* where what it makes is to be, and how fast */
+        struct { uint32_t frames; struct vector goal, goal_angles; };      /* where the camera is to be, and when */
+        struct {                                   /* a fighter's */
+            ref data;                              /* 30: his own tables, if he does not use those of the program */
+            uint32_t character;                    /* 34 */
+            ref opponent, opponent_process;        /* 38, 3C */
+            ref toward_x, toward_z;                /* 40, 44: where the direction to the opponent is kept */
+            ref list48;                            /* 48 */
+            uint32_t on_landing;                   /* 4C: a routine to call when he reaches the ground, or 0 */
+            uint32_t unknown50[7];
+            uint32_t otherwise;                    /* 6C: what the computer does if nothing comes up */
+            uint32_t unknown70;
+            uint32_t doing;                        /* 74: his move or state, by number */
+        };
+    };
+    uint32_t step;                                 /* 084: which part of the routine to go on with */
+    uint32_t stack_words[94];                      /* 088 */
+    uint32_t guard;                                /* 200 */
+    int32_t running;                               /* 204: the routine again; 0 for a free slot, ENDED to be freed */
+    int16_t countdown, unused2;                    /* 208: wait, as the scheduler counts it down */
+    uint32_t tag;                                  /* 20C: the id again */
+    uint32_t next;                                 /* 210: address of the next to run */
+};
+_Static_assert(sizeof(struct process) == 0x214, "a process is 532 bytes");
+#define SELF EDIT(struct process, AR7)
+
+/* While this is set, only processes with that routine run: whoever paused the game. */
+#define paused_by GLOBAL(uint32_t, 0x8C336970u)
+
+/* The step a process's routine goes on with: 0 at first, and again unless it asks for another. */
+static inline uint32_t step_now(void) {
+    struct process *self = SELF;
+    uint32_t step = self->step;
+    self->step = 0;
+    return step;
+}
+
+/* The running process gives up the CPU for some frames, and goes on in a routine at one of its steps. */
+static inline void process_sleep(uint32_t frames, uint32_t routine, uint32_t step) {
+    struct process *self = SELF;
+    self->routine = routine;
+    self->step = step;
+    AR2 = frames;
+    LEAVE = 1;
+}
+
+void process_create(uint32_t routine);
+void process_start(uint32_t routine, uint32_t id);
+void process_end(void);
+void process_end_self(void);
+
+/* ---- chance (chance.c) ----------------------------------------------------------------------------- */
+
+uint32_t random_below(uint32_t n);
+int   random_chance(uint32_t in_a_thousand);
+float random_float(float limit);
+float random_around(float limit);
 
 /* ---- lists (lists.c) ---------------------------------------------------------------------------- */
 
@@ -43,8 +115,12 @@ struct object {                                    /* something with a place in 
     uint32_t kind;                                 /* 30 */
     uint32_t flags;                                /* 34: MIRRORED, HELD */
     ref model;                                     /* 38 */
-    uint32_t unknown3c[3];                         /* 3C */
-    struct vector scale;                           /* 48 */
+    ref camera;                                    /* 3C: the object it is seen from; 0 for the scene's own */
+    uint32_t state;                                /* 40: a fighter's: what may be done to him */
+    uint32_t hook;                                 /* 44: a routine to call for him every frame, or 0 */
+    float ground;                                  /* 48: the height he stands at */
+    float fall;                                    /* 4C: how much faster he falls every frame */
+    float depth;                                   /* 50: how far away it was drawn last */
     struct vector position;                        /* 54 */
     struct vector angles;                          /* 60 */
     struct vector velocity;                        /* 6C */
@@ -60,7 +136,7 @@ struct part {                                      /* a piece of an object's mod
     uint32_t flags;                                /* 20: ANIMATED */
     ref mesh;                                      /* 24 */
     ref motion;                                    /* 28 */
-    ref effects;                                   /* 2C */
+    ref particles;                                 /* 2C: the part is drawn once for each */
     struct vector position;                        /* 30 */
     struct vector angles;                          /* 3C */
     float unknown48;                               /* 48 */
@@ -70,18 +146,26 @@ enum { PART_SIBLINGS = 4 };                        /* words to a part's link */
 enum { ANIMATED = 0x100 };                         /* the object's animation has angles for it */
 
 struct motion {                                    /* what a part does by itself */
-    uint32_t flags;                                /* 00: MOVES, TURNS */
+    uint32_t flags;                                /* 00: MOVES, TURNS, SIZED */
     ref script;                                    /* 04: meshes to show one after the other */
     ref next;                                      /* 08: where in it */
     int32_t wait;                                  /* 0C: frames until then */
     uint32_t draw;                                 /* 10: routine that draws the part */
-    ref owner;                                     /* 14 */
+    uint32_t shade;                                /* 14: how bright, up to 255; the process that made it at first */
     struct vector velocity;                        /* 18 */
     struct vector spin;                            /* 24 */
-    float unknown30[7];                            /* 30 */
+    float unknown30[6];                            /* 30 */
+    float size;                                    /* 48 */
 };
 _Static_assert(sizeof(struct motion) == 19 * 4, "a motion is 19 words");
-enum { MOVES = 1, TURNS = 2 };
+enum { MOVES = 1, TURNS = 2, SIZED = 8 };
+
+struct particle {                                  /* one of the places a part is drawn at */
+    ref next;
+    struct vector position;
+    struct vector velocity;
+};
+_Static_assert(sizeof(struct particle) == 7 * 4, "a particle is 7 words");
 
 #define OBJECT(r) EDIT(struct object, r)
 #define PART(r)   EDIT(struct part, r)
@@ -113,13 +197,100 @@ void motion_set_script(ref motion, ref script);
 int  object_number_parts(ref object);
 int  object_add_motions(ref object);
 ref  object_find_part(ref object, uint32_t number);
+void object_free_quietly(ref object);
+void object_start(ref object);
+void object_stop(ref object);
+void object_animate(ref object, ref animation, int32_t frame);
+void object_go_to(ref object, ref other);
+void object_stand_still(ref object);
+void object_stop_turning(ref object);
+ref  part_from_mesh(ref mesh);
+ref  part_object(ref part);
+ref  part_add_motion(ref part);
+void part_and_motion_with(uint32_t number);
+void object_sized(void);
+ref  opponent_of(ref object);
+static inline void object_leave_list(ref object) { spend(ROUTINE); list_remove(object, 0); }
+static inline void object_show(ref list, ref object) { spend(ROUTINE); list_prepend(list, object); }
+static inline void object_show_last(ref object) { spend(2 * ROUTINE); list_append(world_objects, object); }
+void never_busy(void);
+
+/* Two of the game's own routines that enhancements stand at. C calls them by address, like recompiled ones. */
+static inline int object_from_script(kr_ctx *c, ref script) {              /* AR0 and AR6; 0, with zero set, if it failed */
+    R0 = script;
+    port_call(c, 0x8C0686E0u);
+    return !LEAVE && !(FLAGS & ZERO);
+}
+static inline void object_show_world(kr_ctx *c, ref object) {
+    AR0 = object;
+    port_call(c, 0x8C067780u);
+}
+
+#define the_camera    GLOBAL(ref, 0x8C309A54u)     /* the object the scene is seen from */
+#define second_camera GLOBAL(ref, 0x8C309A60u)
+#define fighter_1     GLOBAL(ref, 0x8C3162F4u)
+#define fighter_2     GLOBAL(ref, 0x8C3162F8u)
+#define fighter_1_process GLOBAL(ref, 0x8C316304u)
+#define fighter_2_process GLOBAL(ref, 0x8C316308u)
+#define character_1   GLOBAL(uint32_t, 0x8C3162B4u)
+#define character_2   GLOBAL(uint32_t, 0x8C3162BCu)
+
+/* What the frame works out about the two of them. */
+#define apart   GLOBAL(float, 0x8C316284u)         /* the distance on the ground */
+#define middle  GLOBAL(struct flat, 0x8C316288u)   /* the place half way */
+#define towards (&GLOBAL(struct flat, 0x8C316294u)) /* the direction from the first to the second, then back */
+
+#define finishing_move GLOBAL(uint32_t, 0x8C316240u)   /* which one is on, or 0 */
+
+/* ---- fighters (fighters.c) --------------------------------------------------------------------------- */
+
+void fighter_stop(ref object);
+void fighter_stand(ref object);
+void go_towards(float speed);
+int  is_human(ref fighter);
+ref  of_player(ref first, ref second);
+uint32_t opponent_doing(void);
+ref  own_table(uint32_t number);
+
+void frame_show(kr_ctx *c);                        /* animation.c */
+
+/* ---- sounds (sounds.c) ------------------------------------------------------------------------------- */
+
+void play_sound(kr_ctx *c, int32_t number);
+void play_from_list(kr_ctx *c, uint32_t which);
+
+/* ---- the camera (camera.c) --------------------------------------------------------------------------- */
+
+void towards_place(void);
+void camera_forward(float steps);
+
+/* ---- particles (particles.c) ------------------------------------------------------------------------ */
+
+void particles_init(void);
+void part_free_particles(ref part);
+void part_step_particles(ref part);
+void part_add_particles(ref part, uint32_t wanted);
+void particle_place(ref particle, ref at);
+void particle_throw(ref particle, ref velocity);
+void process_place_at(ref process, ref object);
+void process_place_still(ref process);
 
 /* ---- memory blocks (heap.c) ----------------------------------------------------------------------- */
 
 ref  heap_take(uint32_t words);
 void heap_give(ref memory);
 
+/* ---- the glow (lights.c) -------------------------------------------------------------------------------- */
+
+void glow_add(uint32_t colour);
+void glow_from(ref object);
+void part_shade(ref motion);
+
 /* ---- angles and vectors (vectors.c) --------------------------------------------------------------- */
+
+#define QUARTER_TURN 1.5707963705062866f
+#define HALF_TURN    3.1415927410125732f
+#define FULL_TURN    6.2831854820251465f           /* the game also keeps them in variables: */
 
 #define VECTOR(r) EDIT(struct vector, r)
 #define half_turn  GLOBAL(float, 0x8C316410u)
@@ -127,6 +298,8 @@ void heap_give(ref memory);
 #define minus_turn GLOBAL(float, 0x8C316418u)
 #define scratch_a  GLOBAL(ref, 0x8C315544u)        /* two vectors for working out */
 #define scratch_b  GLOBAL(ref, 0x8C315548u)
+#define scratch_rotation GLOBAL(ref, 0x8C315540u)
+#define quarter_turn GLOBAL(float, 0x8C31640Cu)
 
 float angle_wrap(float angle);
 static inline float turn_back(float angle) { return angle < 0.0f ? full_turn : minus_turn; }
@@ -135,5 +308,19 @@ void vector_add(struct vector *out, const struct vector *a, const struct vector 
 void vector_subtract(struct vector *out, const struct vector *a, const struct vector *b);
 void rotation_from_angles_or_none(struct rotation *out, const struct vector *angles);
 void rotate_and_add(struct vector *out, const struct rotation *r, const struct vector *v, const struct vector *add);
+
+/* These are whole routines of the game: they leave the registers as it does, the result in R0 above all. */
+float angle_wrap_r0(float angle);
+float direction_of(float x, float z);              /* 0 along z, a quarter turn along x */
+float sine_of(float angle);                        /* the angle, brought into the turn, is left in R2 */
+float cosine_of(float angle);
+void sine_and_cosine(void);
+float inverse_of(float number);
+float root_of(float number);
+float divide_of(float a, float b);
+void rotation_from_angles(ref out, ref angles);
+void rotate(ref out, ref rotation, ref v);
+void rotation_upright_of(ref out);                 /* by the angle in R2, about the upright axis */
+void vector_negate(ref v);
 
 #endif

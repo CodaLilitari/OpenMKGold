@@ -138,7 +138,7 @@ static void object_settle(ref object) {
 
 /* Gives an object an animation and a frame to go on with. It stays where it stands, whatever the two poses are. */
 #define NO_POSE 0x000BDC7Fu
-static void object_animate(ref object, ref animation, int32_t frame) {
+void object_animate(ref object, ref animation, int32_t frame) {
     spend(ROUTINE);
     const struct animation *a = ANIMATION(animation);
     if (frame >= a->count) game_error();
@@ -212,6 +212,104 @@ static void object_blend(void) {
     }
     spend(ROUTINE);
     F0 = share;
+}
+
+/* ---- a frame at a time ------------------------------------------------------------------------------ */
+
+/* The pose of the frame that AR6 shows. An enhancement looks on. */
+static void pose(kr_ctx *c) { port_call(c, 0x8C068F40u); }
+
+/* The same, with zero set if the frame is past the end. Then it becomes the one just after the last. */
+void frame_show(kr_ctx *c) {
+    spend(ROUTINE);
+    struct object *o = OBJECT(AR6);
+    R0 = (uint32_t)o->frame;
+    AR0 = o->animation;
+    if (!o->animation) return;
+    int32_t count = ANIMATION(AR0)->count;
+    if (o->frame >= count) {
+        o->frame = count;
+        spend(29);
+    } else {
+        pose(c);
+        if (LEAVE) return;
+    }
+    R0 = (uint32_t)o->frame;
+    AR0 = o->animation;
+    set_flag(ZERO, ANIMATION(AR0)->count == o->frame);
+}
+
+/* AR6 is to show frame R1. Carry says whether that was the end of the way. */
+static void frame_set(int ended) {
+    spend(ROUTINE);
+    OBJECT(AR6)->frame = (int32_t)R1;
+    set_flag(CARRY, ended);
+}
+static void frame_set_last(void) {
+    spend(ROUTINE);
+    R1 = (uint32_t)ANIMATION(AR0)->count - 1;
+    frame_set(1);
+}
+/* The next one, unless this is the last already. */
+static void frame_forward(void) {
+    spend(ROUTINE);
+    R1 = (uint32_t)OBJECT(AR6)->frame + 1;
+    if ((int32_t)R1 >= ANIMATION(AR0)->count) frame_set_last();
+    else frame_set(0);
+}
+
+/* Shows the frame and goes on: one forward, two forward, or one back. */
+static void frame_play(kr_ctx *c) {
+    spend(ROUTINE);
+    frame_show(c);
+    if (!LEAVE) frame_forward();
+}
+static void frame_play_fast(kr_ctx *c) {
+    spend(ROUTINE);
+    frame_show(c);
+    if (LEAVE) return;
+    int32_t count = ANIMATION(AR0)->count;
+    R1 = (uint32_t)OBJECT(AR6)->frame + 1;
+    if ((int32_t)R1 < count) R1++;
+    if ((int32_t)R1 >= count) frame_set_last();
+    else frame_set(0);
+}
+static void frame_play_back(kr_ctx *c) {
+    spend(ROUTINE);
+    frame_show(c);
+    if (LEAVE) return;
+    R1 = (uint32_t)OBJECT(AR6)->frame - 1;
+    if ((int32_t)R1 >= 0) {
+        frame_set(0);
+    } else {
+        R1 = 0;
+        frame_set(1);
+    }
+}
+
+/* Goes to a frame and shows it. */
+static void frame_go(kr_ctx *c, uint32_t frame) {
+    spend(ROUTINE);
+    OBJECT(AR6)->frame = (int32_t)frame;
+    frame_show(c);
+}
+
+/* Shows a frame and takes the next, with zero set when that is past the end. */
+static void frame_run(kr_ctx *c) {
+    spend(ROUTINE);
+    pose(c);
+    if (LEAVE) return;
+    struct object *o = OBJECT(AR6);
+    R0 = (uint32_t)++o->frame;
+    AR5 = o->animation;
+    set_flag(ZERO, ANIMATION(AR5)->count == o->frame);
+}
+
+/* An animation from its first frame on. */
+static void animation_begin(ref animation) {
+    OBJECT(AR6)->animation = animation;
+    OBJECT(AR6)->frame = 0;
+    R0 = 0;
 }
 
 /* ---- what parts do by themselves ------------------------------------------------------------------ */
@@ -321,8 +419,8 @@ static void object_set_scripts(void) {
 /* ---- where they stand in the game ------------------------------------------------------------------ */
 
 PORT(8c0692a0, 24) { (void)c; angles_unpack(VECTOR(AR2), R0); }
-PORT(8c068c00, 6000) { (void)c; part_unpack_angles(); }
-PORT(8c068cc0, 6000) { (void)c; part_unpack_places(); }
+PORT(8c068c00, 12000) { (void)c; part_unpack_angles(); }
+PORT(8c068cc0, 12000) { (void)c; part_unpack_places(); }
 PORT(8c069140, 6000) { (void)c; parts_unpack_angles(); }
 
 PORT(8c068dc0, 24) { (void)c; frame_after(AR6, AR0, (int32_t)R0); }
@@ -340,6 +438,59 @@ PORT(8c0690c0, 9000) {
     object_step(1);
     AR6 = ar6;
     set_flag(CARRY, 0);
+}
+
+PORT(8c098ee0, 9000) { frame_show(c); }
+PORT(8c0989e0, 24) { (void)c; frame_set(0); }
+PORT(8c098a60, 24) { (void)c; frame_set(1); }
+PORT(8c098a20, 48) { (void)c; frame_set_last(); }
+PORT(8c098ba0, 72) { (void)c; frame_forward(); }
+PORT(8c098b20, 96) { (void)c; spend(ROUTINE); AR0 = OBJECT(AR6)->animation; frame_forward(); }
+PORT(8c098b60, 9100) { frame_play(c); }
+PORT(8c098ca0, 9100) { frame_play_fast(c); }
+PORT(8c098aa0, 9100) { frame_play_back(c); }
+PORT(8c098e60, 9100) { frame_go(c, R0); }
+PORT(8c098c60, 9100) { spend(ROUTINE); R0 = (uint32_t)OBJECT(AR6)->frame + 1; frame_go(c, R0); }
+PORT(8c098ea0, 9100) { frame_go(c, R5); }
+PORT(8c096860, 9000) { frame_run(c); }
+PORT(8c096820, 9000) { spend(ROUTINE); OBJECT(AR6)->animation = AR5; frame_run(c); }
+PORT(8c0968e0, 9000) {
+    spend(ROUTINE);
+    pose(c);
+    if (!LEAVE) R0 = (uint32_t)--OBJECT(AR6)->frame;
+}
+PORT(8c0a80a0, 100) {
+    spend(2 * ROUTINE);
+    AR0 = AR6;
+    object_stop(AR0);
+    AR0 = c->r[4];
+    animation_begin(AR0);
+}
+
+/* One that goes on by itself. */
+static void animation_run(void) {
+    spend(ROUTINE);
+    animation_begin(AR1);
+    object_start(AR6);
+}
+PORT(8c139be0, 96) { (void)c; animation_run(); }
+PORT(8c0a8140, 120) { spend(ROUTINE); AR1 = c->r[4]; animation_run(); }
+
+/* The fighter and his opponent together, two frames at a time. */
+PORT(8c09e200, 18300) {
+    spend(ROUTINE);
+    frame_play_fast(c);
+    if (LEAVE) return;
+    uint32_t ar5 = AR5, ar6 = AR6;
+    AR6 = SELF->opponent;
+    frame_play_fast(c);
+    if (LEAVE) return;
+    R1 = (uint32_t)OBJECT(AR6)->frame;
+    AR1 = OBJECT(AR6)->animation;
+    AR6 = ar6;
+    AR5 = ar5;
+    R0 = (uint32_t)OBJECT(AR6)->frame;
+    AR0 = OBJECT(AR6)->animation;
 }
 
 PORT(8c069a00, 300) { (void)c; object_displace(AR6, AR0); }

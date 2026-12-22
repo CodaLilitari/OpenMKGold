@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 int mkg_port_exact;
+uint64_t mkg_port_went_on;
 
 /* MKG_PORT_EXACT=1 is for tests: a run then goes cycle for cycle as it does without the port. */
 __attribute__((constructor)) static void read_options(void) {
