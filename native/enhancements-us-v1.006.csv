@@ -52,3 +52,13 @@ address,function
 8c0685e0,mkg_freeze_bomb_spawn
 8c068f40,mkg_smoke_spear_pose
 8c15a1e0,mkg_arena_practice
+8c073640,mkg_arcade_blast
+8c080120,mkg_arcade_organs
+8c0801e0,mkg_arcade_more_organs
+8c08a400,mkg_arcade_winner
+8c09a580,mkg_arcade_prison
+8c09a960,mkg_arcade_steam
+8c118ee0,mkg_arcade_clone
+8c167c40,mkg_arcade_list
+8c168260,mkg_arcade_part
+8c168d60,mkg_arcade_corner

@@ -10,7 +10,8 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   diagnostics, Windows compiler packaging, Meat costume selection and
   disc-based portraits, and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
-  documentation
+  documentation; arcade effects (native/mkg_arcade.h, docs/arcade-effects.md),
+  found by reading the MK4 arcade program beside Gold's
   Muse Code (muse-wonder-full-1.0, by Meta): Phase 0 disc survey
   (data/known-files.json, data/disc-files-us.tsv, docs/disc-notes.md,
   tools/mkg_disc.py); Phases 1-2 baseline: headless boot and scripted

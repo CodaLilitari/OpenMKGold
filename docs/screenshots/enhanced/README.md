@@ -113,6 +113,23 @@ The Linux player ran under Xvfb in WSL. A local test server supplied twelve samp
 | --- | --- |
 | ![Six demo rooms with connection mode, code, delay, rollback and player count](lobbies.png) | ![Demo lobby conversation with the Say field selected](chat.png) |
 
+## Arcade effects
+
+[Arcade effects](../../arcade-effects.md), 640 × 480 at `--scale 1`, from a Linux x64 build of the `arcade-effects` branch after v1.1.6 (player SHA-256 `27802902a9ecbbe1c9fedd97efe699ab6cf8e52332deea2bf74216103be2a8fb`). Whole frames taken with `--shot`, driven by scripted controller input in The Prison (Kode `303-303`). To reach these moments quickly, the runs start from save states with a few words of memory set: Explosive Kombat (bit 4 of `0x8C316268`, as Kode `050-050` sets it), Player 2's health nearly gone (`0x8C31624C`), and for Raiden one round already won (`0x8C31626C`). The two frames without the effects are from the same build with the Options switch off. Numbers count frames from the start of the scripted fight.
+
+| Effects on | Effects off |
+| --- | --- |
+| ![White flash, organs and the winner in the air](arcade-flash.png) | ![The same frame without the effects](arcade-off.png) |
+| Explosive knockout · 121 | The same · 121 |
+| ![Blood across the lens](arcade-lens.png) | ![The same frame without the effects](arcade-off-lens.png) |
+| Blood on the lens · 164 | The same · 164 |
+
+| Raiden's victory pose · 514 | Steam in The Prison · 35 |
+| --- | --- |
+| ![Raiden lit, the arena dark](arcade-raiden.png) | ![Steam from the floor](arcade-steam.png) |
+| Ice clone · 60 | Options |
+| ![Light on the clone's shoulder](arcade-clone.png) | ![The Arcade Effects row](arcade-options.png) |
+
 ## Kombat Zones
 
 [Stage selector and fights](../../arenas.md) from the enhanced Windows player after v1.1.5. The online captures are 640×480 with two local processes, rollback 8 and delay 2. The direct game shows P1 selecting The Ladder at render 3180 and P2 fighting there at 3800. Dry Wind is P2's direct view at 3800. Red rain is P1's view at 3800 after P2 picked the stage through the relay. The Skull is an offline Practice capture at render 3200, 1708×960, widescreen and 4× MSAA, using locally imported MK4 PC data.

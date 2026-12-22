@@ -492,7 +492,8 @@ jobs:
                                    "tools/import_skull.py", "tools/skull_pc.py", "docs/arenas.md", "docs/local-robots.md",
                                    "native/mkg_arena.h", "native/mkg_skull.h", "native/mkg_special.h", "native/mkg_launcher.h",
                                    "native/mkg_invisibility.h", "native/mkg_harpoon.h", "native/mkg_fork.h",
-                                   "native/mkg_freeze_bomb.h", "native/enhancements-us-v1.006.csv",
+                                   "native/mkg_freeze_bomb.h", "native/mkg_arcade.h", "docs/arcade-effects.md",
+                                   "native/enhancements-us-v1.006.csv",
                                    "katana-recomp/LICENSE", ("sdl3/x86_64-w64-mingw32" if windows else "sdl3") + "/include/SDL3/SDL.h"):
                       if not (root / filename).is_file():
                           raise FileNotFoundError(f"Missing {filename} in {archive.name}")

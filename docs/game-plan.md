@@ -52,6 +52,14 @@ What MK4 PC can give us, and what it cannot:
 
 Which PC executable to compare against is OpenMK4's first decision (the CD's, if it is the build mk4decomp matched); use the same one here.
 
+## The arcade program as a reference
+
+Added 21 December 2026, after reading the MK4 arcade program (version 3.0, MAME's `mk4` set) next to Gold's. Gold's own game code is a translation of the arcade's assembly, routine by routine and in the same order. It even keeps the arcade processor's registers, as fixed words in memory (R0 at `0x8C2F3130`, AR0 at `0x8C2F3104`), and its 32-bit word addresses. So for the parts Gold did not rewrite, the arcade program answers "what is this meant to do", down to the constant.
+
+- **What it gave us first:** [seven effects Gold lost](arcade-effects.md), most of them still in its executable.
+- **What it can give the true port:** the intent behind each game routine. A scripted comparison has paired 1,256 of the arcade's 2,358 routines with one of Gold's so far. Some of those pairs rest on weak evidence, so check a pair before relying on it.
+- **What it cannot give:** the renderer, which Eurocom wrote anew for the Dreamcast, and everything Gold added.
+
 ## Phase 0: know the disc
 
 **Status: completed** (Muse Code, 16 December 2026; [handoff](handoff.md#where-things-stand), [disc notes](disc-notes.md)).

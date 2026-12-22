@@ -15,9 +15,20 @@ uint16_t kr_read16_slow(kr_ctx *c, uint32_t a) {
 void kr_write16_slow(kr_ctx *c, uint32_t a, uint16_t v) {
     (void)c; (void)a; (void)v; abort();
 }
+/* The arcade flash sends its quad to the graphics chip through a store queue. */
+static uint32_t queue[8], sent[8][8], sends;
 void kr_write32_slow(kr_ctx *c, uint32_t a, uint32_t v) {
-    (void)c; (void)a; (void)v; abort();
+    (void)c;
+    if (a == 0xff000038u || a == 0xff00003cu) { assert(v == 0x10u); return; }
+    if (a < 0xe0000000u || a > 0xe000001cu) abort();
+    queue[(a & 31u) / 4] = v;
 }
+void kr_pref(kr_ctx *c, uint32_t a) {
+    (void)c;
+    assert(a == 0xe0000000u && sends < 8);
+    memcpy(sent[sends++], queue, sizeof queue);
+}
+void kr_ftrv(kr_ctx *c, int n) { (void)c; assert(!n); }   /* the camera looks straight on */
 uint32_t kr_read32_slow(kr_ctx *c, uint32_t a) {
     (void)c; (void)a; abort();
 }
@@ -1421,11 +1432,11 @@ static void check_zones(void) {
 
     /* No disc in this test. Simulate an already verified local cache, then
      * exercise the same inputs with and without a compatible second copy. */
-    assert(probe && !probe());
+    assert(probe && probe() == MKG_NET_ARCADE_V1);
     shared = MKG_NET_SKULL_V1;
     assert(!skull_available());
     skull_data = calloc(1, SKULL_BYTES);
-    assert(skull_data && probe() == MKG_NET_SKULL_V1);
+    assert(skull_data && probe() == (MKG_NET_SKULL_V1 | MKG_NET_ARCADE_V1));
     shared = 0;
     rs.zone = 1;
     assert(arena_step(&c, 1, 2) && arena_vs_choice() == LADDER);
@@ -1448,6 +1459,237 @@ static void check_zones(void) {
     classic = 0;
     free(skull_data);
     skull_data = NULL;
+    memset(kr_ram, 0, 1u << 24);
+}
+
+/* Stand-ins for the routines under the arcade effects. One of them can be cut
+ * short by an interrupt, at its first instruction or further in. */
+enum { NOWHERE, AT_ENTRY, INSIDE };
+static uint32_t ran[8], task_function, task_id, walked[4], walks;
+static unsigned runs, cut_run, cut;
+static int arcade_run(kr_ctx *c, uint32_t address) {
+    if (cut && runs == cut_run) {
+        c->resume = cut == AT_ENTRY ? address : address + 2;
+        if (cut == AT_ENTRY) { cut = NOWHERE; return 0; }
+        cut = NOWHERE;
+    }
+    assert(runs < 8);
+    ran[runs++] = address;
+    return 1;
+}
+void f_8c073640(kr_ctx *c) { arcade_run(c, 0x8c073640u); }
+void f_8c080120(kr_ctx *c) { arcade_run(c, 0x8c080120u); }
+void f_8c0801e0(kr_ctx *c) { arcade_run(c, 0x8c0801e0u); }
+void f_8c09a580(kr_ctx *c) { arcade_run(c, 0x8c09a580u); }
+void f_8c09a960(kr_ctx *c) { arcade_run(c, 0x8c09a960u); }
+void f_8c150a60(kr_ctx *c) {
+    if (arcade_run(c, 0x8c150a60u)) { task_function = c->r[4]; task_id = c->r[5]; }
+}
+void f_8c08a400(kr_ctx *c) { arcade_run(c, 0x8c08a400u); }
+void f_8c168260(kr_ctx *c) { arcade_run(c, 0x8c168260u); }
+void f_8c168d60(kr_ctx *c) { arcade_run(c, 0x8c168d60u); }
+void f_8c118ee0(kr_ctx *c) {
+    uint32_t light = arcade_at(kr_read32(c, 0x8c2f3114u)) + 60u;
+    kr_write32(c, light, kr_f_bits(arcade_float(c, light) - .05f));
+}
+void f_8c167c40(kr_ctx *c) {   /* from the tail, by the link two words in */
+    uint32_t list = arcade_at(kr_read32(c, 0x8c2f3104u));
+    walks = 0;
+    for (uint32_t o = kr_read32(c, list + 4); o; o = kr_read32(c, arcade_at(o + kr_read32(c, list + 8) + 2)))
+        walked[walks++] = o;
+}
+
+/* What kr_call does once an interrupt has unwound every C frame: pick the
+ * routine up where it stopped, without its hook, then go by the guest's PR. */
+static void arcade_call(kr_ctx *c, void (*hook)(kr_ctx *), uint32_t back) {
+    const uint32_t stack = c->r[15];
+    runs = 0;
+    c->pr = back;
+    hook(c);
+    for (uint32_t at = c->resume; at && at != back; at = c->resume) {
+        c->resume = 0;
+        if (at == 0x8c073640u) mkg_arcade_blast(c);
+        else if (at == 0x8c080120u) mkg_arcade_organs(c);
+        else if (at == 0x8c0801e0u) mkg_arcade_more_organs(c);
+        else if (at == 0x8c09a580u) mkg_arcade_prison(c);
+        else if (at == 0x8c09a960u) mkg_arcade_steam(c);
+        else if (at == 0x8c150a60u) f_8c150a60(c);
+        else assert(at & 2u);
+        if (!c->resume) c->resume = c->pr;
+    }
+    c->resume = 0;
+    assert(!cut && c->r[15] == stack && c->pr == back);
+}
+
+static void check_arcade(void) {
+    enum { LIST = 0x8c600000u, OBJECT = 0x8c600100u, PART = 0x8c600200u, LINKS = 4 };
+    kr_ctx c = {0};
+    c.r[15] = 0x8c00ff80u;
+    classic = online = shared = 0;
+
+    /* The switch, its row in Options, and the agreement online. */
+    static const char *const labels[] = {"Arcade Effects Disabled", "Arcade Effects Enabled"};
+    kr_write32(&c, 0x8c00ee40u, 0x12345678u);
+    for (unsigned on = 0; on < 2; ++on) {
+        kr_write8(&c, ARCADE_ON, (uint8_t)on);
+        assert(arcade_fx(&c) == (int)on);
+        arcade_options_label(&c);
+        assert(kr_read32(&c, ARCADE_LABEL) == ARCADE_TEXT);
+        assert(!strcmp((char *)kr_ram + (ARCADE_TEXT & 0xffffffu), labels[on]));
+    }
+    assert(kr_read32(&c, 0x8c00ee40u) == 0x12345678u);
+    for (unsigned old = 0; old < 2; ++old) {       /* beside an older copy, then in classic mode */
+        online = !old;
+        classic = old;
+        shared = MKG_NET_SKULL_V1;
+        kr_write32(&c, ARCADE_LABEL, 0x8c3377d0u);
+        kr_write32(&c, ARCADE_TEXT, 0);
+        arcade_options_label(&c);
+        assert(!arcade_fx(&c) && arcade_net_offer() == (old ? 0 : MKG_NET_ARCADE_V1));
+        assert(kr_read32(&c, ARCADE_LABEL) == 0x8c3377d0u && !kr_read32(&c, ARCADE_TEXT));
+    }
+    classic = 0;
+    online = 1;
+    shared = MKG_NET_ARCADE_V1;
+    assert(arcade_fx(&c));
+    online = shared = 0;
+
+    /* Steam and organs come once each, in order, wherever an interrupt lands. */
+    kr_write8(&c, ARCADE_BLOOD_ON, 1);
+    static const uint32_t organs[] = {0x8c073640u, 0x8c080120u, 0x8c0801e0u};
+    static const uint32_t steam[] = {0x8c09a580u, 0x8c150a60u};
+    for (unsigned kind = NOWHERE; kind <= INSIDE; ++kind) {
+        for (cut_run = 0; cut_run < 3; ++cut_run) {
+            cut = kind;
+            arcade_call(&c, mkg_arcade_blast, 0x8c081b7eu);
+            assert(runs == 3 && !memcmp(ran, organs, sizeof organs));
+        }
+        for (cut_run = 0; cut_run < 2; ++cut_run) {
+            cut = kind;
+            task_function = task_id = 0;
+            arcade_call(&c, mkg_arcade_prison, 0x8c08c0deu);
+            assert(runs == 2 && !memcmp(ran, steam, sizeof steam));
+            assert(task_function == 0x8c09a960u && task_id == 0x80u);
+        }
+    }
+    cut = NOWHERE;
+    arcade_call(&c, mkg_arcade_steam, 0x8c150000u);       /* the task itself */
+    assert(runs == 1 && ran[0] == 0x8c09a960u);
+    arcade_call(&c, mkg_arcade_blast, 0x8c074000u);       /* blood from anything else */
+    assert(runs == 1);
+    kr_write8(&c, ARCADE_BLOOD_ON, 0);
+    arcade_call(&c, mkg_arcade_blast, 0x8c081b7eu);
+    assert(runs == 1);
+    kr_write8(&c, ARCADE_BLOOD_ON, 1);
+    kr_write8(&c, ARCADE_ON, 0);
+    arcade_call(&c, mkg_arcade_blast, 0x8c081b7eu);
+    assert(runs == 1);
+    arcade_call(&c, mkg_arcade_prison, 0x8c08c0deu);
+    assert(runs == 1);
+
+    /* The winner's two leftovers, and the clone's light after its 75 ticks. */
+    for (unsigned on = 0; on < 2; ++on) {
+        kr_write8(&c, ARCADE_ON, (uint8_t)on);
+        kr_write32(&c, 0x8c2f3140u, 1);
+        kr_write32(&c, 0x8c2f3144u, 7);
+        arcade_call(&c, mkg_arcade_winner, 0x8c08a000u);
+        assert(kr_read32(&c, 0x8c2f3140u) == !on && kr_read32(&c, 0x8c2f3144u) == (on ? 0u : 7u));
+        kr_write32(&c, 0x8c2f3114u, (OBJECT & 0xffffffu) >> 2);
+        kr_write32(&c, OBJECT + 60, kr_f_bits(1.f));
+        for (unsigned tick = 0; tick < 75; ++tick) mkg_arcade_clone(&c);
+        float light = arcade_float(&c, OBJECT + 60);
+        assert(on ? light > .895f && light < .897f : light < 0);
+    }
+
+    /* A list with a flash in it is drawn from its other end. */
+    uint32_t o[3];
+    for (unsigned i = 0; i < 3; ++i) o[i] = ((0x8c601000u + 0x100u * i) & 0xffffffu) >> 2;
+    for (unsigned i = 0; i < 3; ++i) {
+        kr_write32(&c, arcade_at(o[i] + LINKS), i < 2 ? o[i + 1] : 0);
+        kr_write32(&c, arcade_at(o[i] + LINKS + 2), i ? o[i - 1] : 0);
+    }
+    kr_write32(&c, LIST, o[0]);
+    kr_write32(&c, LIST + 4, o[2]);
+    kr_write32(&c, LIST + 8, LINKS);
+    for (unsigned flash = 0; flash < 2; ++flash) {
+        kr_write32(&c, arcade_at(o[1]) + 56, flash ? (ARCADE_FLASH & 0xffffffu) >> 2 : 0);
+        for (unsigned draws = 0; draws < 2; ++draws) {
+            kr_write32(&c, 0x8c2f3130u, draws ? 0x8c167da0u : 0x8c06b680u);
+            kr_write32(&c, 0x8c2f3104u, (LIST & 0xffffffu) >> 2);
+            for (unsigned again = 0; again < 2; ++again) {     /* cut at its first instruction */
+                kr_write32(&c, ARCADE_DRAWING, o[again]);
+                mkg_arcade_list(&c);
+                assert(walks == 3 && walked[1] == o[1] && walked[0] == o[flash && draws ? 0 : 2]);
+            }
+        }
+    }
+    assert(kr_read32(&c, LIST) == o[0] && kr_read32(&c, LIST + 4) == o[2]);
+
+    /* The quad: white at FF doubles the picture, and 70 dims it. */
+    uint32_t object = arcade_at(o[1]);
+    kr_write32(&c, 0x8c223d88u, 0x8c600300u);
+    kr_write32(&c, 0x8c600300u, 0x10000000u);
+    kr_write32(&c, 0x8c2f3104u, (PART & 0xffffffu) >> 2);
+    kr_write32(&c, 0x8c2f3118u, o[1]);
+    static const struct { uint32_t rgb555, bright, color; } tint[] = {
+        {0x7fff, 0xff, 0xffffffffu}, {0x7fe0, 0xff, 0xffffff00u}, {0x7c00, 0xff, 0xffff0000u}, {0x7fff, 0x70, 0xff707070u}
+    };
+    for (unsigned i = 0; i < 4; ++i) {
+        kr_write32(&c, ARCADE_FLASH + 28, tint[i].rgb555 << 16);
+        kr_write32(&c, ARCADE_FLASH - 40, tint[i].bright);
+        kr_write32(&c, 0x8c2f3118u, (OBJECT & 0xffffffu) >> 2);     /* something else first */
+        arcade_call(&c, mkg_arcade_part, 0x8c1681dau);
+        assert(!sends);
+        kr_write32(&c, 0x8c2f3118u, o[1]);
+        for (unsigned again = 0; again < 2; ++again) arcade_call(&c, mkg_arcade_part, 0x8c1681dau);
+        assert(sends == 5 && sent[0][0] == 0x80000000u && sent[4][0] == 0xf0000000u);
+        for (unsigned v = 1; v < 5; ++v) assert(sent[v][3] == kr_f_bits(1.f) && sent[v][6] == tint[i].color);
+        assert(kr_read32(&c, ARCADE_DRAWING) == object);
+        sends = 0;
+    }
+    kr_write32(&c, 0x8c600300u, 0x8c700000u);                      /* the list is not open */
+    kr_write32(&c, ARCADE_DRAWING, 0);
+    arcade_call(&c, mkg_arcade_part, 0x8c1681dau);
+    assert(!sends);
+
+    /* Blood nearer than Gold draws: a drop moves out and grows, so that it looks
+     * the same. Leave it alone if it is far, on the HUD, unmarked or switched off. */
+    kr_write32(&c, 0x8c2f3118u, (OBJECT & 0xffffffu) >> 2);
+    kr_write32(&c, OBJECT + 48, 0xc1);
+    for (unsigned i = 0; i < 6; ++i) {
+        static const float at[3] = {.2f, -.1f, .5f};
+        for (unsigned j = 0; j < 12; ++j)
+            kr_write32(&c, j < 3 ? ARCADE_POSITION + 4*j : ARCADE_ROTATION + 4*(j - 3), kr_f_bits(j < 3 ? at[j] : .4f));
+        if (i == 1) kr_write32(&c, ARCADE_POSITION + 8, kr_f_bits(3.f));
+        kr_write32(&c, OBJECT + 52, i == 2 ? 2 : 0);
+        kr_write32(&c, PART + 32, i == 3 ? 0 : 0x80);
+        kr_write8(&c, ARCADE_BLOOD_ON, i != 4);
+        arcade_call(&c, mkg_arcade_part, i == 5 ? 0x8c168cc4u : 0x8c1681dau);   /* 5: a part of a part */
+        float x = arcade_float(&c, ARCADE_POSITION), z = arcade_float(&c, ARCADE_POSITION + 8);
+        float turn = arcade_float(&c, ARCADE_ROTATION + 32);
+        if (!i) assert(fabsf(z - 1.25f) < 1e-5f && fabsf(x - .5f) < 1e-5f && fabsf(turn - 1.f) < 1e-5f);
+        else assert(z == (i == 1 ? 3.f : .5f) && x == .2f && turn == .4f);
+        assert(!kr_read32(&c, ARCADE_DRAWING));
+    }
+
+    /* Splats are sprites. Their corners go in front of Gold's HUD, whatever was
+     * in the scratch before: at start-up it holds text. */
+    kr_write8(&c, ARCADE_BLOOD_ON, 1);
+    kr_write32(&c, PART + 32, 0x280);
+    c.fr[4] = kr_f_bits(.1f); c.fr[5] = kr_f_bits(.2f); c.fr[6] = kr_f_bits(.5f);
+    c.r[4] = 0x8c600400u;
+    arcade_call(&c, mkg_arcade_part, 0x8c1681dau);
+    assert(kr_read32(&c, ARCADE_DRAWING) == 1);
+    c.r[0] = 9;
+    arcade_call(&c, mkg_arcade_corner, 0x8c169fb0u);
+    assert(!runs && !c.r[0] && fabsf(arcade_float(&c, 0x8c600400u) - 422.4f) < 1e-3f);
+    assert(fabsf(arcade_float(&c, 0x8c600404u) - 444.8f) < 1e-3f && fabsf(arcade_float(&c, 0x8c600408u) - 6.2f) < 1e-3f);
+    c.fr[6] = kr_f_bits(.05f);
+    arcade_call(&c, mkg_arcade_corner, 0x8c169fb0u);
+    assert(!runs && c.r[0] == 1);
+    kr_write32(&c, ARCADE_DRAWING, 0x41474553u);
+    arcade_call(&c, mkg_arcade_corner, 0x8c169fb0u);
+    assert(runs == 1);
     memset(kr_ram, 0, 1u << 24);
 }
 
@@ -1488,6 +1730,7 @@ int main(void) {
     kr_ram = calloc(1, 1u << 24);
     assert(kr_ram);
     check_zones();
+    check_arcade();
     for (int network = 0; network < 2; ++network) {
         online = network;
         for (int p = 0; p < 2; ++p) {

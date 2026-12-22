@@ -20,7 +20,7 @@ Anything every Katana game can use goes to [katana-recomp](https://github.com/Co
 
 No retail game data: no disc images, no files extracted from the disc (executables, models, textures, sound banks, movies, streams, drivers), no CDDA audio, and nothing converted from them (a texture saved as a PNG is still the texture). **Recompiler output is derived from the game's code: generate it locally under `generated/` and never commit it.**
 
-The same goes for **MK4 PC**, which this project uses as a reference: no installer, no executable, no data files and nothing converted from them. Findings from it (addresses, formats, behaviour, names) go in `docs/` like any other evidence.
+The same goes for **MK4 PC** and the **MK4 arcade ROMs**, which this project uses as references: no installer, no executable, no ROM images, no data files, and nothing converted from them, program listings and pictures of the arcade game included. Findings from them (addresses, formats, behaviour, names) go in `docs/` like any other evidence.
 
 Screenshots of our build running are documentation, not game data, and are welcome; keep them in `docs/screenshots/` with a note of how each was made. Code, documentation, hashes, addresses, sizes and short identifying strings are fine. `.gitignore` blocks the common extensions, but check what you stage anyway.
 
@@ -41,6 +41,7 @@ Settled on 16 December 2026: Andrei chose the US V1.006 disc (`T-9701N`, IP.BIN 
 - Addresses in any other release get its version as a prefix (`v1.xxx:0x8C010000`), once we have one.
 - Addresses inside other files get the file as a prefix (`FILE.EXT+0x1234`, a file offset) until we know how and where the file is loaded.
 - Addresses in MK4 PC are always prefixed with the file and marked as PC: `MK4.EXE 0x00401000 (PC)`. Never leave a PC address bare.
+- Addresses in the MK4 arcade program are word addresses and are always marked as arcade: `0x1D5EE (arcade)`, or in a table column that says so. The version is in [arcade effects](docs/arcade-effects.md#where-they-come-from).
 - Disc positions are LBAs of the V1.006 GD-ROM.
 
 ## Evidence

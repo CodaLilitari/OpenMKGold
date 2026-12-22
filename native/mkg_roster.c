@@ -146,6 +146,7 @@ static int roster_initialized;
 #include "mkg_cyber.h"
 #include "mkg_special.h"
 #include "mkg_harpoon.h"
+#include "mkg_arcade.h"
 
 static unsigned portrait_tex[SMOKE_SLOT];
 static unsigned purple_tex, human_tex, flip_tex, meat_tex;
@@ -200,6 +201,10 @@ static void register_roster_state(void) {
     kr_state_block("mkg-robot-audio", &robot_audio, sizeof robot_audio, KR_STATE_HOST);
 }
 
+static uint8_t roster_net_offer(void) {
+    return arena_net_offer() | arcade_net_offer();
+}
+
 /* Both blocks must precede kr_play's rollback ring. The mixer resets its
  * callback during startup, so attach that only when the roster goes live. */
 __attribute__((constructor)) static void register_player_roster(void) {
@@ -213,7 +218,7 @@ __attribute__((constructor)) static void register_player_roster(void) {
 #else
         const uint64_t rules = UINT64_C(0x4d4b475a4f4e4505);
 #endif
-        kr_overlay_register_net_features(rules, arena_net_offer);
+        kr_overlay_register_net_features(rules, roster_net_offer);
     }
 }
 
@@ -256,6 +261,7 @@ void mkg_options_blood(kr_ctx *c) {
 /* Let the game lay out, highlight and draw the row with its own font. All
  * other rows keep using the shared format buffer. Preserve Blood Disabled. */
 void mkg_options_refresh(kr_ctx *c) {
+    arcade_options_label(c);
     if (kr_overlay_classic_mode() || !kr_read8(c, RAM_BLOOD_ON)) {
         f_8c15cca0(c);
         return;
