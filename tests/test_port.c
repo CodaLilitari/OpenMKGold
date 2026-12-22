@@ -42,6 +42,8 @@ DECLARE(8c06b1e0); DECLARE(8c06b300); DECLARE(8c06b3e0); DECLARE(8c06b4e0); DECL
 DECLARE(8c087e40); DECLARE(8c088280); DECLARE(8c088440); DECLARE(8c088880); DECLARE(8c0884a0); DECLARE(8c088560);
 DECLARE(8c065ba0); DECLARE(8c065b20); DECLARE(8c065b60); DECLARE(8c0889c0); DECLARE(8c088380);
 DECLARE(8c069da0); DECLARE(8c06a020); DECLARE(8c067cc0); DECLARE(8c068400);
+DECLARE(8c069800); DECLARE(8c068ee0); DECLARE(8c069140); DECLARE(8c06a6e0); DECLARE(8c06a920); DECLARE(8c069340);
+DECLARE(8c150da0); DECLARE(8c150fe0); DECLARE(8c151120); DECLARE(8c065dc0); DECLARE(8c065c60);
 
 /* ---- lists --------------------------------------------------------------------------------------- */
 
@@ -169,6 +171,17 @@ static int spare_in(ref store) {
     return n;
 }
 
+static ref some_object(kr_ctx *c) {
+    ref object = object_create();
+    CHECK(object);
+    AR1 = MODEL;
+    port_8c068400(c);
+    OBJECT(object)->parts = AR0;
+    PART(AR0)->siblings.next = object;
+    CHECK(object_number_parts(object) && object_add_motions(object));
+    return object;
+}
+
 static void objects(void) {
     kr_ctx c = {.sr = 0};
     list_of_all(FREE, 0, 0, 0, 0);
@@ -225,6 +238,116 @@ static void objects(void) {
     CHECK(VIEW(struct list, SHOWN)->count == 0 && VIEW(struct list, USED)->count == 0 && !errors);
 }
 
+/* ---- animations and motions ------------------------------------------------------------------------ */
+
+enum { ANIMATION = 0x50200, FRAMES = 0x50300, SCRIPT = 0x50400, SCRIPTS = 0x50440, SCRATCH = 0x50480, FRAME_WORDS = 8 };
+static int near(float a, float b) { return a - b < 1e-4f && b - a < 1e-4f; }
+
+static void animations(void) {
+    kr_ctx c = {.sr = 0};
+    const float turn = 6.2831855f;
+    GLOBAL(float, 0x8C2F715Cu) = turn / 1024;
+    GLOBAL(float, 0x8C2F7160u) = turn / 2048;
+    half_turn = turn / 2;
+    full_turn = turn;
+    minus_turn = -turn;
+    GLOBAL(float, 0x8C316420u) = 65536 / turn;
+    GLOBAL(float, 0x8C316424u) = turn / 65536;
+    scratch_a = SCRATCH;
+    scratch_b = SCRATCH + 3;
+    AR7 = REF(PROCESS(1));
+
+    ref object = some_object(&c);
+    static const struct vector pose[2] = {{1, 2, 3}, {5, 5, 5}};
+    for (uint32_t f = 0; f < 2; f++) {
+        *VECTOR(FRAMES + f * FRAME_WORDS) = pose[f];
+        for (uint32_t i = 0; i < 5; i++)
+            *EDIT(uint32_t, FRAMES + f * FRAME_WORDS + 3 + i) = (f * 800 + 512) | (i * 100) << 11 | 256u << 22;
+    }
+    GLOBAL(uint32_t, ADDRESS(ANIMATION)) = ADDRESS(FRAMES);
+    GLOBAL(int32_t, ADDRESS(ANIMATION) + 4) = 2;
+    GLOBAL(uint32_t, ADDRESS(ANIMATION) + 8) = FRAME_WORDS << 16;
+
+    /* It stays where it stands: what the pose adds is taken off its position, and given back with the next. */
+    AR6 = object;
+    AR1 = ANIMATION;
+    R0 = 0;
+    port_8c069800(&c);
+    CHECK(OBJECT(object)->position.x == -1 && OBJECT(object)->position.z == -3 && OBJECT(object)->pose == FRAMES);
+    AR1 = ANIMATION;
+    R0 = 1;
+    port_8c069800(&c);
+    CHECK(OBJECT(object)->position.x == -5 && OBJECT(object)->pose == FRAMES + FRAME_WORDS && OBJECT(object)->frame == 1);
+
+    static const struct { int32_t step, frame; int past; } steps[] = {{1, 0, 1}, {1, 1, 0}, {-1, 0, 0}, {-1, 1, 1}};
+    for (int i = 0; i < 4; i++) {
+        AR0 = AR6 = object;
+        R0 = (uint32_t)steps[i].step;
+        port_8c068ee0(&c);
+        CHECK(OBJECT(object)->frame == steps[i].frame && (FLAGS & CARRY) == (uint32_t)steps[i].past);
+    }
+
+    /* Angles for the parts that want them, one after the other. */
+    ref one = part_with(object, 1), two = part_with(object, 2), three = part_with(object, 3), five = part_with(object, 5);
+    PART(one)->flags |= ANIMATED;
+    PART(three)->flags |= ANIMATED;
+    AR0 = OBJECT(object)->numbered;
+    AR1 = FRAMES + 3;
+    AR2 = 5;
+    port_8c069140(&c);
+    CHECK(near(PART(one)->angles.x, turn / 4) && near(PART(one)->angles.y, 0) && near(PART(one)->angles.z, turn / 4));
+    CHECK(near(PART(three)->angles.y, turn * 100 / 2048) && PART(two)->angles.x == 0 && PART(five)->angles.x == 0);
+
+    /* Between two frames: half of the way from 512 to 1,312 steps. */
+    OBJECT(object)->frame = 0;
+    AR4 = ANIMATION;
+    R1 = 1;
+    F0 = 0.5f;
+    port_8c069340(&c);
+    CHECK(F0 == 0.5f && OBJECT(object)->pose == AR7 + 20 && VECTOR(AR7 + 20)->x == 3 && VECTOR(AR7 + 20)->y == 3.5f);
+    CHECK(near(PART(one)->angles.x, turn * 912 / 2048));
+
+    /* A script: a mesh for three frames, then a routine with a number. */
+    static const uint32_t script[] = {3u << 24 | MODEL * 4, 1u << 31 | 1u << 24, 7u << 24 | 0x100000, 0};
+    for (uint32_t i = 0; i < 4; i++) *EDIT(uint32_t, SCRIPT + i) = script[i];
+    *EDIT(uint32_t, SCRIPTS) = 2u << 24 | SCRIPT * 4;
+    *EDIT(uint32_t, SCRIPTS + 1) = 0;
+    AR0 = object;
+    AR1 = SCRIPTS;
+    port_8c06a920(&c);
+    ref motion = PART(two)->motion;
+    CHECK(MOTION(motion)->script == SCRIPT && !MOTION(PART(one)->motion)->script && AR0 == object && AR1 == SCRIPTS);
+    MOTION(motion)->flags = MOVES;
+    MOTION(motion)->velocity = (struct vector){1, 0, -2};
+    calls_back = 0;
+    float x = PART(two)->position.x;
+    for (int i = 1; i <= 4; i++) {
+        CHECK(calls_back == 0);
+        AR0 = two;
+        AR1 = motion;
+        port_8c06a6e0(&c);
+        CHECK(PART(two)->mesh == MODEL && PART(two)->position.x == x + (float)i);
+    }
+    CHECK(calls_back == 1 && c.r[4] == 7 && MOTION(motion)->next == SCRIPT + 3);
+    object_free(object);
+
+    /* Three effects off the spare chain of 800, and back. */
+    port_8c150da0(&c);
+    ref part = part_create();
+    R0 = 3;
+    port_8c150fe0(&c);
+    CHECK(AR0 == 0xCBFF8u && PART(part)->effects == AR0 && GLOBAL(ref, 0x8C32FFDCu) == AR0 + 21 && GLOBAL(int32_t, 0x8C335760u) == 3);
+    AR0 = part;
+    port_8c151120(&c);
+    CHECK(GLOBAL(ref, 0x8C32FFDCu) == 0xCBFF8u && GLOBAL(int32_t, 0x8C335760u) == 0);
+
+    /* Light adds up to a limit. */
+    port_8c065dc0(&c);
+    c.r[4] = 0x7F0010;
+    port_8c065c60(&c);
+    CHECK(GLOBAL(uint16_t, 0x8C337C60u) == 0xFE00 && GLOBAL(uint16_t, 0x8C337C62u) == 0x8000 && GLOBAL(uint16_t, 0x8C337C64u) == 0x9000);
+}
+
 int main(void) {
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
     remember();
@@ -239,6 +362,9 @@ int main(void) {
     remember();
     objects();
     only_marked_pages_changed();
-    printf("PASS %u checks of the port's lists, processes, memory blocks and objects\n", checks);
+    remember();
+    animations();
+    only_marked_pages_changed();
+    printf("PASS %u checks of the port's lists, processes, memory blocks, objects and animations\n", checks);
     return 0;
 }

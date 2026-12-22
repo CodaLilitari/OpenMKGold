@@ -182,23 +182,23 @@ address,size,name,pc,confidence,arcade,arcade_confidence,mk4decomp,evidence
 8c065b60,64,process_pop,00404c40,confirmed,,,ScaledDecPop_00404c40,calls 5/5; likeness 0.99; neighbours 6/6
 8c065ba0,128,process_start_once,00404c70,likely,,,SetWalkCurCallPauseDirty,calls 17/17; likeness 0.13; neighbours 6/6
 8c065c20,64,,,,,,,
-8c065c60,128,,00404cc0,confirmed,,,ThreeChanPackClamp,calls 38/39; likeness 0.66; neighbours 6/6
-8c065ce0,160,,00404d50,confirmed,,,ScaledThreeChanPack,calls 6/6; likeness 0.92; neighbours 6/6
-8c065d80,64,,00404df0,likely,,,CopyThreeFields,calls 41/42; likeness 0.39; neighbours 6/6
-8c065dc0,64,,00404e20,likely,,,Init6Struct,calls 2/2; likeness 0.21; neighbours 5/6
+8c065c60,128,glow_add,00404cc0,confirmed,,,ThreeChanPackClamp,calls 38/39; likeness 0.66; neighbours 6/6
+8c065ce0,160,glow_add_times,00404d50,confirmed,,,ScaledThreeChanPack,calls 6/6; likeness 0.92; neighbours 6/6
+8c065d80,64,glow_from_object,00404df0,likely,,,CopyThreeFields,calls 41/42; likeness 0.39; neighbours 6/6
+8c065dc0,64,glow_reset,00404e20,likely,,,Init6Struct,calls 2/2; likeness 0.21; neighbours 5/6
 8c065e00,96,,00404e50,confirmed,,,ScaledChainOr8,calls 11/11; likeness 0.99; neighbours 5/6
 8c065e60,96,,00404e90,confirmed,,,Copy3Fields3c4044,calls 3/3; likeness 0.74; neighbours 4/6
 8c065ec0,64,,,,,,,
-8c065f00,96,,00404ef0,confirmed,,,StoreLoadJmp,calls 161/161; likeness 0.97; neighbours 2/6
+8c065f00,96,process_start_same_id,00404ef0,confirmed,,,StoreLoadJmp,calls 161/161; likeness 0.97; neighbours 2/6
 8c065f60,192,,,,,,,
 8c066020,160,,,,,,,
 8c0660c0,160,,,,,,,
 8c066160,64,,,,,,,
 8c0661a0,32,,,,,,,
 8c0661c0,96,,,,,,,
-8c066220,544,,00404f20,confirmed,13b91,confirmed,BootInitChainHeavy,calls 17/17; variables 16/16; arcade calls 10/10; likeness 0.45; neighbours 3/6
-8c066440,96,,004051b0,confirmed,13bca,likely,Init6Globals,calls 2/2; variables 2/2; arcade calls 1/1; likeness 0.30; neighbours 4/6
-8c0664a0,384,,004051e0,confirmed,13bd5,guess,Helper_TickFrameTail,calls 2/2; variables 8/8; likeness 1.00; neighbours 5/6
+8c066220,544,objects_init,00404f20,confirmed,13b91,confirmed,BootInitChainHeavy,calls 17/17; variables 16/16; arcade calls 10/10; likeness 0.45; neighbours 3/6
+8c066440,96,objects_start,004051b0,confirmed,13bca,likely,Init6Globals,calls 2/2; variables 2/2; arcade calls 1/1; likeness 0.30; neighbours 4/6
+8c0664a0,384,objects_frame,004051e0,confirmed,13bd5,guess,Helper_TickFrameTail,calls 2/2; variables 8/8; likeness 1.00; neighbours 5/6
 8c066620,64,,00405400,confirmed,,,FrameFinalize,calls 2/2; variables 1/1; likeness 1.00; neighbours 6/6
 8c066660,64,,00405420,likely,13c64,confirmed,SetJmp_ZeroAndDirty4,calls 53/53; likeness 0.45; neighbours 6/6
 8c0666a0,32,no_carry_R0_0,00405430,confirmed,13c65,confirmed,ZeroAndDirty4,calls 30/30; likeness 1.00; neighbours 6/6
@@ -206,16 +206,16 @@ address,size,name,pc,confidence,arcade,arcade_confidence,mk4decomp,evidence
 8c066820,160,skin_free,004055b0,confirmed,,,DirtyPushCallPop,calls 2/2; variables 1/1; likeness 0.30; neighbours 6/6
 8c0668c0,512,part_create,00405630,confirmed,13c84,confirmed,MStackBracket5_FieldClear_StateAdvance,calls 11/11; variables 1/1; arcade calls 1/1; likeness 0.74; neighbours 6/6
 8c066ac0,96,part_set_draw_mode,00405880,confirmed,13caa,likely,ScaledMaskOrStore,calls 2/2; likeness 0.77; neighbours 6/6
-8c066b20,192,,004058c0,confirmed,13caf,confirmed,,calls 14/14; arcade calls 1/1; likeness 0.60; neighbours 6/6
-8c066be0,128,,00405960,guess,,,,calls 1/1; likeness 0.41; neighbours 6/6
-8c066c60,128,,004059a0,confirmed,13cc2,confirmed,PushPopScaled18,calls 4/4; arcade calls 1/1; likeness 1.00; neighbours 6/6
-8c066ce0,96,,00405a00,guess,13cc9,likely,ScaledAndMaskInitJmp,calls 1/1; likeness 0.21; neighbours 6/6
+8c066b20,192,object_draw_solid,004058c0,confirmed,13caf,confirmed,,calls 14/14; arcade calls 1/1; likeness 0.60; neighbours 6/6
+8c066be0,128,part_draw_solid,00405960,guess,,,,calls 1/1; likeness 0.41; neighbours 6/6
+8c066c60,128,object_clear_80,004059a0,confirmed,13cc2,confirmed,PushPopScaled18,calls 4/4; arcade calls 1/1; likeness 1.00; neighbours 6/6
+8c066ce0,96,part_clear_80,00405a00,guess,13cc9,likely,ScaledAndMaskInitJmp,calls 1/1; likeness 0.21; neighbours 6/6
 8c066d40,128,part_object,00405a40,likely,13cd1,confirmed,ChainWalkPushPop,calls 25/25; likeness 0.57; neighbours 6/6
 8c066dc0,32,,00405ac0,likely,,,Thunk_MStackPush2ChainPrepend,calls 12/12; likeness 1.00; neighbours 6/6
-8c066de0,160,,00405ad0,likely,,,PushPopScaled14,calls 2/2; likeness 0.29; neighbours 6/6
+8c066de0,160,part_add_beside,00405ad0,likely,,,PushPopScaled14,calls 2/2; likeness 0.29; neighbours 6/6
 8c066e80,128,,00405b30,confirmed,13ce2,confirmed,MStackPushCallCallPop_func_00405b30,calls 7/7; arcade calls 2/2; likeness 1.00; neighbours 6/6
-8c066f00,320,,00405b80,confirmed,13ce7,confirmed,BootChainTreeRecurseWalk,calls 5/5; variables 1/1; arcade calls 1/1; likeness 0.53; neighbours 6/6
-8c067040,352,,00405ca0,confirmed,13cfb,confirmed,BootChainBidirRecurseWalk,calls 10/10; arcade calls 2/2; likeness 0.37; neighbours 6/6
+8c066f00,320,part_forget,00405b80,confirmed,13ce7,confirmed,BootChainTreeRecurseWalk,calls 5/5; variables 1/1; arcade calls 1/1; likeness 0.53; neighbours 6/6
+8c067040,352,part_detach,00405ca0,confirmed,13cfb,confirmed,BootChainBidirRecurseWalk,calls 10/10; arcade calls 2/2; likeness 0.37; neighbours 6/6
 8c0671a0,128,,00405dd0,confirmed,13d12,confirmed,MStackPushCallCallPop_func_00405dd0,calls 5/5; arcade calls 2/2; likeness 1.00; neighbours 6/6
 8c067220,128,,00405e20,confirmed,13d17,confirmed,MStackPushCallCallPop_func_00405e20,calls 10/10; arcade calls 2/2; likeness 1.00; neighbours 6/6
 8c0672a0,608,part_free,00405e70,confirmed,13d1c,confirmed,MStackBracket2_TreeWalkRecursive,calls 16/16; variables 1/1; arcade calls 2/2; likeness 0.43; neighbours 6/6
@@ -236,59 +236,59 @@ address,size,name,pc,confidence,arcade,arcade_confidence,mk4decomp,evidence
 8c067c00,96,object_leave_list,004066f0,confirmed,13d9a,confirmed,MStackPushZeroCallPop,calls 14/14; arcade calls 1/1; likeness 1.00; neighbours 6/6
 8c067c60,96,object_free_AR6,00406740,confirmed,13d9f,confirmed,MStackCall_MStackPush2ChainLLInsert,calls 42/42; arcade calls 1/1; likeness 1.00; neighbours 6/6
 8c067cc0,352,object_free,00406790,confirmed,13da4,confirmed,MStackPush2ChainLLInsert,calls 90/93; variables 1/1; arcade calls 2/2; likeness 0.74; neighbours 6/6
-8c067e20,128,,00406910,confirmed,,,,calls 6/6; variables 1/1; likeness 1.00; neighbours 6/6
+8c067e20,128,objects_free_kind,00406910,confirmed,,,,calls 6/6; variables 1/1; likeness 1.00; neighbours 6/6
 8c067ea0,96,,00406980,likely,,,,calls 1/1; likeness 0.90; neighbours 6/6
-8c067f00,288,,004069b0,confirmed,,,,calls 25/25; likeness 0.71; neighbours 6/6
+8c067f00,288,object_find_kind,004069b0,confirmed,,,,calls 25/25; likeness 0.71; neighbours 6/6
 8c068020,96,,00406af0,likely,,,,likeness 0.91; neighbours 6/6
 8c068080,96,,00406b20,confirmed,,,,calls 11/11; likeness 0.99; neighbours 6/6
 8c0680e0,96,,00406b50,confirmed,13dee,guess,,calls 2/2; variables 1/1; arcade calls 1/1; likeness 1.00; neighbours 6/6
 8c068140,64,,00406ba0,likely,,,CopyJmp_GuardedChainPushSetCallPop_g_currentNodeIdx,calls 29/29; likeness 1.00; neighbours 6/6
-8c068180,128,,00406bb0,confirmed,13df6,likely,GuardedChainPushSetCallPop,calls 5/5; arcade calls 1/1; likeness 1.00; neighbours 6/6
-8c068200,192,,00406c10,confirmed,13dfe,confirmed,FramePauseScaledStore,calls 18/18; arcade calls 1/1; likeness 0.71; neighbours 6/6
-8c0682c0,64,,00406ce0,likely,13e0c,confirmed,ScaledStoreIdx24,calls 12/12; likeness 0.95; neighbours 6/6
-8c068300,256,,00406d00,confirmed,13e17,confirmed,RecursiveMStackByteStream,calls 8/8; arcade calls 3/3; likeness 0.31; neighbours 6/6
-8c068400,480,,00406dd0,confirmed,13e2e,confirmed,MStackBracket1_TreeWalkRecursive2,calls 23/23; arcade calls 3/3; likeness 0.60; neighbours 6/6
+8c068180,128,object_stop,00406bb0,confirmed,13df6,likely,GuardedChainPushSetCallPop,calls 5/5; arcade calls 1/1; likeness 1.00; neighbours 6/6
+8c068200,192,part_from_mesh,00406c10,confirmed,13dfe,confirmed,FramePauseScaledStore,calls 18/18; arcade calls 1/1; likeness 0.71; neighbours 6/6
+8c0682c0,64,part_set_mesh,00406ce0,likely,13e0c,confirmed,ScaledStoreIdx24,calls 12/12; likeness 0.95; neighbours 6/6
+8c068300,256,object_change_meshes,00406d00,confirmed,13e17,confirmed,RecursiveMStackByteStream,calls 8/8; arcade calls 3/3; likeness 0.31; neighbours 6/6
+8c068400,480,parts_from_model,00406dd0,confirmed,13e2e,confirmed,MStackBracket1_TreeWalkRecursive2,calls 23/23; arcade calls 3/3; likeness 0.60; neighbours 6/6
 8c0685e0,256,,00407030,confirmed,13e5d,confirmed,DispatcherComplex260_MStackBracket1_TreeWalkRecursive2,calls 58/63; arcade calls 3/3; likeness 0.34; neighbours 6/6
 8c0686e0,128,,00407140,confirmed,13e6e,confirmed,PushSetXfmMaskCallPop,calls 79/79; arcade calls 1/1; likeness 0.95; neighbours 6/6
-8c068760,416,,004071a0,confirmed,13e76,confirmed,BootDispatchSlotInit,calls 7/7; arcade calls 6/6; likeness 0.38; neighbours 5/6
-8c068900,224,,00407330,confirmed,13e94,confirmed,MStackPushDispatchBitGate,calls 23/23; arcade calls 4/4; likeness 0.99; neighbours 5/6
+8c068760,416,object_from_mesh_scripted,004071a0,confirmed,13e76,confirmed,BootDispatchSlotInit,calls 7/7; arcade calls 6/6; likeness 0.38; neighbours 5/6
+8c068900,224,object_from_model_numbered,00407330,confirmed,13e94,confirmed,MStackPushDispatchBitGate,calls 23/23; arcade calls 4/4; likeness 0.99; neighbours 5/6
 8c0689e0,256,,00407400,confirmed,13ea2,confirmed,DispatcherComplex260_FramePauseScaledStore,calls 68/69; arcade calls 3/3; likeness 0.34; neighbours 5/6
 8c068ae0,64,angle_wrap_R0,,,,,,
-8c068b20,224,,00407560,likely,,,,likeness 0.79; neighbours 5/6
-8c068c00,192,,00407620,likely,13eec,confirmed,InstallSelfDispatch,calls 2/2; likeness 0.39; neighbours 5/6
-8c068cc0,256,,004076b0,likely,13ef5,confirmed,BootChainTripleStoreThenDispatch,calls 1/1; likeness 0.69; neighbours 5/6
-8c068dc0,256,,004077b0,guess,13f04,likely,BootChainPushAddSignFlag,calls 1/1; likeness 0.39; neighbours 6/6
-8c068ec0,32,,004078e0,likely,,,,calls 3/3; likeness 1.00; neighbours 6/6
-8c068ee0,96,,004078f0,confirmed,13f20,likely,,calls 2/2; arcade calls 1/1; likeness 0.70; neighbours 6/6
+8c068b20,224,object_move,00407560,likely,,,,likeness 0.79; neighbours 5/6
+8c068c00,192,part_unpack_angles,00407620,likely,13eec,confirmed,InstallSelfDispatch,calls 2/2; likeness 0.39; neighbours 5/6
+8c068cc0,256,part_unpack_places,004076b0,likely,13ef5,confirmed,BootChainTripleStoreThenDispatch,calls 1/1; likeness 0.69; neighbours 5/6
+8c068dc0,256,frame_after,004077b0,guess,13f04,likely,BootChainPushAddSignFlag,calls 1/1; likeness 0.39; neighbours 6/6
+8c068ec0,32,object_step_one,004078e0,likely,,,,calls 3/3; likeness 1.00; neighbours 6/6
+8c068ee0,96,object_step,004078f0,confirmed,13f20,likely,,calls 2/2; arcade calls 1/1; likeness 0.70; neighbours 6/6
 8c068f40,384,,00407920,confirmed,13f24,confirmed,,calls 7/7; arcade calls 2/2; likeness 0.50; neighbours 5/6
-8c0690c0,128,,00407a70,likely,,,,calls 2/2; likeness 0.28; neighbours 4/6
-8c069140,352,,00407ae0,guess,13f44,confirmed,BootChainStreamWalkExtract,calls 1/1; likeness 0.28; neighbours 4/6
-8c0692a0,160,,,,13f59,confirmed,,
-8c069340,96,,00407d00,confirmed,13f6a,likely,MStackPushZeroCallPop_PendingMatch,calls 9/9; arcade calls 1/1; likeness 1.00; neighbours 4/6
-8c0693a0,1120,,00407d50,confirmed,13f6f,confirmed,MStackPushTripleFields,calls 4/4; variables 2/2; likeness 0.27; neighbours 4/6
-8c069800,352,,00408190,confirmed,13fcb,confirmed,BootFrameSetup,calls 22/22; variables 1/1; arcade calls 1/1; likeness 0.42; neighbours 5/6
-8c069960,160,,004082d0,confirmed,13fe1,confirmed,GuardedChainDispatch2c,calls 3/3; arcade calls 1/1; likeness 1.00; neighbours 6/6
-8c069a00,352,,00408350,confirmed,13fea,confirmed,MStackBootPush4Init,calls 5/5; likeness 0.74; neighbours 6/6
-8c069b60,128,,004084b0,guess,14011,likely,ScaledLoadCallSet1c,calls 1/1; likeness 0.30; neighbours 6/6
-8c069be0,160,,00408510,confirmed,,,PushPopScaled1cDoubleCall,calls 22/22; likeness 1.00; neighbours 6/6
-8c069c80,128,,,,,,,
-8c069d00,160,,00408580,likely,14024,likely,PushSetCallCleanup,calls 4/4; likeness 0.49; neighbours 6/6
-8c069da0,512,,00408600,confirmed,1402e,confirmed,MStackBracket4_ListInsertZeroFill,calls 22/22; arcade calls 2/2; likeness 0.59; neighbours 6/6
-8c069fa0,128,,00408860,confirmed,1404f,confirmed,ScaledTestPauseStore,calls 12/12; likeness 0.86; neighbours 6/6
-8c06a020,288,,004088b0,confirmed,14054,confirmed,MStackPush3LinkedListWalk,calls 13/13; arcade calls 1/1; likeness 0.98; neighbours 6/6
+8c0690c0,128,object_animate_frame,00407a70,likely,,,,calls 2/2; likeness 0.28; neighbours 4/6
+8c069140,352,parts_unpack_angles,00407ae0,guess,13f44,confirmed,BootChainStreamWalkExtract,calls 1/1; likeness 0.28; neighbours 4/6
+8c0692a0,160,angles_unpack,,,13f59,confirmed,,
+8c069340,96,object_blend,00407d00,confirmed,13f6a,likely,MStackPushZeroCallPop_PendingMatch,calls 9/9; arcade calls 1/1; likeness 1.00; neighbours 4/6
+8c0693a0,1120,object_blend_from,00407d50,confirmed,13f6f,confirmed,MStackPushTripleFields,calls 4/4; variables 2/2; likeness 0.27; neighbours 4/6
+8c069800,352,object_animate,00408190,confirmed,13fcb,confirmed,BootFrameSetup,calls 22/22; variables 1/1; arcade calls 1/1; likeness 0.42; neighbours 5/6
+8c069960,160,object_settle,004082d0,confirmed,13fe1,confirmed,GuardedChainDispatch2c,calls 3/3; arcade calls 1/1; likeness 1.00; neighbours 6/6
+8c069a00,352,object_displace,00408350,confirmed,13fea,confirmed,MStackBootPush4Init,calls 5/5; likeness 0.74; neighbours 6/6
+8c069b60,128,part_highest,004084b0,guess,14011,likely,ScaledLoadCallSet1c,calls 1/1; likeness 0.30; neighbours 6/6
+8c069be0,160,part_attach,00408510,confirmed,,,PushPopScaled1cDoubleCall,calls 22/22; likeness 1.00; neighbours 6/6
+8c069c80,128,part_number_below,,,,,,
+8c069d00,160,part_enter,00408580,likely,14024,likely,PushSetCallCleanup,calls 4/4; likeness 0.49; neighbours 6/6
+8c069da0,512,object_number_parts,00408600,confirmed,1402e,confirmed,MStackBracket4_ListInsertZeroFill,calls 22/22; arcade calls 2/2; likeness 0.59; neighbours 6/6
+8c069fa0,128,part_add_motion,00408860,confirmed,1404f,confirmed,ScaledTestPauseStore,calls 12/12; likeness 0.86; neighbours 6/6
+8c06a020,288,object_add_motions,004088b0,confirmed,14054,confirmed,MStackPush3LinkedListWalk,calls 13/13; arcade calls 1/1; likeness 0.98; neighbours 6/6
 8c06a140,64,,004089c0,confirmed,14065,confirmed,GDispatch4,calls 11/11; arcade calls 2/2; likeness 1.00; neighbours 6/6
-8c06a180,256,,004089e0,likely,14069,confirmed,MStackPush2RunCountdown,calls 90/90; likeness 0.15; neighbours 6/6
-8c06a280,192,,00408ad0,confirmed,1407a,confirmed,MStackInitCallToggle,calls 11/11; arcade calls 1/1; likeness 0.57; neighbours 6/6
+8c06a180,256,object_clear_motion_flags,004089e0,likely,14069,confirmed,MStackPush2RunCountdown,calls 90/90; likeness 0.15; neighbours 6/6
+8c06a280,192,object_find_part,00408ad0,confirmed,1407a,confirmed,MStackInitCallToggle,calls 11/11; arcade calls 1/1; likeness 0.57; neighbours 6/6
 8c06a340,160,,00408b90,likely,14085,likely,DirtyToggleInstall,calls 1/1; likeness 0.53; neighbours 6/6
-8c06a3e0,160,,00408c10,likely,14092,confirmed,ChainDirtyBitWalker,calls 107/107; likeness 0.57; neighbours 6/6
-8c06a480,128,,00408cb0,likely,1409c,confirmed,DirtyDoubleDeref,calls 52/52; likeness 0.44; neighbours 6/6
+8c06a3e0,160,motion_with,00408c10,likely,14092,confirmed,ChainDirtyBitWalker,calls 107/107; likeness 0.57; neighbours 6/6
+8c06a480,128,part_with,00408cb0,likely,1409c,confirmed,DirtyDoubleDeref,calls 52/52; likeness 0.44; neighbours 6/6
 8c06a500,32,,00408d20,likely,140a3,confirmed,SetJmp_BootStateTriple,calls 16/16; likeness 1.00; neighbours 6/6
-8c06a520,160,,00408d30,likely,140a4,confirmed,,calls 15/15; likeness 0.50; neighbours 6/6
+8c06a520,160,part_and_motion_with,00408d30,likely,140a4,confirmed,,calls 15/15; likeness 0.50; neighbours 6/6
 8c06a5c0,64,,00408dc0,likely,,,,likeness 0.68; neighbours 6/6
-8c06a600,224,,00408de0,likely,,,,calls 1/1; likeness 0.99; neighbours 6/6
-8c06a6e0,576,,00408e70,confirmed,140c8,confirmed,ChainNodeAdvanceCallback,calls 9/9; arcade calls 1/1; likeness 0.49; neighbours 6/6
-8c06a920,352,,004090e0,confirmed,140ff,confirmed,MStackPush4LLWalkPop4,calls 25/25; arcade calls 2/2; likeness 0.78; neighbours 6/6
-8c06aa80,64,,00409260,likely,14116,confirmed,ScaledStoreThree_00409260,calls 19/19; likeness 0.52; neighbours 6/6
+8c06a600,224,object_step_motions,00408de0,likely,,,,calls 1/1; likeness 0.99; neighbours 6/6
+8c06a6e0,576,motion_step,00408e70,confirmed,140c8,confirmed,ChainNodeAdvanceCallback,calls 9/9; arcade calls 1/1; likeness 0.49; neighbours 6/6
+8c06a920,352,object_set_scripts,004090e0,confirmed,140ff,confirmed,MStackPush4LLWalkPop4,calls 25/25; arcade calls 2/2; likeness 0.78; neighbours 6/6
+8c06aa80,64,motion_set_script,00409260,likely,14116,confirmed,ScaledStoreThree_00409260,calls 19/19; likeness 0.52; neighbours 6/6
 8c06aac0,32,,00409280,likely,14275,likely,AndShlStore,calls 7/7; likeness 0.84; neighbours 6/6
 8c06aae0,128,,004092a0,likely,144d7,confirmed,PushDualDerefClearPop,calls 3/3; likeness 0.52; neighbours 6/6
 8c06ab60,64,,00409320,confirmed,,,ScaledOr4DirtyClear,calls 13/13; likeness 0.93; neighbours 6/6
@@ -769,7 +769,7 @@ address,size,name,pc,confidence,arcade,arcade_confidence,mk4decomp,evidence
 8c091a40,2016,Screen_VmuMenu,,,,,,
 8c092220,192,,00425b10,confirmed,1fade,confirmed,,calls 4/4; variables 2/2; arcade calls 2/2; likeness 1.00; neighbours 3/6
 8c0922e0,96,,00425b90,likely,,,,likeness 0.94; neighbours 4/6
-8c092340,384,,00425bd0,confirmed,1faf0,confirmed,MStackBracket2InitChainSplitInsert,calls 4/4; variables 2/2; arcade calls 3/3; likeness 0.49; neighbours 5/6
+8c092340,384,heap_take,00425bd0,confirmed,1faf0,confirmed,MStackBracket2InitChainSplitInsert,calls 4/4; variables 2/2; arcade calls 3/3; likeness 0.49; neighbours 5/6
 8c0924c0,416,part_table_free,00425da0,confirmed,1fb12,confirmed,,calls 6/6; variables 1/1; arcade calls 4/4; likeness 0.63; neighbours 6/6
 8c092660,96,,00425f80,likely,,,,likeness 1.00; neighbours 6/6
 8c0926c0,64,,00425fc0,likely,,,,likeness 0.92; neighbours 6/6
@@ -4505,9 +4505,9 @@ address,size,name,pc,confidence,arcade,arcade_confidence,mk4decomp,evidence
 8c150c00,64,,0049cc00,likely,,,AndStoreJmp,calls 1/2; likeness 1.00; neighbours 6/6
 8c150c40,64,,,,,,,
 8c150c80,288,,0049cc20,likely,,,MStackBitLoopTripleCall,calls 8/9; likeness 0.20; neighbours 6/6
-8c150da0,224,,0049cd30,likely,,,ScaledChainAccumLoop,calls 1/1; variables 1/1; likeness 0.29; neighbours 6/6
-8c150e80,352,,0049cdf0,guess,1f059,likely,MStackPush3LinkedListZeroWalk,calls 1/1; likeness 0.43; neighbours 6/6
-8c150fe0,256,,0049cf60,confirmed,1f07c,likely,MStackPush3HelperCondToggle,calls 4/4; arcade calls 1/1; likeness 1.00; neighbours 6/6
+8c150da0,224,effects_init,0049cd30,likely,,,ScaledChainAccumLoop,calls 1/1; variables 1/1; likeness 0.29; neighbours 6/6
+8c150e80,352,effects_take,0049cdf0,guess,1f059,likely,MStackPush3LinkedListZeroWalk,calls 1/1; likeness 0.43; neighbours 6/6
+8c150fe0,256,part_add_effects,0049cf60,confirmed,1f07c,likely,MStackPush3HelperCondToggle,calls 4/4; arcade calls 1/1; likeness 1.00; neighbours 6/6
 8c1510e0,64,,0049d070,likely,,,CmpDivJmp,calls 27/27; likeness 0.02; neighbours 6/6
 8c151120,192,part_2C_free,0049d090,likely,,,LinkedListSwapHead,calls 1/1; likeness 0.76; neighbours 6/6
 8c1511e0,288,Particle_AllocSystem,0049d140,likely,1f096,likely,ChainUnlinkPushFree,calls 3/3; likeness 0.37; neighbours 5/6

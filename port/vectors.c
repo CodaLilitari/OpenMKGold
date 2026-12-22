@@ -13,9 +13,6 @@
 #define steps_per_radian GLOBAL(float, 0x8C316400u)
 #define sine_table       GLOBAL(ref, 0x8C316404u)
 #define cosine_table     GLOBAL(ref, 0x8C316408u)  /* the same table: a cosine is read 512 steps on */
-#define half_turn        GLOBAL(float, 0x8C316410u)
-#define minus_turn       GLOBAL(float, 0x8C316414u)
-#define plus_turn        GLOBAL(float, 0x8C316418u)
 #define units_per_radian GLOBAL(float, 0x8C316420u)    /* 65,536 units to a turn */
 #define radians_per_unit GLOBAL(float, 0x8C316424u)
 #define arctangent_table GLOBAL(ref, 0x8C316428u)
@@ -43,7 +40,7 @@ static void angles_between(struct vector *out, const struct vector *a, const str
     float *turn = &out->x;
     for (int i = 0; i < 3; i++) {
         float d = to[i] - from[i];
-        F0 = d < 0.0f ? minus_turn : plus_turn;
+        F0 = turn_back(d);
         if ((d < 0.0f ? -d : d) > half_turn) d = F0 + d;
         turn[i] = F1 = d;
         if (i < 2) spend(58);
@@ -97,6 +94,13 @@ static float length(const struct vector *v) {
     return root(F2);
 }
 
+void vector_subtract(struct vector *out, const struct vector *a, const struct vector *b) {
+    spend(ROUTINE);
+    out->x = a->x - b->x;
+    out->y = a->y - b->y;
+    out->z = a->z - b->z;
+}
+
 /* Each part of v held between -limit and limit. */
 static void vector_limit(struct vector *out, const struct vector *v, float limit) {
     const float *in = &v->x;
@@ -146,6 +150,16 @@ static void rotation_from_angles(struct rotation *out, const struct vector *angl
     out->m[8] = F0 = c[1] * c[0];
 }
 
+void rotation_from_angles_or_none(struct rotation *out, const struct vector *angles) {
+    spend(2 * ROUTINE);
+    if (angles->x == 0.0f && angles->y == 0.0f && angles->z == 0.0f) {
+        F0 = angles->z;
+        rotation_none(out);
+    } else {
+        rotation_from_angles(out, angles);
+    }
+}
+
 /* About the upright axis only. */
 static void rotation_upright(struct rotation *out, float s, float c) {
     *out = (struct rotation){{c, 0, -s, 0, 1, 0, s, 0, c}};
@@ -162,15 +176,18 @@ static void rotate(struct vector *out, const struct rotation *r, const struct ve
     *out = (struct vector){a, b, d};
 }
 
-static void rotate_and_add(struct vector *out, const struct rotation *r, const struct vector *v, const struct vector *add) {
+void rotate_and_add(struct vector *out, const struct rotation *r, const struct vector *v, const struct vector *add) {
+    spend(ROUTINE);
     struct vector turned;
     rotate(&turned, r, v);
-    *out = (struct vector){add->x + turned.x, add->y + turned.y, add->z + turned.z};
+    F1 = add->x + turned.x;
+    F2 = add->y + turned.y;
+    F3 = add->z + turned.z;
+    *out = (struct vector){F1, F2, F3};
 }
 
 /* ---- where they stand in the game ---------------------------------------------------------------- */
 
-#define VECTOR(r)      EDIT(struct vector, r)
 #define IN(r)          VIEW(struct vector, r)
 #define ROTATION(r)    EDIT(struct rotation, r)
 #define ROTATION_IN(r) VIEW(struct rotation, r)
@@ -211,28 +228,10 @@ PORT(8c08ee60, 48) {
 }
 
 PORT(8c08ef20, 24) { (void)c; spend(ROUTINE); rotation_none(ROTATION(AR0)); }
-PORT(8c08ef80, 158) {
-    (void)c;
-    spend(2 * ROUTINE);
-    const struct vector *angles = IN(AR1);
-    if (angles->x == 0.0f && angles->y == 0.0f && angles->z == 0.0f) {
-        F0 = angles->z;
-        rotation_none(ROTATION(AR0));
-    } else {
-        rotation_from_angles(ROTATION(AR0), angles);
-    }
-}
+PORT(8c08ef80, 158) { (void)c; rotation_from_angles_or_none(ROTATION(AR0), IN(AR1)); }
 PORT(8c08f000, 134) { (void)c; spend(ROUTINE); rotation_from_angles(ROTATION(AR0), IN(AR1)); }
 
-PORT(8c08fca0, 24) {
-    (void)c;
-    spend(ROUTINE);
-    const struct vector *a = IN(AR1), *b = IN(AR2);
-    struct vector *out = VECTOR(AR0);
-    out->x = a->x - b->x;
-    out->y = a->y - b->y;
-    out->z = a->z - b->z;
-}
+PORT(8c08fca0, 24) { (void)c; vector_subtract(VECTOR(AR0), IN(AR1), IN(AR2)); }
 PORT(8c08fd20, 24) { (void)c; vector_add(VECTOR(AR0), IN(AR1), IN(AR2)); }
 PORT(8c08fda0, 24) {
     (void)c;
@@ -271,16 +270,7 @@ PORT(8c090320, 24) {
     F1 = out->z;
     AR1 += 7;
 }
-PORT(8c090480, 24) {
-    (void)c;
-    spend(ROUTINE);
-    struct vector *out = VECTOR(AR0);
-    rotate_and_add(out, ROTATION_IN(AR1), IN(AR2), IN(AR3));
-    F1 = out->x;
-    F2 = out->y;
-    F3 = out->z;
-    AR1 += 7;
-}
+PORT(8c090480, 24) { (void)c; rotate_and_add(VECTOR(AR0), ROTATION_IN(AR1), IN(AR2), IN(AR3)); AR1 += 7; }
 PORT(8c090860, 84) { (void)c; spend(ROUTINE); vector_limit(VECTOR(AR0), IN(AR1), F0); }
 PORT(8c090920, 24) {
     (void)c;

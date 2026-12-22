@@ -487,8 +487,8 @@ class Reader:
         while tail is None:
             if a != start and a in nexts:
                 tail = ("next", a)
-            elif a >= limit:
-                tail = ("return",)
+            elif a >= limit:                                         # it runs on into the next routine
+                tail = ("go on in", const(a))
             else:
                 word = p.u16(a)
                 op, n = word >> 12, word >> 8 & 15

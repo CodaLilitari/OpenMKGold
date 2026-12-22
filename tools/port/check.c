@@ -27,6 +27,7 @@
 #define REGISTERS   0x2F3000u                      /* the register page, in main memory */
 #define SCRATCH     0x8CE00000u                    /* where random input goes; memory is put back afterwards */
 #define FRAME       0x8C0664A0u                    /* called once a frame */
+enum { GIVEN = 7 };                                /* AR0, AR1, AR2, AR6, R0, R1 and the SH-4's r4 */
 
 enum { OFF, PLAY, CHECK };
 static enum { GAME, IN_ORIGINAL, IN_OURS } where;
@@ -192,8 +193,9 @@ static void try_random(kr_ctx *c) {
     keep_game(c);
     for (uint32_t i = 0; i < check_count; i++) {
         check_routine *f = &check_table[i];
-        if (f->mode != CHECK || (f->attempt != TRY_NUMBERS && f->attempt != TRY_ANGLES)) continue;
-        float limit = f->attempt == TRY_ANGLES ? 50.0f : 30000.0f;         /* past that, sines come from outside the table */
+        int angles = f->given && !strcmp(f->given, "angles");
+        if (f->mode != CHECK || !f->given || !(angles || !strcmp(f->given, "numbers"))) continue;
+        float limit = angles ? 50.0f : 30000.0f;                           /* past that, sines come from outside the table */
         for (unsigned long round = 0; round < random_rounds; round++) {
             *c = kept.context;
             for (uint32_t w = 0; w < 8u * 64u; w++) poke(SCRATCH + 4u * w, random_float(limit));
@@ -230,14 +232,34 @@ static uint32_t some_object(void) {
     return n ? objects[dice() % n] : 0;
 }
 
+/* What a letter in the table of check.py stands for. 0: this object has none, so take another. */
+static uint32_t what(char letter, uint32_t object, uint32_t part) {
+    switch (letter) {
+    case 'o': return object;
+    case 'p': return part;
+    case 'm': return arcade_word(part) ? arcade_word(object + 14u) : 0;    /* its model, if that has more than one piece */
+    case 'M': return arcade_word(part + 10u);                              /* the part's motion */
+    case 't': return arcade_word(object + 7u);                             /* its table of numbered parts */
+    case 'a': return arcade_word(object + 9u);                             /* its animation */
+    case 'z': return arcade_word(object + 10u);                            /* the frame it shows */
+    case 'k': return dice() & 1u ? arcade_word(object + 12u) : dice() % 40u;    /* its kind, or a number */
+    case 'n': return 1u + dice() % 12u;
+    case 'l': return arcade_word(0x8C2F716Cu >> 2);                        /* the world's list */
+    case 'c': return dice() & 0xFFFFFFu;                                   /* a colour */
+    case 'v': return ((SCRATCH & 0xFFFFFFu) + 256u * (dice() & 7u)) >> 2;  /* numbers */
+    case 'r': return FRAME;                                                /* a routine */
+    default: return 0;
+    }
+}
+
 static void try_on_objects(kr_ctx *c) {
     static uint32_t candidates[8192], n;
     if (!n)
         for (uint32_t i = 0; i < check_count && n < 8192; i++)
-            if (check_table[i].mode == CHECK && check_table[i].attempt >= TRY_ON_PART) candidates[n++] = i;
+            if (check_table[i].mode == CHECK && check_table[i].given && strlen(check_table[i].given) == GIVEN) candidates[n++] = i;
     if (!n || !some_object()) return;
     keep_game(c);
-    for (unsigned round = 0; round < 40; round++) {
+    for (unsigned round = 0; round < 120; round++) {
         check_routine *f = &check_table[candidates[dice() % n]];
         restore_game(c);
         uint32_t object = some_object(), part = arcade_word(object + 6u);
@@ -246,12 +268,19 @@ static void try_on_objects(kr_ctx *c) {
             part = arcade_word(part);
             for (unsigned along = dice() % 4u; along && arcade_word(part + 4u); along--) part = arcade_word(part + 4u);
         }
-        poke(0x8C2F3104u, f->attempt == TRY_ON_PART ? part : object);
-        poke(0x8C2F311Cu, object);
+        static const uint32_t where_to[GIVEN] = {0x8C2F3104u, 0x8C2F3108u, 0x8C2F310Cu, 0x8C2F311Cu, 0x8C2F3130u, 0x8C2F3134u, 0};
+        for (uint32_t w = 0; w < 8u * 64u; w++) poke(SCRATCH + 4u * w, random_float(2000.0f));
         poke(0x8C2F3074u, 0);
-        poke(0x8C2F3130u, 1u + dice() % 12u);
-        poke(0x8C2F3134u, dice() & 1u ? arcade_word(object + 12u) : dice() % 40u);
-        compare(c, f);
+        int complete = 1;
+        for (unsigned i = 0; i < GIVEN; i++) {
+            uint32_t value = f->given[i] == '.' ? 0 : what(f->given[i], object, part);
+            if (f->given[i] == '.') continue;
+            if (!value && !strchr("zk", f->given[i])) complete = 0;
+            if (where_to[i]) poke(where_to[i], value);
+            else c->r[4] = value;
+        }
+        for (unsigned r = 4; r < 8; r++) c->fr[r] = random_float(2000.0f);
+        if (complete) compare(c, f);
     }
     put_game_back(c);
 }

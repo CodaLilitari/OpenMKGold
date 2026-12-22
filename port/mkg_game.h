@@ -24,6 +24,7 @@ void list_append(ref list, ref object);
 void list_prepend(ref list, ref object);
 void list_remove(ref object, uint32_t link);
 ref  list_each(kr_ctx *c, ref list, uint32_t routine);
+ref  list_visit(ref list, uint32_t routine, void (*visit)(void));
 void store_of_all(ref store, ref first, uint32_t link, uint32_t words, int32_t count);
 void store_put(ref store, ref object);
 ref  store_take(ref store);
@@ -37,10 +38,10 @@ struct object {                                    /* something with a place in 
     ref numbered;                                  /* 1C: how many numbers there are, then the part with each */
     ref owner;                                     /* 20: the process that made it */
     ref animation;                                 /* 24 */
-    float frame;                                   /* 28 */
+    int32_t frame;                                 /* 28 */
     ref pose;                                      /* 2C: where the frame puts the object */
     uint32_t kind;                                 /* 30 */
-    uint32_t flags;                                /* 34 */
+    uint32_t flags;                                /* 34: MIRRORED, HELD */
     ref model;                                     /* 38 */
     uint32_t unknown3c[3];                         /* 3C */
     struct vector scale;                           /* 48 */
@@ -50,12 +51,13 @@ struct object {                                    /* something with a place in 
     struct vector spin;                            /* 78 */
 };
 _Static_assert(sizeof(struct object) == 33 * 4, "an object is 33 words");
+enum { MIRRORED = 1, HELD = 0x800 };               /* HELD: its parts' motions stand still */
 
 struct part {                                      /* a piece of an object's model */
     struct list children;                          /* 00 */
     struct link siblings;                          /* 10: the list is the parent; next is the object for the first part */
     uint32_t number;                               /* 1C */
-    uint32_t flags;                                /* 20 */
+    uint32_t flags;                                /* 20: ANIMATED */
     ref mesh;                                      /* 24 */
     ref motion;                                    /* 28 */
     ref effects;                                   /* 2C */
@@ -65,6 +67,7 @@ struct part {                                      /* a piece of an object's mod
 };
 _Static_assert(sizeof(struct part) == 19 * 4, "a part is 19 words");
 enum { PART_SIBLINGS = 4 };                        /* words to a part's link */
+enum { ANIMATED = 0x100 };                         /* the object's animation has angles for it */
 
 struct motion {                                    /* what a part does by itself */
     uint32_t flags;                                /* 00: MOVES, TURNS */
@@ -85,6 +88,9 @@ enum { MOVES = 1, TURNS = 2 };
 #define MOTION(r) EDIT(struct motion, r)
 
 /* Where the lists and stores are: the game keeps a pointer to each. */
+#define the_objects    GLOBAL(ref, 0x8C2F7164u)
+#define the_parts      GLOBAL(ref, 0x8C2F718Cu)
+#define the_motions    GLOBAL(ref, 0x8C2F7194u)
 #define moving_objects GLOBAL(ref, 0x8C2F7188u)
 #define object_store   GLOBAL(ref, 0x8C2F7168u)
 #define part_store     GLOBAL(ref, 0x8C2F7190u)
@@ -102,8 +108,11 @@ void object_free(ref object);
 ref  part_create(void);
 void part_free(ref part, ref object);
 ref  part_with(ref object, uint32_t number);
+void part_set_mesh(ref part, ref mesh);
+void motion_set_script(ref motion, ref script);
 int  object_number_parts(ref object);
 int  object_add_motions(ref object);
+ref  object_find_part(ref object, uint32_t number);
 
 /* ---- memory blocks (heap.c) ----------------------------------------------------------------------- */
 
@@ -112,8 +121,19 @@ void heap_give(ref memory);
 
 /* ---- angles and vectors (vectors.c) --------------------------------------------------------------- */
 
+#define VECTOR(r) EDIT(struct vector, r)
+#define half_turn  GLOBAL(float, 0x8C316410u)
+#define full_turn  GLOBAL(float, 0x8C316414u)
+#define minus_turn GLOBAL(float, 0x8C316418u)
+#define scratch_a  GLOBAL(ref, 0x8C315544u)        /* two vectors for working out */
+#define scratch_b  GLOBAL(ref, 0x8C315548u)
+
 float angle_wrap(float angle);
+static inline float turn_back(float angle) { return angle < 0.0f ? full_turn : minus_turn; }
 void angles_add(struct vector *out, const struct vector *a, const struct vector *b);
 void vector_add(struct vector *out, const struct vector *a, const struct vector *b);
+void vector_subtract(struct vector *out, const struct vector *a, const struct vector *b);
+void rotation_from_angles_or_none(struct rotation *out, const struct vector *angles);
+void rotate_and_add(struct vector *out, const struct rotation *r, const struct vector *v, const struct vector *add);
 
 #endif

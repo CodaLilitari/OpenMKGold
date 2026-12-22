@@ -402,6 +402,8 @@ class Program:
                     break
                 items += run(a, regs)
                 a += 2
+            else:                                            # it runs on into the next routine
+                items += visit(None, a if a in self.known else None, None) or []
             blocks[start] = (items, [to if routine <= to < limit else ("x", to) for to, _ in nexts])
             for to, there in nexts:
                 if not routine <= to < limit:

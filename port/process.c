@@ -289,6 +289,14 @@ PORT(8c065a20, 1950) {
 }
 PORT(8c065ba0, 9900) { process_start_once(c->r[4], c->r[5]); }
 
+/* A new process with the id of the running one. */
+PORT(8c065f00, 7950) {
+    spend(2 * ROUTINE);
+    AR2 = c->r[4];
+    R2 = VIEW(struct process, AR7)->id;
+    process_create(AR2);
+}
+
 PORT(8c065aa0, 24) { process_push(c->fr[4]); }
 PORT(8c065ae0, 24) { c->fr[0] = process_pop(); }
 PORT(8c065b20, 24) { process_push(c->r[4]); }

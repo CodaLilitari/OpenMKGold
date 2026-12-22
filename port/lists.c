@@ -72,7 +72,7 @@ void list_remove(ref object, uint32_t to_link) {
 
 /* Calls a routine for each object, from the last to the first, with the object in AR0. A routine that returns with
  * carry set stops the walk. AR0 is the object it stopped at, or 0 with zero set. */
-ref list_each(kr_ctx *c, ref at, uint32_t routine) {
+static ref walk(ref at, uint32_t routine, void (*visit)(void), kr_ctx *c) {
     spend(ROUTINE);
     ref object = VIEW(struct list, at)->last;
     uint32_t link = VIEW(struct list, at)->link;
@@ -80,7 +80,8 @@ ref list_each(kr_ctx *c, ref at, uint32_t routine) {
         ref before = VIEW(struct link, object + link)->previous;
         AR0 = object;
         R0 = routine;
-        port_call(c, routine);
+        if (visit) visit();
+        else port_call(c, routine);
         if (LEAVE) return object;
         if (FLAGS & CARRY) break;
         object = before;
@@ -91,6 +92,10 @@ ref list_each(kr_ctx *c, ref at, uint32_t routine) {
     set_flag(ZERO, object == 0);
     return object;
 }
+ref list_each(kr_ctx *c, ref at, uint32_t routine) { return walk(at, routine, NULL, c); }
+
+/* The same with a routine that is C already. Its address is what the original leaves in R0. */
+ref list_visit(ref at, uint32_t routine, void (*visit)(void)) { return walk(at, routine, visit, NULL); }
 
 /* ---- stores of spare objects: used from the front only -------------------------------------------- */
 

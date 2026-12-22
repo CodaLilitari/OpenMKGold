@@ -57,6 +57,7 @@ static inline void *port_edit(uint32_t address, uint32_t bytes) {
 #define F2  GLOBAL(float, 0x8C2F3138u)
 #define F3  GLOBAL(float, 0x8C2F313Cu)
 
+#define IR0 REGISTER(0x8C2F30E4u)                  /* an index register */
 #define RC  REGISTER(0x8C2F30ECu)                  /* the repeat counter: turns a loop has left */
 #define FLAGS REGISTER(0x8C2F3128u)                /* of the last comparison or result */
 enum { CARRY = 1, ZERO = 4 };

@@ -7,15 +7,13 @@
 
 #include "kr/kr.h"
 
-enum { TRY_NOT, TRY_NUMBERS, TRY_ANGLES, TRY_ON_PART, TRY_ON_OBJECT };
-
 typedef struct check_routine {
     uint32_t address;
     const char *name;
     kr_fn original, ours;             /* ours is 0 while the routine is not in C */
     uint32_t keep[4];                 /* words of the register page that something may read afterwards, one bit each */
     uint8_t returns;                  /* 1: R0 is a result, 2: FR0 is */
-    uint8_t attempt;                  /* how to call it apart from the game */
+    const char *given;                /* how to call it apart from the game (tools/port/check.py), or 0 */
     uint8_t mode;
     unsigned long calls, compared, interrupted, wrong, other_time;
     uint64_t longest;

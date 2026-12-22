@@ -26,8 +26,22 @@ KATANA = ROOT / "katana-recomp"
 LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c"}
 NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do
 ANGLES = {0x8C08EF80, 0x8C08F000}
-ON_PARTS = {0x8C066D40, 0x8C066E80, 0x8C066F00, 0x8C067040, 0x8C067220, 0x8C0672A0}
-ON_OBJECTS = {0x8C067CC0, 0x8C067EA0, 0x8C069DA0, 0x8C06A140, 0x8C06A280, 0x8C06A520}
+# Routines the cases hardly call are tried on objects of the running game. What each is given in AR0, AR1, AR2, AR6, R0,
+# R1 and the SH-4's r4: o an object, p a part of it, m its model, M the part's motion, t its table of parts, a its
+# animation, z its frame, k its kind, n a small number, l the world's list, c a colour, v numbers, r a routine.
+ON_OBJECTS = {
+    0x8C065C20: ".......", 0x8C065C60: "......c", 0x8C065CE0: "....n.c", 0x8C065D80: "......o", 0x8C065E60: "..vo...",
+    0x8C065EC0: "o......", 0x8C065F00: "......r", 0x8C066220: ".......", 0x8C066440: ".......", 0x8C066B20: "o......",
+    0x8C066C60: "o......", 0x8C066D40: "p..onk.", 0x8C066DC0: "pl.....", 0x8C066DE0: "pp.....", 0x8C066E80: "p..onk.",
+    0x8C066F00: "p..onk.", 0x8C067040: "p..onk.", 0x8C067220: "p..onk.", 0x8C0672A0: "p..onk.", 0x8C067CC0: "o..onk.",
+    0x8C067AE0: "o......", 0x8C067E20: "....k..", 0x8C067EA0: "o..onk.", 0x8C067F00: "....k..", 0x8C068300: ".m.o...", 0x8C068B20: "o......",
+    0x8C068C00: "pv.....", 0x8C068CC0: "pv.....", 0x8C068EC0: "o..o...", 0x8C069800: ".a.oz..", 0x8C069960: "...o...",
+    0x8C069A00: "v..o...", 0x8C069B60: "p....n.", 0x8C069BE0: "pl.o...", 0x8C069C80: "p..o...", 0x8C069D00: "pt.....",
+    0x8C069DA0: "o..onk.", 0x8C06A140: "o..onk.", 0x8C06A180: "...o...", 0x8C06A280: "o..onk.", 0x8C06A3E0: "...on..",
+    0x8C06A500: "...o...", 0x8C06A520: "o..onk.", 0x8C06A5C0: ".M.....", 0x8C06AB60: "o......", 0x8C06ABA0: "o......", 0x8C06ABE0: ".......",
+    0x8C06AC20: ".......", 0x8C06AC60: ".......", 0x8C06ACA0: ".......", 0x8C06ACE0: ".......", 0x8C150DA0: ".......",
+    0x8C150E80: "....n..", 0x8C150FE0: "p...n..",
+}
 
 
 def write_if_changed(path, text):
@@ -61,7 +75,7 @@ def wrappers(program, registers, work):
     rows = []
     for i, a in enumerate(program.game):
         lines.append(f"void f_{a:08x}(kr_ctx *c); void check_{a:08x}(kr_ctx *c) {{ check_enter(c, &check_table[{i}]); }}")
-        ours, keep, returns, attempt = "0", [0] * 4, 0, "TRY_NOT"
+        ours, keep, returns, given = "0", [0] * 4, 0, None
         if a in ported:
             lines.append(f"void port_{a:08x}(kr_ctx *c);")
             ours = f"port_{a:08x}"
@@ -69,11 +83,10 @@ def wrappers(program, registers, work):
                 word = (ADDRESS_OF[name] & 0xFFF) // 4
                 keep[word // 32] |= 1 << word % 32
             returns = bool(registers.readers(a, "r0")) | bool(registers.readers(a, "fr0")) << 1
-            attempt = ("TRY_ANGLES" if a in ANGLES else "TRY_NUMBERS" if ported[a] in NUMBERS else
-                       "TRY_ON_PART" if a in ON_PARTS else "TRY_ON_OBJECT" if a in ON_OBJECTS else "TRY_NOT")
+            given = "angles" if a in ANGLES else "numbers" if ported[a] in NUMBERS else ON_OBJECTS.get(a)
         words = ", ".join(f"0x{k:x}u" for k in keep)
-        rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, {attempt}, '
-                    "0, 0, 0, 0, 0, 0, 0},")
+        rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
+                    + (f'"{given}"' if given else "0") + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"
     write_if_changed(path, "\n".join(lines) + "\ncheck_routine check_table[] = {\n" + "\n".join(rows) +
                      f"\n}};\nconst uint32_t check_count = {len(rows)};\n")
@@ -120,9 +133,18 @@ Total = collections.namedtuple("Total", "name calls compared interrupted wrong o
 
 
 def run_cases(runner, boot, tracks, cases, settings):
-    """run cases side by side; {case: log}"""
+    """Run cases side by side; {case: log}. A run always goes the same way, so its log is kept for as long as the runner
+    stays the same, and a check that was cut off goes on where it stopped."""
+    logs = runner.parent / "logs"
+    logs.mkdir(exist_ok=True)
+    program = hashlib.sha256(runner.read_bytes()).hexdigest()
+
     def one(case):
         cycles, script = check_startup.CASES[case]
+        run = hashlib.sha256(repr((program, case, cycles, script, sorted(settings.items()))).encode()).hexdigest()
+        kept = logs / f"{case}-{run[:20]}.log"
+        if kept.is_file():
+            return case, kept.read_text(encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("KR_", "PORT_CHECK", "MKG_"))}
         env.update(KR_CYCLES=str(cycles), KR_TIMEOUT="3600", KR_WATCH=check_startup.WATCH, KR_DISC=str(tracks), **settings)
         if "KR_LIBFLAC" in os.environ:
@@ -133,6 +155,8 @@ def run_cases(runner, boot, tracks, cases, settings):
         log = result.stderr.decode("utf-8", "replace")
         if result.returncode:
             raise RuntimeError(f"{case}: the runner exited {result.returncode}\n{log[-2000:]}")
+        kept.with_suffix(".part").write_text(log, encoding="utf-8")
+        os.replace(kept.with_suffix(".part"), kept)
         return case, log
 
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
