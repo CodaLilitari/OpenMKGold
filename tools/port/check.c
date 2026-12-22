@@ -265,7 +265,7 @@ static void compare(kr_ctx *c, check_routine *f) {
                                                  call_out_count - first_call_out, next_call_out - first_call_out);
 
     f->compared++;
-    if (own_time > f->longest) f->longest = own_time;
+    if (own_time > f->longest && (simulating || !moving)) f->longest = own_time;
     if (time != our_time && f->other_time++ < 2)
         fprintf(stderr, "port check: %08x %s takes %llu cycles, ours %llu\n", f->address, f->name,
                 (unsigned long long)time, (unsigned long long)our_time);
@@ -411,6 +411,14 @@ static int one_of(uint32_t pointer, uint32_t pool, uint32_t count, uint32_t word
 }
 static int is_object(uint32_t pointer) { return one_of(pointer, POOLS, 200, 33); }
 static int is_part(uint32_t pointer) { return one_of(pointer, 0x2F718Cu, 450, 19); }
+static int lists_are_whole(void) {                 /* are there only objects on the lists of objects? */
+    for (uint32_t list = 0x8C2F716Cu; list <= 0x8C2F7188u; list += 4) {
+        uint32_t head = word_at(kr_ram, list), link = head ? arcade_word(head + 2u) : 0, n = 0;
+        for (uint32_t o = head ? arcade_word(head) : 0; o; o = arcade_word(o + link))
+            if (!is_object(o) || ++n > 200) return 0;
+    }
+    return 1;
+}
 
 static uint32_t some_object(void) {
     static uint32_t objects[2048];
@@ -420,6 +428,19 @@ static uint32_t some_object(void) {
         for (uint32_t o = head ? arcade_word(head) : 0; o && n < 2048; o = arcade_word(o)) objects[n++] = o;
     }
     return n ? objects[dice() % n] : 0;
+}
+
+/* One of the 22 weapons: a list of what each is. Its first word is the kind of the object. */
+static uint32_t a_weapon(void) { return word_at(kr_ram, 0x8C32F328u + 4u * (dice() % 22u)); }
+
+/* The process in AR7 is in a script: a routine to call, where to go on if it sets carry, and the rest of the script. */
+static uint32_t a_script(void) {
+    uint32_t process = word_at(kr_ram, 0x8C2F3120u) << 2, whole = 0x8C329540u;         /* the one of a hard fall */
+    poke(SCRATCH, 0x8C0E53C0u);
+    poke(SCRATCH + 4u, (whole & 0xFFFFFFu) >> 2);
+    for (unsigned w = 0; w < 16; w++) poke(SCRATCH + 8u + 4u * w, word_at(kr_ram, whole + 4u * w));
+    poke(process + 0x48u, (SCRATCH & 0xFFFFFFu) >> 2);
+    return 1;
 }
 
 /* What a letter in the table of check.py stands for. 0: this object has none, so take another. */
@@ -442,6 +463,9 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'f': return word_at(kr_ram, 0x8C316304u + (side = dice() & 4u));  /* a fighter's process */
     case 'g': return word_at(kr_ram, 0x8C3162F4u + side);                  /* and that fighter */
     case 'x': return arcade_word(word_at(kr_ram, 0x8C3162F4u + side) + 9u);     /* and what he is showing */
+    case 'w': return a_weapon();
+    case 'W': poke((object + 12u) << 2, arcade_word(a_weapon())); return object;       /* an object, now a weapon */
+    case 's': return a_script();
     case 'b': return dice() & 1u;
     default: return (uint32_t)(letter - '0');
     }
@@ -501,9 +525,9 @@ static void try_on_objects(kr_ctx *c) {
         restore_game(c);
         uint32_t object = some_object(), part = arcade_word(object + 6u);
         if (!is_object(object) || !is_part(part) || !arcade_word(object + 7u)) continue;   /* with numbers for its parts */
-        for (unsigned down = dice() % 6u; down && arcade_word(part); down--) {
+        for (unsigned down = dice() % 6u; down && is_part(arcade_word(part)); down--) {
             part = arcade_word(part);
-            for (unsigned along = dice() % 4u; along && arcade_word(part + 4u); along--) part = arcade_word(part + 4u);
+            for (unsigned along = dice() % 4u; along && is_part(arcade_word(part + 4u)); along--) part = arcade_word(part + 4u);
         }
         for (uint32_t w = 0; w < 8u * 64u; w++) poke(SCRATCH + 4u * w, random_float(2000.0f));
         poke(0x8C2F3074u, 0);
@@ -555,6 +579,7 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
         poke(other + 0x54u, kr_f_bits(kr_bits_f(word_at(kr_ram, fighter + 0x54u)) + near));
         poke(other + 0x5Cu, word_at(kr_ram, fighter + 0x5Cu));
     }
+    if (!(dice() & 3u)) poke(process + 0x30u, a_weapon());
     poke(process + 0x14u, move);
     poke(process + 0x08u, routine);
     poke(process + 0x204u, routine);
@@ -585,19 +610,21 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
 
 /* ---- the game's calls -------------------------------------------------------------------------------- */
 
-/* A move that makes no sense where it is tried can overwrite anything. Then it is chance which of two writes comes first.
- * So a routine is only compared while the lists of objects are where they were, the fighter is an object and AR0 can be
- * a pointer. */
+/* What makes no sense where it is tried can overwrite anything. Then it is chance which of two writes comes first. So on
+ * trial a routine is only compared while AR0 can be a pointer, and in a move also while the fighter is an object and the
+ * lists of objects are where they were. */
 static int makes_no_sense(void) {
-    if (!simulating) return 0;
-    uint32_t top = word_at(kr_ram, 0x8C2F3104u) >> 24;
-    return !is_object(word_at(kr_ram, 0x8C2F311Cu)) || (top && top != 0x8Cu && top != 0xE3u && top != 0xFFu) ||
-           memcmp(kr_ram + POOLS, kept.ram + POOLS, POOLS_END - POOLS);
+    if (!moving) return 0;
+    uint32_t ar0 = word_at(kr_ram, 0x8C2F3104u), top = ar0 >> 24;
+    if (top && top != 0x8Cu && top != 0xE3u && top != 0xFFu) return 1;
+    return simulating && (within(ar0 << 2, REGISTERS, REGISTERS + 0x200u) || !is_object(word_at(kr_ram, 0x8C2F311Cu)) ||
+                          memcmp(kr_ram + POOLS, kept.ram + POOLS, POOLS_END - POOLS));
 }
 
 void check_enter(kr_ctx *c, check_routine *f) {
     static int started;
     if (moving && c->r[15] < kept.context.r[15] - 0x8000u) siglongjmp(out, 1);         /* calls without end */
+    if (simulating && f->address == FRAME && !lists_are_whole()) siglongjmp(out, 1);
     if (!started) {
         started = 1;
         memset(kr_ram_pages, 1, PAGES);

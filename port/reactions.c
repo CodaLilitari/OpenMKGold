@@ -463,7 +463,7 @@ PORT(8c126700, 500) {
         process_sleep(88, 0x8C126700u, 1);
     }
 }
-PORT(8c1267e0, 20000) {
+PORT(8c1267e0, 26000) {
     spend(ROUTINE);
     if (--R5) {
         shivers(c, 0x8C1267E0u);

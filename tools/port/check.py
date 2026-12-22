@@ -27,11 +27,12 @@ LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c
 NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do
 ANGLES = {0x8C08EF80, 0x8C08F000}
 BEGIN_SCRIPT = 0x8C0DC920
-FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560}
+FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560, "practice": 800}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
-# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, b 0 or 1,
-# a digit itself. One that is not in this list, and that nothing calls, gets a fighter and numbers (check.c).
+# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, w a
+# weapon to hold, W one lying there, s a script to be in, b 0 or 1, a digit itself. One that is not in this list, and that
+# nothing calls, gets a fighter and numbers (check.c).
 # Upper-case registers are the arcade's, and 8C...... is a variable of the game.
 ON_OBJECTS = {
     0x8C065C20: "", 0x8C065C60: "r4=c", 0x8C065CE0: "R0=n r4=c", 0x8C065D80: "r4=o", 0x8C065E60: "AR2=v AR6=o",
@@ -63,12 +64,13 @@ ASKED = """0e4020 0e4080 0e4140 0e4180 0e41e0 0e42a0 0e4300 0e4360 0e4420 0e4480
     0e47a0 0e47e0 0e4840 0e4860 0e48c0 0e4920 0e4940 0e49c0 0e4a00 0e4a60 0e4b00 0e4bc0 0e4be0 0e4ce0 0e4dc0 0e4e20 0e4fe0
     0e5060 0e5120 0e5180 0e5200 0e5220 0e53c0 0e55c0 0e5620 0e7740 0e77c0 135f20 136220 136280 136ba0 136d20 137040 1375c0
     137ce0 137d40 137da0 137e00 137f00 137f40 1380a0 1383c0 138760 138860 1388c0 138900 138a00 138b40 138b80 138ca0 139900
-    139d40 13a0c0 1361a0 0fd5e0 0fd1e0 102fc0 101fa0 101ee0 1028a0 1030c0 103100"""
+    139d40 13a0c0 1361a0 0fd5e0 102fc0 101fa0 101ee0 1028a0 1030c0 103100"""
 ON_OBJECTS.update({0x8C000000 + int(low, 16): "AR7=f AR6=g" for low in ASKED.split()})
 ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n", 0x8C0E5560: "AR7=f AR6=g R1=n",
                    0x8C0E4D60: "AR0=o", 0x8C139E00: "AR0=o", 0x8C139960: "AR6=o AR5=o", 0x8C1363C0: "AR7=f AR6=g R0=n",
                    0x8C139FE0: "AR7=f AR6=g R0=n", 0x8C0E75A0: "AR7=f AR6=g", 0x8C138020: "AR7=f AR6=g",
-                   0x8C139E60: "AR7=f AR6=g", 0x8C0E59E0: "AR7=f AR6=g", 0x8C138780: "AR7=f AR6=g"})
+                   0x8C139E60: "AR7=f AR6=g", 0x8C0E59E0: "AR7=f AR6=g", 0x8C138780: "AR7=f AR6=g",
+                   0x8C0FD1E0: "AR7=f AR6=g R4=w", 0x8C0FA060: "AR7=f AR6=g AR0=W", 0x8C0DFAA0: "AR7=f AR6=g R0=s"})
 
 
 def write_if_changed(path, text):
