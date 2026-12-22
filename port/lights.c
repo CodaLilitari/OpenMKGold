@@ -45,13 +45,70 @@ void glow_from(ref object) {
 }
 PORT(8c065d80, 24) { glow_from(c->r[4]); }
 
-PORT(8c065dc0, 24) {
-    (void)c;
+void glow_reset(void) {
     spend(ROUTINE);
     struct glow *glow = &the_glow;
     glow->position = (struct vector){0, 0, 0};
     glow->red = glow->green = glow->blue = NEUTRAL;
 }
+PORT(8c065dc0, 24) { (void)c; glow_reset(); }
+
+/* ---- the lights: objects that are not drawn ----------------------------------------------------------------- */
+
+static void light_show(ref light, uint32_t kind, float brightness, struct vector position) {
+    struct object *o = OBJECT(light);
+    o->brightness = brightness;
+    o->kind = kind;
+    o->position = position;
+    AR0 = light;
+    object_show(list_7184, light);
+}
+
+/* The scene's two, from both sides, and the one for effects. Those that are there stay as they are. */
+void lights_init(void) {
+    spend(ROUTINE);
+    R0 = light_1;
+    if (!light_1) {
+        light_1 = object_create();
+        OBJECT(light_1)->flags |= 8;
+        light_show(light_1, 17, 0.9f, (struct vector){-0.31f, -2.0f, -0.32f});
+    }
+    R0 = light_2;
+    if (!light_2) {
+        light_2 = object_create();
+        OBJECT(light_2)->flags |= 8;
+        light_show(light_2, 18, 0.9f, (struct vector){0.31f, -2.0f, -0.32f});
+    }
+    R0 = effect_light;
+    if (!effect_light) {
+        effect_light = object_create();
+        OBJECT(effect_light)->flags |= 8;
+        light_show(effect_light, 19, 0.95f, (struct vector){-24.0f, -48.0f, 0.0f});
+    }
+}
+PORT(8c0ebfe0, 700) { (void)c; lights_init(); }
+
+/* Two more for a fight, straight above. */
+PORT(8c08bdc0, 500) {
+    (void)c;
+    spend(ROUTINE);
+    for (uint32_t i = 0; i < 2; i++) {
+        object_create();
+        GLOBAL(ref, 0x8C21FD64u + 4 * i) = AR0;
+        light_show(AR0, 20 + i, 0.5f, (struct vector){0.0f, -20.0f, -20.0f});
+    }
+}
+
+/* Object AR0 is lit by the effects' light, which stands close behind the camera. */
+PORT(8c064900, 24) {
+    (void)c;
+    spend(ROUTINE);
+    OBJECT(effect_light)->position = (struct vector){0.0f, 0.0f, -9.5f};
+    R0 = kr_f_bits(-9.5f);
+    OBJECT(AR0)->light = effect_light;
+    OBJECT(AR0)->flags |= 0x80000;
+}
+PORT(8c0994c0, 24) { (void)c; spend(ROUTINE); AR0 = effect_light; R0 = OBJECT(AR0)->flags |= 8; }
 
 /* ---- shades -------------------------------------------------------------------------------------------- */
 

@@ -9,8 +9,6 @@
 
 /* ---- first or second ------------------------------------------------------------------------------------- */
 
-#define first_human   GLOBAL(uint32_t, 0x8C33619Cu)    /* is a player at the controls? 0 if the computer is */
-#define second_human  GLOBAL(uint32_t, 0x8C3361A0u)
 #define sides_swapped GLOBAL(uint32_t, 0x8C31632Cu)    /* the first one stands to the right on the screen */
 
 ref of_player(ref first, ref second) { spend(ROUTINE); return AR0 = AR6 == fighter_1 ? first : second; }
@@ -93,13 +91,14 @@ static int opponent_on_right(void) {
 PORT(8c137380, 24) { (void)c; opponent_on_right(); }
 
 /* Carry is set if the fighter looks at him. A mirrored one looks to the left. */
-PORT(8c1372c0, 72) {
-    (void)c;
+static int looks_at_opponent(void) {
     spend(ROUTINE);
     R0 = OBJECT(AR6)->flags;
-    int right = opponent_on_right();
-    set_flag(CARRY, right == !(R0 & MIRRORED));
+    int right = opponent_on_right(), looks = right == !(R0 & MIRRORED);
+    set_flag(CARRY, looks);
+    return looks;
 }
+PORT(8c1372c0, 72) { (void)c; looks_at_opponent(); }
 
 /* Does the player walk towards the opponent? Not while the fighter may not turn. */
 PORT(8c136d40, 96) {
@@ -114,7 +113,7 @@ PORT(8c136d40, 96) {
 }
 
 /* Carry is set if AR0 is in the air, and R6 is how high. R0 is 1 if he is in the ground. */
-static void test_in_air(ref fighter) {
+void test_in_air(ref fighter) {
     spend(ROUTINE);
     const struct object *o = OBJECT(fighter);
     float y = o->position.y;
@@ -322,6 +321,15 @@ PORT(8c1398a0, 24) {
     R0 = 0;
 }
 
+/* The moves a player has now: AR0. */
+#define ALL_MOVES 0x000CB805u
+static void set_moves(void) {
+    spend(ROUTINE);
+    if (!is_human(AR6)) return;
+    AR1 = AR6 == fighter_1 ? GLOBAL(ref, 0x8C32E00Cu) : GLOBAL(ref, 0x8C32E010u);
+    *EDIT(uint32_t, AR1) = AR0;
+}
+
 static void clear_hook(void) { spend(ROUTINE); R0 = OBJECT(AR6)->hook = 0; }
 PORT(8c13a1a0, 24) { (void)c; clear_hook(); }
 PORT(8c0a8100, 24) { spend(ROUTINE); AR2 = OBJECT(AR6)->hook = c->r[4]; }
@@ -345,8 +353,7 @@ PORT(8c13a0e0, 72) {
 }
 
 /* He turns to the opponent. */
-PORT(8c139ee0, 72) {
-    (void)c;
+void turn_to_opponent(void) {
     spend(ROUTINE);
     AR0 = AR6 == fighter_1 ? fighter_2 : fighter_1;
     struct object *o = OBJECT(AR6);
@@ -358,6 +365,7 @@ PORT(8c139ee0, 72) {
     if (!(o->flags & MIRRORED)) angle = -angle;
     o->angles.y = angle_wrap_r0(angle);
 }
+PORT(8c139ee0, 72) { (void)c; turn_to_opponent(); }
 
 /* The opponent is put where he is, turned the same way. */
 PORT(8c137f80, 24) {
@@ -401,7 +409,8 @@ PORT(8c138da0, 24) { (void)c; state_clear(0x40); }
 PORT(8c138de0, 24) { (void)c; state_clear(4); }
 PORT(8c138e20, 24) { (void)c; state_clear(1); }
 
-PORT(8c138e60, 24) { (void)c; spend(ROUTINE); R0 = OBJECT(AR6)->flags ^= MIRRORED; }
+static void turn_over(void) { spend(ROUTINE); R0 = OBJECT(AR6)->flags ^= MIRRORED; }
+PORT(8c138e60, 24) { (void)c; turn_over(); }
 PORT(8c138ea0, 24) { (void)c; spend(ROUTINE); R0 = OBJECT(AR6)->flags |= MIRRORED; }
 PORT(8c138a40, 24) { (void)c; spend(ROUTINE); OBJECT(AR6)->flags &= ~4u; }
 
@@ -413,6 +422,49 @@ PORT(8c138100, 200) {
     fighter_stop(AR6);
     state_set(4);
 }
+
+/* The right way round, and turned to the opponent. */
+void face_opponent(void) {
+    spend(ROUTINE);
+    if (!looks_at_opponent()) turn_over();
+    turn_to_opponent();
+}
+PORT(8c139600, 200) { (void)c; face_opponent(); }
+
+/* His first part goes up by R0 and he himself down, so that he stays where he is. */
+static void shift_height(float by) {
+    spend(ROUTINE);
+    struct object *o = OBJECT(AR6);
+    AR0 = o->parts;
+    PART(AR0)->position.y = by + PART(AR0)->position.y;
+    o->position.y = F1 = o->position.y - by;
+}
+PORT(8c1027e0, 24) { (void)c; shift_height(F0); }
+
+/* An animation may have lifted the part. That height becomes his own. */
+static void settle_height(void) {
+    spend(ROUTINE);
+    AR0 = OBJECT(AR6)->parts;
+    F0 = PART(AR0)->position.y;
+    if (PART(AR0)->position.y != 0.0f) shift_height(F0 = -F0);
+}
+PORT(8c102780, 48) { (void)c; settle_height(); }
+
+/* He is about to do something else. */
+void fighter_ready(void) {
+    spend(ROUTINE);
+    AR0 = AR6;
+    object_stop(AR0);
+    state_set(1);
+    spend(ROUTINE);
+    AR0 = ALL_MOVES;
+    set_moves();
+    clear_hook();
+    F0 = OBJECT(AR6)->angles.x = 0.0f;
+    settle_height();
+    face_opponent();
+}
+PORT(8c0e5920, 600) { (void)c; fighter_ready(); }
 
 /* ---- his animations --------------------------------------------------------------------------------------------------- */
 
@@ -490,22 +542,15 @@ PORT(8c0a8220, 72) {
 }
 PORT(8c0a82e0, 24) { spend(ROUTINE); R0 = c->fr[4]; }
 
-/* The moves a player has now: AR0. */
-static void set_moves(void) {
-    spend(ROUTINE);
-    if (!is_human(AR6)) return;
-    AR1 = AR6 == fighter_1 ? GLOBAL(ref, 0x8C32E00Cu) : GLOBAL(ref, 0x8C32E010u);
-    *EDIT(uint32_t, AR1) = AR0;
-}
 PORT(8c137c20, 72) { (void)c; set_moves(); }
-PORT(8c137ca0, 96) { (void)c; spend(ROUTINE); AR0 = 0x000CB805u; set_moves(); }
+PORT(8c137ca0, 96) { (void)c; spend(ROUTINE); AR0 = ALL_MOVES; set_moves(); }
 
 /* How long ago something happened to him, by number: R0. */
 static uint32_t frames_since(uint32_t what) {
     spend(ROUTINE);
     AR0 = 0x000C5521u + 2 * what + (AR6 != fighter_1);
     R1 = *VIEW(uint32_t, AR0);
-    return R0 = GLOBAL(uint32_t, 0x8C309A50u) - R1;
+    return R0 = frames_passed - R1;
 }
 PORT(8c136440, 24) { (void)c; frames_since(R0); }
 
@@ -530,17 +575,16 @@ PORT(8c1360a0, 100200) {
     OBJECT(AR6)->flags &= ~4u;
 }
 
-/* He loses R0 of his health, unless nobody can. */
-#define rules GLOBAL(uint32_t, 0x8C316268u)
+/* Running takes R0 off his meter, which begins to fill again after R1 frames. One of the kodes makes it endless. */
 PORT(8c138280, 72) {
     (void)c;
     spend(ROUTINE);
-    R2 = rules;
-    if (R2 & 0x4000) return;
-    of_player(0x000C588Cu, 0x000C588Du);
+    R2 = kodes;
+    if (R2 & ENDLESS_RUN) return;
+    of_player(REF(0x8C316230u), REF(0x8C316234u));
     *EDIT(uint32_t, AR0) = R1;
-    of_player(0x000C5896u, 0x000C5897u);
-    float *health = EDIT(float, AR0);
-    float left = *health - F0;
-    *health = F1 = 0.0f > left ? 0.0f : left;
+    of_player(REF(0x8C316258u), REF(0x8C31625Cu));
+    float *meter = EDIT(float, AR0);
+    float left = *meter - F0;
+    *meter = F1 = 0.0f > left ? 0.0f : left;
 }

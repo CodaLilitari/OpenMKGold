@@ -104,7 +104,7 @@ void process_end(void) {
 }
 
 /* Ends every process but the running one. */
-static void process_kill_others(void) {
+void process_kill_others(void) {
     spend(ROUTINE);
     for (int i = 0; i < PROCESSES; i++) {
         if (i) spend(20);
@@ -128,7 +128,7 @@ static void process_kill_all(void) {
 }
 
 /* Process AR0 starts over with the routine in AR1, on the next frame. */
-static void process_restart(void) {
+void process_restart(void) {
     spend(ROUTINE);
     if (!AR0) return;
     struct process *p = EDIT(struct process, AR0);
@@ -267,6 +267,115 @@ PORT(8c065a20, 1950) {
     through(process_find);
     R0 = r0;
     R1 = r1;
+}
+/* Ends every process with an id. */
+void process_kill_all_of(uint32_t id) {
+    spend(ROUTINE);
+    uint32_t r1 = R1, ar0 = AR0, ar2 = AR2;
+    for (;;) {
+        R0 = id;
+        R1 = 0xFFFF;
+        through(process_find);
+        if (!(FLAGS & CARRY)) break;
+        AR2 = AR0;
+        through(process_kill);
+        spend(24);
+    }
+    AR2 = ar2;
+    AR0 = ar0;
+    R1 = r1;
+}
+PORT(8c065940, 40000) { process_kill_all_of(c->r[4]); }
+
+/* The running process forgets where it was to return to. */
+PORT(8c136500, 24) { (void)c; spend(ROUTINE); R0 = SELF->stack = AR7 + offsetof(struct process, stack_words) / 4; }
+
+/* Its registers go on its own stack, and come back. */
+#define W0E4 REGISTER(0x8C2F30E4u)
+#define W0E8 REGISTER(0x8C2F30E8u)
+PORT(8c093120, 288) {
+    (void)c;
+    spend(ROUTINE);
+    const uint32_t kept[] = {R0, R1, R2, R3, R4, R5, AR1, AR2, AR3, W0E4, W0E8};
+    for (unsigned i = 0; i < sizeof kept / 4; i++) process_push(kept[i]);
+}
+PORT(8c0931c0, 288) {
+    (void)c;
+    spend(ROUTINE);
+    W0E8 = process_pop();
+    W0E4 = process_pop();
+    AR3 = process_pop();
+    AR2 = process_pop();
+    AR1 = process_pop();
+    R5 = process_pop();
+    R4 = process_pop();
+    R3 = process_pop();
+    R2 = process_pop();
+    R1 = process_pop();
+    R0 = process_pop();
+}
+
+/* AR1 goes on the process's stack and the others on the arcade's, around a routine that makes an object. Whatever that
+ * one leaves on the arcade's stack stays there. Zero is set if there is no object in AR0. */
+static void keep_ar1(void) {
+    AR0 = SELF->stack;
+    *EDIT(uint32_t, AR0) = AR1;
+    SELF->stack = ++AR0;
+}
+static void give_ar1_back(void) {
+    AR1 = *VIEW(uint32_t, --SELF->stack);
+    set_flag(ZERO, !AR0);
+}
+PORT(8c094160, 24) {
+    (void)c;
+    spend(ROUTINE);
+    keep_ar1();
+    stack_push(R1);
+    stack_push(R3);
+    stack_push(R4);
+}
+PORT(8c0941e0, 24) {
+    (void)c;
+    spend(ROUTINE);
+    uint32_t left = stack_pop();
+    R4 = stack_pop();
+    R3 = stack_pop();
+    R1 = stack_pop();
+    stack_push(left);
+    give_ar1_back();
+}
+PORT(8c0942a0, 24) {
+    (void)c;
+    spend(ROUTINE);
+    keep_ar1();
+    stack_push(R0);
+    stack_push(R1);
+    stack_push(R2);
+    stack_push(R3);
+    stack_push(R4);
+    stack_push(R6);
+}
+PORT(8c094360, 24) {
+    (void)c;
+    spend(ROUTINE);
+    R6 = stack_pop();
+    R4 = stack_pop();
+    R3 = stack_pop();
+    R2 = stack_pop();
+    R1 = stack_pop();
+    R0 = stack_pop();
+    give_ar1_back();
+}
+
+/* The process goes back to where it was called from: a step in the top byte, and the routine. */
+PORT(8c088300, 24) {
+    spend(ROUTINE);
+    struct process *self = SELF;
+    AR0 = --self->stack;
+    uint32_t back = *VIEW(uint32_t, AR0), step = back >> 24;
+    self->step = step > 139 ? step - 140 : step;
+    R0 = back & 0xFFFFFF;
+    port_go_on(c, R0);
 }
 PORT(8c065ba0, 9900) { process_start_once(c->r[4], c->r[5]); }
 

@@ -74,6 +74,32 @@ void heap_give(ref memory) {
     AR0 = block;
 }
 
+/* All of it is one free block. */
+enum { ALL_OF_IT = 2048 };
+void heap_init(void) {
+    spend(ROUTINE);
+    AR0 = GLOBAL(ref, 0x8C319360u);
+    AR1 = 0;
+    AR2 = ALL_OF_IT;
+    AR3 = free_blocks;
+    AR4 = 1;
+    list_of_all(AR3, AR0, AR1, AR2, 1);
+    BLOCK(AR0)->words = R0 = ALL_OF_IT - HEAD;
+    AR3 = used_blocks;
+    AR4 = 0;
+    list_of_all(AR3, AR0, AR1, AR2, 0);
+}
+PORT(8c092220, 72) { (void)c; heap_init(); }
+
+/* Clears that many words. */
+void words_clear(uint32_t address, int32_t count) {
+    spend(ROUTINE);
+    if (count <= 0) return;
+    memset(port_edit(address, 4 * (uint32_t)count), 0, 4 * (size_t)count);
+    spend(5 * ((unsigned)count - 1));
+}
+PORT(8c15f020, 20000) { words_clear(c->r[4], (int32_t)c->r[5]); }
+
 PORT(8c092340, 2000) { (void)c; heap_take(R0); }
 PORT(8c0924c0, 4000) { (void)c; heap_give(AR0); }
 

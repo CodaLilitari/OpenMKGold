@@ -91,4 +91,12 @@ PORT(8c1300e0, 200000) {
     }
 }
 PORT(8c1300c0, 24) { (void)c; spend(ROUTINE); first_voice = 0; }
-PORT(8c130160, 24) { (void)c; spend(ROUTINE); R1 = wanted &= ~2u; second_voice = 0; }
+static void second_off(void) { spend(ROUTINE); R1 = wanted &= ~2u; second_voice = 0; }
+static void first_off(void) { spend(ROUTINE); R1 = wanted &= ~1u; first_voice = 0; }
+PORT(8c130160, 24) { (void)c; second_off(); }
+PORT(8c1452c0, 24) { (void)c; first_off(); }
+void sounds_let_go(void) {
+    wanted = 0;
+    first_off();
+    second_off();
+}

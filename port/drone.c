@@ -7,9 +7,6 @@
  */
 #include "mkg_game.h"
 
-#define skill_1 GLOBAL(float, 0x8C316248u)             /* 0: this one answers nothing */
-#define skill_2 GLOBAL(float, 0x8C31624Cu)
-
 /* ---- what he remembers: a set for each side ----------------------------------------------------------------- */
 
 struct plan { uint32_t r[4]; ref ar4, ar5; uint32_t unused; };      /* the registers of what he was about to do */
@@ -71,7 +68,7 @@ PORT(8c0a8c00, 120) { take_up_and_go_on(c); }
 /* The top of the arcade's stack is the routine to go on with. */
 PORT(8c0a89e0, 170) {
     spend(ROUTINE);
-    F0 = AR6 == fighter_1 ? skill_1 : skill_2;
+    F0 = AR6 == fighter_1 ? health_1 : health_2;
     if (F0 == 0.0f) {
         AR0 = stack_pop();
         port_go_on(c, AR0);
@@ -119,7 +116,7 @@ PORT(8c09df40, 200) {
     spend(ROUTINE);
     opponent_doing();
     if (R0 != 0x1003 && is_human(AR6) && !is_human(AR0 = SELF->opponent)) {
-        F0 = AR6 == fighter_1 ? skill_2 : skill_1;
+        F0 = AR6 == fighter_1 ? health_2 : health_1;
         if (F0 != 0.0f) {
             drone_answers();
             return;

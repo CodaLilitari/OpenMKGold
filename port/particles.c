@@ -200,7 +200,7 @@ static void burst_begin(kr_ctx *c, ref burst) {
         ref object = AR6;
         OBJECT(object)->kind = R4;
         object_place_by_process(object);
-        OBJECT(object)->camera = second_camera;
+        OBJECT(object)->light = effect_light;
         AR2 = b->routine;
         R2 = R4;
         spend(ROUTINE);

@@ -76,6 +76,9 @@ void process_create(uint32_t routine);
 void process_start(uint32_t routine, uint32_t id);
 void process_end(void);
 void process_end_self(void);
+void process_restart(void);
+void process_kill_others(void);
+void process_kill_all_of(uint32_t id);
 
 /* ---- chance (chance.c) ----------------------------------------------------------------------------- */
 
@@ -115,7 +118,10 @@ struct object {                                    /* something with a place in 
     uint32_t kind;                                 /* 30 */
     uint32_t flags;                                /* 34: MIRRORED, HELD */
     ref model;                                     /* 38 */
-    ref camera;                                    /* 3C: the object it is seen from; 0 for the scene's own */
+    union {
+        ref light;                                 /* 3C: the object that lights it, or 0 for the scene's */
+        float brightness;                          /* and for a light, how bright it is */
+    };
     uint32_t state;                                /* 40: a fighter's: what may be done to him */
     uint32_t hook;                                 /* 44: a routine to call for him every frame, or 0 */
     float ground;                                  /* 48: the height he stands at */
@@ -198,6 +204,9 @@ int  object_number_parts(ref object);
 int  object_add_motions(ref object);
 ref  object_find_part(ref object, uint32_t number);
 void object_free_quietly(ref object);
+ref  object_find_kind(kr_ctx *c, uint32_t kind);
+void object_free_kind(kr_ctx *c, uint32_t kind);
+void objects_init(void);
 void object_start(ref object);
 void object_stop(ref object);
 void object_animate(ref object, ref animation, int32_t frame);
@@ -227,13 +236,31 @@ static inline void object_show_world(kr_ctx *c, ref object) {
 }
 
 #define the_camera    GLOBAL(ref, 0x8C309A54u)     /* the object the scene is seen from */
-#define second_camera GLOBAL(ref, 0x8C309A60u)
+#define light_1       GLOBAL(ref, 0x8C309A58u)     /* the scene's two, and one for effects */
+#define light_2       GLOBAL(ref, 0x8C309A5Cu)
+#define effect_light  GLOBAL(ref, 0x8C309A60u)
 #define fighter_1     GLOBAL(ref, 0x8C3162F4u)
 #define fighter_2     GLOBAL(ref, 0x8C3162F8u)
 #define fighter_1_process GLOBAL(ref, 0x8C316304u)
 #define fighter_2_process GLOBAL(ref, 0x8C316308u)
 #define character_1   GLOBAL(uint32_t, 0x8C3162B4u)
 #define character_2   GLOBAL(uint32_t, 0x8C3162BCu)
+#define first_human   GLOBAL(uint32_t, 0x8C33619Cu)    /* is a player at the controls? 0 if the computer is */
+#define second_human  GLOBAL(uint32_t, 0x8C3361A0u)
+
+#define health_1      GLOBAL(float, 0x8C316248u)       /* from 1 down to 0 */
+#define health_2      GLOBAL(float, 0x8C31624Cu)
+#define run_meter_1   GLOBAL(float, 0x8C316258u)       /* the same: running empties it */
+#define run_meter_2   GLOBAL(float, 0x8C31625Cu)
+#define run_delay_1   GLOBAL(int32_t, 0x8C316230u)     /* frames until it fills again */
+#define run_delay_2   GLOBAL(int32_t, 0x8C316234u)
+
+#define game_phase    GLOBAL(uint32_t, 0x8C31631Cu)    /* 4 is a fight */
+#define round_number  GLOBAL(int32_t, 0x8C316260u)
+#define the_arena     GLOBAL(int32_t, 0x8C316264u)
+#define kodes         GLOBAL(uint32_t, 0x8C316268u)    /* a bit for each that two players can enter before a match */
+enum { ENDLESS_RUN = 0x4000 };
+#define frames_passed GLOBAL(uint32_t, 0x8C309A50u)
 
 /* What the frame works out about the two of them. */
 #define apart   GLOBAL(float, 0x8C316284u)         /* the distance on the ground */
@@ -247,6 +274,10 @@ static inline void object_show_world(kr_ctx *c, ref object) {
 void fighter_stop(ref object);
 void fighter_stand(ref object);
 void go_towards(float speed);
+void fighter_ready(void);
+void face_opponent(void);
+void turn_to_opponent(void);
+void test_in_air(ref fighter);
 int  is_human(ref fighter);
 ref  of_player(ref first, ref second);
 uint32_t opponent_doing(void);
@@ -258,11 +289,17 @@ void frame_show(kr_ctx *c);                        /* animation.c */
 
 void play_sound(kr_ctx *c, int32_t number);
 void play_from_list(kr_ctx *c, uint32_t which);
+void sounds_let_go(void);
+
+/* ---- buttons (buttons.c) ------------------------------------------------------------------------------ */
+
+void buttons_reset(void);
 
 /* ---- the camera (camera.c) --------------------------------------------------------------------------- */
 
 void towards_place(void);
 void camera_forward(float steps);
+void camera_begin(void);
 
 /* ---- particles (particles.c) ------------------------------------------------------------------------ */
 
@@ -279,9 +316,13 @@ void process_place_still(ref process);
 
 ref  heap_take(uint32_t words);
 void heap_give(ref memory);
+void heap_init(void);
+void words_clear(uint32_t address, int32_t count);
 
-/* ---- the glow (lights.c) -------------------------------------------------------------------------------- */
+/* ---- lights and the glow (lights.c) ----------------------------------------------------------------------- */
 
+void lights_init(void);
+void glow_reset(void);
 void glow_add(uint32_t colour);
 void glow_from(ref object);
 void part_shade(ref motion);

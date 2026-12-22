@@ -287,7 +287,7 @@ static void camera_reset(void) {
 
 /* Where a fight begins, from the arena's table. */
 #define arena_view GLOBAL(ref, 0x8C31CCFCu)
-static void camera_begin(void) {
+void camera_begin(void) {
     spend(ROUTINE);
     AR0 = the_camera;
     AR1 = arena_view;

@@ -107,7 +107,7 @@ PORT(8c073f60, 60000) {
         if (!object_from_script(c, 0x000C278Bu)) break;
         struct object *o = OBJECT(AR6);
         o->kind = BLOOD;
-        o->camera = the_camera;
+        o->light = the_camera;                     /* which is no light: it is drawn as it is */
         o->flags |= 0x4000;
         object_go_to(AR6, AR4);
         o->position.y = OBJECT(AR4)->position.y - 0.1f;

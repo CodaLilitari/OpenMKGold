@@ -590,11 +590,11 @@ PORT(8c0679e0, 48) { (void)c; show_flat(list_7180, AR0, 0xC2); }
 /* Finding one by its kind. */
 PORT(8c068020, 24) { (void)c; spend(ROUTINE); set_flag(CARRY, R1 == VIEW(struct object, AR0)->kind); }
 
-/* The first on any of the lists: AR0. */
+/* The first on any of the lists: AR0, or 0 with zero set. */
 #define lists_to_search REF(0x8C2F71D8u)
 #define is_of_kind      GLOBAL(uint32_t, 0x8C2F71C8u)     /* routines to call for each object */
 #define free_if_of_kind GLOBAL(uint32_t, 0x8C2F71C0u)
-PORT(8c067f00, 20000) {
+static void find_kind(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t r1 = R1;
     for (ref at = lists_to_search;;) {
@@ -614,6 +614,41 @@ PORT(8c067f00, 20000) {
     R1 = r1;
     set_flag(ZERO, !AR0);
 }
+PORT(8c067f00, 20000) { find_kind(c); }
+
+ref object_find_kind(kr_ctx *c, uint32_t kind) {
+    spend(ROUTINE);
+    uint32_t r0 = R0;
+    R0 = kind;
+    find_kind(c);
+    if (LEAVE) return 0;
+    R0 = r0;
+    set_flag(ZERO, !AR0);
+    return AR0;
+}
+PORT(8c0658e0, 20100) { object_find_kind(c, c->r[4]); }
+
+/* Frees it, or takes it off its list. */
+static void with_kind(kr_ctx *c, void (*what)(ref object)) {
+    spend(ROUTINE);
+    uint32_t r0 = R0, ar0 = AR0;
+    find_kind(c);
+    if (LEAVE) return;
+    if (AR0) what(AR0);
+    AR0 = ar0;
+    R0 = r0;
+}
+PORT(8c0951c0, 38000) { with_kind(c, object_free); }
+PORT(8c095120, 21000) { with_kind(c, object_hide); }
+void object_free_kind(kr_ctx *c, uint32_t kind) {
+    spend(ROUTINE);
+    uint32_t r0 = R0;
+    R0 = kind;
+    with_kind(c, object_free);
+    if (!LEAVE) R0 = r0;
+}
+PORT(8c0658a0, 38100) { object_free_kind(c, c->r[4]); }
+
 /* Frees all on the world's list. */
 PORT(8c067e20, 60000) {
     spend(ROUTINE);
@@ -741,7 +776,7 @@ static void picture_set_layer(uint32_t layer) {
 }
 
 /* Empties all lists and stores. */
-static void objects_init(void) {
+void objects_init(void) {
     spend(ROUTINE);
     fill_store(object_store, the_objects, 0, sizeof(struct object) / 4, 200);
     empty_list(world_objects, 0);
@@ -891,3 +926,33 @@ PORT(8c06ac20, 12000) { (void)c; all_set_4(list_7170); }
 PORT(8c06ac60, 12000) { (void)c; all_set_4(world_objects); }
 PORT(8c06aca0, 12000) { (void)c; all_set_4(list_7178); }
 PORT(8c06ace0, 12000) { (void)c; all_set_4(list_7180); }
+
+/* Its last child shows the same mesh. */
+PORT(8c06c420, 48) {
+    (void)c;
+    spend(ROUTINE);
+    ref child = R0 = PART(AR0)->children.last;
+    if (!child) return;
+    R0 = PART(AR0)->mesh;
+    part_set_mesh(child, R0);
+}
+
+/* A walk that looks for the part with number R1: carry when it is found, in AR1. */
+static void part_look_for(void) {
+    spend(ROUTINE);
+    set_flag(CARRY, 1);
+    ref part = AR0;
+    if (R1 == PART(part)->number) {
+        AR1 = part;
+        return;
+    }
+    R0 = PART(part)->children.last;
+    if (R0) {
+        R0 = 0x8C06A340u;
+        list_visit(part, R0, part_look_for);
+        set_flag(CARRY, 1);
+        if (AR1) return;
+    }
+    set_flag(CARRY, 0);
+}
+PORT(8c06a340, 9000) { (void)c; part_look_for(); }
