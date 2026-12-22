@@ -256,7 +256,8 @@ static void note_entry(const check_routine *f, const struct entry *e) {
 
 static struct entry ours_began;
 static void leave_after(unsigned milliseconds);
-enum { LONG_ENOUGH = 50 };                         /* milliseconds for a trial of one routine, for each of the two */
+enum { LONG_ENOUGH = 50 };                         /* milliseconds for a trial of one routine */
+static volatile sig_atomic_t overdue;
 
 static void compare(kr_ctx *c, check_routine *f) {
     struct depth *d = &depths[depth];
@@ -282,7 +283,6 @@ static void compare(kr_ctx *c, check_routine *f) {
     if (check_on_trial && d->theirs[0] && memcmp(kr_ram, twin, PAGE)) siglongjmp(out, 1);  /* it wrote where a null pointer leads */
     uint64_t end = kr_cycles, time = end - start;
 
-    if (trying && !simulating && !depth) leave_after(LONG_ENOUGH);
     ours_began = entry;
     in_ours = f;
     next_call_out = first_call_out;
@@ -296,6 +296,7 @@ static void compare(kr_ctx *c, check_routine *f) {
     kr_next_event = event;
     kr_ram = real;
     in_ours = 0;
+    if (overdue) siglongjmp(out, 1);
     memcpy(d->ours, kr_ram_pages, PAGES);
     memset(kr_ram_pages, 0, PAGES);
     for (unsigned p = 0; p < PAGES; p++) d->stale[p] |= d->ours[p];
@@ -350,9 +351,12 @@ static void leave_it(int number) {
     if (!check_on_trial) {
         signal(number, SIG_DFL);
         raise(number);
-        return;
+    } else if (number == SIGALRM && in_ours && !overdue) {
+        overdue = 1;                               /* the original has used up the time: ours gets as much again */
+        leave_after(LONG_ENOUGH);
+    } else {
+        siglongjmp(out, 1);
     }
-    siglongjmp(out, 1);
 }
 static void be_ready_to_leave(void) {
     static char stack[1 << 16];                    /* its own: the other may be used up */
@@ -383,7 +387,7 @@ static void leave_after(unsigned milliseconds) {
     (be_ready_to_leave(), real_ram = kr_ram, !sigsetjmp(out, 1) && (check_on_trial = 1, leave_after(milliseconds), 1))
 static void tried(void) {
     leave_after(0);
-    check_on_trial = 0;
+    check_on_trial = overdue = 0;
 }
 
 static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; } kept;
@@ -576,14 +580,15 @@ static uint32_t pointer_of_its_own(void) {
 #define ANYTHING "AR7=f AR6=g AR5=x R0=n R1=n R2=n R4=n R5=n"
 #define WAIT_FOREVER 0x8C0A5700u
 
-/* Has all of its code run in comparisons, and that often enough? Then others have more need of a trial. */
-enum { ENOUGH = 200 };
-static int is_done(const check_routine *f) {
+/* Has all of its code run in comparisons? */
+static int is_seen(const check_routine *f) {
     unsigned ran = 0;
     uint32_t end = f + 1 < check_table + check_count ? f[1].address : GAME_END;
     for (uint32_t a = f->address; a < end; a += 2) ran += check_seen[(a - GAME_START) / 2] == 1;
-    return f->compared >= ENOUGH && ran >= f->blocks;
+    return ran >= f->blocks;
 }
+
+/* Any routine, and every other time one with code that no comparison has reached. */
 static check_routine *choose(void) {
     static uint32_t candidates[8192], n;
     if (!n)
@@ -592,8 +597,10 @@ static check_routine *choose(void) {
             if (check_table[i].mode == CHECK && !(given && (*given == 'n' || *given == 'a'))) candidates[n++] = i;
         }
     if (!n) return 0;
-    check_routine *f = &check_table[candidates[dice() % n]];
-    for (unsigned again = 0; is_done(f) && again < 20; again++) f = &check_table[candidates[dice() % n]];
+    check_routine *f;
+    unsigned again = dice() & 1u ? 60 : 1;
+    do f = &check_table[candidates[dice() % n]];
+    while (--again && is_seen(f));
     return f;
 }
 static void prepare(kr_ctx *c) {                   /* who goes back, in either way, waits */
@@ -691,6 +698,8 @@ static int as_another_has_it(uint32_t offset, uint32_t *value, int *pointer) {
 static uint32_t other_value(const check_routine *f, uint32_t offset, uint32_t value) {
     uint32_t another;
     int pointer = 0;
+    if (offset == (word_at(kr_ram, REGISTERS + 0x120u) << 2 & (RAM_BYTES - 1u)) + 0x84u && dice() & 1u)
+        return dice() % 24u;                       /* the process's step */
     if (as_another_has_it(offset, &another, &pointer) && (pointer || !(dice() & 3u))) return dice() & 3u ? another : 0;
     uint32_t low = value & 0xFFFFFFu, top = value >> 24, exponent = value >> 23 & 0xFFu;
     if (low >= 0x4000u && low < 0x400000u && (!top || top == 0x23u || top == 0x8Cu || top == 0xE3u))

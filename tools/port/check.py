@@ -72,7 +72,7 @@ ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n
                    0x8C139FE0: "AR7=f AR6=g R0=n", 0x8C0E75A0: "AR7=f AR6=g", 0x8C138020: "AR7=f AR6=g",
                    0x8C139E60: "AR7=f AR6=g", 0x8C0E59E0: "AR7=f AR6=g", 0x8C138780: "AR7=f AR6=g",
                    0x8C0FD1E0: "AR7=f AR6=g R4=w", 0x8C0FA060: "AR7=f AR6=g AR0=W", 0x8C0DFAA0: "AR7=f AR6=g R0=s",
-                   0x8C096320: "AR7=f AR6=g R0=i"})
+                   0x8C0DED40: "AR7=f AR6=g R1=n R0=s", 0x8C096320: "AR7=f AR6=g R0=i"})
 
 
 def write_if_changed(path, text):

@@ -121,7 +121,7 @@ What the C has to respect:
 - **Return at once when `LEAVE` is set** after calling something that may set it.
 - **Mind the interrupts.** The runtime takes one by throwing away every C function that is running. So call the game through `port_call`, which holds interrupts back until it returns. Go on in another routine with `port_go_on`, as the very last thing. If one of the port's own functions may do that and you still have something to do after it, call it through `port_hold`.
 - **Let a process wait with the helpers.** `process_sleep(frames, routine, step)` gives up the CPU. `process_call(c, function, routine, step)` runs something that takes several frames, and the process then goes on in `routine` at that step.
-- **Not every address is free.** The [enhancements](../native/enhancements-us-v1.006.csv) already stand at some. `table` says so if you pick one. Call those with `port_call`.
+- **Not every address is free.** The [enhancements](../native/enhancements-us-v1.006.csv) already stand at some. `table` says so if you pick one. Call those with `port_call`. If C did their work itself, the enhancement would be gone, so `check` refuses that.
 
 The [clean-room rules](../AGENTS.md#clean-room) hold here too. mk4decomp's names and notes may help, with credit. Its C stays out.
 
@@ -134,16 +134,21 @@ The console's libraries talk to the hardware, so a call to them can't be made tw
 The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of the game, so there are three more ways:
 
 - **Random numbers** for routines that only take numbers.
-- **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them. Those that nothing calls get plausible ones.
+- **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them, or with plausible ones. Each trial is then repeated with other values in some of the words that the original read: what another object has there, nothing, a bit more or less, or a number from the routine's own code. What leads to code that no comparison has reached stays, and the next change comes on top. So a routine finds its own way to its rare branches.
 - **Simulated moves** (`--moves 90`). In a fight, one of the two begins a move, now and then with a weapon in his hand. Then 90 frames of the game's logic run with random buttons. All states, all reactions and all routines that begin a script take their turn. The libraries hear nothing of it.
 
-After each trial the memory is put back. Some make no sense where they are tried. One that crashes, hangs, writes through a null pointer or spoils the lists of objects is given up. While its pointers are plainly wrong, nothing is compared, because then it is chance which of two writes comes first.
+After each trial the memory is put back. Some make no sense where they are tried. One that crashes, hangs, uses an address that is no memory, writes through a null pointer or spoils the lists of objects is given up. While its pointers are plainly wrong, nothing is compared, because then it is chance which of two writes comes first.
+
+At the end, `check` says how much of the originals' code ran in a comparison. `--unseen` lists the rest. Look at that share, not only at the number of calls: a branch that never ran proves nothing.
 
 RESULTS
 
 Without a disc, [`tests/test_port.sh`](../tests/test_port.sh) runs lists, processes, memory blocks, objects, animations and blows on made-up memory. CI does that on Windows, Linux and macOS.
 
-**A mistake worth knowing about.** The first check of 113 routines passed although some registers were wrong: the analysis behind it stopped at the game's 134 jump tables, and it lost about 1,000 calls whose target the compiler works out in several steps. Now it follows both. Of some 14,900 calls, 153 are left whose target is only known while the game runs. Thirteen routines then turned out to leave a different value in a register that something might read. They have been corrected.
+**Two mistakes worth knowing about.**
+
+- The first check of 113 routines passed although some registers were wrong. The analysis behind it stopped at the game's 134 jump tables, and it lost about 1,000 calls whose target the compiler works out in several steps. Now it follows both. Of some 14,900 calls, 153 are left whose target is only known while the game runs. Thirteen routines then turned out to leave a different value in a register that something might read. They have been corrected.
+- 1,614 routines passed 30 million comparisons with a mistake among them, in a branch that only runs for the winner of a round. The trials with other values found it, and MISTAKES smaller ones.
 
 ## Time and interrupts
 
