@@ -508,6 +508,16 @@ static uint32_t words_behind(uint32_t animation) {
     return animation;
 }
 
+/* The object becomes a weapon that lies at a fighter's feet. */
+static uint32_t weapon_near(uint32_t object, uint32_t fighter) {
+    if (!fighter || object == fighter) return 0;
+    poke((object + 12u) << 2, 208u + dice() % 23u);
+    for (uint32_t word = 27; word < 30; word++) poke((object + word) << 2, 0);         /* it lies still */
+    for (uint32_t word = 21; word < 24; word += 2)
+        poke((object + word) << 2, kr_f_bits(kr_bits_f(arcade_word(fighter + word)) + (float)(dice() % 90u) / 100.0f));
+    return object;
+}
+
 /* A script of bursts of particles. Each word has a burst, and how many frames to wait after it. */
 static uint32_t some_bursts(void) {
     static const uint32_t scripts[] = {0xC28F1u, 0xC29DAu, 0xC2A38u, 0xC2A1Du, 0xC2BC0u, 0xC2936u, 0xC2969u, 0xC2AF2u,
@@ -537,6 +547,7 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'x': return arcade_word(word_at(kr_ram, 0x8C3162F4u + side) + 9u);     /* and what he is showing */
     case 'w': return a_weapon();
     case 'W': poke((object + 12u) << 2, arcade_word(a_weapon())); return object;       /* an object, now a weapon */
+    case 'K': return weapon_near(object, word_at(kr_ram, 0x8C3162F4u + side));
     case 's': return a_script();
     case 'i': return words_behind(arcade_word(word_at(kr_ram, 0x8C3162F4u + side) + 9u));
     case 'B': return some_bursts();

@@ -117,6 +117,7 @@ What the C has to respect:
 
 - **Write through `EDIT` or `GLOBAL` only.** They mark the memory page. Rewind and online play copy only marked pages. `VIEW` gives a pointer for reading.
 - **Leave what others read.** Some code goes on with values a routine left in the arcade's registers. `read` lists them after "may be read afterwards". The C must leave the same values there. All other registers are free.
+- **Keep FR12 to FR15 if the original saves them.** The matrix code at `0x8C16E5A0` spoils FR12 to FR14, and a recompiled caller may still need them.
 - **Spend the same time.** `spend(ROUTINE)` for each routine the original enters, and for each jump back in a loop the number `read` shows as `(+17)`. Then the game reaches every interrupt at the same moment.
 - **Return at once when `LEAVE` is set** after calling something that may set it.
 - **Mind the interrupts.** The runtime takes one by throwing away every C function that is running. So call the game through `port_call`, which holds interrupts back until it returns. Go on in another routine with `port_go_on`, as the very last thing. If one of the port's own functions may do that and you still have something to do after it, call it through `port_hold`.

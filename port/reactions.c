@@ -330,7 +330,7 @@ PORT(8c129f00, 100000) {
 
 /* Before any of them: whatever he was doing is over. */
 static void undo_freeze(kr_ctx *c);
-static void is_hit(kr_ctx *c) {
+static void forgets_all(kr_ctx *c) {
     spend(2 * ROUTINE);
     OBJECT(AR6)->flags &= ~(uint32_t)HIDDEN;
     AR0 = SELF->weapon;
@@ -408,6 +408,11 @@ static void is_hit(kr_ctx *c) {
     EDIT(struct process, AR0)->opponent_process = AR1;
     AR1 = SELF->opponent;
     EDIT(struct process, AR0)->opponent = AR1;
+}
+static void is_hit(kr_ctx *c) {
+    uint32_t kept = c->fr[12];                     /* the matrix code spoils it, and this can come to that */
+    forgets_all(c);
+    c->fr[12] = kept;
 }
 PORT(8c11ea00, 90000) { is_hit(c); }
 PORT(8c11edc0, 62000) { spend(ROUTINE); R0 = 46; opponent_reacts(c); if (!LEAVE) process_end(); }
