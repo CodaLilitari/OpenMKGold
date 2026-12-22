@@ -360,11 +360,11 @@ PORT(8c0e4ec0, 210000) {                           /* he ducks, and has none yet
     }
     find_weapon();
     if (!(FLAGS & CARRY)) return;
-    uint32_t ar7 = AR7;
+    stack_push(AR7);
     AR7 = AR6 == fighter_1 ? fighter_1_process : fighter_2_process;
     take_weapon(c);
     if (LEAVE) return;
-    AR7 = ar7;
+    AR7 = stack_pop();
     allow(1);
 }
 

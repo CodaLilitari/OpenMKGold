@@ -841,9 +841,10 @@ static void punch_picture(kr_ctx *c, uint32_t frame, uint32_t next, int first) {
     punch_once(c);
     if (!LEAVE) process_sleep(1, HIGH_PUNCHES, next);
 }
-/* Another one, if he pressed again and still looks at the opponent. */
-static int another(kr_ctx *c) {
+/* Another one, if he pressed again and still looks at the opponent. SPENT is what it costs when the round is over. */
+static int another(kr_ctx *c, unsigned spent) {
     pressed_again(c);
+    if (LEAVE) spend(spent);
     if (LEAVE || FLAGS & ZERO) return 0;
     looks_at_opponent();
     return FLAGS & CARRY;
@@ -886,7 +887,7 @@ static void high_punches(kr_ctx *c) {
         punch_picture(c, 17, 12, 0);
         return;
     case 4: case 12:
-        if (another(c)) {
+        if (another(c, 0)) {
             play_from_list(c, SOUNDS_1, 10);
             if (LEAVE) return;
             R0 = step == 4 ? 1 : 2;
@@ -904,7 +905,7 @@ static void high_punches(kr_ctx *c) {
         frames = 5;
         break;
     case 8: case 16:
-        if (another(c)) {
+        if (another(c, 110)) {
             play_from_list(c, SOUNDS_1, 10);
             if (LEAVE) return;
             R5 = 16;

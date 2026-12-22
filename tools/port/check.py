@@ -33,8 +33,8 @@ FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560, "practice": 800}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
 # small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, w a
-# weapon to hold, W one lying there, s a script to be in, i words behind the call, b 0 or 1, a digit itself. One that is not
-# in this list, and that nothing calls, gets a fighter and numbers (check.c).
+# weapon to hold, W one lying there, s a script to be in, i words behind the call, B a script of bursts, u a burst, b 0 or
+# 1, a digit itself. One that is not in this list, and that nothing calls, gets a fighter and numbers (check.c).
 # Upper-case registers are the arcade's, and 8C...... is a variable of the game.
 ON_OBJECTS = {
     0x8C065C20: "", 0x8C065C60: "r4=c", 0x8C065CE0: "R0=n r4=c", 0x8C065D80: "r4=o", 0x8C065E60: "AR2=v AR6=o",
@@ -69,7 +69,9 @@ ASKED = """0e4020 0e4080 0e4140 0e4180 0e41e0 0e42a0 0e4300 0e4360 0e4420 0e4480
     139d40 13a0c0 1361a0 0fd5e0 102fc0 101fa0 101ee0 1028a0 1030c0 103100"""
 ON_OBJECTS.update({0x8C000000 + int(low, 16): "AR7=f AR6=g" for low in ASKED.split()})
 ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n", 0x8C0E5560: "AR7=f AR6=g R1=n",
-                   0x8C0E4D60: "AR0=o", 0x8C139E00: "AR0=o", 0x8C139960: "AR6=o AR5=o", 0x8C06A920: "AR0=o AR1=v", 0x8C1363C0: "AR7=f AR6=g R0=n",
+                   0x8C0E4D60: "AR0=o", 0x8C139E00: "AR0=o", 0x8C139960: "AR6=o AR5=o", 0x8C06A920: "AR0=o AR1=v",
+                   0x8C151E40: "AR7=f AR6=g AR4=g AR5=B", 0x8C151C40: "AR7=f AR6=g AR4=g AR1=u",
+                   0x8C06B1E0: "AR0=v AR1=b AR2=8 AR3=p AR4=n", 0x8C165C40: "AR0=v AR1=b AR2=8 AR3=p AR4=n", 0x8C1363C0: "AR7=f AR6=g R0=n",
                    0x8C139FE0: "AR7=f AR6=g R0=n", 0x8C0E75A0: "AR7=f AR6=g", 0x8C138020: "AR7=f AR6=g",
                    0x8C139E60: "AR7=f AR6=g", 0x8C0E59E0: "AR7=f AR6=g", 0x8C138780: "AR7=f AR6=g",
                    0x8C0FD1E0: "AR7=f AR6=g R4=w", 0x8C0FA060: "AR7=f AR6=g AR0=W", 0x8C0DFAA0: "AR7=f AR6=g R0=s",
@@ -93,7 +95,7 @@ STORED = re.compile(r"kr_write32\(c, c->r\[(\d+)\](?: \+ (\d+)u)?, ")
 FETCHED = re.compile(r" {4}c->r\[(\d+)\] = kr_read32\(c, c->r\[(\d+)\]\);$")
 TESTED = re.compile(r"c->t = \(\(c->r\[(\d+)\] & c->r\[(\d+)\]\) == 0\);")
 NUMBER = re.compile(r"(\+=)? ?\b0x([0-9a-fA-F]{1,8})u")
-NOT_NUMBERS = {0xFFFFFF, 0xFFFFFFFA, 0x80000000}       # an address's and a sign's bits, and a shift
+NOT_NUMBERS = {0xFFFFFF, 0x80000000, *range(0xFFFFFFE0, 0xFFFFFFFF)}    # an address's and a sign's bits, and shifts
 INTO_THE_ORIGINALS = """extern uint8_t check_seen[]; void check_see(uint32_t place);
 #define BLOCK(a) do { if (!check_seen[(a) - 0x%08Xu]) check_see((a) - 0x%08Xu); } while (0)
 extern int check_on_trial; void check_read(uint32_t address), check_write(uint32_t address), check_call(uint32_t target);
@@ -163,10 +165,10 @@ def mark_blocks(out, work):
             elif routine and found and "r[15]" not in line:
                 for added, digits in NUMBER.findall(line):
                     number = int(digits, 16)
-                    if added and number < 0x80000000:
-                        continue
+                    if added:                      # -5 is how it finds out whether something is 5
+                        number = 0x100000000 - number if number > 0x80000000 else 0x8C000000
                     if number >> 24 != 0x8C and number not in NOT_NUMBERS:
-                        numbers += [-number & 0xFFFFFFFF] if added else [number]
+                        numbers.append(number)
             lines.append(line)
             if compared:
                 lines.append("    if (check_on_trial) check_floats(kr_f(c, %s), kr_f(c, %s));" % compared.groups())
@@ -186,7 +188,7 @@ def generate(program, boot, work):
     out, done = work / "generated", work / "generated.key"
     parts = [tables] + [ROOT / "native" / f"{n}-us-v1.006.csv" for n in LIBRARIES]
     parts += sorted((KATANA / "recomp").rglob("*.py"))
-    key = hashlib.sha256(b"blocks 8" + b"".join(p.read_bytes() for p in parts)).hexdigest()
+    key = hashlib.sha256(b"blocks 10" + b"".join(p.read_bytes() for p in parts)).hexdigest()
     if out.is_dir() and done.is_file() and done.read_text() == key:
         return out
     command = [sys.executable, "-B", KATANA / "tools/recompile.py", boot, "--out", out, "--base", hex(BASE)]

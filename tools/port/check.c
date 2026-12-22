@@ -508,6 +508,13 @@ static uint32_t words_behind(uint32_t animation) {
     return animation;
 }
 
+/* A script of bursts of particles. Each word has a burst, and how many frames to wait after it. */
+static uint32_t some_bursts(void) {
+    static const uint32_t scripts[] = {0xC28F1u, 0xC29DAu, 0xC2A38u, 0xC2A1Du, 0xC2BC0u, 0xC2936u, 0xC2969u, 0xC2AF2u,
+                                       0xC27DCu, 0xC2827u, 0xC283Du, 0xC2EA7u, 0xC2EC0u, 0xC9EB0u, 0xC9EECu};
+    return scripts[dice() % (sizeof scripts / sizeof scripts[0])];
+}
+
 /* What a letter in the table of check.py stands for. 0: this object has none, so take another. */
 static uint32_t what(char letter, uint32_t object, uint32_t part) {
     static uint32_t side;
@@ -532,6 +539,8 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'W': poke((object + 12u) << 2, arcade_word(a_weapon())); return object;       /* an object, now a weapon */
     case 's': return a_script();
     case 'i': return words_behind(arcade_word(word_at(kr_ram, 0x8C3162F4u + side) + 9u));
+    case 'B': return some_bursts();
+    case 'u': return arcade_word(some_bursts()) & 0xFFFFFFu;                /* one of them */
     case 'b': return dice() & 1u;
     default: return (uint32_t)(letter - '0');
     }
@@ -700,16 +709,17 @@ static int as_another_has_it(uint32_t offset, uint32_t *value, int *pointer) {
 }
 
 /* Something else for a word to hold: what another has there, nothing, a bit more or less, or a number that stands in the
- * routine's code, since that may be what it looks for. A pointer stays, or becomes another or none. */
+ * routine's code, since that may be what it looks for. A pointer stays, or becomes none. */
 static uint32_t other_value(const check_routine *f, uint32_t offset, uint32_t value) {
     uint32_t another;
     int pointer = 0;
+    if (within(offset, REGISTERS + 0x78u, REGISTERS + 0x88u)) return 0xFFFFu & ~(dice() & dice());     /* buttons: 0 is down */
     if (offset == (word_at(kr_ram, REGISTERS + 0x120u) << 2 & (RAM_BYTES - 1u)) + 0x84u && dice() & 1u)
         return dice() % 24u;                       /* the process's step */
     if (as_another_has_it(offset, &another, &pointer) && (pointer || !(dice() & 3u))) return dice() & 3u ? another : 0;
     uint32_t low = value & 0xFFFFFFu, top = value >> 24, exponent = value >> 23 & 0xFFu;
-    if (low >= 0x4000u && low < 0x400000u && (!top || top == 0x23u || top == 0x8Cu || top == 0xE3u))
-        return dice() & 3u ? value : dice() & 1u ? some_pointer() : 0;
+    if (low >= 0x4000u && low < 0x400000u && (top < 0x20u || top == 0x23u || top == 0x8Cu || top == 0xE3u))
+        return dice() & 3u ? value : 0;            /* one of the arcade's, or with something else in its top byte */
     int number = exponent > 100u && exponent < 150u;                                   /* a float */
     switch (dice() & 7u) {
     case 0: return 0;
@@ -744,8 +754,9 @@ static void try_out(kr_ctx *c, check_routine *f) {
                 uint32_t offset = first_reads[which].offset;
                 if (is_link(offset) || is_constant(offset)) continue;
                 uint32_t value = first_reads[which].value, index = (offset - REGISTERS) / 4u;
-                int pointer = index >= AR(0) && index <= AR(7), stays = f->given || index == AR(6) || index == AR(7);
-                if (index == 0x74 / 4 || index == 0xCC / 4 || (pointer && stays)) continue;
+                int pointer = index >= AR(0) && index <= AR(7);
+                if (index == 0x74 / 4 || index == 0xCC / 4 || index == AR(6) || index == AR(7)) continue;
+                if (f->given && index >= AR(0) && index < 0x150 / 4) continue;         /* the table names them */
                 poke(offset, pointer ? pointer_of_its_own() : other_value(f, offset, value));
             }
         }

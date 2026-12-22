@@ -139,7 +139,7 @@ The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of
 
 After each trial the memory is put back. Some make no sense where they are tried. One that crashes, hangs, uses an address that is no memory, writes through a null pointer or spoils the lists of objects is given up. While its pointers are plainly wrong, nothing is compared, because then it is chance which of two writes comes first.
 
-At the end, `check` says how much of the originals' code ran in a comparison. `--unseen` lists the rest. Look at that share, not only at the number of calls: a branch that never ran proves nothing.
+At the end, `check` says how much of the originals' code ran in a comparison, and how many of its conditional jumps were taken in one. `--unseen` lists the rest. Look at those shares, not only at the number of calls: a branch that never ran proves nothing.
 
 RESULTS
 
