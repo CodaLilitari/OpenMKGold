@@ -396,7 +396,7 @@ static void load_disc_portraits_once(void) {
     if (art_loaded || !kr_overlay_is_player()) return;
     art_loaded = 1;
     if (meat_enabled()) {
-        uint32_t tile[58 * 58];
+        uint32_t tile[58 * 58] = {0};
         if (meat_tile(tile)) meat_tex = kr_overlay_create_texture(58, 58, tile);
     }
 
@@ -564,7 +564,7 @@ static int handle_dir(kr_ctx *c, int player, int dir) {
         finish_cursor_move(c);
         return 1;
     }
-    if (!meat_locked(player)) rs.meat[player] = 0;
+    if (!meat_locked(player)) rs.meat[player & 1] = 0;
 
     uint32_t cur = kr_read32(c, player ? RAM_P2_SLOT : RAM_P1_SLOT);
     uint32_t hs = rs.hidden_slot[player];

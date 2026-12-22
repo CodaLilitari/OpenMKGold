@@ -2,6 +2,14 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
+## Unreleased
+
+On `main`, not in a download yet.
+
+- **Fixed the Linux download.** The launcher in v1.1.6 and v1.1.7 needed glibc 2.43, so it did not open on Ubuntu 24.04 or any other system with an older one. It now runs on Ubuntu 22.04 and newer, or any Linux with glibc 2.35.
+- **The Linux launcher looks for SDL3 only in its own folder.** Earlier versions also tried `/tmp/sdl3-install`, which another user of the same computer could have filled.
+- **The game itself is unchanged.** Players on v1.1.7 and on this version can play each other online.
+
 ## v1.1.7
 
 21 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.7)

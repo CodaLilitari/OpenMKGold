@@ -11,17 +11,26 @@ env:
 
 jobs:
   test-linux:
-    name: Linux x64 (tests + setup GUI)
+    name: Linux x64 (tests + setup GUI, Ubuntu ${{ matrix.ubuntu }})
     runs-on: ubuntu-latest
+    # The release is built on the older system, and players have compilers of both ages.
+    strategy:
+      fail-fast: false
+      matrix:
+        ubuntu: ["22.04", "26.04"]
+    container: ubuntu:${{ matrix.ubuntu }}
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
+      # Git first: checkout needs it for the submodule.
       - name: Install dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git ca-certificates zstd gcc g++ \
             cmake ninja-build pkg-config xvfb libflac-dev \
             libgl-dev libegl-dev libdrm-dev libgbm-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
@@ -30,12 +39,16 @@ jobs:
             libdbus-1-dev libudev-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
             python3
 
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
       - name: Cache SDL3 ${{ env.SDL3_VERSION }}
         id: cache-sdl3
         uses: actions/cache@v4
         with:
           path: /tmp/sdl3-install
-          key: sdl3-linux-x64-${{ env.SDL3_VERSION }}
+          key: sdl3-linux-x64-ubuntu${{ matrix.ubuntu }}-${{ env.SDL3_VERSION }}
 
       - name: Build SDL3 ${{ env.SDL3_VERSION }}
         if: steps.cache-sdl3.outputs.cache-hit != 'true'

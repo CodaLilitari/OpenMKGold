@@ -16,15 +16,21 @@ jobs:
     if: github.event.created
     name: Package Linux x64
     runs-on: ubuntu-latest
+    # The launcher and SDL3 only start on systems at least as new as the one
+    # that built them, so build on an old one. ubuntu-latest moves on by itself.
+    container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
+      # Git first: checkout needs it for the submodule.
       - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git ca-certificates zstd gcc g++ \
             cmake ninja-build pkg-config libflac-dev \
             libgl-dev libegl-dev libdrm-dev libgbm-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
@@ -33,12 +39,16 @@ jobs:
             libdbus-1-dev libudev-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
             python3
 
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
       - name: Cache SDL3 ${{ env.SDL3_VERSION }}
         id: cache-sdl3
         uses: actions/cache@v4
         with:
           path: /tmp/sdl3-install
-          key: sdl3-linux-x64-${{ env.SDL3_VERSION }}
+          key: sdl3-linux-x64-ubuntu22.04-${{ env.SDL3_VERSION }}
 
       - name: Build SDL3 ${{ env.SDL3_VERSION }}
         if: steps.cache-sdl3.outputs.cache-hit != 'true'
@@ -69,10 +79,19 @@ jobs:
           gcc -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h \
             $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --cflags sdl3) \
             launcher/mkg_setup.c \
-            $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --libs sdl3) -lm \
+            $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --libs sdl3 | sed 's/-Wl,-rpath,[^ ]*//') -lm \
             -Wl,-rpath,'$ORIGIN' -Wl,-rpath,'$ORIGIN/sdl3/lib' -o "$STAGE/OpenMKGold"
           strip "$STAGE/OpenMKGold"
           cp -L /tmp/sdl3-install/lib/libSDL3.so.0 "$STAGE/libSDL3.so.0"
+          # v1.1.6 and v1.1.7 needed glibc 2.43, so they did not start on Ubuntu 24.04.
+          needs="$(objdump -T "$STAGE/OpenMKGold" "$STAGE/libSDL3.so.0" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -n 1)"
+          echo "Newest C library version needed: $needs"
+          if [ "$(printf '%s\n' "$needs" GLIBC_2.35 | sort -V | tail -n 1)" != GLIBC_2.35 ]; then
+            echo "The Linux package must run on glibc 2.35 (Ubuntu 22.04)" >&2
+            exit 1
+          fi
+          # The launcher must only look for SDL3 inside its own folder.
+          readelf -d "$STAGE/OpenMKGold" | grep -F 'runpath: [$ORIGIN:$ORIGIN/sdl3/lib]'
           cp -RL /tmp/sdl3-install/include/SDL3 "$STAGE/sdl3/include/"
           cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so.0"
           cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so"
