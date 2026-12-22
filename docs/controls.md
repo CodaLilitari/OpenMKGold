@@ -32,7 +32,7 @@ For [stage select](arenas.md) in enhanced play, hold **Start** and tap **Left** 
 
 To change [cyborg Smoke's costume](local-robots.md#smokes-costumes), hold **Start** and tap **Low Punch** on Smoke. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Press Low Punch again to select the outfit you see.
 
-With **Online & Extra Fighters** enabled, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade.
+With **Online & Extra Fighters** enabled, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade. **Options → Arcade Effects** works the same way and turns the [arcade effects](arcade-effects.md) off or on.
 
 To play as [Meat](meat.md) locally or online with **Online & Extra Fighters** enabled, use the same flip on any fighter. Keep flipping past the normal outfits until the red skull appears. Confirm with Low Punch alone. One more flip returns to the default costume.
 
