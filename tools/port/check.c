@@ -443,6 +443,17 @@ static uint32_t a_script(void) {
     return 1;
 }
 
+/* Words that stand behind a call, with the arcade's stack pointing at them: an animation and its first picture. */
+static uint32_t words_behind(uint32_t animation) {
+    uint32_t top = word_at(kr_ram, 0x8C2F30CCu) + 1u;
+    poke(SCRATCH, animation);
+    poke(SCRATCH + 4u, 0);
+    poke(top << 2, (SCRATCH & 0xFFFFFFu) >> 2);
+    poke(0x8C2F30CCu, top);
+    poke((word_at(kr_ram, 0x8C2F3120u) << 2) + 0x84u, 0);                              /* the process has only begun */
+    return animation;
+}
+
 /* What a letter in the table of check.py stands for. 0: this object has none, so take another. */
 static uint32_t what(char letter, uint32_t object, uint32_t part) {
     static uint32_t side;
@@ -466,6 +477,7 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'w': return a_weapon();
     case 'W': poke((object + 12u) << 2, arcade_word(a_weapon())); return object;       /* an object, now a weapon */
     case 's': return a_script();
+    case 'i': return words_behind(arcade_word(word_at(kr_ram, 0x8C3162F4u + side) + 9u));
     case 'b': return dice() & 1u;
     default: return (uint32_t)(letter - '0');
     }
