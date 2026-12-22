@@ -17,16 +17,16 @@ OpenMKGold aims to run natively on the PC using assets from your own disc. The c
 
 ## First launch
 
-**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
+**On Windows, [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip)** for the simplest setup. It includes Python and the C compiler. You can set up the game offline without installing development tools or changing `PATH`.
 
-Each [v1.1.7 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.7) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
+Each [v1.1.8 package](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.8) includes the graphical launcher, SDL3 and the matching Katana toolkit. You need OpenGL 3.3 graphics support and your own disc image. The automatic source archives on GitHub omit the launcher executable.
 
-| Your computer | v1.1.7 download | Required for setup | Launcher |
+| Your computer | v1.1.8 download | Required for setup | Launcher |
 | --- | --- | --- | --- |
-| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
-| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-linux-x64.tar.gz) | glibc 2.43 or newer, as on Ubuntu 26.04. Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
-| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
+| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip) | Python and LLVM-MinGW Clang included | `OpenMKGold.exe` |
+| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64.zip) | Python included. Requires x64 MinGW-w64 GCC with `gcc` on `PATH` | `OpenMKGold.exe` |
+| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-linux-x64.tar.gz) | glibc 2.35 or newer, as on Ubuntu 22.04. Python 3.10+ (`python3`) and GCC or Clang available as `cc` | `OpenMKGold` |
+| Mac with Apple silicon | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Clang from Xcode Command Line Tools | `OpenMKGold` |
 
 1. **Unpack the entire download** into a new writable folder outside any Git checkout. Keep the folders beside the launcher, including `python` on Windows and `toolchain` in Full.
 2. **Open the launcher** at the top of that folder. On Linux or macOS you can run `./OpenMKGold` from that folder.
@@ -73,14 +73,16 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
-**v1.1.7** brings back [the arcade's effects](#arcade-effects). Update both players before connecting.
+**v1.1.8** fixes the Linux download. Up to v1.1.7 it did not open on Ubuntu 24.04 and other systems with glibc older than 2.43. The game itself is unchanged, so Windows and Mac players on v1.1.7 can stay there.
+
+**v1.1.7** brought back [the arcade's effects](#arcade-effects). Both players need v1.1.7 or newer to see them online.
 
 - **Set off an explosion.** In a two-player match, both players press **Block** five times on the versus screen (Kombat Kode `050-050`). Then win a round. The scene flashes, organs fly and the blast knocks the winner over too.
 - **Look for the others.** Blood splatters across the lens, Raiden darkens the arena in his victory pose, steam drifts through The Prison and light plays over Sub-Zero's ice clone.
 - **Turn them off** in **Options → Arcade Effects** if flashing pictures can harm you or someone watching. Online, Player 1 sets this for both players after connecting.
 - **Is your friend still on v1.1.6?** You can play each other. The effects stay off for both of you until they update.
 
-**v1.1.6**, one day earlier, brought all 25 portraits online.
+**v1.1.6** brought all 25 portraits online.
 
 - **Try the new [special moves](docs/local-robots.md#special-moves).** Both Smokes vanish in silver mist. Cyborg Smoke fires a three-pronged harpoon on a rope. Cyber Sub-Zero trades the ice clone for a freeze bomb. Both robots have a teleport uppercut.
 - **Catch a jumping opponent** with Cyrax, Sektor, cyborg Smoke or Cyber Sub-Zero. Press **Down, Forward + Block**, then **Low Punch** when you reach them in the air.
@@ -96,9 +98,9 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## Play online
 
-**Both players** need the same release and US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
+**Both players** need v1.1.7 or newer and the US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
 
-**Use v1.1.7 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
+**Use v1.1.8 or v1.1.7 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
 
 ### Play directly with a friend
 

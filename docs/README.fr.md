@@ -13,14 +13,14 @@ Jouez à **Mortal Kombat Gold** avec votre propre image CHD ou GDI du disque Dre
 
 **Première installation sous Windows ? Choisissez le ZIP complet.** Il contient Python et le compilateur Clang de LLVM-MinGW. Vous n’avez rien à installer séparément. Le ZIP allégé inclut aussi Python et s’adresse aux personnes qui disposent déjà de GCC MinGW-w64 64 bits.
 
-Toutes les archives v1.1.7 contiennent le lanceur, SDL3 et Katana. Il vous faut **OpenGL 3.3**. Sous Linux et macOS, installez **Python 3.10 ou plus récent**.
+Toutes les archives v1.1.8 contiennent le lanceur, SDL3 et Katana. Il vous faut **OpenGL 3.3**. Sous Linux et macOS, installez **Python 3.10 ou plus récent**.
 
 | Téléchargement | Outils à installer | Lanceur |
 | --- | --- | --- |
-| **[Windows x64 · ZIP complet (recommandé)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip)** | Python et Clang inclus | `OpenMKGold.exe` |
-| [Windows x64 · ZIP allégé](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64.zip) | GCC MinGW-w64 64 bits, avec `gcc` dans le `PATH` | `OpenMKGold.exe` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-linux-x64.tar.gz) | glibc 2.43 ou plus récente (Ubuntu 26.04, par exemple), `python3` et GCC ou Clang accessible avec `cc` | `./OpenMKGold` |
-| [Mac avec puce Apple](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-macos-arm64.tar.gz) | `python3` et Clang fourni avec les outils en ligne de commande de Xcode | `./OpenMKGold` |
+| **[Windows x64 · ZIP complet (recommandé)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip)** | Python et Clang inclus | `OpenMKGold.exe` |
+| [Windows x64 · ZIP allégé](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64.zip) | GCC MinGW-w64 64 bits, avec `gcc` dans le `PATH` | `OpenMKGold.exe` |
+| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-linux-x64.tar.gz) | glibc 2.35 ou plus récente (Ubuntu 22.04, par exemple), `python3` et GCC ou Clang accessible avec `cc` | `./OpenMKGold` |
+| [Mac avec puce Apple](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-macos-arm64.tar.gz) | `python3` et Clang fourni avec les outils en ligne de commande de Xcode | `./OpenMKGold` |
 
 1. Décompressez toute l’archive dans un nouveau dossier accessible en écriture, en dehors de tout dépôt Git. Laissez les dossiers fournis à côté du lanceur, notamment `sdl3`, `python` sous Windows et `toolchain` dans le ZIP complet.
 2. Ouvrez le lanceur. Il recherche automatiquement Python. Sous Windows, il utilise en priorité la version fournie. Si elle manque, il essaie `py -3` et les installations inscrites dans le registre. Au besoin, cliquez sur **Browse for Python** et choisissez `python.exe`. Les raccourcis `.lnk` ne conviennent pas.
@@ -51,7 +51,12 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les effets.
 
-## Quoi de neuf dans la v1.1.7 ?
+## Quoi de neuf dans la v1.1.8 ?
+
+- **Linux** — Le lanceur s’ouvre désormais sous Ubuntu 22.04 et versions ultérieures, ainsi que sur les autres systèmes dotés de glibc 2.35 ou plus récente. Jusqu’à la v1.1.7, il ne démarrait que sur des systèmes très récents.
+- **Le jeu ne change pas.** Sous Windows ou sur Mac, vous pouvez garder la v1.1.7. Les deux versions peuvent jouer ensemble en ligne.
+
+### Nouveautés de la v1.1.7
 
 - **[Effets de la borne d’arcade](#effets-de-la-borne-darcade)** — Sept effets sont de retour, activés par défaut. Pour voir une explosion dans un duel à deux joueurs, appuyez chacun cinq fois sur **Block** à l’écran de versus (Kombat Kode `050-050`), puis gagnez une manche.
 - **Les couper** — Ouvrez **Options → Arcade Effects** et utilisez les flèches gauche et droite. Faites-le si des images clignotantes présentent un risque pour vous ou pour quelqu’un qui regarde.
@@ -66,7 +71,7 @@ De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les e
 
 ## Jouer à deux en ligne
 
-**Utilisez la v1.1.7 sur les deux ordinateurs** et laissez **Rollback** sur `8`. Ouvrez **Online**, juste sous **Tournament**. Les flèches haut et bas déplacent le curseur, gauche et droite changent la valeur. **Suppr** efface le champ sélectionné. Validez avec **Entrée**.
+**Utilisez la v1.1.8 ou la v1.1.7 sur les deux ordinateurs** et laissez **Rollback** sur `8`. Ouvrez **Online**, juste sous **Tournament**. Les flèches haut et bas déplacent le curseur, gauche et droite changent la valeur. **Suppr** efface le champ sélectionné. Validez avec **Entrée**.
 
 ### Connexion directe
 

@@ -4,15 +4,17 @@
 
 Use the **top-level launcher** in your unpacked release for updates. It can check for new versions starting with v1.1.0. Automatic checks are off by default and you approve each download. The player inside `game/`, the Python desktop launcher and MCP sessions do not run the updater.
 
-## Moving to v1.1.7
+## Moving to v1.1.8
 
-**Windows users who want the bundled compiler** should [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.7/openmkgold-v1.1.7-windows-x64-full.zip) and [install it in a fresh folder](#coming-from-v100). Updaters from v1.1.0 through v1.1.3 look for the smaller Windows package, which still requires a local x64 MinGW-w64 GCC installation.
+**Windows users who want the bundled compiler** should [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip) and [install it in a fresh folder](#coming-from-v100). Updaters from v1.1.0 through v1.1.3 look for the smaller Windows package, which still requires a local x64 MinGW-w64 GCC installation.
 
 From v1.1.4 onward the updater keeps your current choice. Full downloads Full, and Smaller downloads Smaller. Keep `WINDOWS_FULL.txt` with the full installation. To switch packages, follow the manual steps below. Both include Python. **Browse for Python** changes the interpreter for the current setup session only.
 
 For a regular upgrade, [check for updates](#check-for-updates) from your current launcher. If setup never finished, use the manual steps instead.
 
-Launch v1.1.7 on **both PCs** before playing online, so both players see the [arcade effects](arcade-effects.md). If either of you has v1.1.5 or older, you also need the update for the [roster and stage rules](online.md#extra-fighters). Since v1.1.6, the updater also copies your optional [Skull import](arenas.md#import-the-skull-from-mk4-pc). When installing manually, import it again from your own MK4 PC copy. Keep quick states with the player that created them. [Rollback data](online.md#rollback-in-v112) changed in v1.1.2. Standard VMU saves still work. If you once saved Gold's settings with **Jump Pack** off, loading them turns the arcade effects off, because [their switch took its place](arcade-effects.md#turning-them-off).
+**On Linux, versions up to v1.1.7 may not open at all**, so they cannot update themselves. [Install v1.1.8 by hand](#coming-from-v100). It runs on Ubuntu 22.04 and newer.
+
+Use v1.1.7 or v1.1.8 on **both PCs** before playing online, so both players see the [arcade effects](arcade-effects.md). If either of you has v1.1.5 or older, you also need to update for the [roster and stage rules](online.md#extra-fighters). Since v1.1.6, the updater also copies your optional [Skull import](arenas.md#import-the-skull-from-mk4-pc). When installing manually, import it again from your own MK4 PC copy. Keep quick states with the player that created them. [Rollback data](online.md#rollback-in-v112) changed in v1.1.2. Standard VMU saves still work. If you once saved Gold's settings with **Jump Pack** off, loading them turns the arcade effects off, because [their switch took its place](arcade-effects.md#turning-them-off).
 
 ## Coming from v1.0.0
 
