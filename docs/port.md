@@ -117,7 +117,7 @@ What the C has to respect:
 
 - **Write through `EDIT` or `GLOBAL` only.** They mark the memory page. Rewind and online play copy only marked pages. `VIEW` gives a pointer for reading.
 - **Leave what others read.** Some code goes on with values a routine left in the arcade's registers. `read` lists them after "may be read afterwards". The C must leave the same values there. All other registers are free.
-- **Keep FR12 to FR15 if the original saves them.** The matrix code at `0x8C16E5A0` spoils FR12 to FR14, and a recompiled caller may still need them.
+- **Keep FR12 to FR15 if the original saves them.** The matrix code at `0x8C16E560`–`0x8C16E6A0` spoils them, and a recompiled caller may still need them.
 - **Spend the same time.** `spend(ROUTINE)` for each routine the original enters, and for each jump back in a loop the number `read` shows as `(+17)`. Then the game reaches every interrupt at the same moment.
 - **Return at once when `LEAVE` is set** after calling something that may set it.
 - **Mind the interrupts.** The runtime takes one by throwing away every C function that is running. So call the game through `port_call`, which holds interrupts back until it returns. Go on in another routine with `port_go_on`, as the very last thing. If one of the port's own functions may do that and you still have something to do after it, call it through `port_hold`.
@@ -149,7 +149,7 @@ Without a disc, [`tests/test_port.sh`](../tests/test_port.sh) runs lists, proces
 **Two mistakes worth knowing about.**
 
 - The first check of 113 routines passed although some registers were wrong. The analysis behind it stopped at the game's 134 jump tables, and it lost about 1,000 calls whose target the compiler works out in several steps. Now it follows both. Of some 14,900 calls, 153 are left whose target is only known while the game runs. Thirteen routines then turned out to leave a different value in a register that something might read. They have been corrected.
-- 1,614 routines passed 30 million comparisons with a mistake among them, in a branch that only runs for the winner of a round. The trials with other values found it, and MISTAKES smaller ones.
+- 1,614 routines passed 30 million comparisons with a mistake among them, in a branch that only runs for the winner of a round. The trials with other values found it, and about ten smaller ones: a few cycles here, a register there.
 
 ## Time and interrupts
 

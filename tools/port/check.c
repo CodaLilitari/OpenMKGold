@@ -474,13 +474,18 @@ static int lists_are_whole(void) {                 /* are there only objects on 
     return 1;
 }
 
-static uint32_t some_object(void) {
-    static uint32_t objects[2048];
+/* All that are on the lists objects are drawn from. */
+static uint32_t objects[2048];
+static uint32_t find_objects(void) {
     uint32_t n = 0;
     for (uint32_t list = 0x8C2F716Cu; list <= 0x8C2F7184u; list += 4) {
         uint32_t head = word_at(kr_ram, list);
         for (uint32_t o = head ? arcade_word(head) : 0; o && n < 2048; o = arcade_word(o)) objects[n++] = o;
     }
+    return n;
+}
+static uint32_t some_object(void) {
+    uint32_t n = find_objects();
     return n ? objects[dice() % n] : 0;
 }
 
@@ -713,7 +718,14 @@ static int as_another_has_it(uint32_t offset, uint32_t *value, int *pointer) {
         uint32_t word = at - first < 0x80u ? at - first : at - second;
         *pointer = (word >= 9u && word < 13u) || (word >= 14u && word < 20u);
         *value = word == 12u ? a_weapon() : arcade_word((at - first < 0x80u ? second : first) + word);
-    } else {
+    } else {                                       /* an object's table of numbered parts: how many, then those */
+        for (uint32_t n = find_objects(); n; n--) {
+            uint32_t table = arcade_word(objects[n - 1] + 7u), count = table ? arcade_word(table) : 0;
+            if (!count || at - (table & 0xFFFFFFu) - 1u >= count) continue;
+            *pointer = 1;
+            *value = arcade_word(table + 1u + dice() % count);
+            return 1;
+        }
         return 0;
     }
     return 1;

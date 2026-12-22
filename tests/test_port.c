@@ -47,7 +47,7 @@ DECLARE(8c150da0); DECLARE(8c150fe0); DECLARE(8c151120); DECLARE(8c065dc0); DECL
 DECLARE(8c151300); DECLARE(8c165ee0); DECLARE(8c166000); DECLARE(8c166060); DECLARE(8c165f80); DECLARE(8c0a5080);
 DECLARE(8c137380); DECLARE(8c1372c0); DECLARE(8c136e40); DECLARE(8c138ee0); DECLARE(8c139200); DECLARE(8c12f9e0);
 DECLARE(8c1660c0); DECLARE(8c166160);
-DECLARE(8c135280); DECLARE(8c121280); DECLARE(8c122de0); DECLARE(8c122e40); DECLARE(8c1210e0);
+DECLARE(8c135280); DECLARE(8c121280); DECLARE(8c122de0); DECLARE(8c122e40); DECLARE(8c1210e0); DECLARE(8c12a3a0); DECLARE(8c150a60);
 
 /* ---- lists --------------------------------------------------------------------------------------- */
 
@@ -516,6 +516,18 @@ static void blows(void) {
     me->spare[WAS_DOING] = 0x2003;
     port_8c1210e0(&c);
     CHECK(!(FLAGS & CARRY));
+
+    round_winner = 1;                                                   /* the winner has not lost while the process that */
+    c.r[4] = 0x8C08B100u;                                               /* ends the round is still in its first routine */
+    c.r[5] = 0x1000;
+    port_8c150a60(&c);
+    R1 = 0;
+    port_8c12a3a0(&c);
+    CHECK(AR0 && !(FLAGS & CARRY));
+    if (AR0) EDIT(struct process, AR0)->routine = 0x8C08B200u;
+    port_8c12a3a0(&c);
+    CHECK(FLAGS & CARRY);
+    round_winner = 0;
 }
 
 int main(void) {
