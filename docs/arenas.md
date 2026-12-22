@@ -1,6 +1,6 @@
 # Kombat Zones
 
-The expanded selector is available since v1.1.6. Keep **Online & Extra Fighters** enabled in setup. Both players need the same build for online play.
+The expanded selector is available in v1.1.6. Keep **Online & Extra Fighters** enabled in setup. Both players need the same build for online play.
 
 ## Choose a stage
 
@@ -53,7 +53,7 @@ Direct and relay matches use the same check. When both cursors appear, look at t
 | --- | --- |
 | ![Online roster with Skull Ready](screenshots/enhanced/net-skull-ready.png) | ![Same roster with Skull Off](screenshots/enhanced/net-skull-off.png) |
 
-Each player checks the length and SHA-256 of their own file before the match. Only an availability flag travels over the network. The result stays fixed for the session, including during rollback. If the room is unexpectedly missing, check each player's own `game/last-run.log`. Its `features` line adds up 1 for The Skull and, since v1.1.7, 2 for the [arcade effects](arcade-effects.md). `local` is this player's sum and `shared` is what both players have. An odd `local` beside an even `shared`, such as `local=03 shared=02`, means this player passed verification and the other one did not. If `local` is even, check your own installation. Move a damaged file aside before importing again.
+Each player checks the length and SHA-256 of their own file before the match. Only an availability flag travels over the network. The result stays fixed for the session, including during rollback. If the room is unexpectedly missing, check each player's own `game/last-run.log`. Its `features` line adds up 1 for The Skull and, after v1.1.6, 2 for the [arcade effects](arcade-effects.md). `local` is this player's sum and `shared` is what both players have. An odd `local` beside an even `shared`, such as `local=03 shared=02`, means this player passed verification and the other one did not. If `local` is even, check your own installation. Move a damaged file aside before importing again.
 
 ## Implementation and verification
 

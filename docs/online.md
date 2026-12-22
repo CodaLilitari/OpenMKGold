@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.7** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
+Both players need the same release, their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.6** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -30,13 +30,13 @@ The game restarts on both PCs. Watch the top right for **SYNC**, then your playe
 
 ## Choose the arena
 
-Use **Start + Left/Right** (keyboard **Enter + Left/Right**) on the grid after P2 joins. Both players see the same [Kombat Zone](arenas.md). The Ladder and the Wind weather options work in direct and relay sessions. Release Start before choosing a fighter.
+In v1.1.6, use **Start + Left/Right** (keyboard **Enter + Left/Right**) on the grid after P2 joins. Both players see the same [Kombat Zone](arenas.md). The Ladder and the Wind weather options work in direct and relay sessions. Release Start before choosing a fighter.
 
 If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-pc), the bar says **Auto - Skull Ready**. Hold Start and tap Left twice from Auto. With **Skull Off**, either player can still choose every Gold stage. No stage files are transferred.
 
 ## Extra fighters
 
-**Smoke** and **Cyber Sub-Zero** are in the two outer cells of row five. Both are included with the Gold setup and work without an MK4 import. From the starting positions, tap Up twice to reach Smoke, then Left to wrap to Cyber Sub-Zero.
+In v1.1.6, **Smoke** and **Cyber Sub-Zero** are in the two outer cells of row five. Both are included with the Gold setup and work without an MK4 import. From the starting positions, tap Up twice to reach Smoke, then Left to wrap to Cyber Sub-Zero.
 
 | Both outer cells selected | Direct match on The Skull |
 | --- | --- |
@@ -86,23 +86,9 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 ## Arcade effects
 
-The [arcade effects](arcade-effects.md) work online since v1.1.7. They are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
+After v1.1.6, the [arcade effects](arcade-effects.md) work online too, and they are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
 
-You can still play someone on v1.1.6. The effects then stay off for both, and that row of the menu keeps its old name, Jump Pack.
-
-### Connection checks for v1.1.7
-
-Each row is one match on The Prison with Explosive Kombat, through the first knockout and into the second round. Both players ran on one computer with **Input Delay** 2, **Rollback** 8 and simulated network lag (`KR_NET_LAG=40:10`). We compared the complete `KR_STATE_HASHES` logs of both players after rollback.
-
-| Connection | Player 1 | Player 2 | Effects | Matching checks | Rollbacks P1 / P2 |
-| --- | --- | --- | --- | ---: | ---: |
-| Direct | Windows | Windows | On | 6,066 / 6,066 | 21 / 68 |
-| Relay | Windows | Windows | On | 6,066 / 6,066 | 9 / 50 |
-| Direct | Windows | Linux | On | 6,066 / 6,066 | 21 / 74 |
-| Direct | Windows | Windows, v1.1.6 | Off | 6,066 / 6,066 | 10 / 59 |
-| Direct | Windows, v1.1.6 | Windows | Off | 6,066 / 6,066 | 15 / 47 |
-
-The Windows players ran under Wine 9 on Linux. Each was set up from the Full ZIP with its bundled Python and compiler: the published v1.1.6, and v1.1.7 as it was just before its release. These were loopback tests. The effects have not been tried between two homes yet. [What else was checked](arcade-effects.md#what-was-checked)
+You can still play someone on v1.1.6. The effects then stay off for both, and that row of the menu keeps its old name, Jump Pack. [What was checked](arcade-effects.md#what-was-checked)
 
 ## Connection help
 

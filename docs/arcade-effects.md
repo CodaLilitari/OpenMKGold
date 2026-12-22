@@ -1,6 +1,6 @@
 # Arcade effects
 
-Mortal Kombat 4 was an arcade game first, and some of what the cabinet showed never made it to Gold. These effects are back in OpenMKGold since v1.1.7, on by default in the normal enhanced mode. They need nothing but your Gold disc: almost all of it was still on there. [Watch the arcade and Gold side by side](../README.md#arcade-effects)
+Mortal Kombat 4 was an arcade game first, and some of what the cabinet showed never made it to Gold. These effects are back in OpenMKGold after v1.1.6, on by default in the normal enhanced mode. They need nothing but your Gold disc: almost all of it was still on there. [Watch the arcade and Gold side by side](../README.md#arcade-effects)
 
 | Effect | What you see |
 | --- | --- |
@@ -21,7 +21,7 @@ Mortal Kombat 4 was an arcade game first, and some of what the cabinet showed ne
 | --- | --- | --- |
 | ![Raiden calls lightning down in a darkened Prison](screenshots/enhanced/arcade-raiden.png) | ![Steam rises around both fighters](screenshots/enhanced/arcade-steam.png) | ![Light on the shoulder of Sub-Zero's ice clone](screenshots/enhanced/arcade-clone.png) |
 
-**To see an explosion**, enter the Kombat Kode `050-050`, Explosive Kombat, in a two-player match: both players press Block five times on the versus screen. Then win a round.
+**To see an explosion**, start a match with the Kombat Kode `050-050`, Explosive Kombat, and win a round.
 
 ## Turning them off
 
@@ -78,8 +78,7 @@ The hooks are in [`native/mkg_arcade.h`](../native/mkg_arcade.h) and listed at t
 - **Off means off.** With the switch off, and in classic mode, a 760-frame run with an explosive knockout matches v1.1.6 exactly: 32 pictures, all of memory and the rest of the saved state.
 - **The project's own cases.** With the hooks built in, all seven pinned runs of [`tools/check_startup.py --native`](../tools/check_startup.py) still match.
 - **Every arena.** An explosive knockout in 16 of the 17 zones (all but The Skull). Up to the knockout the picture is the same with the switch on and off, The Prison's steam aside.
-- **Online.** Two players on one machine, `KR_NET_LAG=40:10`, rollback 8. A full match in The Prison with `050-050` and Raiden's pose ran 7,842 frames with 97 rollbacks on one side, and both players' fingerprints agreed at every frame. Two more matches paired this build with v1.1.6, each hosting once: 6,066 frames each, no difference, effects off. [The same with Windows players, and through a relay](online.md#connection-checks-for-v117)
-- **On Windows.** The Full ZIP's own compiler built the game, and it ran under Wine 9. The explosive knockout gave the same 761 fingerprints as the Linux build with the effects on, with them off and in classic mode. The 74 pictures we compared were identical too.
+- **Online.** Two players on one machine, `KR_NET_LAG=40:10`, rollback 8. A full match in The Prison with `050-050` and Raiden's pose ran 7,842 frames with 97 rollbacks on one side, and both players' fingerprints agreed at every frame. Two more matches paired this build with v1.1.6, each hosting once: 6,066 frames each, no difference, effects off.
 - **Against the arcade.** The same knockout and the same pose in MAME, frame by frame. The flash's colors, the splatter's shapes and Raiden's three flares fall on the same frames in both.
 - **[Unit tests](../tests/test_roster.c)** cover the hooks with an interrupt at each point. They fail for 31 of 31 faults put in on purpose.
 

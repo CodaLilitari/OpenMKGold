@@ -2,9 +2,9 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
-## v1.1.7
+## Unreleased
 
-21 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.1.7)
+On `main`, not in a download yet.
 
 - **[Arcade effects](docs/arcade-effects.md), on by default.** Seven effects from the arcade's Mortal Kombat 4 are back in enhanced play: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden's lightning, steam in The Prison and the glitter on Sub-Zero's ice clone. [Watch them beside the arcade](README.md#arcade-effects)
 - **Options → Arcade Effects** turns them off and on. Do this if flashing pictures can harm you or someone watching. The row takes the place of Jump Pack, which had nothing to switch in this port.
