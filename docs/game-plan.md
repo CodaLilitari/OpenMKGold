@@ -127,7 +127,7 @@ The C library / libgcc / heap block stays recompiled only while game code is rec
 
 ### True port 2: name and map Eurocom's game code
 
-**Status: under way** (Red, 22 December 2026). All 4,884 routines are in [the map](port.md#the-map), and 4,006 of them (75% of the bytes) have a twin in MK4 PC or the arcade program. Still open: names for the ones without, and the division into subsystems.
+**Status: under way** (Red, 22 December 2026). All 4,884 routines are in [the map](port.md#the-map), and 4,111 of them (76% of the bytes) have a twin in MK4 PC or the arcade program. Still open: names for the ones without, and the division into subsystems.
 
 - Extend the names across the game-code range (295 confirmed symbols in `symbols/mkg_us_v1.006.csv` before the map), and divide it into subsystems: startup and main loop, file and asset loading, formats, renderer and camera, fight state machine, combat script interpreter, animation, sound glue, menus and UI, movies, saves and options.
 - Cross-reference names and notes from OpenMK4 and mk4decomp where the MK4 engine is shared, matching by behaviour, strings, constants and call shape ([MK4 PC as a reference](#mk4-pc-as-a-reference)). Credit mk4decomp in `NOTICE`.

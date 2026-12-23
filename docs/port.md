@@ -88,18 +88,20 @@ The scripts themselves are written by long routines at start-up, one word at a t
 
 | | Confirmed | Likely | Guess | Together |
 | --- | ---: | ---: | ---: | ---: |
-| Twin in MK4 PC | 2,029 | 1,785 | 109 | 3,923 |
+| Twin in MK4 PC | 2,925 | 1,037 | 69 | 4,031 |
 | Twin in the arcade program | 552 | 664 | 40 | 1,256 |
 
-4,006 routines have at least one twin, 75% of the bytes. 1,410 have a name from mk4decomp and 388 one of ours.
+4,111 routines have at least one twin, 76% of the bytes. 1,422 have a name from mk4decomp and 388 one of ours.
 
 **How the pairs were found.** A script reduces each routine to what a different compiler leaves alone: the arcade registers it writes, in order, its constants, structure offsets, strings and calls. Rare matches give the first pairs. Their calls, callers, shared variables and neighbours give the rest, because the programs keep their routines in the same order. The `evidence` column has the counts for each pair. `calls 7/8`: of the 8 calls to and from it whose other end has a twin, the PC routine has 7 as well.
 
-- **Confirmed:** at least two independent kinds of evidence agree and none disagrees.
+- **Confirmed:** at least two independent kinds of evidence agree and none disagrees, or the two have been compared by running them (`compared in OpenMK4`, see below).
 - **Likely:** one does.
 - **Guess:** only its place in the order and its general shape fit.
 
 **How often it is right.** The arcade pairs were found separately, by comparing Gold with the arcade program. They give a check the PC pairs never saw: when an arcade routine calls another, the PC twin should call the twin. It does so 1,660 times out of 1,664 (99.8%). We also read 24 random likely and guessed pairs side by side, and 21 looked right. The other three rested on likeness alone, two of them with routines of the PC's C library. All pairs of that kind have since been left out, and so has one more that turned out wrong on reading (`0x8C0ECC60`).
+
+The best check came on 23 December 2026. [OpenMK4](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/port.md) carried this port over to MK4 PC and compared it there with the original, call by call. That ran 1,442 of the pairs, and 1,432 were right (99.3%). Seven of the ten wrong ones were a row of look-alikes, each paired with its neighbour's twin (`0x8C127020`–`7320`). They are corrected, and 108 pairs are new.
 
 **What it cannot tell.** A routine with no twin may be new in Gold, or changed beyond recognition. Only one of the first 124 has one, because they are Gold's own Dreamcast layer. The scripts that made the pairs are not in the repository yet.
 
