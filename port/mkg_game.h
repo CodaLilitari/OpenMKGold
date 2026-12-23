@@ -115,6 +115,8 @@ void process_kill_own(uint32_t id);                /* those that were started fo
 void process_push(uint32_t value);                 /* on the running one's own stack */
 void registers_aside(void);                        /* the running process keeps its registers on its stack, */
 void registers_back(void);                         /* and takes them back */
+void registers_push(void);                         /* stack.c: all of them go on the arcade's stack, */
+void registers_pop(void);                          /* and come back */
 void put_aside_for_text(void);                     /* some of them, around a routine that makes text */
 void take_back_after_text(void);
 void put_aside_too(void);                          /* fewer of them. They come back in the wrong places: the arcade has a */
@@ -263,6 +265,7 @@ ref  object_find_kind(kr_ctx *c, uint32_t kind);
 void find_kind(kr_ctx *c);                         /* AR0 is one of the kind R0, or 0 */
 void object_free_kind(kr_ctx *c, uint32_t kind);
 void object_free_of_kind(kr_ctx *c);               /* R0 */
+void object_hide_of_kind(kr_ctx *c);
 void objects_init(void);
 void object_start(ref object);
 void object_stop(ref object);

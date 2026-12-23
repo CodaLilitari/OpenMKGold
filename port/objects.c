@@ -646,7 +646,8 @@ static void with_kind(kr_ctx *c, void (*what)(ref object)) {
 }
 void object_free_of_kind(kr_ctx *c) { with_kind(c, object_free); }
 PORT(8c0951c0, 38000) { object_free_of_kind(c); }
-PORT(8c095120, 21000) { with_kind(c, object_hide); }
+void object_hide_of_kind(kr_ctx *c) { with_kind(c, object_hide); }
+PORT(8c095120, 21000) { object_hide_of_kind(c); }
 void object_free_kind(kr_ctx *c, uint32_t kind) {
     spend(ROUTINE);
     uint32_t r0 = R0;
