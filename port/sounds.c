@@ -95,8 +95,9 @@ PORT(8c130220, 100000) { play_by_character(c); }
 #define second_voice GLOBAL(uint32_t, 0x8C2E7820u)
 #define last_voice   GLOBAL(uint32_t, 0x8C2E8958u)     /* its number for the sound it started last */
 
-PORT(8c130080, 24) { (void)c; spend(ROUTINE); wanted |= R0; R1 = wanted; }
-PORT(8c1300e0, 200000) {
+static void want(uint32_t which) { spend(ROUTINE); R0 = which; wanted |= which; R1 = wanted; }
+PORT(8c130080, 24) { (void)c; want(R0); }
+static void wanted_begin(kr_ctx *c) {
     spend(ROUTINE);
     if (!first_voice && wanted & 1) {
         spend(ROUTINE);
@@ -109,13 +110,19 @@ PORT(8c1300e0, 200000) {
         second_voice = last_voice;
     }
 }
+PORT(8c1300e0, 200000) { wanted_begin(c); }
+void motor_on(kr_ctx *c) {
+    if (wanted & 1) return;
+    want(1);
+    wanted_begin(c);
+}
 PORT(8c1300c0, 24) { (void)c; spend(ROUTINE); first_voice = 0; }
 static void second_off(void) { spend(ROUTINE); R1 = wanted &= ~2u; second_voice = 0; }
-static void first_off(void) { spend(ROUTINE); R1 = wanted &= ~1u; first_voice = 0; }
+void motor_off(void) { spend(ROUTINE); R1 = wanted &= ~1u; first_voice = 0; }
 PORT(8c130160, 24) { (void)c; second_off(); }
-PORT(8c1452c0, 24) { (void)c; first_off(); }
+PORT(8c1452c0, 24) { (void)c; motor_off(); }
 void sounds_let_go(void) {
     wanted = 0;
-    first_off();
+    motor_off();
     second_off();
 }

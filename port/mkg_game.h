@@ -101,6 +101,7 @@ void process_kill_others(void);
 void process_kill_all_of(uint32_t id);
 void process_kill_id(uint32_t id);
 void process_find_id(uint32_t id);
+void process_look_for(uint32_t id);
 
 /* ---- chance (chance.c) ----------------------------------------------------------------------------- */
 
@@ -217,6 +218,11 @@ _Static_assert(sizeof(struct particle) == 7 * 4, "a particle is 7 words");
 #define list_7184      GLOBAL(ref, 0x8C2F7184u)
 
 ref  object_create(void);
+ref  object_from_model(kr_ctx *c);                 /* AR1; 0, with zero set, if it failed. AR0 has the object */
+ref  object_from_model_numbered(kr_ctx *c);        /* the same with numbers and motions for its parts, and in AR6 as well */
+void object_draw_solid(void);
+ref  parts_from_model(void);                       /* AR1; the first of its parts in AR0, or 0 with zero set */
+void motion_with(uint32_t number);                 /* that part's motion of object AR6, in AR1 */
 void object_free(ref object);
 ref  part_create(void);
 void part_free(ref part, ref object);
@@ -240,6 +246,10 @@ void object_stop_turning(ref object);
 ref  part_from_mesh(ref mesh);
 ref  part_object(ref part);
 ref  part_add_motion(ref part);
+void part_enter(void);
+void part_detach(ref part, ref object);
+void part_attach(void);
+void object_plain(void);
 void part_and_motion_with(uint32_t number);
 void object_sized(void);
 ref  opponent_of(ref object);
@@ -310,6 +320,7 @@ enum { ENDLESS_RUN = 0x4000 };
 void fighter_stop(ref object);
 void fighter_stand(ref object);
 void go_towards(float speed);
+void go_backwards(float speed);                         /* throws.c */
 void fighter_ready(void);
 void fighter_free(kr_ctx *c);
 void shinnok_again(kr_ctx *c);
@@ -331,10 +342,15 @@ void look_ahead(void);
 void shift_height(float by);
 void settle_height(void);
 void own_height(void);
+void opponent_height(void);
+void own_from_centre(void);
+void opponent_safe(void);
 void closing_in(void);
 void direction_to_opponent(void);
 void take_hold(kr_ctx *c);
+void hook_timer(void);                             /* throws.c */
 void empty_run_meter(void);
+void empty_whole_run_meter(void);
 void happens_now(uint32_t what);
 uint32_t frames_since(uint32_t what);
 void test_block_held(void);
@@ -366,11 +382,23 @@ void both_move_in(void);
 void test_at_edge(void);
 void stand_as_first(kr_ctx *c);
 void opponent_in_front(void);
+void before_opponent(kr_ctx *c);                   /* the other way round: he is put there, in front of the opponent */
 void opponent_same_way(void);
 void look_same_way(ref object);
 void onto_line(float side);                        /* throws.c */
+void on_spiral(void);                              /* reactions.c: F0 and F1, by the angle F2 and F5 steps from F3 and F4 */
 void dust_at(void);
 void put_velocity_aside(void);
+void take_velocity_back(void);
+void put_place_aside(void);
+void take_place_back(void);
+void test_character(uint32_t which);
+void own_costume(void);                            /* match.c */
+void towards_ar5(void);
+void test_nearer(void);
+void face_away(void);
+void from_centre_of(ref object);
+void own_process(void);                            /* air.c */
 void allow_if_held(uint32_t list);                 /* stances.c */
 #define along_line GLOBAL(struct flat, 0x8C31621Cu)    /* the direction of a throw */
 void driven(void);
@@ -386,8 +414,17 @@ ref  own_table(uint32_t number);
 
 /* ---- animation (animation.c, playing.c) --------------------------------------------------------------- */
 
+struct animation {
+    uint32_t frames;                               /* address of the first */
+    int32_t count;
+    uint16_t flags;                                /* MOVES_OBJECT */
+    uint16_t words;                                /* to a frame */
+};
+enum { MOVES_OBJECT = 1, POSE_WORDS = 3 };
+
 /* Pictures of the animation of object AR6. */
 void frame_show(kr_ctx *c);
+void pose(kr_ctx *c);                              /* as its frame says */
 void frame_go(kr_ctx *c, uint32_t frame);
 void frame_play(kr_ctx *c);
 void frame_play_fast(kr_ctx *c);
@@ -397,12 +434,20 @@ void frame_run_new(kr_ctx *c);
 void frame_next(void);
 void frame_go_next(kr_ctx *c);
 void frame_run_back(kr_ctx *c);
+void frame_go_on(kr_ctx *c);
+void show_first(kr_ctx *c);
+void show_last(kr_ctx *c);
+void changes_to_ar1(void);
 void show_last_of(kr_ctx *c, ref animation);
 void show_one_new(kr_ctx *c);
 void frame_count_up(void);
 void both_play(kr_ctx *c, void (*play)(kr_ctx *c));
 void object_blend(void);
+void part_unpack_places(void);
+void motion_step(kr_ctx *c, ref part, ref motion);
+void object_set_scripts(void);
 void animation_waits(ref animation);
+void animation_hold(void);
 void animation_runs(ref animation);
 void animation_run(void);
 enum { SOMERSAULT = 0x0014D11A, JUMP = 0x0014D123, TURN = 0x0014D126 };
@@ -410,6 +455,7 @@ enum { SOMERSAULT = 0x0014D11A, JUMP = 0x0014D123, TURN = 0x0014D126 };
 /* For process_call: these return when it is done. */
 void play_from_here(kr_ctx *c);
 void play_from_here_fast(kr_ctx *c);
+void play_fast(kr_ctx *c);
 void play_back_from_here(kr_ctx *c);
 void play_from_first(kr_ctx *c);
 void play_back(kr_ctx *c);
@@ -438,6 +484,7 @@ void play_new_from_first(kr_ctx *c);
 void play_or_think(kr_ctx *c);
 void play_then(kr_ctx *c, uint32_t list);          /* throws.c */
 void glow_while_above(kr_ctx *c);
+void glow_until_lower(kr_ctx *c);
 void show_first_picture(kr_ctx *c, ref animation);
 void show_last_picture(kr_ctx *c, ref animation);
 
@@ -469,7 +516,9 @@ void put_into(uint32_t state);
 void go_into(kr_ctx *c, uint32_t state);
 void go_through(kr_ctx *c, uint32_t state);
 
-enum { BLOWS_1 = 0x000CB744, BLOWS_2 = 0x000CB758, BLOWS_3 = 0x000CB6C9, BLOWS_4 = 0x000CB6FC };   /* lists of them */
+/* Lists of them. The last one is for missiles. */
+enum { BLOWS_1 = 0x000CB744, BLOWS_2 = 0x000CB758, BLOWS_3 = 0x000CB6C9, BLOWS_4 = 0x000CB6FC, BLOWS_FROM_AFAR = 0x000CB726 };
+void test_blow(kr_ctx *c);
 void try_blow(kr_ctx *c, ref list);
 void take_health(kr_ctx *c);
 void opponent_reacts(kr_ctx *c);
@@ -480,11 +529,17 @@ void bleed(kr_ctx *c);                             /* hits.c */
 
 void opponent_does(kr_ctx *c);
 void opponent_suffers(kr_ctx *c);
+void opponent_changes_back(kr_ctx *c);
 void interrupt_opponent(kr_ctx *c);
+void drop_weapon(kr_ctx *c);                       /* reactions.c */
 
 /* What a fighter does by himself (stances.c, air.c). */
 void sway(void);
 void show_block(void);
+void lower_block(kr_ctx *c);
+void show_ducked(void);
+void find_weapon(void);
+void take_weapon(kr_ctx *c);
 void stand_anew(kr_ctx *c);
 void by_stick(kr_ctx *c, uint32_t list);
 void may_finish(void);
@@ -498,6 +553,44 @@ void blocking_low(kr_ctx *c);
 void low_kick(kr_ctx *c);
 void landing(kr_ctx *c);
 void somersault(kr_ctx *c);
+void tries_from_air(kr_ctx *c, uint32_t list);
+void show_frames(kr_ctx *c, uint32_t list);        /* states.c */
+void both_ports(void);
+uint32_t stick(void);
+void jump_right(kr_ctx *c);
+void jump_left(kr_ctx *c);
+
+/* Weapons (weapons.c). */
+void arm(kr_ctx *c);                               /* he takes his out */
+void lose_weapon(kr_ctx *c);
+void take_into_hand(kr_ctx *c);
+void weapon_comes_down(kr_ctx *c);                        /* the weapon AR4, for process_call */
+#define WEAPON_FALLS 0x8C13D980u                    /* the process of one that has been lost */
+void weapon_falls(kr_ctx *c);
+void begins_to_turn(void);
+void turns_on(void);
+void turns_no_more(void);
+void hook_with(uint32_t list);
+void may_throw(kr_ctx *c);                         /* states.c */
+void pressed_again(kr_ctx *c);
+
+/* The special moves (specials.c). */
+void steered(void);
+void slows_down(kr_ctx *c);
+void until_higher(kr_ctx *c);
+void until_lower(kr_ctx *c);
+void bounce_off(kr_ctx *c);
+void bounce_off_far(kr_ctx *c);
+void opponent_place(void);
+void flight_over(kr_ctx *c);
+void blades_out(kr_ctx *c);
+void blades_in(void);
+
+/* What they throw (shots.c). */
+void aims(void);
+void missile_begins(void);
+void lets_copies_go(void);
+void hat_again(void);
 
 void after_move(kr_ctx *c);
 void look_and_go_on(kr_ctx *c);
@@ -520,6 +613,8 @@ void play_by_character(kr_ctx *c);
 void play_random_step(kr_ctx *c);
 void air_sound(kr_ctx *c);
 void sounds_let_go(void);
+void motor_on(kr_ctx *c);                          /* the noise of a weapon with a motor */
+void motor_off(void);
 
 /* ---- buttons (buttons.c) ------------------------------------------------------------------------------ */
 
@@ -529,10 +624,12 @@ void buttons_reset(void);
 
 void shake(uint32_t how);
 void after_finish(uint32_t routine);
+float off_centre(ref object);
 void camera_does(uint32_t id, uint32_t routine);
 void towards_place(void);
 void camera_forward(float steps);
 void camera_begin(void);
+void face_camera(void);
 
 /* ---- particles (particles.c) ------------------------------------------------------------------------ */
 
@@ -544,6 +641,9 @@ void particle_place(ref particle, ref at);
 void particle_throw(ref particle, ref velocity);
 void process_place_at(ref process, ref object);
 void process_place_still(ref process);
+
+void purple_blast(void);                           /* projectiles.c */
+void purple_trail(kr_ctx *c);
 
 /* ---- memory blocks (heap.c) ----------------------------------------------------------------------- */
 
@@ -557,6 +657,7 @@ void words_clear(uint32_t address, int32_t count);
 void lights_init(void);
 void glow_reset(void);
 void glow_add(uint32_t colour);
+void glow_add_times(uint32_t colour, uint32_t times);
 void glow_from(ref object);
 void part_shade(ref motion);
 
@@ -596,5 +697,6 @@ void rotation_from_angles(ref out, ref angles);
 void rotate(ref out, ref rotation, ref v);
 void rotation_upright_of(ref out);                 /* by the angle in R2, about the upright axis */
 void vector_negate(ref v);
+void vector_normalize(void);                       /* AR0 */
 
 #endif

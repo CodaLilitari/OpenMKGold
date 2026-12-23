@@ -90,6 +90,7 @@ static void show_list(kr_ctx *c, uint32_t routine, int ducked_counts, unsigned b
 }
 PORT(8c103520, 210000) { show_list(c, SHOW_LIST, 0, 118); }
 PORT(8c103320, 210000) { show_list(c, 0x8C103320u, 1, 91); }
+void show_frames(kr_ctx *c, uint32_t list) { AR4 = HALVED(list); show_list(c, 0x8C103320u, 1, 91); }
 static void blow_list(kr_ctx *c, uint32_t list) {
     spend(ROUTINE);
     AR4 = HALVED(list);
@@ -745,7 +746,8 @@ static void maybe_throw(kr_ctx *c) {
         if (does == not[i]) return;
     port_go_on(c, THROW_HIGH);
 }
-PORT(8c0fee60, 20000) { port_hold(c, maybe_throw); }
+void may_throw(kr_ctx *c) { port_hold(c, maybe_throw); }
+PORT(8c0fee60, 20000) { may_throw(c); }
 static void low_punch(kr_ctx *c) {
     spend(ROUTINE);
     if (GLOBAL(uint32_t, 0x8C336224u)) {
@@ -756,7 +758,7 @@ static void low_punch(kr_ctx *c) {
         }
     }
     state_clear(1);
-    port_hold(c, maybe_throw);
+    may_throw(c);
     if (LEAVE) return;
     doing(267);
     R0 = SELF->spare[6] = 257;
@@ -777,7 +779,7 @@ static void take_again(void) {                     /* zero is set if he did not 
     *EDIT(uint32_t, AR0) = 0;
     set_flag(ZERO, !R0);
 }
-static void pressed_again(kr_ctx *c) {
+void pressed_again(kr_ctx *c) {
     spend(ROUTINE);
     if (round_is_over(c)) return;
     again_at(AGAIN_1, AGAIN_2);
@@ -1209,7 +1211,7 @@ PORT(8c0fe320, 100000) {
 }
 PORT(8c0fe400, 200000) {
     spend(ROUTINE);
-    port_call(c, 0x8C13C260u);
+    arm(c);
     if (LEAVE) return;
     no_moves();
     do_script(c, 0x8C326C58u);

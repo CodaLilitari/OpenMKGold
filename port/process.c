@@ -276,17 +276,20 @@ PORT(8c150b20, 2424) { (void)c; through(process_find_exact); }
 PORT(8c150b40, 72)   { (void)c; spend(ROUTINE); through(process_end_self); }
 PORT(8c150b60, 48)   { (void)c; through(process_end_self); }
 PORT(8c150b80, 48)   { (void)c; through(process_restart); }
+PORT(8c0a8300, 72)   { spend(ROUTINE); AR1 = c->r[4]; through(process_restart); }
 PORT(8c150be0, 36024) { (void)c; through(process_kill_all); }
 
-PORT(8c065a20, 1950) {
+/* The one with an id, but R0 and R1 stay: carry says whether there is one. */
+void process_look_for(uint32_t id) {
     uint32_t r0 = R0, r1 = R1;
     spend(ROUTINE);
-    R0 = c->r[4];
+    R0 = id;
     R1 = 0xFFFF;
     through(process_find);
     R0 = r0;
     R1 = r1;
 }
+PORT(8c065a20, 1950) { process_look_for(c->r[4]); }
 /* Ends every process with an id. */
 void process_kill_all_of(uint32_t id) {
     spend(ROUTINE);

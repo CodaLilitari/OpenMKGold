@@ -67,6 +67,7 @@ static inline void *port_edit(uint32_t address, uint32_t bytes) {
 #define RC  REGISTER(0x8C2F30ECu)                  /* the repeat counter: turns a loop has left */
 #define FLAGS REGISTER(0x8C2F3128u)                /* of the last comparison or result */
 enum { CARRY = 1, ZERO = 4 };
+#define TESTED REGISTER(0x8C2F30D0u)               /* what was tested last, now and then */
 static inline void set_flag(uint32_t flag, int on) { FLAGS = on ? FLAGS | flag : FLAGS & ~flag; }
 
 /* All eight pointers, for a routine that puts them back when it is done: the original has them on the software stack. */
@@ -121,6 +122,14 @@ static inline void port_hold(kr_ctx *c, void (*routine)(kr_ctx *c)) {
     struct port_hold then = port_holds(c);
     routine(c);
     port_held(c, then);
+}
+
+/* The game's matrix code spoils fr12, a register that belongs to whoever calls. A few routines of the original that come
+ * to that code put it back, and with this so do the port's. */
+static inline void port_keep_fr12(kr_ctx *c, void (*routine)(kr_ctx *c)) {
+    uint32_t kept = c->fr[12];
+    routine(c);
+    c->fr[12] = kept;
 }
 
 /* Goes on in another routine, as the last thing a routine does. Interrupts come in it as ever: nothing waits for it. */

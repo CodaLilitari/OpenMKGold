@@ -32,10 +32,12 @@ LEAVE = 0x8C2F3074
 FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560, "practice": 800}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
-# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, w a
-# weapon to hold, W one lying there, K one at his feet, s a script to be in, i words behind the call, B a script of bursts,
-# u a burst, b 0 or 1, a digit itself. One that is not in this list gets a fighter and numbers (check.c).
-# Upper-case registers are the arcade's, and 8C...... is a variable of the game.
+# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, A the
+# fighter with a weapon in his hand, w a weapon to hold, W one lying there, T one that flies, K one at his feet, R a
+# process that holds a rope, s a script to be in, i words behind the call, B a script of bursts, u a burst, L a list of
+# routines, N one without its count, G what only Goro does, b 0 or 1, a digit itself. A routine that is not in this list
+# gets a fighter and numbers (check.c), and one with + has those and the rest. Upper-case registers are the arcade's, and
+# 8C...... is a variable of the game.
 ON_OBJECTS = {
     0x8C065C20: "", 0x8C065C60: "r4=c", 0x8C065CE0: "R0=n r4=c", 0x8C065D80: "r4=o", 0x8C065E60: "AR2=v AR6=o",
     0x8C065EC0: "AR0=o", 0x8C065F00: "r4=r", 0x8C066220: "", 0x8C066440: "", 0x8C066B20: "AR0=o", 0x8C066C60: "AR0=o",
@@ -76,7 +78,11 @@ ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n
                    0x8C138020: "AR7=f AR6=g", 0x8C139E60: "AR7=f AR6=g", 0x8C138780: "AR7=f AR6=g",
                    0x8C0E59E0: "AR7=f AR6=g 8C309A7C=K", 0x8C0E4EC0: "AR7=f AR6=g 8C309A7C=K",
                    0x8C0FD1E0: "AR7=f AR6=g R4=w", 0x8C0FA060: "AR7=f AR6=g AR0=W", 0x8C0DFAA0: "AR7=f AR6=g R0=s",
-                   0x8C0DED40: "AR7=f AR6=g R1=n R0=s", 0x8C096320: "AR7=f AR6=g R0=i"})
+                   0x8C0DED40: "AR7=f AR6=g R1=n R0=s", 0x8C096320: "AR7=f AR6=g R0=i",
+                   0x8C13C5C0: "+AR6=A", 0x8C13D8E0: "+AR6=A", 0x8C1235A0: "+AR6=A", 0x8C144DE0: "+AR6=A", 0x8C1443A0: "+AR6=A",
+                   0x8C144B60: "+AR6=A", 0x8C0B1AE0: "AR7=f AR6=g r4=L", 0x8C0B35C0: "AR7=f AR6=g r4=N",
+                   0x8C0B3BC0: "AR7=f AR6=g r4=G", 0x8C13CEA0: "+AR6=T", 0x8C13CE00: "+AR6=T", 0x8C148DE0: "AR7=R AR6=o",
+                   0x8C148C80: "AR7=R AR6=o", 0x8C148B00: "AR7=R AR6=o"})
 
 
 def write_if_changed(path, text):
@@ -99,11 +105,11 @@ NUMBER = re.compile(r"(\+=)? ?\b0x([0-9a-fA-F]{1,8})u")
 NOT_NUMBERS = {0xFFFFFF, 0x80000000, *range(0xFFFFFFE0, 0xFFFFFFFF)}    # an address's and a sign's bits, and shifts
 INTO_THE_ORIGINALS = """extern uint8_t check_seen[]; void check_see(uint32_t place);
 #define BLOCK(a) do { if (!check_seen[(a) - 0x%08Xu]) check_see((a) - 0x%08Xu); } while (0)
-extern int check_on_trial; void check_read(uint32_t address), check_write(uint32_t address), check_call(uint32_t target);
+extern int check_on_trial; void check_read(uint32_t address, uint32_t stack), check_write(uint32_t address), check_call(uint32_t target);
 void check_floats(float a, float b), check_whole(float a);
-static inline uint32_t try_read32(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read32(c, a); }
-static inline uint16_t try_read16(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read16(c, a); }
-static inline uint8_t try_read8(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a); return kr_read8(c, a); }
+static inline uint32_t try_read32(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a, c->r[15]); return kr_read32(c, a); }
+static inline uint16_t try_read16(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a, c->r[15]); return kr_read16(c, a); }
+static inline uint8_t try_read8(kr_ctx *c, uint32_t a) { if (check_on_trial) check_read(a, c->r[15]); return kr_read8(c, a); }
 static inline void try_write32(kr_ctx *c, uint32_t a, uint32_t v) { if (check_on_trial) check_write(a); kr_write32(c, a, v); }
 static inline void try_write16(kr_ctx *c, uint32_t a, uint16_t v) { if (check_on_trial) check_write(a); kr_write16(c, a, v); }
 static inline void try_write8(kr_ctx *c, uint32_t a, uint8_t v) { if (check_on_trial) check_write(a); kr_write8(c, a, v); }

@@ -218,3 +218,11 @@ PORT(8c08b780, 300) {
     refill_both();
     R0 = GLOBAL(uint32_t, 0x8C316208u) = frames_passed;
 }
+
+/* Which costume the fighter AR6 has on: R0, and zero is set for the first. */
+void own_costume(void) {
+    spend(ROUTINE);
+    R0 = AR6 == fighter_1 ? GLOBAL(uint32_t, 0x8C315474u) : GLOBAL(uint32_t, 0x8C315478u);
+    set_flag(ZERO, !R0);
+}
+PORT(8c166a00, 24) { (void)c; own_costume(); }

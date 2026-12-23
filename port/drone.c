@@ -5,7 +5,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
-#include "mkg_game.h"
+#include "drone.h"
 
 /* ---- what he remembers: a set for each side ----------------------------------------------------------------- */
 
@@ -22,7 +22,7 @@ static void plan_keep(void) {
     *EDIT(struct plan, for_side(PLAN_1, PLAN_2)) = (struct plan){{R4, R5, R6, R7}, AR4, AR5,
                                                                  VIEW(struct plan, AR0)->unused};
 }
-static void plan_take_up(void) {
+void plan_take_up(void) {
     spend(ROUTINE);
     const struct plan *plan = VIEW(struct plan, for_side(PLAN_1, PLAN_2));
     R4 = plan->r[0];
@@ -36,7 +36,7 @@ static void plan_take_up(void) {
 }
 
 /* What he saw the opponent do. */
-static void note(uint32_t doing) {
+void note(uint32_t doing) {
     spend(ROUTINE);
     *EDIT(uint32_t, for_side(SEEN_1, SEEN_2)) = doing;
 }
@@ -47,7 +47,7 @@ PORT(8c0a8da0, 24) { (void)c; plan_take_up(); }
 
 /* ---- what to do ------------------------------------------------------------------------------------------------ */
 
-static void go_on(kr_ctx *c) {
+void go_on(kr_ctx *c) {
     spend(ROUTINE);
     AR0 = SELF->otherwise;
     port_go_on(c, AR0);
@@ -57,7 +57,7 @@ static void note_and_go_on(kr_ctx *c) {
     note(R0);
     go_on(c);
 }
-static void take_up_and_go_on(kr_ctx *c) {
+void take_up_and_go_on(kr_ctx *c) {
     spend(ROUTINE);
     plan_take_up();
     note_and_go_on(c);
@@ -65,6 +65,7 @@ static void take_up_and_go_on(kr_ctx *c) {
 PORT(8c0a8c80, 24) { go_on(c); }
 PORT(8c0a8c40, 72) { note_and_go_on(c); }
 PORT(8c0a8c00, 120) { take_up_and_go_on(c); }
+PORT(8c0a8cc0, 110000) { spend(ROUTINE); plan_take_up(); R0 = 0; note(0); go_on(c); }
 
 /* The top of the arcade's stack is the routine to go on with. */
 void look_and_go_on(kr_ctx *c) {
@@ -100,10 +101,10 @@ PORT(8c0a89e0, 170) { look_and_go_on(c); }
 /* ---- how good he is ---------------------------------------------------------------------------------------------- */
 
 /* Does he answer? Carry says so. The odds grow with each fight a player has won, and with the difficulty set. */
-static void drone_answers(void) {
+void drone_answers(void) {
     spend(ROUTINE);
     int32_t step = GLOBAL(int32_t, 0x8C336B98u);
-    int32_t odds = GLOBAL(int32_t, 0x8C3249D4u) * GLOBAL(int32_t, 0x8C336B9Cu) + GLOBAL(int32_t, 0x8C336B94u);
+    int32_t odds = difficulty * GLOBAL(int32_t, 0x8C336B9Cu) + GLOBAL(int32_t, 0x8C336B94u);
     if (GLOBAL(uint32_t, 0x8C3377C0u))
         odds += (AR7 == fighter_1_process ? GLOBAL(int32_t, 0x8C3377C4u) : GLOBAL(int32_t, 0x8C3377C8u)) * step;
     odds += GLOBAL(int32_t, 0x8C324734u) * step;
@@ -131,16 +132,15 @@ PORT(8c09df40, 200) { (void)c; drone_sees_through(); }
 
 /* Until he is nearer than R6, or R5 frames are over. R4 counts the frames until his next step sounds. All the while he
  * may see something to answer; otherwise he goes on in the routine that is on top of the arcade's stack. */
-enum { RUNNING = 0x0014D12C, STARTS_TO_RUN = 0x0014D14A };              /* the animations */
 #define START    0x8C0B0780u
 #define START_ON 0x8C0B0800u
 #define RUN      0x8C0B0920u
 #define RUN_ON   0x8C0B0A00u
 
-static void run_over(kr_ctx *c) { spend(ROUTINE); fighter_stop(AR6); process_return(c); }
+void run_over(kr_ctx *c) { spend(ROUTINE); fighter_stop(AR6); process_return(c); }
 PORT(8c0b0480, 100) { run_over(c); }
 
-static int run_too_long(void) {
+int run_too_long(void) {
     spend(ROUTINE);
     int so = (int32_t)R5 < 0 || (int32_t)R5 > 240;
     R5 = so ? 0 : R5 - 1;
@@ -231,7 +231,7 @@ PORT(8c0b0800, 110000) {
     run(c);
 }
 
-static void run_at_opponent(kr_ctx *c) {
+void run_at_opponent(kr_ctx *c) {
     spend(ROUTINE);
     F0 = apart;
     if (F6 > F0) {
@@ -264,7 +264,7 @@ int one_of_these(uint32_t doing) {
     return so;
 }
 PORT(8c136740, 24) { (void)c; one_of_these(R0); }
-static int opponent_does_one(void) {
+int opponent_does_one(void) {
     spend(ROUTINE);
     AR0 = SELF->opponent_process;
     R0 = VIEW(struct process, AR0)->doing;
@@ -273,14 +273,14 @@ static int opponent_does_one(void) {
 PORT(8c1366a0, 48) { (void)c; opponent_does_one(); }
 
 /* Near enough, he does something: which depends on the opponent. */
-static void in_the_air(kr_ctx *c) { spend(ROUTINE); go_into(c, 5); }
-static void then_12(kr_ctx *c) {
+void in_the_air(kr_ctx *c) { spend(ROUTINE); go_into(c, 5); }
+void then_12(kr_ctx *c) {
     spend(ROUTINE);
     opponent_in_air();
     if (FLAGS & CARRY) in_the_air(c);
     else go_into(c, 12);
 }
-static void near_enough(kr_ctx *c) {
+void near_enough(kr_ctx *c) {
     spend(ROUTINE);
     opponent_in_air();
     if (FLAGS & CARRY) in_the_air(c);
@@ -292,7 +292,7 @@ PORT(8c0b0ee0, 1100) { then_12(c); }
 PORT(8c0b0e60, 1200) { near_enough(c); }
 
 #define CLOSE_IN 0x8C0AF460u
-static void close_in(kr_ctx *c) {
+void close_in(kr_ctx *c) {
     spend(ROUTINE);
     if (step_now()) {
         near_enough(c);
@@ -308,7 +308,7 @@ static void close_in_instead(kr_ctx *c) { spend(ROUTINE); close_in(c); }
 PORT(8c0b35a0, 110000) { close_in_instead(c); }
 
 /* A move for each character, if the list has one for him. */
-static void move_from_list(kr_ctx *c, uint32_t list) {
+void move_from_list(kr_ctx *c, uint32_t list) {
     spend(ROUTINE);
     AR0 = HALVED(list);
     R0 = SELF->character;
@@ -324,7 +324,7 @@ static void move_from_list(kr_ctx *c, uint32_t list) {
 }
 PORT(8c0b2540, 110000) { move_from_list(c, c->r[4]); }
 static void move_a(kr_ctx *c) { spend(ROUTINE); move_from_list(c, 0x8C31DE00u); }
-static void move_b(kr_ctx *c) { spend(ROUTINE); move_from_list(c, 0x8C31DFE0u); }
+void move_b(kr_ctx *c) { spend(ROUTINE); move_from_list(c, 0x8C31DFE0u); }
 static void move_a_or_b(kr_ctx *c) {
     spend(ROUTINE);
     R0 = SELF->character;

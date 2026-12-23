@@ -242,13 +242,13 @@ void rotation_upright_of(ref out) {
 }
 PORT(8c08ec80, 72) { (void)c; rotation_upright_of(AR2); }
 PORT(8c08ed80, 48) { (void)c; spend(2 * ROUTINE); F0 = length(IN(AR0)); }
-PORT(8c08ede0, 96) {
-    (void)c;
+void vector_normalize(void) {                      /* AR0 */
     spend(4 * ROUTINE);
     struct vector *v = VECTOR(AR0);
     float scale = F0 = inverse(length(v));
     *v = (struct vector){v->x * scale, v->y * scale, v->z * scale};
 }
+PORT(8c08ede0, 96) { (void)c; vector_normalize(); }
 PORT(8c08ee60, 48) {
     (void)c;
     spend(2 * ROUTINE);

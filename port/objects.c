@@ -123,7 +123,7 @@ static void part_forget(ref part, ref object) {
 }
 
 /* Takes a part and those below it off its object without freeing them. */
-static void part_detach(ref part, ref object) {
+void part_detach(ref part, ref object) {
     spend(ROUTINE);
     if (!part) game_error();
     set_flag(ZERO, !part);
@@ -162,7 +162,7 @@ static void part_draw_solid(void) {
     R1 = PART(part)->children.last;
     if (R1) list_visit(part, R0, part_draw_solid);
 }
-static void object_draw_solid(void) {
+void object_draw_solid(void) {
     spend(ROUTINE);
     ref object = AR0, part = R0 = OBJECT(object)->parts;
     if (part) {
@@ -219,7 +219,7 @@ ref part_from_mesh(ref mesh) {
 /* The parts of a whole model, which lists its pieces depth first in AR1. */
 struct piece { uint32_t head, unknown4[2]; struct vector position; uint32_t unknown18[2]; };
 enum { NOTHING_BELOW = 8, LAST_ONE = 16 };
-static ref parts_from_model(void) {
+ref parts_from_model(void) {
     spend(ROUTINE);
     ref part = part_create();
     if (part) {
@@ -328,7 +328,7 @@ ref object_find_part(ref object, uint32_t number) {
 }
 
 /* Writes a part and those below it into the table at AR1. */
-static void part_enter(void) {
+void part_enter(void) {
     spend(ROUTINE);
     ref part = AR0;
     R0 = PART(part)->number;
@@ -370,7 +370,7 @@ void part_and_motion_with(uint32_t number) {
 }
 
 /* The motion of the part with that number: AR1, with zero set if there is none. */
-static void motion_with(uint32_t number) {
+void motion_with(uint32_t number) {
     spend(ROUTINE);
     ref at = OBJECT(AR6)->numbered;
     int none = (int32_t)at <= 0;
@@ -530,8 +530,7 @@ PORT(8c069b60, 12000) { (void)c; part_highest(); }
 PORT(8c069d00, 12000) { (void)c; part_enter(); }
 
 /* A part, with those below it, for the object AR6: on the list AR1 and in the object's table. */
-PORT(8c069be0, 12000) {
-    (void)c;
+void part_attach(void) {
     spend(ROUTINE);
     uint32_t ar1 = AR1;
     list_prepend(AR1, AR0);
@@ -539,6 +538,7 @@ PORT(8c069be0, 12000) {
     if (AR1) part_enter();
     AR1 = ar1;
 }
+PORT(8c069be0, 12000) { (void)c; part_attach(); }
 PORT(8c069c80, 12000) {
     (void)c;
     spend(ROUTINE);
@@ -669,7 +669,7 @@ PORT(8c067e20, 60000) {
 /* ---- from a model -------------------------------------------------------------------------------- */
 
 /* The game's own routines that make an object from a whole model, or from one mesh. The enhancements stand at both. */
-#define OBJECT_FROM_MODEL 0x8C0685E0u
+ref object_from_model(kr_ctx *c) { port_call(c, 0x8C0685E0u); return LEAVE ? 0 : AR0; }
 #define OBJECT_FROM_MESH  0x8C0689E0u
 
 /* An object that failed on the way is freed again. */
@@ -679,16 +679,18 @@ static void object_drop(void) {
 }
 
 /* With numbers and motions: AR0 and AR6, or 0 with zero set. */
-PORT(8c068900, 84000) {
+ref object_from_model_numbered(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t ar1 = AR1;
-    port_call(c, OBJECT_FROM_MODEL);
-    if (LEAVE) return;
+    object_from_model(c);
+    if (LEAVE) return 0;
     AR6 = AR0;
     if (AR0 && !(object_number_parts(AR0) && object_add_motions(AR0))) object_drop();
     AR1 = ar1;
     set_flag(ZERO, !AR0);
+    return AR0;
 }
+PORT(8c068900, 84000) { object_from_model_numbered(c); }
 
 /* One mesh as part 1, whose motion starts with the script R0. */
 PORT(8c068760, 30000) {
@@ -842,13 +844,13 @@ PORT(8c067720, 72) {
 }
 
 /* The first part is drawn in a shade, R0, from now on. */
-PORT(8c067b40, 24) {
-    (void)c;
+void object_plain(void) {
     spend(ROUTINE);
     struct motion *m = MOTION(PART(OBJECT(AR0)->parts)->motion);
     m->shade = R0;
     m->draw = R0 = 0x8C167BA0u;
 }
+PORT(8c067b40, 24) { (void)c; object_plain(); }
 /* The first part of object AR6 is drawn in a size of its own, which its motion says: AR0 and AR1 are the two. */
 void object_sized(void) {
     spend(ROUTINE);

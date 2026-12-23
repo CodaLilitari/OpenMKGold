@@ -19,7 +19,7 @@ static uint16_t brighter(uint16_t now, uint32_t by) {
 }
 
 /* Adds a colour given as RRGGBB, that many times. It then comes from nowhere in particular. */
-static void glow_add_times(uint32_t colour, uint32_t times) {
+void glow_add_times(uint32_t colour, uint32_t times) {
     spend(ROUTINE);
     struct glow *glow = &the_glow;
     glow->red = brighter(glow->red, times * (uint32_t)((int32_t)colour >> 16));

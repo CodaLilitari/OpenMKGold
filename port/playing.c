@@ -27,13 +27,13 @@ static void play_one(kr_ctx *c, player *play, uint32_t routine) {
 }
 
 /* It does not go on by itself any more. */
-static void hold(void) { spend(ROUTINE); AR0 = AR6; object_stop(AR0); }
+void animation_hold(void) { spend(ROUTINE); AR0 = AR6; object_stop(AR0); }
 
 /* ---- to the end ------------------------------------------------------------------------------------------- */
 
 static void play_to_end(kr_ctx *c, player *play, uint32_t routine) {
     spend(ROUTINE);
-    if (!step_now()) hold();
+    if (!step_now()) animation_hold();
     play_one(c, play, routine);
 }
 static void to_end(kr_ctx *c) { play_to_end(c, frame_play, 0x8C098600u); }
@@ -49,7 +49,9 @@ void play_from_here(kr_ctx *c) { frame_noted(); to_end(c); }
 void play_from_here_fast(kr_ctx *c) { frame_noted(); to_end_fast(c); }
 void play_back_from_here(kr_ctx *c) { frame_noted(); to_begin(c); }
 void play_from_first(kr_ctx *c) { from_first(); to_end(c); }
+void play_fast(kr_ctx *c) { spend(ROUTINE); R0 = 0; to_end_fast(c); }
 PORT(8c0974e0, 9400) { play_from_here(c); }
+PORT(8c097f80, 9400) { play_fast(c); }
 PORT(8c097f40, 9400) { play_from_here_fast(c); }
 PORT(8c098240, 9400) { play_back_from_here(c); }
 PORT(8c097560, 9400) { play_from_first(c); }
@@ -69,7 +71,7 @@ PORT(8c098440, 9400) { play_back(c); }
 void play_frames(kr_ctx *c) {
     spend(ROUTINE);
     if (!step_now()) {
-        hold();
+        animation_hold();
     } else if (--R5) {
         spend(44);
     } else {
@@ -157,7 +159,7 @@ PORT(8c098040, 18400) { play_until_fast(c); }
 void play_back_until(kr_ctx *c) {
     spend(ROUTINE);
     if (!step_now()) {
-        hold();
+        animation_hold();
     } else {
         R1 = (uint32_t)OBJECT(AR6)->frame;
         if ((int32_t)R1 <= (int32_t)R5) {
@@ -204,13 +206,23 @@ static void one_and_a_half(kr_ctx *c) {
 }
 PORT(8c097d00, 20100) { one_and_a_half(c); }
 
-static void show_last(kr_ctx *c) {
+void show_last(kr_ctx *c) {
     spend(ROUTINE);
     AR0 = OBJECT(AR6)->animation;
     R0 = *VIEW(uint32_t, AR0 + 1) - 1;
     frame_go(c, R0);
 }
 PORT(8c098d60, 9300) { show_last(c); }
+
+/* The next picture. The last one stays. */
+void frame_go_on(kr_ctx *c) {
+    spend(ROUTINE);
+    AR0 = OBJECT(AR6)->animation;
+    R0 = (uint32_t)OBJECT(AR6)->frame + 1;
+    if ((int32_t)R0 >= VIEW(struct animation, AR0)->count) show_last(c);
+    else frame_go(c, R0);
+}
+PORT(8c098c00, 9400) { frame_go_on(c); }
 
 void play_slowly_on(kr_ctx *c) {
     spend(ROUTINE);
@@ -255,7 +267,7 @@ PORT(8c097bc0, 20300) { play_slowly_frames(c); }
  * every frame, or 0. */
 static void blend_begin(kr_ctx *c) {
     spend(ROUTINE);
-    hold();
+    animation_hold();
     AR0 = OBJECT(AR6)->animation;
     int32_t count = *VIEW(int32_t, AR0 + 1);
     R0 = (uint32_t)OBJECT(AR6)->frame;
@@ -295,7 +307,7 @@ void play_new_fast(kr_ctx *c) {
         return;
     }
     if (!step) {
-        hold();
+        animation_hold();
         R0 = 0;
         OBJECT(AR6)->frame = 0;
     }
@@ -338,9 +350,9 @@ void show_last_of(kr_ctx *c, ref animation) {
     show_last(c);
 }
 PORT(8c0a8160, 9400) { show_last_of(c, c->r[4]); }
-static void show_first(kr_ctx *c) { spend(ROUTINE); R0 = 0; frame_go(c, 0); }
+void show_first(kr_ctx *c) { spend(ROUTINE); R0 = 0; frame_go(c, 0); }
 PORT(8c098e40, 9200) { show_first(c); }
-static void changes_to_ar1(void) { spend(ROUTINE); OBJECT(AR6)->animation = AR1; }
+void changes_to_ar1(void) { spend(ROUTINE); OBJECT(AR6)->animation = AR1; }
 void show_last_picture(kr_ctx *c, ref animation) { AR1 = animation; changes_to_ar1(); show_last(c); }
 void show_first_picture(kr_ctx *c, ref animation) { AR1 = animation; changes_to_ar1(); show_first(c); }
 PORT(8c098d20, 9400) { changes_to_ar1(); show_last(c); }
@@ -482,7 +494,8 @@ static void glow_until(kr_ctx *c, int higher, uint32_t routine) {
     }
     process_sleep(1, routine, 1);
 }
-PORT(8c137aa0, 300) { glow_until(c, 1, 0x8C137AA0u); }
+void glow_until_lower(kr_ctx *c) { glow_until(c, 1, 0x8C137AA0u); }
+PORT(8c137aa0, 300) { glow_until_lower(c); }
 void glow_while_above(kr_ctx *c) { glow_until(c, 0, 0x8C137B60u); }
 PORT(8c137b60, 300) { glow_while_above(c); }
 
@@ -502,7 +515,7 @@ PORT(8c139b40, 100) {
 
 /* The new animation AR5, for R5 pictures or to its end. */
 static void new_picture(kr_ctx *c) { spend(ROUTINE); stack_push(0x8C096580u); show_one_new(c); }
-void play_new_frames(kr_ctx *c) { spend(ROUTINE); hold(); new_picture(c); }
+void play_new_frames(kr_ctx *c) { spend(ROUTINE); animation_hold(); new_picture(c); }
 PORT(8c096540, 9400) { new_picture(c); }
 PORT(8c096500, 9600) { play_new_frames(c); }
 PORT(8c096580, 9400) {
@@ -515,7 +528,7 @@ PORT(8c096580, 9400) {
 static void new_to_end(kr_ctx *c) { spend(ROUTINE); stack_push(0x8C0962A0u); show_one_new(c); }
 PORT(8c096260, 9400) { new_to_end(c); }
 PORT(8c0962a0, 9500) { spend(ROUTINE); if (FLAGS & ZERO) process_return(c); else new_to_end(c); }
-static void hold_and_new(kr_ctx *c) { spend(ROUTINE); hold(); new_to_end(c); }
+static void hold_and_new(kr_ctx *c) { spend(ROUTINE); animation_hold(); new_to_end(c); }
 PORT(8c096220, 9500) { hold_and_new(c); }
 PORT(8c0962e0, 9500) { hold_and_new(c); }
 static void new_from(kr_ctx *c, uint32_t frame) { spend(ROUTINE); OBJECT(AR6)->frame = (int32_t)(R0 = frame); hold_and_new(c); }
@@ -536,7 +549,7 @@ PORT(8c096320, 9600) {                             /* which one stands behind th
 }
 static void new_for(kr_ctx *c, uint32_t less) {
     spend(ROUTINE);
-    hold();
+    animation_hold();
     R5 = *VIEW(uint32_t, AR5 + 1) - less;
     show_frame_for(c);
 }
@@ -621,7 +634,7 @@ static void one_or_thinks(kr_ctx *c) {
     else goes_on(c);
 }
 PORT(8c096e40, 9500) { one_or_thinks(c); }
-void play_or_think(kr_ctx *c) { spend(ROUTINE); hold(); OBJECT(AR6)->frame = (int32_t)R1; one_or_thinks(c); }
+void play_or_think(kr_ctx *c) { spend(ROUTINE); animation_hold(); OBJECT(AR6)->frame = (int32_t)R1; one_or_thinks(c); }
 PORT(8c096de0, 9600) { play_or_think(c); }
 
 /* The same, and the stick may too. */
@@ -639,5 +652,5 @@ static void one_unless_moved(kr_ctx *c) {
     if (!LEAVE) goes_on(c);
 }
 PORT(8c096f20, 120000) { one_unless_moved(c); }
-void play_unless_moved(kr_ctx *c) { spend(ROUTINE); hold(); OBJECT(AR6)->frame = (int32_t)R1; one_unless_moved(c); }
+void play_unless_moved(kr_ctx *c) { spend(ROUTINE); animation_hold(); OBJECT(AR6)->frame = (int32_t)R1; one_unless_moved(c); }
 PORT(8c096ec0, 120000) { play_unless_moved(c); }

@@ -12,7 +12,7 @@
 /* ---- what most of them begin with ------------------------------------------------------------------------------------ */
 
 /* He lets go of his weapon, unless a kode says that he keeps it. */
-static void drop_weapon(kr_ctx *c) {
+void drop_weapon(kr_ctx *c) {
     spend(ROUTINE);
     R0 = SELF->weapon;
     if (!R0) return;
@@ -22,10 +22,10 @@ static void drop_weapon(kr_ctx *c) {
         R0 = kodes;
         if (R0 & 1024) return;
     }
-    port_call(c, 0x8C13C5C0u);                     /* it is an object of its own now */
+    lose_weapon(c);
     if (LEAVE) return;
     AR4 = AR0;
-    process_start(0x8C13D980u, 96);
+    process_start(WEAPON_FALLS, 96);
 }
 PORT(8c13d8e0, 20000) { drop_weapon(c); }
 
@@ -360,20 +360,19 @@ static void forgets_all(kr_ctx *c) {
         if (LEAVE) return;
         break;
     case BARAKA:
-        port_call(c, 0x8C14F6C0u);
-        if (LEAVE) return;
+        blades_in();
         break;
     case CYRAX:
     case SEKTOR:
-        port_call(c, 0x8C14B100u);
+        spend(ROUTINE);                            /* a routine with nothing in it */
         break;
     case KUNG_LAO:
-        port_call(c, 0x8C14B2A0u);
-        port_call(c, 0x8C14C080u);
+        hat_again();
+        lets_copies_go();
         break;
     case KITANA:
     case MILEENA:
-        port_call(c, 0x8C14C080u);
+        lets_copies_go();
         break;
     }
     struct process *self = SELF;
@@ -409,11 +408,7 @@ static void forgets_all(kr_ctx *c) {
     AR1 = SELF->opponent;
     EDIT(struct process, AR0)->opponent = AR1;
 }
-static void is_hit(kr_ctx *c) {
-    uint32_t kept = c->fr[12];                     /* the matrix code spoils it, and this can come to that */
-    forgets_all(c);
-    c->fr[12] = kept;
-}
+static void is_hit(kr_ctx *c) { port_keep_fr12(c, forgets_all); }
 PORT(8c11ea00, 90000) { is_hit(c); }
 PORT(8c11edc0, 62000) { spend(ROUTINE); R0 = 46; opponent_reacts(c); if (!LEAVE) process_end(); }
 
@@ -1446,7 +1441,7 @@ PORT(8c1235a0, 100000) {                                                   /* 10
     R0 = 3;
     play_voice(c);
     if (LEAVE) return;
-    port_call(c, 0x8C13C5C0u);
+    lose_weapon(c);
     if (LEAVE) return;
     AR4 = AR0;
     if (!AR0) {
@@ -1467,7 +1462,7 @@ PORT(8c1236c0, 1000) {                             /* the weapon's process */
     AR1 = SELF->opponent_process;
     R0 = VIEW(struct process, AR1)->doing;
     if (R0 != 1025) {
-        port_go_on(c, 0x8C13D980u);
+        weapon_falls(c);
         return;
     }
     AR0 = AR1 == fighter_1_process ? fighter_1 : fighter_2;
@@ -2215,7 +2210,7 @@ PORT(8c128160, 100000) {
         process_sleep(1, 0x8C128160u, 3);
         return;
     default:
-        port_call(c, 0x8C1367A0u);
+        opponent_safe();
         if (FLAGS & CARRY) {
             opponent_in_air();
             if (FLAGS & CARRY) {
@@ -2323,7 +2318,7 @@ PORT(8c1287c0, 20000) {                                                    /* 16
 
 /* Whirled round the other one, on a spiral outwards: F7 is the angle, F6 how far away. */
 #define WHIRLED 0x8C128840u
-static void on_spiral(void) {
+void on_spiral(void) {
     spend(ROUTINE);
     float angle = F2;
     F1 = cosine_of(F2);
@@ -2898,9 +2893,10 @@ PORT(8c11fa60, 200000) {
 
 PORT(8c12aaa0, 100) { script(c, 0x8C32B288u); }                            /* 203 */
 PORT(8c12aac0, 1000) {
+    (void)c;
     spend(ROUTINE);
     if (!step_now()) {
-        port_call(c, 0x8C149F20u);
+        missile_begins();
         go_towards(F0 = 0.02f);
         process_sleep(1, 0x8C12AAC0u, 1);
         return;

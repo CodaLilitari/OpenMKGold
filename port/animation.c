@@ -7,13 +7,6 @@
  */
 #include "mkg_game.h"
 
-struct animation {
-    uint32_t frames;                               /* address of the first */
-    int32_t count;
-    uint16_t flags;                                /* MOVES_OBJECT */
-    uint16_t words;                                /* to a frame */
-};
-enum { MOVES_OBJECT = 1, POSE_WORDS = 3 };
 #define ANIMATION(r) VIEW(struct animation, r)
 
 /* The original halves the address twice, and its top bit stays behind in the pointer. */
@@ -47,7 +40,7 @@ static void part_unpack_angles(void) {
 }
 
 /* The same with a position before each set of angles. */
-static void part_unpack_places(void) {
+void part_unpack_places(void) {
     spend(ROUTINE);
     ref part = AR0;
     PART(part)->position = *VIEW(struct vector, AR1);
@@ -226,7 +219,7 @@ void object_blend(void) {
 /* ---- a frame at a time ------------------------------------------------------------------------------ */
 
 /* The pose of the frame that AR6 shows. An enhancement looks on. */
-static void pose(kr_ctx *c) { port_call(c, 0x8C068F40u); }
+void pose(kr_ctx *c) { port_call(c, 0x8C068F40u); }
 
 /* The same, with zero set if the frame is past the end. Then it becomes the one just after the last. */
 void frame_show(kr_ctx *c) {
@@ -357,7 +350,7 @@ static void animation_begin(ref animation) {
 
 /* One frame of a part's motion. A step of its script is a word: the mesh to show, how many frames until the next step,
  * and in the top bit whether a routine is to be called, whose address follows. */
-static void motion_step(kr_ctx *c, ref part, ref motion) {
+void motion_step(kr_ctx *c, ref part, ref motion) {
     spend(ROUTINE);
     struct part *p = PART(part);
     struct motion *m = MOTION(motion);
@@ -430,7 +423,7 @@ static void object_step_motions(kr_ctx *c) {
 }
 
 /* Gives parts of object AR0 the scripts in a list: a number and the address of a script in each word, then 0. */
-static void object_set_scripts(void) {
+void object_set_scripts(void) {
     spend(ROUTINE);
     ref object = AR0, list = AR1, kept = AR6;
     AR6 = object;
@@ -473,7 +466,7 @@ PORT(8c0690c0, 9000) {
     uint32_t ar6 = AR6;
     spend(ROUTINE);
     AR6 = AR0;
-    port_call(c, 0x8C068F40u);
+    pose(c);
     if (LEAVE) return;
     spend(ROUTINE);
     object_step(1);

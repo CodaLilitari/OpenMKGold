@@ -571,7 +571,7 @@ PORT(8c0df540, 61000) {                              /* if he is near enough, an
     set_flag(CARRY, so);
     next_command(c);
 }
-static void opponent_changes_back(kr_ctx *c) { spend(ROUTINE); for_opponent(c, 0x8C13D8E0u); }
+void opponent_changes_back(kr_ctx *c) { spend(ROUTINE); for_opponent(c, 0x8C13D8E0u); }
 PORT(8c122da0, 100000) { opponent_changes_back(c); }
 PORT(8c0df100, 100000) { spend(ROUTINE); opponent_changes_back(c); and_next(c); }
 

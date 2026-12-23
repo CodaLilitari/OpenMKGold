@@ -91,7 +91,7 @@ static float angle_to_see(ref object) {
 }
 
 /* How far an object is from the middle of the picture, as an angle. */
-static float off_centre(ref object) {
+float off_centre(ref object) {
     spend(ROUTINE);
     uint32_t r1 = R1, r2 = R2;
     float d = angle_to_see(object) - OBJECT(the_camera)->angles.y;
@@ -425,3 +425,16 @@ PORT(8c0a6420, 98) {
     F1 = share * in[3];
     RC = 0xFFFFFFFFu;
 }
+
+/* The object AR6 turns to the camera. */
+void face_camera(void) {
+    spend(ROUTINE);
+    ref ar1 = AR1;
+    AR1 = the_camera;
+    F0 = -OBJECT(AR1)->angles.y;
+    R1 = OBJECT(AR6)->flags;
+    if (R1 & MIRRORED) F0 = OBJECT(AR1)->angles.y;
+    OBJECT(AR6)->angles.y = F0;
+    AR1 = ar1;
+}
+PORT(8c1668e0, 24) { (void)c; face_camera(); }

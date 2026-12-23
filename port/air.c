@@ -51,11 +51,11 @@ static void try_from_air(kr_ctx *c) {
     process_sleep(1, TRYING, 1);
 }
 PORT(8c102ac0, 200000) { try_from_air(c); }
-static void tries(kr_ctx *c, uint32_t list) { AR4 = HALVED(list); try_from_air(c); }
-PORT(8c0fd6c0, 200000) { spend(ROUTINE); tries(c, 0x8C326BBCu); }
-PORT(8c0ff3e0, 200000) { spend(ROUTINE); tries(c, 0x8C326DC4u); }
-PORT(8c0ff540, 200000) { spend(ROUTINE); tries(c, 0x8C326E08u); }
-PORT(8c0ff6a0, 200000) { spend(ROUTINE); tries(c, 0x8C326E4Cu); }
+void tries_from_air(kr_ctx *c, uint32_t list) { AR4 = HALVED(list); try_from_air(c); }
+PORT(8c0fd6c0, 200000) { spend(ROUTINE); tries_from_air(c, 0x8C326BBCu); }
+PORT(8c0ff3e0, 200000) { spend(ROUTINE); tries_from_air(c, 0x8C326DC4u); }
+PORT(8c0ff540, 200000) { spend(ROUTINE); tries_from_air(c, 0x8C326E08u); }
+PORT(8c0ff6a0, 200000) { spend(ROUTINE); tries_from_air(c, 0x8C326E4Cu); }
 
 /* He comes down: in a flight like this the hooks do the rest. */
 #define LANDS 0x8C0FF820u
@@ -180,7 +180,7 @@ PORT(8c103140, 10000) { while_falling(c, c->r[4], c->r[5], c->r[6]); }
 static void lands_or_tries(kr_ctx *c, uint32_t list) {
     spend(ROUTINE);
     if (FLAGS & CARRY) comes_down(c);
-    else tries(c, list);
+    else tries_from_air(c, list);
 }
 PORT(8c0ffa40, 10000) { spend(ROUTINE); while_falling(c, 0x0014CE38, 0, 0x8C0FFA80u); }
 PORT(8c0ffa80, 200000) {
@@ -190,7 +190,7 @@ PORT(8c0ffa80, 200000) {
         return;
     }
     state_clear(1);
-    tries(c, 0x8C326F10u);
+    tries_from_air(c, 0x8C326F10u);
 }
 PORT(8c0ffbe0, 10000) { spend(ROUTINE); while_falling(c, 0x0014CE3B, 0, 0x8C0FFC20u); }
 PORT(8c0ffc20, 200000) { lands_or_tries(c, 0x8C326F4Cu); }
@@ -205,7 +205,7 @@ PORT(8c100020, 200000) {
     }
     R0 = 9;
     frame_go(c, 9);
-    if (!LEAVE) tries(c, 0x8C326FECu);
+    if (!LEAVE) tries_from_air(c, 0x8C326FECu);
 }
 PORT(8c100b40, 10000) { spend(ROUTINE); while_falling(c, 0x0014CEB3, 9, 0x8C100B80u); }
 PORT(8c100b80, 200000) { lands_or_tries(c, 0x8C32705Cu); }
@@ -657,13 +657,13 @@ static void whoosh_now_and_then(kr_ctx *c) {
     AR1 = AR6 == AR0 ? fighter_1_process : fighter_2_process;
     struct process *p = EDIT(struct process, AR1);
     int32_t left = (int32_t)p->spare[3] - 1;
-    REGISTER(0x8C2F30D0u) = (uint32_t)left;
+    TESTED = (uint32_t)left;
     R0 = left < 0 ? 1 : (uint32_t)left;
     p->spare[3] = R0;
     if (!left) whoosh(c);
 }
 PORT(8c102ec0, 100200) { whoosh_now_and_then(c); }
-static void own_process(void) {
+void own_process(void) {
     spend(ROUTINE);
     int first = AR6 == fighter_1;
     AR0 = first ? fighter_1 : fighter_2;

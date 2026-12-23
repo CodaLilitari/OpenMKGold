@@ -24,8 +24,7 @@ static void picture_leave_world(void) {
 }
 
 /* The purple blast of a projectile that hits: a glow, bursts of particles and two rings. */
-PORT(8c072100, 8200) {
-    (void)c;
+void purple_blast(void) {
     spend(ROUTINE);
     glow_add(0xFB43FB);
     glow_from(AR6);
@@ -45,6 +44,7 @@ PORT(8c072100, 8200) {
     }
     pointers_pop(kept);
 }
+PORT(8c072100, 8200) { (void)c; purple_blast(); }
 
 /* A ring that grows to a certain size. */
 PORT(8c072220, 200) {
@@ -85,7 +85,7 @@ PORT(8c0724a0, 6100) {
 }
 
 /* The purple trail of a projectile: a picture stays behind and fades. */
-PORT(8c075fa0, 1500) {
+void purple_trail(kr_ctx *c) {
     spend(2 * ROUTINE);
     never_busy();
     glow_add(0x3E103E);
@@ -114,6 +114,7 @@ PORT(8c075fa0, 1500) {
     AR6 = ar6;
     AR4 = ar4;
 }
+PORT(8c075fa0, 1500) { purple_trail(c); }
 PORT(8c076180, 48) {
     (void)c;
     spend(ROUTINE);

@@ -79,7 +79,7 @@ static void measure(float direction) {
 }
 
 /* Is the opponent in the blow's box? AR0 and R0 are the list and the number in it, and AR0 is the blow afterwards. */
-static void test_blow(kr_ctx *c) {
+void test_blow(kr_ctx *c) {
     spend(ROUTINE);
     R1 = no_blows;
     if (R1) {
@@ -331,5 +331,6 @@ void try_blow(kr_ctx *c, ref list) {
 }
 PORT(8c134700, 200000) { try_blow(c, BLOWS_1); }
 PORT(8c134740, 200000) { try_blow(c, BLOWS_2); }
+PORT(8c134780, 200000) { try_blow(c, BLOWS_FROM_AFAR); }
 PORT(8c1347c0, 200000) { try_blow(c, BLOWS_3); }
 PORT(8c134800, 200000) { try_blow(c, BLOWS_4); }

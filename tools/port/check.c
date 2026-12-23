@@ -40,6 +40,7 @@ extern uint64_t mkg_port_went_on;                  /* port/mkg_port.h */
 #define SCRATCH     0x8CE00000u                    /* where random input goes; memory is put back afterwards */
 #define FRAME       0x8C0664A0u                    /* called once a frame */
 #define GAME_TICK   0x8C088AE0u                    /* one frame of the game's logic, without drawing it */
+#define LIST_EACH   0x8C06B680u                    /* calls a routine for each in a list */
 
 enum { OFF, PLAY, CHECK };
 enum { DEPTHS = 24 };                              /* routines being checked inside one another */
@@ -260,6 +261,12 @@ static void leave_after(unsigned milliseconds);
 enum { LONG_ENOUGH = 50 };                         /* milliseconds for a trial of one routine */
 static volatile sig_atomic_t overdue;
 
+/* Where a null pointer leads. Only the shade and the drawing routine of a motion are written there: a few missiles have
+ * no motions, and the game (0x8C067B40) forgets that. */
+static int wrote_to_nothing(const uint8_t *before) {
+    return memcmp(kr_ram, before, 0x10) || memcmp(kr_ram + 0x18, before + 0x18, PAGE - 0x18);
+}
+
 static void compare(kr_ctx *c, check_routine *f) {
     struct depth *d = &depths[depth];
     uint8_t *twin = catch_up(d), *real = kr_ram;
@@ -281,7 +288,7 @@ static void compare(kr_ctx *c, check_routine *f) {
         f->interrupted++;
         return;
     }
-    if (check_on_trial && d->theirs[0] && memcmp(kr_ram, twin, PAGE)) siglongjmp(out, 1);  /* it wrote where a null pointer leads */
+    if (check_on_trial && d->theirs[0] && wrote_to_nothing(twin)) siglongjmp(out, 1);
     uint64_t end = kr_cycles, time = end - start;
 
     ours_began = entry;
@@ -530,6 +537,66 @@ static uint32_t some_bursts(void) {
     return scripts[dice() % (sizeof scripts / sizeof scripts[0])];
 }
 
+/* A list of routines from which the computer's fighter picks one: how many there are, and then the routines. */
+static uint32_t some_routines(void) {
+    static const uint32_t lists[] = {0x8C31E1A8u, 0x8C31E18Cu, 0x8C31E174u, 0x8C31E36Cu, 0x8C31DC8Cu, 0x8C31D958u, 0x8C31D92Cu,
+                                     0x8C31D8D0u};
+    return lists[dice() % (sizeof lists / sizeof lists[0])];
+}
+static uint32_t numbered_routines(void) {          /* the same without the count, and a number that is in it */
+    uint32_t list = some_routines();
+    poke(0x8C2F3130u, dice() % word_at(kr_ram, list));
+    return list + 4u;
+}
+/* One of the game's own routines prepares a trial. What it writes is noted as part of that. */
+static int preparing;
+static void let_prepare(kr_ctx *c, uint32_t address) {
+    const check_routine *f = check_table;
+    while (f->address != address) f++;
+    const kr_ctx before = *c;
+    preparing = 1;
+    f->original(c);
+    preparing = 0;
+    *c = before;
+    note_pages();
+    for (unsigned p = 0; p < PAGES; p++)
+        for (uint32_t o = p * PAGE; changed[p] && o < (p + 1u) * PAGE; o += 4)
+            if (word_at(kr_ram, o) != word_at(kept.ram, o)) poke(o, word_at(kr_ram, o));
+}
+/* The fighter AR6, whose process is AR7, gets a weapon into his hand. */
+static uint32_t armed(kr_ctx *c) {
+    uint32_t fighter = word_at(kr_ram, 0x8C2F311Cu), process = word_at(kr_ram, 0x8C2F3120u) << 2;
+    if (word_at(kr_ram, process + 0x30u)) return fighter;                              /* he has one */
+    poke(0x8C2F3104u, 0xCBCE0u);                   /* the list of those that a player can choose */
+    poke(0x8C2F3130u, dice() % 19u);
+    let_prepare(c, 0x8C13C380u);
+    return fighter;
+}
+/* The object is a weapon and flies: it turns about a part of its own in the middle. */
+static uint32_t turning(kr_ctx *c, uint32_t object) {
+    poke((object + 12u) << 2, arcade_word(a_weapon()));
+    poke(0x8C2F3104u, object);
+    let_prepare(c, 0x8C13CC80u);
+    return object;
+}
+/* A process that holds a rope: two parts of the object, the second with others below it. */
+static uint32_t with_rope(uint32_t process, uint32_t object, uint32_t part) {
+    uint32_t whole = arcade_word(object + 6u), below = arcade_word(whole);
+    if (!below) return 0;
+    if (arcade_word(below)) whole = below;
+    poke((process << 2) + 0x64u, part);
+    poke((process << 2) + 0x68u, whole);
+    if (dice() & 1u) poke((arcade_word(whole) + 7u) << 2, 3);
+    return process;
+}
+
+/* Something that only Goro does, and the fighter is Goro. */
+static uint32_t of_goro(uint32_t process) {
+    static const uint32_t routines[] = {0x8C0B4740u, 0x8C0B5720u, 0x8C0B3C20u, 0x8C0B58C0u, 0x8C0B5760u, 0x8C0B5960u, 0x8C0B5900u};
+    poke((process << 2) + 0x34u, 15);
+    return routines[dice() % (sizeof routines / sizeof routines[0])];
+}
+
 /* What a letter in the table of check.py stands for. 0: this object has none, so take another. */
 static uint32_t what(char letter, uint32_t object, uint32_t part) {
     static uint32_t side;
@@ -558,6 +625,10 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'B': return some_bursts();
     case 'u': return arcade_word(some_bursts()) & 0xFFFFFFu;                /* one of them */
     case 'b': return dice() & 1u;
+    case 'L': return some_routines();
+    case 'N': return numbered_routines();
+    case 'G': return of_goro(word_at(kr_ram, 0x8C316304u + side));
+    case 'R': return with_rope(word_at(kr_ram, 0x8C316304u + (side = dice() & 4u)), object, part);
     default: return (uint32_t)(letter - '0');
     }
 }
@@ -567,7 +638,7 @@ static int fill_registers(kr_ctx *c, const char *given, uint32_t object, uint32_
     for (; *given; given += strcspn(given, " "), given += *given == ' ') {
         const char *is = strchr(given, '=');
         unsigned n = (unsigned)(is[-1] - '0');
-        uint32_t value = what(is[1], object, part);
+        uint32_t value = is[1] == 'A' ? armed(c) : is[1] == 'T' ? turning(c, object) : what(is[1], object, part);
         if (!value && !strchr("zkb0", is[1])) return 0;
         if (*given == 'r') c->r[n] = value;
         else if (*given == '8') poke((uint32_t)strtoul(given, NULL, 16), value);
@@ -648,16 +719,20 @@ static unsigned read_count, first_read_count;
 static uint16_t slots[SLOTS];                      /* where each is in the list, plus 1 */
 static int noting_reads;
 /* The originals ask these on trial. Where the answer is no, the trial makes no sense and is given up: only memory is there,
- * only the game's own code is called, and floats that are compared or made whole are numbers. */
-void check_read(uint32_t address), check_write(uint32_t address), check_call(uint32_t target);
+ * nobody reads what routines that are over left below the stack, only the game's own code is called, and floats that are
+ * compared or made whole are numbers. The code that finds where parts are (0x8C166D40) has a vector just below the
+ * stack. */
+enum { BELOW = 64 };
+void check_read(uint32_t address, uint32_t stack), check_write(uint32_t address), check_call(uint32_t target);
 void check_floats(float a, float b), check_whole(float a);
 void check_floats(float a, float b) { if (a != a || b != b) siglongjmp(out, 1); }
 void check_whole(float a) { if (!(a > -2147483648.0f && a < 2147483648.0f)) siglongjmp(out, 1); }
 void check_write(uint32_t address) { if (!kr_is_ram(address)) siglongjmp(out, 1); }
 void check_call(uint32_t target) { if (target < GAME_START || target >= GAME_END) siglongjmp(out, 1); }
-void check_read(uint32_t address) {
+void check_read(uint32_t address, uint32_t stack) {
     check_write(address);
     uint32_t offset = address & (RAM_BYTES - 4u);
+    if (offset >= 0xFF0000u && offset + BELOW < (stack & (RAM_BYTES - 1u))) siglongjmp(out, 1);
     if (!noting_reads || read_count == READS || offset < 0x2F0000u || offset >= 0xF00000u) return;    /* tables, the stack */
     if (word_at(kr_ram, offset) != word_at(depths[0].twin, offset)) return;            /* it was written on the way */
     uint32_t slot = (offset >> 2) * 2654435761u >> 20;
@@ -779,7 +854,7 @@ static void try_out(kr_ctx *c, check_routine *f) {
                 uint32_t value = first_reads[which].value, index = (offset - REGISTERS) / 4u;
                 int pointer = index >= AR(0) && index <= AR(7);
                 if (index == 0x74 / 4 || index == 0xCC / 4 || index == AR(6) || index == AR(7)) continue;
-                if (f->given && index >= AR(0) && index < 0x150 / 4) continue;         /* the table names them */
+                if (f->given && *f->given != '+' && index >= AR(0) && index < 0x150 / 4) continue;     /* the table names them */
                 poke(offset, pointer ? pointer_of_its_own() : other_value(f, offset, value));
             }
         }
@@ -820,8 +895,10 @@ static void try_on_objects(kr_ctx *c) {
         for (uint32_t w = 0; w < 8u * 64u; w++) poke(SCRATCH + 4u * w, random_float(2000.0f));
         poke(0x8C2F3074u, 0);
         for (unsigned r = 4; r < 8; r++) c->fr[r] = random_float(2000.0f);
-        int filled = fill_registers(c, f->given ? f->given : ANYTHING, object, part);
-        if (filled && !f->given) prepare(c);
+        int anything = !f->given || *f->given == '+';                                  /* with "+", and then these too */
+        int filled = fill_registers(c, anything ? ANYTHING : f->given, object, part);
+        if (filled && anything) prepare(c);
+        if (filled && f->given && anything) filled = fill_registers(c, f->given + 1, object, part);
         noting_pokes = 0;
         if (filled) try_out(c, f);
     }
@@ -866,7 +943,14 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
         poke(other + 0x54u, kr_f_bits(kr_bits_f(word_at(kr_ram, fighter + 0x54u)) + near));
         poke(other + 0x5Cu, word_at(kr_ram, fighter + 0x5Cu));
     }
-    if (!(dice() & 3u)) poke(process + 0x30u, a_weapon());
+    if (!(dice() & 3u)) {
+        uint32_t own_object = word_at(kr_ram, 0x8C2F311Cu), own_process = word_at(kr_ram, 0x8C2F3120u);
+        poke(0x8C2F311Cu, fighter >> 2);
+        poke(0x8C2F3120u, process >> 2);
+        armed(c);
+        poke(0x8C2F311Cu, own_object);
+        poke(0x8C2F3120u, own_process);
+    }
     poke(process + 0x14u, move);
     poke(process + 0x08u, routine);
     poke(process + 0x204u, routine);
@@ -910,8 +994,15 @@ static int makes_no_sense(void) {
 
 void check_enter(kr_ctx *c, check_routine *f) {
     static int started;
+    if (preparing) {
+        if (f->leaves) c->r[0] = c->fr[0] = 0;
+        else f->original(c);
+        return;
+    }
     if (check_on_trial && c->r[15] < kept.context.r[15] - 0x8000u) siglongjmp(out, 1);         /* calls without end */
     if (simulating && f->address == FRAME && !lists_are_whole()) siglongjmp(out, 1);
+    if (check_on_trial && f->address == LIST_EACH && arcade_word(word_at(kr_ram, REGISTERS + 0x104u) + 2u) >= 33u)
+        siglongjmp(out, 1);                        /* that is no list */
     if (!started) {
         started = 1;
         at_first = malloc(RAM_BYTES);

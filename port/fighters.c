@@ -154,7 +154,7 @@ void opponent_in_air(void) {
 PORT(8c137100, 48) { (void)c; opponent_in_air(); }
 
 /* Does the next step bring him nearer? Only along x. */
-static void test_nearer(void) {
+void test_nearer(void) {
     spend(ROUTINE);
     AR0 = AR6 == fighter_1 ? fighter_2 : fighter_1;
     F0 = OBJECT(AR0)->position.x;
@@ -237,13 +237,14 @@ void opponent_guards_low(void) {
     set_flag(CARRY, (R1 & R0) != 0);
 }
 PORT(8c136820, 300) { (void)c; opponent_guards_low(); }
-PORT(8c1367a0, 24) {
-    (void)c;
+/* Can nothing hurt him just now? */
+void opponent_safe(void) {
     spend(ROUTINE);
     AR1 = SELF->opponent;
     R1 = OBJECT(AR1)->state;
     set_flag(CARRY, (R1 & 4) != 0);
 }
+PORT(8c1367a0, 24) { (void)c; opponent_safe(); }
 
 /* ---- the edge of the arena -------------------------------------------------------------------------------------- */
 
@@ -602,7 +603,7 @@ void face_opponent(void) {
 PORT(8c139600, 200) { (void)c; face_opponent(); }
 
 /* With his back to the opponent. */
-static void face_away(void) { spend(ROUTINE); face_opponent(); turn_over(); }
+void face_away(void) { spend(ROUTINE); face_opponent(); turn_over(); }
 PORT(8c139660, 300) { (void)c; face_away(); }
 
 /* A blow drives him R0 fast: negative is away from the opponent. If that one looks the other way the blow was from
@@ -836,7 +837,8 @@ void empty_run_meter(void) {
     *meter = F1 = 0.0f > left ? 0.0f : left;
 }
 PORT(8c138280, 72) { (void)c; empty_run_meter(); }
-PORT(8c138380, 100) { (void)c; spend(ROUTINE); F0 = 1.0f; R1 = 40; empty_run_meter(); }
+void empty_whole_run_meter(void) { spend(ROUTINE); F0 = 1.0f; R1 = 40; empty_run_meter(); }
+PORT(8c138380, 100) { (void)c; empty_whole_run_meter(); }
 PORT(8c138360, 200) { spend(ROUTINE); opponent_calls(c, 0x8C138380u); }
 
 /* ---- the end of a move, and of a round -------------------------------------------------------------------------------------- */
@@ -966,7 +968,8 @@ void opponent_in_front(void) {
     other->position.z = F1 = F3 + o->position.z;
 }
 PORT(8c138780, 24) { (void)c; opponent_in_front(); }
-PORT(8c138760, 200) { spend(ROUTINE); opponent_calls(c, 0x8C138780u); }
+void before_opponent(kr_ctx *c) { spend(ROUTINE); opponent_calls(c, 0x8C138780u); }
+PORT(8c138760, 200) { before_opponent(c); }
 
 /* One looks the same way as the other, or the opposite. */
 static void look_back(ref object) { spend(ROUTINE); R0 = OBJECT(object)->flags ^= MIRRORED; }
@@ -998,26 +1001,28 @@ static void height_of(ref fighter) {
 void own_height(void) { spend(ROUTINE); AR0 = AR6; height_of(AR0); }
 PORT(8c1370c0, 24) { (void)c; height_of(AR0); }
 PORT(8c137080, 48) { (void)c; own_height(); }
-PORT(8c137040, 48) {
-    (void)c;
+void opponent_height(void) {
     spend(ROUTINE);
     AR0 = fighter_2;
     if (AR6 == AR0) AR0 = fighter_1;
     height_of(AR0);
 }
+PORT(8c137040, 48) { (void)c; opponent_height(); }
 
-PORT(8c1375c0, 24) { (void)c; spend(ROUTINE); F0 = AR6 == fighter_1 ? from_centre_1 : from_centre_2; }
+void own_from_centre(void) { spend(ROUTINE); F0 = AR6 == fighter_1 ? from_centre_1 : from_centre_2; }
+PORT(8c1375c0, 24) { (void)c; own_from_centre(); }
 void closing_in(void) { spend(ROUTINE); R0 = GLOBAL(uint32_t, AR6 == fighter_1 ? 0x8C3162A4u : 0x8C3162A8u); }
 PORT(8c137f40, 24) { (void)c; closing_in(); }
-PORT(8c139e00, 24) {
-    (void)c;
+/* The square of how far something is from the middle of the arena. */
+void from_centre_of(ref object) {
     spend(ROUTINE);
-    F0 = OBJECT(AR0)->position.x;
-    F1 = OBJECT(AR0)->position.z;
+    F0 = OBJECT(object)->position.x;
+    F1 = OBJECT(object)->position.z;
     F0 = F0 * F0;
     F1 = F1 * F1;
     F0 = F1 + F0;
 }
+PORT(8c139e00, 24) { (void)c; from_centre_of(AR0); }
 
 /* As an angle about the upright axis: to the opponent, or R7 more than of (R2, R3). */
 PORT(8c139d40, 72) { (void)c; spend(ROUTINE); direction_to_opponent(); F2 = F4; F3 = F5; direction_of(F2, F3); }
@@ -1030,8 +1035,7 @@ PORT(8c139e60, 100) {
     sine_of(F2);
 }
 /* He goes to object AR5 with speed R5. */
-PORT(8c139960, 100) {
-    (void)c;
+void towards_ar5(void) {
     spend(ROUTINE);
     F0 = OBJECT(AR6)->position.x;
     F1 = OBJECT(AR6)->position.z;
@@ -1047,6 +1051,7 @@ PORT(8c139960, 100) {
     OBJECT(AR6)->velocity.x = F0;
     OBJECT(AR6)->velocity.z = F1;
 }
+PORT(8c139960, 100) { (void)c; towards_ar5(); }
 
 /* He looks to the camera's side. */
 PORT(8c139900, 24) { (void)c; look_ahead(); }
@@ -1059,13 +1064,16 @@ static void put_aside(const struct vector *v) {
 }
 void put_velocity_aside(void) { spend(ROUTINE); put_aside(&OBJECT(AR6)->velocity); }
 PORT(8c137ce0, 72) { (void)c; put_velocity_aside(); }
-PORT(8c137da0, 72) { (void)c; spend(ROUTINE); put_aside(&OBJECT(AR6)->position); }
-PORT(8c137d40, 24) { (void)c; spend(ROUTINE); memcpy(&OBJECT(AR6)->velocity, &SELF->spare[3], 12); R0 = SELF->spare[5]; }
-PORT(8c137e00, 24) { (void)c; spend(ROUTINE); memcpy(&OBJECT(AR6)->position, &SELF->spare[3], 12); R0 = SELF->spare[5]; }
+void put_place_aside(void) { spend(ROUTINE); put_aside(&OBJECT(AR6)->position); }
+PORT(8c137da0, 72) { (void)c; put_place_aside(); }
+void take_velocity_back(void) { spend(ROUTINE); memcpy(&OBJECT(AR6)->velocity, &SELF->spare[3], 12); R0 = SELF->spare[5]; }
+PORT(8c137d40, 24) { (void)c; take_velocity_back(); }
+void take_place_back(void) { spend(ROUTINE); memcpy(&OBJECT(AR6)->position, &SELF->spare[3], 12); R0 = SELF->spare[5]; }
+PORT(8c137e00, 24) { (void)c; take_place_back(); }
 
 /* ---- small things about characters ------------------------------------------------------------------------------------------- */
 
-static void test_character(uint32_t which) {       /* zero is set if he is that one */
+void test_character(uint32_t which) {       /* zero is set if he is that one */
     spend(ROUTINE);
     R0 = AR6 == fighter_1 ? character_1 : character_2;
     set_flag(ZERO, R0 == which);

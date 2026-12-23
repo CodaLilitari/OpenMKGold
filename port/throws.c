@@ -53,7 +53,7 @@ PORT(8c09f060, 1200) { change_if_i_am(c); }
 
 static void hold_timer(void) { spend(ROUTINE); R0 = finish_timer = 2; }
 PORT(8c09ddc0, 24) { (void)c; hold_timer(); }
-static void hook_timer(void) { spend(ROUTINE); OBJECT(AR6)->hook = AR0 = 0x8C09DDC0u; }
+void hook_timer(void) { spend(ROUTINE); OBJECT(AR6)->hook = AR0 = 0x8C09DDC0u; }
 PORT(8c09dd80, 24) { (void)c; hook_timer(); }
 static void opponent_held(kr_ctx *c) {
     spend(ROUTINE);
@@ -246,7 +246,8 @@ PORT(8c09d300, 200000) {
     port_hold(c, rolls_off);
     if (!LEAVE) move_over(c);
 }
-PORT(8c0a8380, 100) { spend(ROUTINE); F0 = -kr_f(c, 4); go_towards(F0); }
+void go_backwards(float speed) { spend(ROUTINE); F0 = -speed; go_towards(F0); }
+PORT(8c0a8380, 100) { go_backwards(kr_f(c, 4)); }
 PORT(8c09d5a0, 200000) {
     spend(ROUTINE);
     if (step_now()) {
