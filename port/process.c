@@ -208,7 +208,7 @@ void process_replace(uint32_t routine, uint32_t id) {
 }
 
 /* Starts a process unless there is one with its id already. */
-static void process_start_once(uint32_t routine, uint32_t id) {
+void process_start_once(uint32_t routine, uint32_t id) {
     spend(ROUTINE);
     R0 = id;
     R1 = 0xFFFF;
@@ -238,7 +238,7 @@ void process_kill_id(uint32_t id) { process_kill_like(id, 0xFFFFFFFFu); }
 
 /* ---- the running process's stack ----------------------------------------------------------------- */
 
-static void process_push(uint32_t value) {
+void process_push(uint32_t value) {
     spend(ROUTINE);
     struct process *self = EDIT(struct process, AR7);
     *EDIT(uint32_t, self->stack) = value;
@@ -362,14 +362,13 @@ PORT(8c136500, 24) { (void)c; process_forget_callers(); }
 /* Its registers go on its own stack, and come back. */
 #define W0E4 REGISTER(0x8C2F30E4u)
 #define W0E8 REGISTER(0x8C2F30E8u)
-PORT(8c093120, 288) {
-    (void)c;
+void registers_aside(void) {
     spend(ROUTINE);
     const uint32_t kept[] = {R0, R1, R2, R3, R4, R5, AR1, AR2, AR3, W0E4, W0E8};
     for (unsigned i = 0; i < sizeof kept / 4; i++) process_push(kept[i]);
 }
-PORT(8c0931c0, 288) {
-    (void)c;
+PORT(8c093120, 288) { (void)c; registers_aside(); }
+void registers_back(void) {
     spend(ROUTINE);
     W0E8 = process_pop();
     W0E4 = process_pop();
@@ -383,6 +382,7 @@ PORT(8c0931c0, 288) {
     R1 = process_pop();
     R0 = process_pop();
 }
+PORT(8c0931c0, 288) { (void)c; registers_back(); }
 
 /* AR1 goes on the process's stack and the others on the arcade's, around a routine that makes an object. Whatever that
  * one leaves on the arcade's stack stays there. Zero is set if there is no object in AR0. */
@@ -395,16 +395,15 @@ static void give_ar1_back(void) {
     AR1 = *VIEW(uint32_t, --SELF->stack);
     set_flag(ZERO, !AR0);
 }
-PORT(8c094160, 24) {
-    (void)c;
+void put_aside_too(void) {
     spend(ROUTINE);
     keep_ar1();
     stack_push(R1);
     stack_push(R3);
     stack_push(R4);
 }
-PORT(8c0941e0, 24) {
-    (void)c;
+PORT(8c094160, 24) { (void)c; put_aside_too(); }
+void take_back_too(void) {
     spend(ROUTINE);
     uint32_t left = stack_pop();
     R4 = stack_pop();
@@ -413,8 +412,8 @@ PORT(8c0941e0, 24) {
     stack_push(left);
     give_ar1_back();
 }
-PORT(8c0942a0, 24) {
-    (void)c;
+PORT(8c0941e0, 24) { (void)c; take_back_too(); }
+void put_aside_for_text(void) {
     spend(ROUTINE);
     keep_ar1();
     stack_push(R0);
@@ -424,8 +423,8 @@ PORT(8c0942a0, 24) {
     stack_push(R4);
     stack_push(R6);
 }
-PORT(8c094360, 24) {
-    (void)c;
+PORT(8c0942a0, 24) { (void)c; put_aside_for_text(); }
+void take_back_after_text(void) {
     spend(ROUTINE);
     R6 = stack_pop();
     R4 = stack_pop();
@@ -435,6 +434,7 @@ PORT(8c094360, 24) {
     R0 = stack_pop();
     give_ar1_back();
 }
+PORT(8c094360, 24) { (void)c; take_back_after_text(); }
 
 /* The process goes back to where it was called from: a step in the top byte, and the routine. A plain address has 8C
  * there, and that is step 0. */

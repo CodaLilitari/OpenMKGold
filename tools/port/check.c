@@ -199,7 +199,19 @@ static void note_call_out(kr_ctx *c, const check_routine *f) {
     keep_call_out(&now);
 }
 
-/* Ours calls it: it gets what the original's call did. */
+/* What a routine was called with, for the notes on it. */
+struct entry { uint32_t r4, r5, r6, r7, r15, ar[8], r[8]; };
+
+static int within(uint32_t offset, uint32_t low, uint32_t high) { return offset >= low && offset < high; }
+
+/* Is this one of the local variables below the stack of the routine being compared? */
+static struct entry ours_began;
+static int is_local(uint32_t address) {
+    uint32_t offset = address & (RAM_BYTES - 1u), top = ours_began.r15 & (RAM_BYTES - 1u);
+    return address >> 24 == 0x8Cu && within(offset, top > 0x8000u ? top - 0x8000u : 0, top);
+}
+
+/* Ours calls it: it gets what the original's call did. A buffer among the local variables may be at another place. */
 static void repeat_call_out(kr_ctx *c, const check_routine *f) {
     if (next_call_out >= call_out_count || calls_out[next_call_out].f != f) {
         differs(in_ours, "calls out", next_call_out, next_call_out < call_out_count ? calls_out[next_call_out].f->address : 0,
@@ -207,12 +219,19 @@ static void repeat_call_out(kr_ctx *c, const check_routine *f) {
         return;
     }
     const struct call_out *then = &calls_out[next_call_out++];
+    uint32_t buffer = 0, moved = 0;
     for (unsigned i = 0; i < 8; i++) {
         uint32_t now = i < 4 ? c->r[4 + i] : c->fr[i];
-        if (f->arguments >> i & 1u && now != then->given[i]) differs(in_ours, "argument to", f->address, then->given[i], now);
+        if (!(f->arguments >> i & 1u) || now == then->given[i]) continue;
+        if (i < 4 && is_local(now) && is_local(then->given[i])) buffer = then->given[i] & (RAM_BYTES - 1u), moved = now - then->given[i];
+        else differs(in_ours, "argument to", f->address, then->given[i], now);
     }
-    for (unsigned i = then->first; i < then->last; i++) poke(changes[i].offset, changes[i].value);
+    for (unsigned i = then->first; i < then->last; i++) {
+        uint32_t offset = changes[i].offset;
+        poke(moved && within(offset, buffer, buffer + 0x100u) ? offset + moved : offset, changes[i].value);
+    }
     c->r[0] = then->r0;
+    if (moved && within(then->r0 & (RAM_BYTES - 1u), buffer, buffer + 0x100u)) c->r[0] += moved;
     c->fr[0] = then->fr0;
     for (unsigned i = 0; i < 4; i++)
         if (then->spoiled >> i & 1u) c->fr[12 + i] = then->fr[i];
@@ -228,8 +247,6 @@ static void differs(check_routine *f, const char *what, uint32_t which, uint32_t
         fprintf(stderr, "port check: %08x %s, call %lu: %s %08x is %08x, ours %08x\n",
                 f->address, f->name, f->calls, what, which, theirs, mine);
 }
-
-static int within(uint32_t offset, uint32_t low, uint32_t high) { return offset >= low && offset < high; }
 
 static int is_nan(uint32_t v) { return (v & 0x7F800000u) == 0x7F800000u && (v & 0x7FFFFFu); }
 
@@ -254,8 +271,6 @@ static void run_original(kr_ctx *c, const check_routine *f, struct depth *d) {
     depth--;
 }
 
-/* What a routine was called with, for the notes on it. */
-struct entry { uint32_t r4, r5, r6, r7, r15, ar[8], r[8]; };
 static struct entry entry_of(const kr_ctx *c) {
     struct entry e = {.r4 = c->r[4], .r5 = c->r[5], .r6 = c->r[6], .r7 = c->r[7], .r15 = c->r[15]};
     memcpy(e.ar, kr_ram + REGISTERS + 0x104u, sizeof e.ar);
@@ -273,7 +288,6 @@ static void note_entry(const check_routine *f, const struct entry *e) {
     fprintf(stderr, "\n");
 }
 
-static struct entry ours_began;
 static void leave_after(unsigned milliseconds);
 enum { LONG_ENOUGH = 50 };                         /* milliseconds for a trial of one routine */
 static volatile sig_atomic_t overdue;
@@ -331,7 +345,7 @@ static void compare(kr_ctx *c, check_routine *f) {
     memcpy(d->ours, kr_ram_pages, PAGES);
     memset(kr_ram_pages, 0, PAGES);
     for (unsigned p = 0; p < PAGES; p++) d->stale[p] |= d->ours[p];
-    if (next_call_out != call_out_count) differs(f, "calls to libraries, after", next_call_out - first_call_out,
+    if (next_call_out != call_out_count) differs(f, "calls to libraries, before", calls_out[next_call_out].f->address,
                                                  call_out_count - first_call_out, next_call_out - first_call_out);
 
     f->compared++;
@@ -649,6 +663,7 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'u': return arcade_word(some_bursts()) & 0xFFFFFFu;                /* one of them */
     case 'b': return dice() & 1u;
     case 'L': return some_routines();
+    case 'P': return (const uint32_t[]){0xC581Eu, 0xC5811u, 0xC5804u}[dice() % 3u];
     case 'N': return numbered_routines();
     case 'G': return of_goro(word_at(kr_ram, 0x8C316304u + side));
     case 'R': return with_rope(word_at(kr_ram, 0x8C316304u + (side = dice() & 4u)), object, part);
@@ -757,6 +772,7 @@ void check_read(uint32_t address, uint32_t stack) {
     uint32_t offset = address & (RAM_BYTES - 4u);
     if (offset >= 0xFF0000u && offset + (finding_places ? BELOW : 0u) < (stack & (RAM_BYTES - 1u))) siglongjmp(out, 1);
     if (!noting_reads || read_count == READS || offset < 0x2F0000u || offset >= 0xF00000u) return;    /* tables, the stack */
+    if (within(offset, 0x31B39Cu, 0x31B3A8u)) return;                      /* what sprintf goes by: it would read any stack */
     if (word_at(kr_ram, offset) != word_at(depths[0].twin, offset)) return;            /* it was written on the way */
     uint32_t slot = (offset >> 2) * 2654435761u >> 20;
     for (; slots[slot]; slot = (slot + 1u) % SLOTS)

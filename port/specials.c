@@ -1010,6 +1010,80 @@ PORT(8c113500, 400000) {
     }
 }
 
+/* ---- a move that nobody has the buttons for (40019) ------------------------------------------------------------------------------------------ */
+
+/* He hits every twelve frames for as long as the button is held, and the stick steers him. */
+#define HITS_ON 0x8C119FC0u
+PORT(8c119f20, 100000) { spend(ROUTINE); R0 = SELF->spare[6] = 790; doing(1031); do_script(c, 0x8C329068u); }
+static void hits_over(kr_ctx *c) {
+    spend(ROUTINE);
+    switch (step_now()) {
+    case 0:
+        state_set(8);
+        doing(0x100F);
+        go_backwards(0.1f);
+        spend(ROUTINE);
+        object_stop(AR0 = AR6);
+        process_sleep(4, 0x8C11A180u, 1);
+        return;
+    case 1:
+        fighter_stop(AR6);
+        process_sleep(8, 0x8C11A180u, 2);
+        return;
+    default:
+        move_over(c);
+    }
+}
+PORT(8c11a180, 200000) { hits_over(c); }
+static void hit_again(kr_ctx *c) {
+    spend(ROUTINE);
+    play_from_list(c, SOUNDS_2, R0 = 29);
+    if (LEAVE) return;
+    R0 = 22;
+    try_blow(c, BLOWS_3);
+}
+PORT(8c11a140, 200000) { hit_again(c); }
+static void hits_on(kr_ctx *c) {
+    for (;;) {
+        spend(ROUTINE);
+        if (!step_now()) {
+            process_sleep(1, HITS_ON, 1);
+            return;
+        }
+        if (round_is_over(c)) return;
+        uint32_t left = --R5;
+        if ((int32_t)left <= 0) R5 = 12;
+        uint32_t frames = R5;
+        if (!left) {
+            hit_again(c);
+            if (LEAVE) return;
+        }
+        if (R7 == 1 || (int32_t)opponent_blows() > 2) {
+            hits_over(c);
+            return;
+        }
+        speed_up(0.7f);
+        F7 = 0.6f;
+        steered();
+        both_ports();
+        R5 = frames;
+        R2 = AR6 == fighter_1 ? 1 : 16;
+        TESTED = R2 & R1;
+        if (!TESTED) {
+            move_over(c);
+            return;
+        }
+    }
+}
+PORT(8c119fc0, 200000) { hits_on(c); }
+PORT(8c119f80, 200000) {
+    spend(ROUTINE);
+    play_from_list(c, SOUNDS_2, R0 = 29);
+    if (LEAVE) return;
+    R5 = 12;
+    hits_on(c);
+}
+
 /* ---- Fujin: into a whirl (40008), a blow that shakes (40009), and a flying knee (40010, Kung Lao's too) ------------------------------------ */
 
 #define WHIRLS 0x8C119A20u

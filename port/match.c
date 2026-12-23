@@ -18,16 +18,16 @@ struct looks { uint32_t of[2]; };
 /* ---- the arena --------------------------------------------------------------------------------------------- */
 
 enum { ARENAS = 13 };
-PORT(8c08b2e0, 24) {
-    (void)c;
+void arena_next(void) {
     spend(ROUTINE);
     int32_t next = the_arena + 1;
     the_arena = next >= ARENAS ? 0 : next;
     R0 = (uint32_t)the_arena;
 }
+PORT(8c08b2e0, 24) { (void)c; arena_next(); }
 
 /* Its music. */
-PORT(8c08b320, 100000) {
+void arena_music(kr_ctx *c) {
     spend(ROUTINE);
     R0 = (uint32_t)the_arena;
     AR0 = R0 + 0x000C585Du;
@@ -37,22 +37,23 @@ PORT(8c08b320, 100000) {
     spend(ROUTINE);
     play_sound(c, (int16_t)R2);
 }
+PORT(8c08b320, 100000) { arena_music(c); }
 
 /* ---- both fighters ------------------------------------------------------------------------------------------- */
 
 /* Is anybody playing, or are both? Carry. */
-PORT(8c0950c0, 24) {
-    (void)c;
+void somebody_plays(void) {
     spend(ROUTINE);
     R0 = first_human ? first_human : second_human;
     set_flag(CARRY, R0 != 0);
 }
-PORT(8c095540, 24) {
-    (void)c;
+PORT(8c0950c0, 24) { (void)c; somebody_plays(); }
+void both_are_players(void) {
     spend(ROUTINE);
     R0 = first_human ? second_human : first_human;
     set_flag(CARRY, R0 != 0);
 }
+PORT(8c095540, 24) { (void)c; both_are_players(); }
 
 /* The direction from the first to the second: (R4, R5), and R6 is the distance. */
 PORT(8c08c9e0, 96) {
@@ -95,7 +96,7 @@ PORT(8c08bc40, 72) {
 /* ---- between rounds and matches --------------------------------------------------------------------------------- */
 
 #define MEAT 0x8C3162D4u                            /* for each player: he has the body of Meat (docs/meat.md) */
-static void nobody_is_meat(void) { spend(ROUTINE); R0 = GLOBAL(uint32_t, MEAT) = GLOBAL(uint32_t, MEAT + 4u) = 0; }
+void nobody_is_meat(void) { spend(ROUTINE); R0 = GLOBAL(uint32_t, MEAT) = GLOBAL(uint32_t, MEAT + 4u) = 0; }
 PORT(8c08ad20, 24) { (void)c; nobody_is_meat(); }
 /* Which of the two AR6 is, from 0 on. */
 static void which_player(void) { spend(ROUTINE); R0 = (OBJECT(AR6)->state & 0x3000) >> 12; }
@@ -143,8 +144,7 @@ PORT(8c08b5c0, 8000) {
 }
 
 /* At the start of a match. */
-PORT(8c08b6e0, 24) {
-    (void)c;
+void choice_is_kept(void) {
     spend(ROUTINE);
     GLOBAL(uint32_t, 0x8C3375B8u) = GLOBAL(uint32_t, 0x8C3375BCu) = 0;
     the_choice = (struct chosen){{character_1, character_2}, {alternate_1, alternate_2}};
@@ -152,6 +152,7 @@ PORT(8c08b6e0, 24) {
     R0 = 1;
     round_number = 1;
 }
+PORT(8c08b6e0, 24) { (void)c; choice_is_kept(); }
 
 /* In pairs the two take turns: the first of each in odd rounds. */
 static void change_places(void) {
@@ -178,7 +179,7 @@ int plays_in_pairs(void) {
 PORT(8c08d0c0, 24) { (void)c; plays_in_pairs(); }
 
 /* A new game starts without kodes, unless they were kept on purpose. */
-static void kodes_reset(void) {
+void kodes_reset(void) {
     spend(ROUTINE);
     R0 = 0;
     if (!GLOBAL(int8_t, 0x8C21F040u)) kodes = 0;

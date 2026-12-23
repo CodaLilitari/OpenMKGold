@@ -94,7 +94,6 @@ PORT(8c130220, 100000) { play_by_character(c); }
 /* ---- two sounds that go on for as long as they are wanted -------------------------------------------------- */
 
 #define wanted       GLOBAL(uint32_t, 0x8C32C184u)     /* a bit for each */
-#define first_voice  GLOBAL(uint32_t, 0x8C2E781Cu)     /* the library's number for each while it plays, or 0 */
 #define second_voice GLOBAL(uint32_t, 0x8C2E7820u)
 #define last_voice   GLOBAL(uint32_t, 0x8C2E8958u)     /* its number for the sound it started last */
 

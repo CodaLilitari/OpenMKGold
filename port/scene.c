@@ -26,7 +26,7 @@ PORT(8c158320, 400000) { (void)c; lines_free(); }
 
 /* ---- the next scene ----------------------------------------------------------------------------------------------- */
 
-static void objects_reset(void) {
+void objects_reset(void) {
     spend(ROUTINE);
     objects_init();
     R0 = fighter_1 = fighter_2 = 0;
@@ -37,8 +37,7 @@ static void objects_reset(void) {
 PORT(8c095260, 61000) { (void)c; objects_reset(); }
 
 /* Ends everything but the running process, which goes on to show something else. */
-PORT(8c093000, 500000) {
-    (void)c;
+void scene_clear(void) {
     spend(ROUTINE);
     lines_free();
     buttons_reset();
@@ -53,7 +52,9 @@ PORT(8c093000, 500000) {
     R0 = 0;
     GLOBAL(uint32_t, 0x8C337930u) = 256;           /* all of the light */
 }
-PORT(8c166aa0, 24) { (void)c; spend(ROUTINE); GLOBAL(uint32_t, 0x8C337B5Cu) = R0; }
+PORT(8c093000, 500000) { (void)c; scene_clear(); }
+void scene_is_plain(void) { spend(ROUTINE); GLOBAL(uint32_t, 0x8C337B5Cu) = R0; }
+PORT(8c166aa0, 24) { (void)c; scene_is_plain(); }
 
 /* A picture that fades: as much as the scene says off its light in each frame. */
 PORT(8c092aa0, 48) {

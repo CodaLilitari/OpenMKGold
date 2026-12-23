@@ -100,14 +100,14 @@ PORT(8c08bdc0, 500) {
 }
 
 /* Object AR0 is lit by the effects' light, which stands close behind the camera. */
-PORT(8c064900, 24) {
-    (void)c;
+void lit_from_camera(void) {
     spend(ROUTINE);
     OBJECT(effect_light)->position = (struct vector){0.0f, 0.0f, -9.5f};
     R0 = kr_f_bits(-9.5f);
     OBJECT(AR0)->light = effect_light;
     OBJECT(AR0)->flags |= 0x80000;
 }
+PORT(8c064900, 24) { (void)c; lit_from_camera(); }
 PORT(8c0994c0, 24) { (void)c; spend(ROUTINE); AR0 = effect_light; R0 = OBJECT(AR0)->flags |= 8; }
 
 /* ---- shades -------------------------------------------------------------------------------------------- */

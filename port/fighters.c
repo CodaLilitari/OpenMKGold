@@ -826,7 +826,7 @@ PORT(8c1360a0, 100200) { shinnok_again(c); }
 void empty_run_meter(void) {
     spend(ROUTINE);
     R2 = kodes;
-    if (R2 & ENDLESS_RUN) return;
+    if (R2 & KODE_ENDLESS_RUN) return;
     of_player(REF(0x8C316230u), REF(0x8C316234u));
     *EDIT(uint32_t, AR0) = R1;
     of_player(REF(0x8C316258u), REF(0x8C31625Cu));

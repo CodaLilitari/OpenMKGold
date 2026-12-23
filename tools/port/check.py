@@ -37,9 +37,9 @@ FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560, "practice": 800}
 # small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, A the
 # fighter with a weapon in his hand, w a weapon to hold, W one lying there, T one that flies, K one at his feet, R a
 # process that holds a rope, s a script to be in, i words behind the call, B a script of bursts, u a burst, L a list of
-# routines, N one without its count, G what only Goro does, b 0 or 1, a digit itself. A routine that is not in this list
-# gets a fighter and numbers (check.c), and one with + has those and the rest. Upper-case registers are the arcade's, and
-# 8C...... is a variable of the game.
+# routines, N one without its count, G what only Goro does, P the weapons that lie in an arena, b 0 or 1, a digit itself.
+# A routine that is not in this list gets a fighter and numbers (check.c), and one with + has those and the rest.
+# Upper-case registers are the arcade's, and 8C...... is a variable of the game.
 ON_OBJECTS = {
     0x8C065C20: "", 0x8C065C60: "r4=c", 0x8C065CE0: "R0=n r4=c", 0x8C065D80: "r4=o", 0x8C065E60: "AR2=v AR6=o",
     0x8C065EC0: "AR0=o", 0x8C065F00: "r4=r", 0x8C066220: "", 0x8C066440: "", 0x8C066B20: "AR0=o", 0x8C066C60: "AR0=o",
@@ -85,6 +85,10 @@ ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n
                    0x8C144B60: "+AR6=A", 0x8C0B1AE0: "AR7=f AR6=g r4=L", 0x8C0B35C0: "AR7=f AR6=g r4=N",
                    0x8C0B3BC0: "AR7=f AR6=g r4=G", 0x8C13CEA0: "+AR6=T", 0x8C13CE00: "+AR6=T", 0x8C148DE0: "AR7=R AR6=o",
                    0x8C148C80: "AR7=R AR6=o", 0x8C148B00: "AR7=R AR6=o"})
+ON_OBJECTS[0x8C08C300] = "AR5=P"
+# The characters' costumes: an object, and which one.
+ON_OBJECTS.update({0x8C130000 + int(low, 16): "AR0=o R2=n" for low in """4080 40e0 4140 4180 41e0 4240 4280 42e0 4320 4380 43e0
+    4440 44a0 4500 4560 45c0 4600 4680 46c0""".split()})
 
 
 def write_if_changed(path, text):

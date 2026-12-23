@@ -4,7 +4,7 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 
 ## Unreleased
 
-- **Two thirds of the game itself are now ours.** 3,786 of its 4,884 routines run as [hand-written C](docs/port.md) instead of recompiled Dreamcast code: nearly the whole fight, with special moves, weapons, effects, win poses and all fatalities, and how the computer plays. The game plays the same. It is the way to the full port.
+- **Three quarters of the game itself are now ours.** 4,168 of its 4,884 routines run as [hand-written C](docs/port.md) instead of recompiled Dreamcast code: nearly the whole fight, with special moves, weapons, effects, win poses and all fatalities, how the computer plays, and most of what lies between the matches, from the ladder and the Kombat Kodes to the credits. The game plays the same. It is the way to the full port.
 - **Online, both players will need the same version** from the next release on.
 
 ## v1.1.8

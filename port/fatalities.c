@@ -411,7 +411,7 @@ PORT(8c0ec9c0, 200000) {                           /* the lightning stops */
 PORT(8c0ecaa0, 60000) { spend(ROUTINE); do_script(c, 0x8C324A94u); if (!LEAVE) process_end(); }
 PORT(8c0ecae0, 24) { (void)c; spend(ROUTINE); process_sleep(1, 0x8C0ECAE0u, 1); }
 /* Is the character R0 a woman? Carry is set if so. */
-static void is_woman(void) {
+void is_woman(void) {
     spend(ROUTINE);
     ref ar0 = AR0;
     AR0 = 0x000C868A;

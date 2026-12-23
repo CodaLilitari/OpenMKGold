@@ -97,6 +97,7 @@ void process_forget_callers(void);
 
 void process_create(uint32_t routine);
 void process_start(uint32_t routine, uint32_t id);
+void process_start_once(uint32_t routine, uint32_t id);            /* unless there is one with that id */
 void process_end(void);
 void process_end_self(void);
 void process_restart(void);
@@ -111,6 +112,13 @@ void process_kill_like(uint32_t id, uint32_t mask);
 void process_find_id(uint32_t id);
 void process_look_for(uint32_t id);
 void process_kill_own(uint32_t id);                /* those that were started for the object AR6 */
+void process_push(uint32_t value);                 /* on the running one's own stack */
+void registers_aside(void);                        /* the running process keeps its registers on its stack, */
+void registers_back(void);                         /* and takes them back */
+void put_aside_for_text(void);                     /* some of them, around a routine that makes text */
+void take_back_after_text(void);
+void put_aside_too(void);                          /* fewer of them. They come back in the wrong places: the arcade has a */
+void take_back_too(void);                          /* return address on top of them, and Gold has not */
 
 /* ---- chance (chance.c) ----------------------------------------------------------------------------- */
 
@@ -235,6 +243,10 @@ ref  object_create(void);
 ref  object_from_model(kr_ctx *c);                 /* AR1; 0, with zero set, if it failed. AR0 has the object */
 ref  object_from_model_numbered(kr_ctx *c);        /* the same with numbers and motions for its parts, and in AR6 as well */
 void object_draw_solid(void);
+void object_unseen(void);                          /* AR0 */
+void objects_reset(void);                          /* scene.c */
+void scene_clear(void);                            /* and with them all other processes and all sounds */
+void scene_is_plain(void);                         /* R0: 0 or 1 (guess: whether there is an arena behind it) */
 ref  parts_from_model(void);                       /* AR1; the first of its parts in AR0, or 0 with zero set */
 void motion_with(uint32_t number);                 /* that part's motion of object AR6, in AR1 */
 void object_free(ref object);
@@ -250,6 +262,7 @@ void object_free_quietly(ref object);
 ref  object_find_kind(kr_ctx *c, uint32_t kind);
 void find_kind(kr_ctx *c);                         /* AR0 is one of the kind R0, or 0 */
 void object_free_kind(kr_ctx *c, uint32_t kind);
+void object_free_of_kind(kr_ctx *c);               /* R0 */
 void objects_init(void);
 void object_start(ref object);
 void object_stop(ref object);
@@ -332,7 +345,11 @@ enum {                                             /* characters, as in the list
 #define the_arena     GLOBAL(int32_t, 0x8C316264u)
 #define arena_radius  GLOBAL(float, 0x8C3161F8u)
 #define kodes         GLOBAL(uint32_t, 0x8C316268u)    /* a bit for each that two players can enter before a match */
-enum { ENDLESS_RUN = 0x4000 };
+enum {                                             /* and what the game calls them */
+    KODE_NO_THROWS = 1, KODE_FREE_WEAPON = 2, KODE_ARMED = 4, KODE_SILENT = 8, KODE_EXPLOSIVE = 0x10, KODE_RANDOM_WEAPONS = 0x20,
+    KODE_NO_POWER = 0x40, KODE_MANY_WEAPONS = 0x80, KODE_CHANGELINGS = 0x100 /* Randper Kombat */, KODE_NO_RAIN = 0x200,
+    KODE_WEAPONS_ONLY = 0x400, KODE_NOOB_SAIBOT = 0x800, KODE_RED_RAIN = 0x1000, KODE_NO_MAXIMUM = 0x2000, KODE_ENDLESS_RUN = 0x4000,
+};
 #define frames_passed GLOBAL(uint32_t, 0x8C309A50u)
 
 /* What the frame works out about the two of them. */
@@ -353,6 +370,7 @@ void fighter_ready(void);
 void fighter_free(kr_ctx *c);
 void shinnok_again(kr_ctx *c);
 void find_winner(void);
+void is_woman(void);                               /* carry: the character R0 is one */
 int  round_is_over(kr_ctx *c);
 void set_moves(void);
 void no_moves(void);
@@ -425,6 +443,14 @@ void test_character(uint32_t which);
 void own_costume(void);                            /* match.c */
 int  plays_in_pairs(void);
 void until_he_fights(kr_ctx *c);                   /* for process_call: until AR6 is one of the two */
+void nobody_is_meat(void);
+void arena_next(void);
+void arena_music(kr_ctx *c);
+void somebody_plays(void);                         /* carry: at least one */
+void both_are_players(void);                       /* carry */
+void choice_is_kept(void);                         /* who fights, for the rounds after this one */
+void kodes_reset(void);
+void is_hit(kr_ctx *c);                            /* reactions.c */
 void is_meat(void);                                /* zero is set if AR6 is not */
 void is_fighter(void);                             /* zero is set if the object R0 is one of the two */
 void towards_ar5(void);
@@ -481,6 +507,7 @@ void object_blend(void);
 void part_unpack_places(void);
 void motion_step(kr_ctx *c, ref part, ref motion);
 void object_set_scripts(void);
+void part_unpack_angles(void);                     /* the list AR1 has the angles of the part AR0 and of those that hang from it */
 void animation_waits(ref animation);
 void animation_hold(void);
 void animation_runs(ref animation);
@@ -660,6 +687,7 @@ void play_random_step(kr_ctx *c);
 void play_at(kr_ctx *c);                           /* the one in the word R0 */
 void air_sound(kr_ctx *c);
 void sounds_let_go(void);
+#define first_voice  GLOBAL(uint32_t, 0x8C2E781Cu)     /* the library's number for each while it plays, or 0 */
 void motor_on(kr_ctx *c);                          /* the noise of a weapon with a motor */
 void motor_off(void);
 void wanted_begin(kr_ctx *c);                      /* the voices that were asked for */
@@ -768,6 +796,27 @@ void place_as(float sign);                         /* the part AR0 is where AR1 
 void bursts_to_pieces(kr_ctx *c);                  /* explosion.c. For process_call: his opponent does */
 void drop_ahead(kr_ctx *c);
 
+/* ---- the course of a match (rounds.c, continues.c) --------------------------------------------------- */
+
+/* A routine that is still the original's, or where an enhancement stands, as a C function. */
+#define RECOMPILED(name, address) static void name(kr_ctx *c) { port_call(c, address); }
+void body_for_place(kr_ctx *c);                    /* body_make, and his textures are read again if that is needed */
+
+void after_match(kr_ctx *c);
+void is_among_best(void);                          /* best.c. Carry: R0 matches in a row are enough for the list */
+void best_begin(void);
+void enters_initials(kr_ctx *c);                   /* player R2. For process_call */
+void credits(kr_ctx *c);                           /* credits.c. All of these for process_call */
+void more_credits(kr_ctx *c);
+void names_pass(kr_ctx *c);
+void film_of_end(kr_ctx *c);                       /* character R4's */
+void screen_gets_dark(kr_ctx *c);                  /* by R1 every frame */
+void winner_is_said(kr_ctx *c);                    /* messages.c. For process_call: who has won the round */
+
+/* ---- what a fighter looks like (looks.c) ----------------------------------------------------------- */
+
+void body_make(kr_ctx *c);                         /* AR6 for place R1: character R0 in costume R2; zero is set if there is no room */
+
 /* ---- places for models (places.c) ------------------------------------------------------------------ */
 
 void places_for_two(void);
@@ -776,6 +825,26 @@ void place_keep(void);
 void model_read(kr_ctx *c);                        /* the model AR0 */
 void model_read_and_tell(kr_ctx *c);               /* the word AR4 is 1 then */
 void model_read_into(kr_ctx *c);                   /* place R1 */
+
+/* ---- text (texts.c) ------------------------------------------------------------------------------------ */
+
+void text_make(void);                              /* AR1 as an object of the kind R0 in the font R1, from F3 and F4 on: AR0 */
+void text_make_up_to(void);                        /* its right end is there */
+void number_from_left(kr_ctx *c);                  /* the number R0, of the kind R2; R6 is 2 for two digits at least */
+void number_up_to(kr_ctx *c);
+void number_centred(kr_ctx *c);
+int  flat_from_mesh(kr_ctx *c);                    /* bars.c: a flat object from the mesh AR1: 0, with zero set, if there was no room */
+void versus_if_two(kr_ctx *c);                     /* versus.c. For process_call: the screen before a match of two players */
+void arena_words(void);                            /* rounds.c: AR5 is what there is to know of arena R0 */
+void goes_after(ref object, float pull, float most);       /* arenas.c: a point beside AR3, as the process says */
+void read_buttons(void);                           /* credits.c: R0 and R1 are what everybody presses, a bit for each button */
+
+/* ---- the top of the screen (bars.c) --------------------------------------------------------------------- */
+
+void clock_show(kr_ctx *c);
+void winner_has_one_more(kr_ctx *c);               /* match */
+void streaks_show(kr_ctx *c);
+void rounds_show(kr_ctx *c);
 
 /* ---- memory blocks (heap.c) ----------------------------------------------------------------------- */
 
@@ -792,6 +861,7 @@ void glow_add(uint32_t colour);
 void glow_add_times(uint32_t colour, uint32_t times);
 void glow_from(ref object);
 void part_shade(ref motion);
+void lit_from_camera(void);                        /* the object AR0, by the light for effects */
 
 /* ---- angles and vectors (vectors.c) --------------------------------------------------------------- */
 

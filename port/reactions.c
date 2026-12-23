@@ -405,7 +405,7 @@ static void forgets_all(kr_ctx *c) {
     AR1 = SELF->opponent;
     EDIT(struct process, AR0)->opponent = AR1;
 }
-static void is_hit(kr_ctx *c) { port_keep_fr12(c, forgets_all); }
+void is_hit(kr_ctx *c) { port_keep_fr12(c, forgets_all); }
 PORT(8c11ea00, 90000) { is_hit(c); }
 PORT(8c11edc0, 62000) { spend(ROUTINE); R0 = 46; opponent_reacts(c); if (!LEAVE) process_end(); }
 

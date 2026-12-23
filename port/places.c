@@ -23,7 +23,7 @@ void place_keep(void) {                            /* number R0 */
 PORT(8c132d40, 24) { (void)c; place_keep(); }
 static void place_is_kept(void) {
     spend(ROUTINE);
-    R1 = place_kept[R0];
+    R1 = place_kept[(int32_t)R0];                  /* -1 as well: that is the word before them */
     set_flag(ZERO, !R1);
 }
 PORT(8c132d80, 24) { (void)c; place_is_kept(); }

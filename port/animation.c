@@ -28,7 +28,7 @@ static void angles_unpack(struct vector *out, uint32_t packed) {
 }
 
 /* Turns a part and all below it, by the angles that follow one another from AR1 on. */
-static void part_unpack_angles(void) {
+void part_unpack_angles(void) {
     spend(ROUTINE);
     ref part = AR0;
     AR2 = part + offsetof(struct part, angles) / 4;

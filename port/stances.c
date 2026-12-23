@@ -136,6 +136,16 @@ PORT(8c0e4360, 48) {
     if (AR6 == fighter_1) GLOBAL(uint32_t, 0x8C3375B8u) = now;
     else GLOBAL(uint32_t, 0x8C3375BCu) = now;
 }
+PORT(8c0e3a60, 150) { (void)c; if (long_ago(21, 31)) few_blows(4); }
+PORT(8c0e3b60, 72) { (void)c; spend(ROUTINE); allow_if_held(0x8C323B58u); }
+PORT(8c0e3ac0, 72) {                               /* high punch, held for one */
+    (void)c;
+    spend(ROUTINE);
+    if (not_while(792)) return;
+    R0 = AR6 == fighter_1 ? GLOBAL(uint32_t, 0x8C32406Cu) : GLOBAL(uint32_t, 0x8C324070u);
+    R1 = frames_passed - R0;
+    allow((int32_t)R1 > 59);
+}
 PORT(8c0e4700, 72) {                               /* held for two seconds */
     (void)c;
     spend(ROUTINE);
@@ -173,13 +183,14 @@ void allow_if_held(uint32_t list) {
     test_held(VIEW(struct held, own));
 }
 PORT(8c0e5280, 48) { allow_if_held(c->r[4]); }
-PORT(8c0e5400, 48) {
+static void allow_if_either_held(uint32_t address) {
     spend(ROUTINE);
-    ref list = HALVED(c->r[4]);
+    ref list = HALVED(address);
     AR0 = fighter_1;
     AR3 = list + 8;
     test_held(VIEW(struct held, AR6 == AR0 ? list : list + 4));
 }
+PORT(8c0e5400, 48) { allow_if_either_held(c->r[4]); }
 PORT(8c0e4660, 72) { (void)c; spend(ROUTINE); allow_if_held(0x8C323E10u); }
 PORT(8c0e4840, 72) { (void)c; spend(ROUTINE); allow_if_held(0x8C323E30u); }
 PORT(8c0e5200, 72) { (void)c; spend(ROUTINE); allow_if_held(0x8C323E90u); }
@@ -298,6 +309,64 @@ PORT(8c0e4020, 72) {                               /* only in arena 8 */
     }
     allow(0);
 }
+
+/* What goes with a character's buttons for a finishing move asks one of these: how far away the loser stands, and mostly what
+ * else is held down. */
+static void near_to_finish(void) {
+    spend(ROUTINE);
+    F0 = apart;
+    if (F0 > 1.0f) allow(0);
+    else may_finish();
+}
+static void further_to_finish(float least) {
+    spend(ROUTINE);
+    F0 = apart;
+    if (least > F0 || F0 > 3.0f) allow(0);
+    else may_finish();
+}
+static void near_and_held(uint32_t list) { spend(ROUTINE); near_to_finish(); if (FLAGS & CARRY) allow_if_held(list); }
+PORT(8c0e3fe0, 100) { (void)c; near_to_finish(); }
+PORT(8c0e3ec0, 100) { (void)c; further_to_finish(1.0f); }
+PORT(8c0e3f80, 100) { (void)c; further_to_finish(1.8f); }
+PORT(8c0e3f20, 100) {                              /* only in arena 0 */
+    (void)c;
+    spend(ROUTINE);
+    R0 = (uint32_t)the_arena;
+    if (!the_arena) {
+        F0 = apart;
+        if (!(F0 > 1.0f)) {
+            may_finish();
+            return;
+        }
+    }
+    allow(0);
+}
+PORT(8c0e3c20, 200) { (void)c; near_and_held(0x8C323D30u); }
+PORT(8c0e3c60, 200) { (void)c; near_and_held(0x8C323D50u); }
+PORT(8c0e3ca0, 200) { (void)c; near_and_held(0x8C323D70u); }
+PORT(8c0e3d80, 200) { (void)c; near_and_held(0x8C323D90u); }
+PORT(8c0e3e80, 200) { (void)c; near_and_held(0x8C323DF0u); }
+PORT(8c0e3e40, 200) { (void)c; spend(ROUTINE); further_to_finish(1.8f); if (FLAGS & CARRY) allow_if_held(0x8C323DD0u); }
+PORT(8c0e3dc0, 200) {                              /* the fourteenth time it is asked, all of them held */
+    (void)c;
+    spend(ROUTINE);
+    further_to_finish(1.8f);
+    if (!(FLAGS & CARRY)) return;
+    allow_if_either_held(0x8C323DB0u);
+    if (!(FLAGS & CARRY)) return;
+    R0 = ++GLOBAL(uint32_t, 0x8C316200u);
+    allow(R0 == 14);
+}
+static void near_and_low_kick_held(void) {         /* for four seconds */
+    spend(ROUTINE);
+    near_to_finish();
+    if (!(FLAGS & CARRY)) return;
+    R0 = AR6 == fighter_1 ? low_kick_pressed_1 : low_kick_pressed_2;
+    R1 = frames_passed - R0;
+    allow((int32_t)R1 > 239);
+}
+PORT(8c0e3b80, 200) { (void)c; near_and_low_kick_held(); }
+PORT(8c0e3ce0, 200) { (void)c; near_and_low_kick_held(); }
 
 /* ---- a weapon on the ground ----------------------------------------------------------------------------------- */
 

@@ -133,6 +133,138 @@ PORT(8c0e2f20, 120) {
 }
 PORT(8c0e2e20, 144) { (void)c; spend(ROUTINE); note_press(STICK_1, R0); }
 PORT(8c0e2ea0, 144) { (void)c; spend(ROUTINE); note_press(STICK_2, R0); }
+
+/* ---- rows of buttons -------------------------------------------------------------------------------------------- */
+
+/* What a button may begin besides its usual blow. Each character has a list of these for each button, up to one with 0. */
+struct row {
+    uint32_t buttons;                              /* those before it, a byte each, the last one lowest; all ones: any */
+    uint32_t unused;
+    uint32_t move;                                 /* its number and the bit of its list (moves.c), and what has to be so: */
+};
+enum { TOWARD = 0xDD, AWAY = 0xAA };               /* the stick, as seen from where he stands */
+#define ROW_FRAMES(move)    ((move) >> 8 & 0xFFu)  /* so long may it all have taken, if it is not 0, */
+#define ROW_IN_AIR          0x100000u              /* he need not be on the ground, */
+#define ROW_BLOCKING        0x400000u              /* he may hold block, */
+#define ROW_CONDITION(move) ((move) >> 24)         /* and the routine with this number says yes (stances.c), if it is not 0 */
+enum { CONDITIONS = 0x000C8F0F };
+enum { IN_ANY_HEIGHT = 512, MAY_NOT = 1 | 4 };     /* of his state */
+
+/* R7 is set if the opponent stands on his left. */
+static void toward_him(void) { spend(ROUTINE); R3 = R7 ? LEFT : RIGHT; }
+static void away_from_him(void) { spend(ROUTINE); R3 = R7 ? RIGHT : LEFT; }
+PORT(8c0e3840, 24) { (void)c; toward_him(); }
+PORT(8c0e3880, 24) { (void)c; away_from_him(); }
+
+/* Are the buttons R0 his last ones? AR3 is his last button and AR4 when it was; both are left at the first of the row. */
+static int row_pressed(void) {
+    R2 = R0;
+    for (R3 = 0; R2 >>= 8; R3++) spend(9);
+    AR3 += R3;
+    for (;; AR4++) {
+        R3 = R0 & 0xFF;
+        if (R3 == TOWARD) toward_him();
+        if (R3 == AWAY) away_from_him();
+        R2 = *VIEW(uint32_t, AR3--);
+        if (R3 != R2) return 0;
+        R0 >>= 8;
+        if (!R0) return 1;
+        spend(48);
+    }
+}
+static int holds_block(void) {
+    R1 = AR6 == fighter_1 ? 32 : 0x2000;
+    R0 = ~REGISTER(0x8C2F3078u) & 0xFFFF;
+    TESTED = R1 & R0;
+    return TESTED != 0;
+}
+static int on_the_ground(void) {
+    const struct object *he = VIEW(struct object, AR6);
+    R2 = he->state;
+    TESTED = he->state & IN_ANY_HEIGHT;
+    if (TESTED) return 1;
+    F2 = he->ground;
+    F3 = he->position.y;
+    return F3 == F2;
+}
+static int condition_holds(kr_ctx *c) {            /* number R1 */
+    spend(ROUTINE);
+    stack_push(AR0);
+    stack_push(AR3);
+    stack_push(R0);
+    AR0 = R1 + CONDITIONS;
+    AR0 = *VIEW(uint32_t, AR0);
+    port_call(c, AR0);
+    if (LEAVE) return 0;
+    R0 = stack_pop();
+    AR3 = stack_pop();
+    AR0 = stack_pop();
+    return (FLAGS & CARRY) != 0;
+}
+/* The first move on the list AR0 whose buttons he has pressed and that he may begin: R0, or 0. */
+static void find_row(kr_ctx *c) {
+    for (;;) {
+        spend(ROUTINE);
+        const struct row *row = VIEW(struct row, AR0);
+        ref next = AR0 + sizeof *row / 4;
+        R0 = row->buttons;
+        if (!R0) {
+            AR0++;
+            return;
+        }
+        R1 = row->unused;
+        int pressed = 1;
+        if (R0 != 0xFFFFFFFFu) {
+            pressed = row_pressed();
+            if (pressed) {
+                R1 = row->move >> 16;
+                TESTED = row->move & ROW_BLOCKING;
+                pressed = TESTED || !holds_block();
+            }
+        }
+        AR0 = next;
+        if (pressed) {
+            R0 = row->move;
+            R1 = ROW_FRAMES(R0);
+            if (R1) {
+                R2 = *VIEW(uint32_t, AR4);
+                R3 = frames_passed - R2;
+                if ((int32_t)R3 > (int32_t)R1) {   /* he took too long, and nothing else counts then */
+                    R0 = 0;
+                    return;
+                }
+            }
+            R1 = R0 >> 16 & 16;
+            if (R1 || on_the_ground()) {
+                R2 = VIEW(struct object, AR6)->state;
+                TESTED = R2 & 1;
+                if (!TESTED) TESTED = R2 & 4;
+                if (TESTED) {
+                    R0 = 0;
+                    return;
+                }
+                R1 = ROW_CONDITION(R0);
+                if (!R1 || condition_holds(c) || LEAVE) return;
+                spend(ROUTINE);
+            }
+        } else {
+            spend(ROUTINE);
+        }
+        spend(ROUTINE);
+        AR3 = SELF->spare[5];
+        AR4 = SELF->spare[6];
+    }
+}
+PORT(8c0e35a0, 30000) { find_row(c); }
+static void find_again(kr_ctx *c) {                /* from the beginning of his last buttons */
+    spend(ROUTINE);
+    AR3 = SELF->spare[5];
+    AR4 = SELF->spare[6];
+    find_row(c);
+}
+PORT(8c0e3a00, 30000) { find_again(c); }
+PORT(8c0e39c0, 30000) { spend(ROUTINE); AR0++; find_again(c); }
+PORT(8c0e38c0, 72) { (void)c; spend(2 * ROUTINE); process_end_self(); }
 PORT(8c0e2e60, 144) { (void)c; spend(ROUTINE); note_press(HANDS_1, R0); }
 PORT(8c0e2ee0, 144) { (void)c; spend(ROUTINE); note_press(HANDS_2, R0); }
 
