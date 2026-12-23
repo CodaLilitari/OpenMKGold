@@ -93,7 +93,7 @@ static void from_farther(kr_ctx *c, uint32_t routine, float distance, void (*the
 
 /* ---- the opponent gets over something --------------------------------------------------------------------------------- */
 
-PORT(8c0a8f60, 210000) {                           /* stance 0x2014 */
+PORT(8c0a8f60, 300000) {                           /* stance 0x2014 */
     spend(ROUTINE);
     if (!step_now()) {
         if (misses_it(c)) return;

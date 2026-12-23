@@ -35,7 +35,7 @@ static float sine(float angle) { return table(sine_table, whole(steps_per_radian
 static float cosine(float angle) { return table(cosine_table, (whole(steps_per_radian * angle) + 512) & 2047); }
 
 /* The angle from a to b taken the short way round, for each axis. */
-static void angles_between(struct vector *out, const struct vector *a, const struct vector *b) {
+void angles_between(struct vector *out, const struct vector *a, const struct vector *b) {
     const float *from = &b->x, *to = &a->x;
     float *turn = &out->x;
     for (int i = 0; i < 3; i++) {
@@ -102,7 +102,7 @@ void vector_subtract(struct vector *out, const struct vector *a, const struct ve
 }
 
 /* Each part of v held between -limit and limit. */
-static void vector_limit(struct vector *out, const struct vector *v, float limit) {
+void vector_limit(struct vector *out, const struct vector *v, float limit) {
     const float *in = &v->x;
     float *o = &out->x;
     for (int i = 0; i < 3; i++) {
@@ -229,12 +229,40 @@ PORT(8c08e820, 24) { (void)c; cosine_of(F2); }
 PORT(8c08e8e0, 24) { (void)c; sine_of(F2); }
 PORT(8c08e980, 24) { (void)c; sine_and_cosine(); }
 PORT(8c08ea40, 24) { (void)c; direction_of(F2, F3); }
-PORT(8c08ebc0, 24) {
-    (void)c;
+void angles_wrap(void) {
     spend(ROUTINE);
     struct vector *v = VECTOR(AR0);
     *v = (struct vector){angle_wrap(v->x), angle_wrap(v->y), F0 = angle_wrap(v->z)};
 }
+PORT(8c08ebc0, 24) { (void)c; angles_wrap(); }
+
+/* The same by adding and taking away whole turns, however many it takes. */
+static float down_to(float angle, float most, unsigned turn) {
+    for (; angle > most; spend(turn)) angle = angle - full_turn;
+    return angle;
+}
+void angles_half(ref angles) {
+    static const uint8_t down[] = {13, 9, 9}, up[] = {9, 9, 8};
+    spend(ROUTINE);
+    float *a = &VECTOR(angles)->x;
+    for (int i = 0; i < 3; i++) {
+        float angle = down_to(a[i], half_turn, down[i]);
+        for (; !(angle > GLOBAL(float, 0x8C31641Cu)); spend(up[i])) angle = full_turn + angle;
+        a[i] = F0 = angle;
+    }
+}
+void angles_whole(ref angles) {
+    static const uint8_t down[] = {11, 7, 7}, up[] = {8, 8, 7};
+    spend(ROUTINE);
+    float *a = &VECTOR(angles)->x;
+    for (int i = 0; i < 3; i++) {
+        float angle = down_to(a[i], full_turn, down[i]);
+        for (; 0.0f > angle; spend(up[i])) angle = full_turn + angle;
+        a[i] = F0 = angle;
+    }
+}
+PORT(8c09ade0, 5000) { angles_half(c->r[4]); }
+PORT(8c09aee0, 5000) { angles_whole(c->r[4]); }
 void rotation_upright_of(ref out) {
     spend(3 * ROUTINE);
     F2 = angle_wrap(angle_wrap(F2));
@@ -249,14 +277,14 @@ void vector_normalize(void) {                      /* AR0 */
     *v = (struct vector){v->x * scale, v->y * scale, v->z * scale};
 }
 PORT(8c08ede0, 96) { (void)c; vector_normalize(); }
-PORT(8c08ee60, 48) {
-    (void)c;
+void distance_on_ground(void) {
     spend(2 * ROUTINE);
     const struct vector *a = IN(R2), *b = IN(AR2);
     float dx = a->x - b->x, dz = a->z - b->z;
     AR0 = R2;
     F0 = root(dz * dz + dx * dx);
 }
+PORT(8c08ee60, 48) { (void)c; distance_on_ground(); }
 
 PORT(8c08ef20, 24) { (void)c; spend(ROUTINE); rotation_none(ROTATION(AR0)); }
 PORT(8c08ef80, 158) { (void)c; rotation_from_angles_or_none(ROTATION(AR0), IN(AR1)); }
@@ -264,8 +292,7 @@ PORT(8c08f000, 134) { (void)c; rotation_from_angles(AR0, AR1); }
 
 PORT(8c08fca0, 24) { (void)c; vector_subtract(VECTOR(AR0), IN(AR1), IN(AR2)); }
 PORT(8c08fd20, 24) { (void)c; vector_add(VECTOR(AR0), IN(AR1), IN(AR2)); }
-PORT(8c08fda0, 24) {
-    (void)c;
+void vector_middle(void) {
     spend(ROUTINE);
     const struct vector *a = IN(AR1), *b = IN(AR2);
     struct vector *out = VECTOR(AR0);
@@ -273,10 +300,32 @@ PORT(8c08fda0, 24) {
     out->y = (a->y + b->y) * 0.5f;
     out->z = (a->z + b->z) * 0.5f;
 }
+PORT(8c08fda0, 24) { (void)c; vector_middle(); }
+/* Under which angles the direction is seen: how far down, and to which side. */
+static void angles_along(const struct vector *way) {
+    spend(ROUTINE);
+    F2 = way->z;
+    F3 = way->x;
+    VECTOR(AR0)->y = direction_of(F2, F3);
+    F2 = F2 * F2;
+    F3 = F3 * F3;
+    F2 = F3 + F2;
+    F2 = root_of(F2);
+    F3 = -way->y;
+    VECTOR(AR0)->x = direction_of(F2, F3);
+}
+PORT(8c090620, 200) { (void)c; angles_along(IN(AR1)); }
+void angles_towards(kr_ctx *c) {
+    spend(ROUTINE);
+    struct vector way;
+    vector_subtract(&way, IN(AR1), IN(AR2));
+    AR1 = REF(c->r[15]) - 7;                       /* a local variable */
+    angles_along(&way);
+}
+PORT(8c090700, 200) { angles_towards(c); }
 PORT(8c08fe20, 96) { (void)c; angles_add(VECTOR(AR0), IN(AR1), IN(AR2)); }
 PORT(8c08fee0, 140) { (void)c; spend(ROUTINE); angles_between(VECTOR(AR0), IN(AR1), IN(AR2)); }
-PORT(8c08ffe0, 24) {
-    (void)c;
+void vector_scale(void) {
     spend(ROUTINE);
     const struct vector *v = IN(AR1);
     struct vector *out = VECTOR(AR0);
@@ -285,6 +334,18 @@ PORT(8c08ffe0, 24) {
     out->y = F2 = v->y * scale;
     out->z = F0 = v->z * scale;
 }
+PORT(8c08ffe0, 24) { (void)c; vector_scale(); }
+void vector_vary(void) {
+    spend(ROUTINE);
+    float *axis = &VECTOR(AR0)->x;
+    for (int i = 0; i < 3; i++) {
+        F0 = F2 - F1;
+        random_float(F0);
+        F0 = F1 + F0;
+        axis[i] = F0 = axis[i] * F0;
+    }
+}
+PORT(8c090780, 100) { (void)c; vector_vary(); }
 void vector_negate(ref at) {
     spend(ROUTINE);
     struct vector *v = VECTOR(at);

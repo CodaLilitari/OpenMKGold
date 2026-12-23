@@ -286,7 +286,7 @@ PORT(8c0e3000, 1100) { (void)c; begin_move_1(); }
 PORT(8c0e3060, 1100) { (void)c; begin_move_2(); }
 
 /* The stick. Only up may end a move. */
-PORT(8c0e1520, 200000) {
+PORT(8c0e1520, 310000) {
     spend(ROUTINE);
     find_move_1(c, 0x8C322490u);
     if (LEAVE) return;
@@ -333,11 +333,11 @@ static void hit_2(kr_ctx *c, uint32_t button, uint32_t plain, uint32_t list) {
     note_press(HANDS_2, button);
 }
 #define NOW(address) (pressed_at(address) = R3 = frames_passed)
-PORT(8c0e16c0, 200000) { spend(ROUTINE); NOW(0x8C323ED0u); NOW(0x8C32406Cu); hit_1(c, HIGH_PUNCH, 0, 0x8C3225C0u); }
-PORT(8c0e1860, 200000) { spend(ROUTINE); NOW(0x8C323ED4u); hit_1(c, LOW_PUNCH, 1, 0x8C322734u); }
-PORT(8c0e1980, 200000) { spend(ROUTINE); NOW(0x8C324054u); hit_1(c, BLOCK, 2, 0x8C3227C8u); }
+PORT(8c0e16c0, 310000) { spend(ROUTINE); NOW(0x8C323ED0u); NOW(0x8C32406Cu); hit_1(c, HIGH_PUNCH, 0, 0x8C3225C0u); }
+PORT(8c0e1860, 310000) { spend(ROUTINE); NOW(0x8C323ED4u); hit_1(c, LOW_PUNCH, 1, 0x8C322734u); }
+PORT(8c0e1980, 310000) { spend(ROUTINE); NOW(0x8C324054u); hit_1(c, BLOCK, 2, 0x8C3227C8u); }
 PORT(8c0e1ac0, 310000) { spend(ROUTINE); hit_1(c, HIGH_KICK, 3, 0x8C32285Cu); }
-PORT(8c0e1b80, 200000) { spend(ROUTINE); NOW(0x8C324058u); hit_1(c, LOW_KICK, 4, 0x8C3228F0u); }
+PORT(8c0e1b80, 310000) { spend(ROUTINE); NOW(0x8C324058u); hit_1(c, LOW_KICK, 4, 0x8C3228F0u); }
 PORT(8c0e2000, 200000) { spend(ROUTINE); NOW(0x8C323ED8u); NOW(0x8C324070u); hit_2(c, HIGH_PUNCH, 0, 0x8C3225C0u); }
 PORT(8c0e20e0, 200000) { spend(ROUTINE); NOW(0x8C323EDCu); hit_2(c, LOW_PUNCH, 1, 0x8C322734u); }
 PORT(8c0e2600, 200000) { spend(ROUTINE); NOW(0x8C324060u); hit_2(c, BLOCK, 2, 0x8C3227C8u); }
@@ -345,7 +345,7 @@ PORT(8c0e2720, 200000) { spend(ROUTINE); hit_2(c, HIGH_KICK, 3, 0x8C32285Cu); }
 PORT(8c0e27e0, 200000) { spend(ROUTINE); NOW(0x8C324064u); hit_2(c, LOW_KICK, 4, 0x8C3228F0u); }
 
 /* For run the time is noted after the search, so the search still sees the press before. */
-PORT(8c0e1da0, 200000) {
+PORT(8c0e1da0, 310000) {
     spend(ROUTINE);
     find_move_1(c, 0x8C322A64u);
     if (LEAVE) return;
@@ -436,12 +436,12 @@ PORT(8c0e2860, 400000) { on_selection(c, 0x8C154B60u); }
 PORT(8c0e2980, 400000) { on_selection(c, 0x8C154B60u); }
 
 /* The icons before a match between two players, which turn with the punches, kicks and block. */
-PORT(8c0e1920, 200000) { on_selection(c, 0x8C13B620u); }
-PORT(8c0e1a40, 200000) { on_selection(c, 0x8C13B6A0u); }
-PORT(8c0e1c40, 200000) { on_selection(c, 0x8C13B720u); }
-PORT(8c0e21a0, 200000) { on_selection(c, 0x8C13B7A0u); }
-PORT(8c0e26c0, 200000) { on_selection(c, 0x8C13B820u); }
-PORT(8c0e28a0, 200000) { on_selection(c, 0x8C13B8A0u); }
+PORT(8c0e1920, 400000) { on_selection(c, 0x8C13B620u); }
+PORT(8c0e1a40, 400000) { on_selection(c, 0x8C13B6A0u); }
+PORT(8c0e1c40, 400000) { on_selection(c, 0x8C13B720u); }
+PORT(8c0e21a0, 400000) { on_selection(c, 0x8C13B7A0u); }
+PORT(8c0e26c0, 400000) { on_selection(c, 0x8C13B820u); }
+PORT(8c0e28a0, 400000) { on_selection(c, 0x8C13B8A0u); }
 
 /* And nothing at all. */
 static void press_ignored(void) { spend(ROUTINE); process_end(); }

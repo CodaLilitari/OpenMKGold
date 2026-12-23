@@ -132,6 +132,12 @@ static inline void port_keep_fr12(kr_ctx *c, void (*routine)(kr_ctx *c)) {
     c->fr[12] = kept;
 }
 
+static inline void port_keep_fr12_13(kr_ctx *c, void (*routine)(kr_ctx *c)) {
+    uint32_t kept = c->fr[13];
+    port_keep_fr12(c, routine);
+    c->fr[13] = kept;
+}
+
 /* Goes on in another routine, as the last thing a routine does. Interrupts come in it as ever: nothing waits for it. */
 static inline void port_go_on(kr_ctx *c, uint32_t routine) {
     if (!mkg_port_went_on) mkg_port_went_on = kr_cycles;
@@ -147,13 +153,18 @@ static inline void game_error(void) {
 /* PORT(8c087e40, 7900) { ... } stands at that address in the game. The number is the longest the routine takes, in
  * cycles. With mkg_port_exact set, the recompiled routine runs instead when an interrupt is due within that time, and
  * takes it where it always did: the run is then the recompiled game's to the cycle, which is how the port is tested. In
- * play an interrupt waits those few microseconds until the C routine is done. */
+ * play an interrupt waits those few microseconds until the C routine is done.
+ *
+ * Some routines wait for the disc, and the game needs its interrupts meanwhile: that is when it reads the controllers.
+ * They say 4000000, more than a frame, and are left to the recompiled code in play as well. So are two that other
+ * recompiled code calls for much longer work than usual: the one that walks a list, and the one that plays a sound. */
+enum { PORT_WAITS = 4000000 };
 extern int mkg_port_exact;
 #define PORT(address, longest) \
     void f_##address(kr_ctx *c); \
     static void port_body_##address(kr_ctx *c); \
     void port_##address(kr_ctx *c) { \
-        if (mkg_port_exact && kr_cycles + (longest) >= kr_next_event) f_##address(c); \
+        if ((mkg_port_exact || (longest) >= PORT_WAITS) && kr_cycles + (longest) >= kr_next_event) f_##address(c); \
         else port_body_##address(c); \
     } \
     static void port_body_##address(kr_ctx *c)

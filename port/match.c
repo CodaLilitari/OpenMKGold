@@ -94,8 +94,29 @@ PORT(8c08bc40, 72) {
 
 /* ---- between rounds and matches --------------------------------------------------------------------------------- */
 
-static void nothing_shown(void) { spend(ROUTINE); R0 = GLOBAL(uint32_t, 0x8C3162D4u) = GLOBAL(uint32_t, 0x8C3162D8u) = 0; }
-PORT(8c08ad20, 24) { (void)c; nothing_shown(); }
+#define MEAT 0x8C3162D4u                            /* for each player: he has the body of Meat (docs/meat.md) */
+static void nobody_is_meat(void) { spend(ROUTINE); R0 = GLOBAL(uint32_t, MEAT) = GLOBAL(uint32_t, MEAT + 4u) = 0; }
+PORT(8c08ad20, 24) { (void)c; nobody_is_meat(); }
+/* Which of the two AR6 is, from 0 on. */
+static void which_player(void) { spend(ROUTINE); R0 = (OBJECT(AR6)->state & 0x3000) >> 12; }
+PORT(8c132740, 24) { (void)c; which_player(); }
+void is_meat(void) {
+    spend(ROUTINE);
+    ref ar0 = AR0;
+    which_player();
+    R0 = *VIEW(uint32_t, R0 + HALVED(MEAT));
+    set_flag(ZERO, !R0);
+    AR0 = ar0;
+}
+PORT(8c132780, 48) { (void)c; is_meat(); }
+void is_fighter(void) { spend(ROUTINE); set_flag(ZERO, fighter_1 == R0 || fighter_2 == R0); }
+PORT(8c166a60, 24) { (void)c; is_fighter(); }
+void until_he_fights(kr_ctx *c) {
+    spend(ROUTINE);
+    if (AR6 == fighter_1 || AR6 == fighter_2) process_return(c);
+    else process_sleep(10, 0x8C133EE0u, 1);
+}
+PORT(8c133ee0, 100) { until_he_fights(c); }
 
 static void callbacks_reset(void) { spend(ROUTINE); R0 = GLOBAL(uint32_t, 0x8C21FD54u) = GLOBAL(uint32_t, 0x8C21FD50u) = 0; }
 PORT(8c088ce0, 24) { (void)c; callbacks_reset(); }
@@ -146,7 +167,7 @@ static void change_places(void) {
 }
 PORT(8c08b9e0, 24) { (void)c; change_places(); }
 
-static int plays_in_pairs(void) {
+int plays_in_pairs(void) {
     spend(ROUTINE);
     R0 = game_phase;
     if (game_phase != 2) R0 = in_pairs;
@@ -194,8 +215,12 @@ static void refill_both(void) {
         F0 = 1.0f;
         health_1 = run_meter_1 = 1.0f;
     }
-    if (second_human) refill(&health_2, &run_meter_2);
-    else health_2 = run_meter_2 = 1.0f;
+    if (second_human) {
+        refill(&health_2, &run_meter_2);
+    } else {
+        F0 = 1.0f;
+        health_2 = run_meter_2 = 1.0f;
+    }
 }
 PORT(8c08bb60, 72) { (void)c; refill_both(); }
 

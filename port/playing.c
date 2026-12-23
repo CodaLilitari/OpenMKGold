@@ -205,6 +205,25 @@ static void one_and_a_half(kr_ctx *c) {
     }
 }
 PORT(8c097d00, 20100) { one_and_a_half(c); }
+void play_faster_until(kr_ctx *c) {                /* that way until picture R5 */
+    spend(ROUTINE);
+    if (step_now()) {
+        if (FLAGS & CARRY) {
+            back_with_end(c);
+            return;
+        }
+        frame_next();
+        R1 = (uint32_t)OBJECT(AR6)->frame;
+        if ((int32_t)R1 >= (int32_t)R5) {
+            frame_show(c);
+            if (!LEAVE) process_return(c);
+            return;
+        }
+        spend(84);
+    }
+    process_call(c, one_and_a_half, 0x8C097A60u, 1);
+}
+PORT(8c097a60, 20100) { play_faster_until(c); }
 
 void show_last(kr_ctx *c) {
     spend(ROUTINE);
@@ -569,7 +588,7 @@ PORT(8c096720, 9400) {                             /* R5 pictures backwards, whi
 }
 
 /* To the end, whose last R1 pictures run over into the first of it: for one that goes round. */
-PORT(8c096ba0, 9400) {
+PORT(8c096ba0, 20000) {
     spend(ROUTINE);
     uint32_t step = step_now();
     if (step == 0) {

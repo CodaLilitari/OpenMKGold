@@ -233,7 +233,7 @@ static void has_hit(kr_ctx *c) {
 }
 PORT(8c0b5440, 100000) { has_hit(c); }
 #define GORO_MAY_HIT 0x8C0B5320u
-static void may_hit(kr_ctx *c) {
+void may_hit(kr_ctx *c) {
     spend(ROUTINE);
     if (step_now()) {
         if (!--R4) {
@@ -333,7 +333,7 @@ PORT(8c0b3c40, 210000) {
     process_forget_callers();
     run_up(c, 0x8C0B3C40u, 1, 2.0f, 60);
 }
-PORT(8c0b3d40, 210000) {
+PORT(8c0b3d40, 300000) {
     spend(ROUTINE);
     opponent_in_air();
     if (FLAGS & CARRY) goro_low_punch(c);
@@ -438,7 +438,7 @@ PORT(8c0b4b80, 400000) {
     }
     process_sleep(1, COMES_DOWN, 2);
 }
-PORT(8c0b4e00, 210000) {
+PORT(8c0b4e00, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);

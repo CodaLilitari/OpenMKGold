@@ -183,7 +183,7 @@ static void part_clear_80(void) {
     R1 = PART(part)->children.last;
     if (R1) list_visit(part, R0, part_clear_80);
 }
-static void object_clear_80(void) {
+void object_clear_80(void) {
     spend(ROUTINE);
     ref object = AR0;
     R0 = OBJECT(object)->parts;
@@ -195,7 +195,7 @@ static void object_clear_80(void) {
 }
 
 /* Puts a part beside another one, below the same part. */
-static void part_add_beside(ref part, ref beside) {
+void part_add_beside(ref part, ref beside) {
     spend(ROUTINE);
     ref above = R0 = PART(beside)->siblings.list;
     if (!above) game_error();
@@ -405,7 +405,7 @@ void object_stop(ref object) {
     if (R0) list_remove(object, offsetof(struct object, moving) / 4);
 }
 
-static void object_hide(ref object) {
+void object_hide(ref object) {
     spend(ROUTINE);
     R0 = VIEW(struct object, object)->shown.list;
     if (!R0) return;
@@ -583,7 +583,7 @@ void object_start(ref object) {
 PORT(8c068080, 72) { (void)c; object_start(AR6); }
 
 /* Flat pictures: drawn at depth 1, with flags that say so. */
-static void show_flat(ref list, ref object, uint32_t flags) {
+void show_flat(ref list, ref object, uint32_t flags) {
     spend(ROUTINE);
     OBJECT(object)->flags |= flags;
     OBJECT(object)->position.z = 1.0f;
@@ -600,7 +600,7 @@ PORT(8c068020, 24) { (void)c; spend(ROUTINE); set_flag(CARRY, R1 == VIEW(struct 
 #define lists_to_search REF(0x8C2F71D8u)
 #define is_of_kind      GLOBAL(uint32_t, 0x8C2F71C8u)     /* routines to call for each object */
 #define free_if_of_kind GLOBAL(uint32_t, 0x8C2F71C0u)
-static void find_kind(kr_ctx *c) {
+void find_kind(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t r1 = R1;
     for (ref at = lists_to_search;;) {
@@ -645,7 +645,7 @@ static void with_kind(kr_ctx *c, void (*what)(ref object)) {
     R0 = r0;
 }
 PORT(8c0951c0, 38000) { with_kind(c, object_free); }
-PORT(8c095120, 21000) { with_kind(c, object_hide); }
+PORT(8c095120, 38000) { with_kind(c, object_hide); }
 void object_free_kind(kr_ctx *c, uint32_t kind) {
     spend(ROUTINE);
     uint32_t r0 = R0;
@@ -656,7 +656,7 @@ void object_free_kind(kr_ctx *c, uint32_t kind) {
 PORT(8c0658a0, 38100) { object_free_kind(c, c->r[4]); }
 
 /* Frees all on the world's list. */
-PORT(8c067e20, 60000) {
+void objects_free_kind(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t r1 = R1;
     R1 = R0;
@@ -665,6 +665,7 @@ PORT(8c067e20, 60000) {
     if (LEAVE) return;
     R1 = r1;
 }
+PORT(8c067e20, 60000) { objects_free_kind(c); }
 
 /* ---- from a model -------------------------------------------------------------------------------- */
 
@@ -693,7 +694,7 @@ ref object_from_model_numbered(kr_ctx *c) {
 PORT(8c068900, 84000) { object_from_model_numbered(c); }
 
 /* One mesh as part 1, whose motion starts with the script R0. */
-PORT(8c068760, 30000) {
+PORT(8c068760, 37000) {
     spend(ROUTINE);
     uint32_t ar1 = AR1, ar2 = AR2;
     AR2 = R0;
@@ -778,7 +779,7 @@ static void fill_store(ref store, ref first, uint32_t link, uint32_t words, uint
 }
 
 #define picture_flags GLOBAL(uint32_t, 0x8C309A2Cu)
-static void picture_set_layer(uint32_t layer) {
+void picture_set_layer(uint32_t layer) {
     spend(ROUTINE);
     picture_flags = R0 = (layer & 15) << 20;
 }
@@ -835,13 +836,14 @@ void never_busy(void) {
 }
 PORT(8c0666a0, 24) { (void)c; never_busy(); }
 PORT(8c066660, 48) { (void)c; spend(ROUTINE); never_busy(); }
-PORT(8c067720, 72) {
+void show_in_world(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t ar0 = AR0;
     AR0 = AR6;
     port_call(c, 0x8C067780u);                     /* onto the world's list; an enhancement looks on */
     if (!LEAVE) AR0 = ar0;
 }
+PORT(8c067720, 72) { show_in_world(c); }
 
 /* The first part is drawn in a shade, R0, from now on. */
 void object_plain(void) {
@@ -910,13 +912,13 @@ void motions_start_over(void) {
 PORT(8c06a180, 12000) { (void)c; motions_start_over(); }
 
 /* The height of part 4 goes to the object itself. */
-PORT(8c06aae0, 24) {
-    (void)c;
+void height_from_part(void) {
     spend(ROUTINE);
     struct part *p = PART(*VIEW(ref, OBJECT(AR6)->numbered + 4));
     OBJECT(AR6)->position.y = p->position.y;
     p->position.y = F0 = 0.0f;
 }
+PORT(8c06aae0, 24) { (void)c; height_from_part(); }
 
 /* One object, or all on a list, are not drawn any more. */
 static void object_unseen(void) {
@@ -924,7 +926,7 @@ static void object_unseen(void) {
     R0 = OBJECT(AR0)->flags |= HIDDEN;
     set_flag(CARRY, 0);
 }
-static void all_unseen(ref list) {
+void all_unseen(ref list) {
     spend(ROUTINE);
     list_visit(list, 0x8C06AB60u, object_unseen);
 }

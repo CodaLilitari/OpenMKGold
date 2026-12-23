@@ -5,7 +5,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
-#include "mkg_game.h"
+#include "camera.h"
 
 #define whole_turn GLOBAL(float, 0x8C31CCECu)
 #define beside     GLOBAL(struct flat, 0x8C31627Cu)   /* from the middle to the side the camera is on: length 1 */
@@ -103,7 +103,7 @@ float off_centre(ref object) {
 }
 
 /* Both fighters: the first in R0 and the second in R1. R2 is how far they may be. */
-static void both_off_centre(void) {
+void both_off_centre(void) {
     spend(ROUTINE);
     F2 = 0.3f;
     AR0 = fighter_2;
@@ -113,7 +113,7 @@ static void both_off_centre(void) {
 }
 
 /* The square of the way from an object to the middle between the fighters. */
-static void far_from_middle(ref object) {
+void far_from_middle(ref object) {
     spend(ROUTINE);
     const struct vector *at = &OBJECT(object)->position;
     F3 = middle.x;
@@ -150,7 +150,7 @@ void towards_place(void) {
 
 /* Where the camera AR6 should stand: (R4, R5), beside the middle, on the side it is nearer to. The further the fighters
  * are apart, the further away. R0 is the angle it should look at from there. */
-static float camera_aim(void) {
+float camera_aim(void) {
     spend(ROUTINE);
     float away = apart * 1.7625f;
     if (7.05f > away) away = 7.05f;
@@ -170,7 +170,7 @@ static float camera_aim(void) {
 }
 
 /* How far the camera's angle is from that, in R3. */
-static void camera_off_aim(void) {
+void camera_off_aim(void) {
     spend(ROUTINE);
     uint32_t r0 = R0, r1 = R1, r2 = R2, r5 = R5;
     float aim = angle_wrap_r0(camera_aim());
@@ -182,7 +182,7 @@ static void camera_off_aim(void) {
     R5 = r5;
 }
 
-static void camera_drift(void) {
+void camera_drift(void) {
     spend(ROUTINE);
     camera_aim();
     towards_place();
@@ -193,7 +193,7 @@ static void camera_drift(void) {
 }
 
 /* Object AR0 leaves the picture: the camera AR6 goes along the line between the fighters, whichever way brings it back. */
-static void camera_catch_up(void) {
+void camera_catch_up(void) {
     spend(ROUTINE);
     float now = off_centre(AR0);
     struct object *o = OBJECT(AR6);
@@ -218,7 +218,7 @@ static void camera_catch_up(void) {
 
 /* Up when it is near and both fighters are in the air, and down to eye height again otherwise. Up is negative. */
 #define EYE_HEIGHT (-1.5f)
-static void camera_height(void) {
+void camera_height(void) {
     spend(ROUTINE);
     struct object *o = OBJECT(AR6);
     F0 = middle.x;
@@ -277,7 +277,7 @@ static float angle_beside(void) {
 }
 
 /* Seven steps from the origin, at angle R7 and looking back. */
-static void camera_circle(void) {
+void camera_circle(void) {
     spend(ROUTINE);
     F7 = -(F7 + QUARTER_TURN);
     F3 = cosine_of(F7);
@@ -299,7 +299,7 @@ static int on_the_left(float x, float z, const struct vector *a, const struct ve
 /* A view the process AR7 brings the camera to, from the table at AR0: an angle and a distance from object AR4, then
  * the two angles to look at, the height, and one number more. R7 is 1, or -1 for the view from the other side. If the
  * camera would get to the other side of the fighters, it goes half way round. */
-static void view_choose(void) {
+void view_choose(void) {
     spend(ROUTINE);
     AR1 = the_camera;
     const struct vector *eye = &OBJECT(AR1)->position;
@@ -332,7 +332,7 @@ static void view_choose(void) {
 }
 
 /* The camera is where the process wanted it, and stands still. */
-static void camera_arrive(ref camera) {
+void camera_arrive(ref camera) {
     spend(ROUTINE);
     struct object *o = OBJECT(camera);
     o->position = SELF->goal;
@@ -343,7 +343,7 @@ static void camera_arrive(ref camera) {
 
 /* ---- setting it up -------------------------------------------------------------------------------------- */
 
-static void camera_reset(void) {
+void camera_reset(void) {
     spend(ROUTINE);
     AR0 = the_camera;
     struct object *o = OBJECT(AR0);
@@ -386,32 +386,16 @@ PORT(8c0a6a40, 72) { (void)c; camera_arrive(AR6); }
 PORT(8c0a53c0, 24) { (void)c; camera_reset(); }
 PORT(8c0a5440, 24) { (void)c; camera_begin(); }
 
-/* Object AR6 stops. */
-PORT(8c0a5520, 24) {
-    (void)c;
-    spend(ROUTINE);
-    OBJECT(AR6)->spin = OBJECT(AR6)->velocity = (struct vector){0, 0, 0};
-    R0 = 0;
-}
-PORT(8c0a55c0, 24) {
-    spend(ROUTINE);
-    AR6 = the_camera;
-    AR0 = HALVED(c->r[4]);
-    OBJECT(AR6)->position = *VIEW(struct vector, AR0);
-    AR0 += 3;
-    F0 = OBJECT(AR6)->position.z;
-}
-PORT(8c0a56c0, 24) {
-    (void)c;
+void eye_height(void) {
     spend(ROUTINE);
     AR6 = the_camera;
     OBJECT(AR6)->position.y = F0 = EYE_HEIGHT;
 }
+PORT(8c0a56c0, 24) { (void)c; eye_height(); }
 
 /* Three distances from AR1 on, over the frames there are for them: speeds. The frames are R0 less those in which the
  * camera gets going and slows down, at AR2 and AR3, plus how much those two count for. */
-PORT(8c0a6420, 98) {
-    (void)c;
+void speeds_between(void) {
     spend(ROUTINE);
     const uint32_t *from = VIEW(uint32_t, AR2), *to = VIEW(uint32_t, AR3);
     float frames = kr_bits_f(to[1]) + (kr_bits_f(from[1]) + (float)(int32_t)(R0 - from[0] - to[0]));
@@ -425,6 +409,7 @@ PORT(8c0a6420, 98) {
     F1 = share * in[3];
     RC = 0xFFFFFFFFu;
 }
+PORT(8c0a6420, 98) { (void)c; speeds_between(); }
 
 /* The object AR6 turns to the camera. */
 void face_camera(void) {

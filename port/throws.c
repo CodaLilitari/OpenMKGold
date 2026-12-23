@@ -118,7 +118,7 @@ static void turned_round(kr_ctx *c, uint32_t routine, uint32_t his) {
 }
 PORT(8c09e0c0, 300000) { turned_round(c, 0x8C09E0C0u, 0x8C09CAA0u); }
 PORT(8c09e020, 300000) { turned_round(c, 0x8C09E020u, 0x8C09E160u); }
-PORT(8c09ca40, 1000) {
+PORT(8c09ca40, 300000) {
     spend(ROUTINE);
     drone_sees_through();
     if (FLAGS & CARRY) turned_round(c, 0x8C09E0C0u, 0x8C09CAA0u);
@@ -156,7 +156,7 @@ static void punch_throw(kr_ctx *c) {
 }
 PORT(8c09e560, 165000) { punch_throw(c); }
 PORT(8c09e160, 165000) { spend(ROUTINE); fighter_ready(); punch_throw(c); }
-PORT(8c09e1a0, 5100) {
+PORT(8c09e1a0, 300000) {
     spend(ROUTINE);
     drone_sees_through();
     if (FLAGS & CARRY) turned_round(c, 0x8C09E020u, 0x8C09E160u);
@@ -170,7 +170,7 @@ static void stands_as(ref animation) { AR1 = animation; R0 = 0; object_animate(A
 static void stands_over(kr_ctx *c) { spend(ROUTINE); stands_as(own_animations()); move_over(c); }
 PORT(8c09cb60, 200000) { stands_over(c); }
 PORT(8c09cc20, 200000) { stands_over(c); }
-PORT(8c09cd20, 200000) {
+PORT(8c09cd20, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);
@@ -210,7 +210,7 @@ static void poses(kr_ctx *c, uint32_t frames, uint32_t routine) {
     process_sleep(frames, routine, 1);
 }
 PORT(8c09d120, 200000) { poses(c, 80, 0x8C09D120u); }
-PORT(8c09d420, 200000) {
+PORT(8c09d420, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);
@@ -240,7 +240,7 @@ void play_then(kr_ctx *c, uint32_t list) {
 }
 PORT(8c096b00, 9500) { play_then(c, c->r[4]); }
 static void rolls_off(kr_ctx *c) { play_then(c, 0x8C31C378u); }
-PORT(8c09d300, 200000) {
+PORT(8c09d300, 300000) {
     spend(ROUTINE);
     stands_as(0x0014CE08);
     port_hold(c, rolls_off);
@@ -248,7 +248,7 @@ PORT(8c09d300, 200000) {
 }
 void go_backwards(float speed) { spend(ROUTINE); F0 = -speed; go_towards(F0); }
 PORT(8c0a8380, 100) { go_backwards(kr_f(c, 4)); }
-PORT(8c09d5a0, 200000) {
+PORT(8c09d5a0, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);
@@ -260,7 +260,7 @@ PORT(8c09d5a0, 200000) {
     animation_waits(0x0014D0E1);
     process_call(c, play_from_first, 0x8C09D5A0u, 1);
 }
-PORT(8c09d700, 200000) {
+PORT(8c09d700, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:

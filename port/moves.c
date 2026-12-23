@@ -530,7 +530,7 @@ PORT(8c0df700, 100) { spend(ROUTINE); state_clear(1); next_command(c); }
 PORT(8c0dca60, 100) { spend(ROUTINE); SELF->spare[6] = next_word(); next_command(c); }
 PORT(8c0deb80, 72) { spend(ROUTINE); GLOBAL(ref, 0x8C316244u) = AR6; next_command(c); }
 PORT(8c0e0280, 72) { spend(ROUTINE); R0 = GLOBAL(uint32_t, 0x8C3161F0u) = 1; next_command(c); }
-PORT(8c0dcea0, 15000) { spend(ROUTINE); port_hold(c, after_move); and_next(c); }
+PORT(8c0dcea0, 110000) { spend(ROUTINE); port_hold(c, after_move); and_next(c); }
 
 /* The process of fighter AR6. */
 PORT(8c0df440, 24) { (void)c; spend(ROUTINE); AR7 = AR6 == fighter_1 ? fighter_1_process : fighter_2_process; }
@@ -604,8 +604,8 @@ static void say_as_9(kr_ctx *c, uint32_t which) {  /* only character 9 does */
 PORT(8c0e0b20, 100100) { say_as_9(c, 26); }
 PORT(8c0e0ba0, 100100) { say_as_9(c, 28); }
 
-PORT(8c0dcac0, 40000) { spend(ROUTINE); shake(number()); next_command(c); }
-PORT(8c0df3a0, 150000) { spend(ROUTINE); fighter_lands(c); and_next(c); }
+PORT(8c0dcac0, 45000) { spend(ROUTINE); shake(number()); next_command(c); }
+PORT(8c0df3a0, 200000) { spend(ROUTINE); fighter_lands(c); and_next(c); }
 PORT(8c0df3e0, 72) { spend(ROUTINE); AR0 = SELF->on_landing = FIGHTER_LANDS; next_command(c); }
 PORT(8c0df620, 200000) { spend(ROUTINE); R0 = number(); bleed(c); and_next(c); }
 PORT(8c0e0c20, 200000) { spend(ROUTINE); R0 = number(); for_opponent(c, 0x8C06C0E0u); and_next(c); }

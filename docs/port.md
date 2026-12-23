@@ -2,23 +2,28 @@
 
 Started 22 December 2026. This page is for anyone who works on replacing the recompiled game with code of our own, the goal the [game plan](game-plan.md#true-port-beyond-recompilation) calls the true port. It covers how a routine is replaced, how it is checked, and what we know about the code that is still recompiled.
 
-Eurocom's own code is 4,884 routines, 1,118,412 bytes. So far **2,538 routines, 414,766 bytes (37%), are C** in [`port/`](../port). `python3 -B tools/port coverage` counts again. Among them is nearly all that two fighters do to each other, from walking and punches to special moves, weapons and missiles, and how the computer decides what to do. The win poses, the fatalities, most effects, the menus and the drawing are still recompiled.
+Eurocom's own code is 4,884 routines, 1,118,412 bytes. So far **3,786 routines, 739,522 bytes (66%), are C** in [`port/`](../port). `python3 -B tools/port coverage` counts again. That is nearly everything that happens in a fight: what the two do to each other, from walking and punches to special moves, weapons and missiles, how the computer decides what to do, the effects, the win poses and all fatalities. The course of a game from match to match, the menus and the drawing are still recompiled.
 
 | Files in `port/` | What they do | Routines |
 | --- | --- | ---: |
-| `process.c`, `lists.c`, `heap.c`, `stack.c` | The scheduler's processes, linked lists, memory blocks, the arcade's software stack | 59 |
-| `objects.c`, `animation.c`, `playing.c` | Objects and their parts, animations, and playing one while a move waits for it | 198 |
-| `vectors.c`, `chance.c` | Angles, vectors, rotations, and random numbers | 34 |
-| `particles.c`, `projectiles.c`, `hits.c`, `lights.c` | Sparks and dust, projectiles, blood, the glow of explosions | 46 |
-| `camera.c`, `ring.c`, `scene.c` | The camera, how the two stand to each other and the edge of the arena, clearing a scene | 47 |
-| `match.c`, `buttons.c`, `sounds.c` | Who fights and which round it is, what a button starts, which sound plays when | 146 |
+| `process.c`, `lists.c`, `heap.c`, `stack.c` | The scheduler's processes, linked lists, memory blocks, the arcade's software stack | 62 |
+| `objects.c`, `animation.c`, `playing.c` | Objects and their parts, animations, and playing one while a move waits for it | 199 |
+| `vectors.c`, `chance.c` | Angles, vectors, rotations, and random numbers | 39 |
+| `particles.c`, `projectiles.c`, `hits.c`, `lights.c` | Sparks and dust, projectiles, blood, the glow of explosions | 51 |
+| `effects.c`, `effects_moves.c`, `explosion.c` | Fire, smoke, rings, lightning, acid, and a man blown to pieces | 199 |
+| `camera.c`, `ring.c`, `scene.c` | What the camera is made of, how the two stand to each other and the edge of the arena, clearing a scene | 45 |
+| `camera_work.c` | Where the camera goes: following the fight, the views before it, the curves in a finishing scene | 67 |
+| `match.c`, `buttons.c`, `sounds.c` | Who fights and which round it is, what a button starts, which sound plays when | 151 |
 | `moves.c`, `blows.c` | [The scripts](#how-a-move-works) moves are written in, and what happens when a blow lands | 148 |
-| `fighters.c`, `stances.c`, `states.c`, `air.c`, `throws.c` | What a fighter does himself | 535 |
-| `reactions.c` | What is done to him: 184 of the 192 reactions to blows, blocking, falling, getting up | 374 |
-| `specials.c`, `goro.c` | The characters' special moves, and what only Goro does | 277 |
+| `fighters.c`, `stances.c`, `states.c`, `air.c`, `throws.c` | What a fighter does himself | 537 |
+| `reactions.c` | What is done to him: all 192 reactions to blows, blocking, falling, getting up | 374 |
+| `specials.c`, `goro.c`, `own_moves.c` | The characters' special moves, what only Goro does, and states that only some have a use for | 321 |
 | `shots.c` | Everything that is thrown or shot, from Scorpion's spear to Sektor's rockets | 234 |
 | `weapons.c` | Taking a weapon out, losing it, picking it up, and the blows with each | 121 |
 | `drone.c`, `thinking.c`, `drone_moves.c`, `answers.c` | The fighter the computer plays: what he sees, what he is up to, and how he answers each move | 319 |
+| `fatalities.c`, `finish_parts.c`, `scenes.c` | How a match ends: win poses, the first fatalities, and [what a scene is made of](#how-a-fatality-works) | 350 |
+| `second_fatalities.c`, `seconds1.c`–`seconds8.c` | The second fatalities, the fan and the spikes | 533 |
+| `last_foe.c`, `places.c` | The end of the last opponent, and the places for models that are read during a fight | 36 |
 
 ## How a replacement fits in
 
@@ -86,16 +91,23 @@ Each fighter has one process. What it does is a routine, and there are three lay
 
 The scripts themselves are written by long routines at start-up, one word at a time. Those are still recompiled.
 
+## How a fatality works
+
+- **It begins like a special move.** The buttons are recognised the same way. The condition that goes with them asks `may_finish` ([`stances.c`](../port/stances.c)), which says yes when the round is won and the loser stands there dizzy. Each also wants him at a certain distance.
+- **A first fatality is a pair of scripts.** The winner's process brings the loser before him, starts a script of the loser's own and becomes the winner's script ([`fatalities.c`](../port/fatalities.c)). The scripts' commands play the animations and start further processes: a head that rolls, blood that runs, a camera that turns ([`finish_parts.c`](../port/finish_parts.c)).
+- **A second fatality is a scene with a director,** a process that waits, starts the next thing and waits again. It and all others in the scene keep the two men in their own words 13 and 14. The camera runs along curves, and the end is mostly shown three times, from three sides ([`second_fatalities.c`](../port/second_fatalities.c)).
+- **Models that only a scene needs are read from the disc then,** into one of four places ([`places.c`](../port/places.c)). Whoever ends the scene gives them back.
+
 ## The map
 
 [`symbols/mkg_us_v1.006-routines.csv`](../symbols/mkg_us_v1.006-routines.csv) lists every routine of the game with its size and its twins: the routine of MK4 PC (the 1998 CD release) and of the arcade program (version 3.0) that comes from the same source. A twin tells you what a routine is for, and the PC one often has a name from [mk4decomp](https://github.com/nathan-casabieille/mk4decomp).
 
 | | Confirmed | Likely | Guess | Together |
 | --- | ---: | ---: | ---: | ---: |
-| Twin in MK4 PC | 2,925 | 1,037 | 69 | 4,031 |
+| Twin in MK4 PC | 3,810 | 237 | 25 | 4,072 |
 | Twin in the arcade program | 552 | 664 | 40 | 1,256 |
 
-4,111 routines have at least one twin, 76% of the bytes. 1,422 have a name from mk4decomp and 388 one of ours.
+4,136 routines have at least one twin, 77% of the bytes. 1,442 have a name from mk4decomp and 388 one of ours.
 
 **How the pairs were found.** A script reduces each routine to what a different compiler leaves alone: the arcade registers it writes, in order, its constants, structure offsets, strings and calls. Rare matches give the first pairs. Their calls, callers, shared variables and neighbours give the rest, because the programs keep their routines in the same order. The `evidence` column has the counts for each pair. `calls 7/8`: of the 8 calls to and from it whose other end has a twin, the PC routine has 7 as well.
 
@@ -103,9 +115,9 @@ The scripts themselves are written by long routines at start-up, one word at a t
 - **Likely:** one does.
 - **Guess:** only its place in the order and its general shape fit.
 
-**How often it is right.** The arcade pairs were found separately, by comparing Gold with the arcade program. They give a check the PC pairs never saw: when an arcade routine calls another, the PC twin should call the twin. It does so 1,660 times out of 1,664 (99.8%). We also read 24 random likely and guessed pairs side by side, and 21 looked right. The other three rested on likeness alone, two of them with routines of the PC's C library. All pairs of that kind have since been left out, and so has one more that turned out wrong on reading (`0x8C0ECC60`).
+**How often it is right.** The arcade pairs were found separately, by comparing Gold with the arcade program. They give a check the PC pairs never saw: when an arcade routine calls another, the PC twin should call the twin. When the map was made, it did so 1,660 times out of 1,664 (99.8%). We also read 24 random likely and guessed pairs side by side, and 21 looked right. The other three rested on likeness alone, two of them with routines of the PC's C library. All pairs of that kind have since been left out, and so has one more that turned out wrong on reading (`0x8C0ECC60`).
 
-The best check came on 23 December 2026. [OpenMK4](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/port.md) carried this port over to MK4 PC and compared it there with the original, call by call. That ran 1,442 of the pairs, and 1,432 were right (99.3%). Seven of the ten wrong ones were a row of look-alikes, each paired with its neighbour's twin (`0x8C127020`–`7320`). They are corrected, and 108 pairs are new.
+The best check is [OpenMK4](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/port.md), which carries this port over to MK4 PC and compares it there with the original, call by call. By 23 December 2026 that had run 3,239 of the pairs, and 3,206 of them were right (99.0%). Most of the wrong ones were rows of look-alikes, each paired with its neighbour's twin (`0x8C127020`–`7320`, `0x8C0811C0`–`1820`). They are corrected, and 132 pairs are new.
 
 **What it cannot tell.** A routine with no twin may be new in Gold, or changed beyond recognition. Only one of the first 124 has one, because they are Gold's own Dreamcast layer. The scripts that made the pairs are not in the repository yet.
 
@@ -136,47 +148,53 @@ The [clean-room rules](../AGENTS.md#clean-room) hold here too. mk4decomp's names
 
 `tools/port check` builds the game with every routine wrapped. When one that is in C is called, the recompiled one runs first. Then ours runs on a copy of the memory as it was before, and the two are compared: every word either of them wrote, the registers the SH-4 keeps, the result and the time. The game goes on from the original's work, so a check never changes a run. Routines called inside are checked the same way, each depth with a copy of its own. Only what is thrown away may differ: the dead part of the two stacks, and arcade registers that nothing can read again. If a routine called through a pointer might read one, it counts as read.
 
-The console's libraries talk to the hardware, so a call to them can't be made twice. The checker notes what the original's call changed, and ours gets the same.
+The console's libraries talk to the hardware, so a call to them can't be made twice. The checker notes what the original's call changed, and ours gets the same. A call that an interrupt came into is left out, because what the handler did isn't the routine's work.
 
-The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of the game, so there are three more ways:
+The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of the game, so there are four more ways:
 
 - **Random numbers** for routines that only take numbers.
 - **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them, or with plausible ones. Each trial is then repeated with other values in some of the words that the original read: what another object has there, nothing, a bit more or less, or a number from the routine's own code. What leads to code that no comparison has reached stays, and the next change comes on top. So a routine finds its own way to its rare branches.
 - **Simulated moves** (`--moves 90`). In a fight, one of the two begins a move, now and then with a weapon in his hand. Then 90 frames of the game's logic run with random buttons. All states, all reactions and all routines that begin a script take their turn. The libraries hear nothing of it.
+- **Whole fatalities** (`--fatalities all`). Each of the 20 characters on the selection screen wins his match. Then both of his fatalities are played to the end: by the original, by ours, and once more with every call compared. The memory has to be the same afterwards. The scripts of buttons are in [`finish.py`](../tools/port/finish.py).
 
 After each trial the memory is put back. Some make no sense where they are tried. One is given up if it crashes, hangs, uses an address that is no memory, reads what is left below the stack, writes through a null pointer, goes through something that is no list or spoils the lists of objects. While its pointers are plainly wrong, nothing is compared, because then it is chance which of two writes comes first.
 
 At the end, `check` says how much of the originals' code ran in a comparison, and how many of its conditional jumps were taken in one. `--unseen` lists the rest. Look at those shares, not only at the number of calls: a branch that never ran proves nothing.
 
-| 23 December 2026, all 2,538 routines | Result |
+| 23 December 2026, all 3,786 routines | Result |
 | --- | --- |
-| Calls compared, trials and simulated moves included | 45,908,453, 0 differences |
-| The originals' code that ran in one of them | 136,172 of 138,775 instructions (98.1%), 2,701 of 3,207 conditional jumps (84.2%) |
-| All 28 in `vectors.c`, on random numbers | 20,000 calls each, 0 differences |
+| Calls compared, trials, simulated moves and fatalities included | 68,283,138, 0 differences |
+| The originals' code that ran in one of them | 248,999 of 253,491 instructions (98.2%), 4,326 of 5,489 conditional jumps (78.8%) |
+| The 31 that only take numbers, on random ones | 20,000 calls each, 0 differences |
 | Calls that took another time | 0 |
 | Memory written without marking its page | 0 |
-| Seven cases against their pinned results, [to the cycle](#time-and-interrupts) | All seven the same |
-| The same with the C always running, as in play | Every counter the same. Three stop 4 to 12 cycles apart. |
-| An explosive knockout with all effects, played by both builds | 16 of 16 pictures the same. After 640 frames, 46 words of memory differ, all on the two stacks. |
-| Two builds with the port online, 40 ms of lag ± 10, rollback 8, one whole fight | All 6,066 checks of the whole memory the same, with 24 and 21 rollbacks |
+| All 40 fatalities, played whole by the original and by the port, [to the cycle](#time-and-interrupts) | The same memory at the end of each |
+| The same with C all the time, as in play | The same memory for 38 of them, one of those a few pictures later. The other two came out a frame earlier or later. |
+| Seven cases against their pinned results, to the cycle | All seven the same |
+| The same with C all the time | All seven the same again, to the cycle |
+| An explosive knockout with all effects, played by both builds | 16 of 16 pictures the same. After 640 frames, 47 words of memory differ, all on the two stacks and in the arcade's registers. |
+| Two builds with the port online, 40 ms of lag ± 10, rollback 8, one whole fight | All 6,066 checks of the whole memory the same, with 8 and 47 rollbacks |
 | A build with the port against one without, online | Refused both ways: `the host plays another build` |
 
-Trials differ from run to run, because a slow one is given up by the clock. With the aimed runs added, 1,286 instructions were never compared (0.9%). Much of that looks out of reach, such as giving up a turn after a call that never does. We have read the longer stretches again beside their C. One routine never came up at all, `0x8C13D6E0`, and we found nothing that calls it.
+The trials go another way with every version, so the shares are those of the last two rounds together. Two routines have never come up: `0x8C0EC640` and `0x8C13D6E0`. We read those beside the original instead.
 
 Not tested yet: the port on a real Windows PC with sound, a match between two homes, and playing it by hand.
 
 Without a disc, [`tests/test_port.sh`](../tests/test_port.sh) runs lists, processes, memory blocks, objects, animations and blows on made-up memory. CI does that on Windows, Linux and macOS.
 
-**Two mistakes worth knowing about.**
+**Three mistakes worth knowing about.**
 
 - The first check of 113 routines passed although some registers were wrong. The analysis behind it stopped at the game's 134 jump tables, and it lost about 1,000 calls whose target the compiler works out in several steps. Now it follows both. Of some 14,900 calls, 153 are left whose target is only known while the game runs. Thirteen routines then turned out to leave a different value in a register that something might read. They have been corrected.
 - The first 1,614 routines passed 30 million comparisons with a mistake among them, in a branch that only runs for the winner of a round. The trials with other values found it, and about ten smaller ones: a few cycles here, a register there.
+- The first 3,786 routines passed as well, but two of the 40 fatalities ended a frame late. Every 6,350 cycles the runtime looks after its timers, and the checker took that for an interrupt. So it had left out every call that takes longer, and with it each one that plays a sound (54,433 cycles). Now it compares them. One of the longer routines was wrong, in a register of the SH-4, and 72 `PORT` lines gave too short a time, which is what had made the two late. `check` now fails for such a line.
 
 ## Time and interrupts
 
-The recompiled game counts virtual time and takes an interrupt between two instructions when one is due. A C routine takes none until it returns, at most a fraction of a millisecond of virtual time later. That does not change the game, but a run then stops at another cycle than the recompiled one.
+The recompiled game counts virtual time and takes an interrupt between two instructions when one is due. A C routine takes none until it returns, at most a millisecond of virtual time later. That does not change the game, but a run then stops at another cycle than the recompiled one, and now and then a picture comes a frame earlier or later.
 
-For tests, `MKG_PORT_EXACT=1` gives the recompiled routine the call whenever an interrupt is due within the number in its `PORT` line, the longest the routine takes. A run is then the same to the cycle with or without the port. `tools/check_startup.py` always sets it, so the pinned results hold for both.
+For tests, `MKG_PORT_EXACT=1` gives the recompiled routine the call whenever an interrupt is due within the number in its `PORT` line, the longest the routine takes. A run is then the same to the cycle with or without the port. `tools/check_startup.py` always sets it, so the pinned results hold for both. The runtime looks for interrupts at least every 6,350 cycles, so in such a run only the routines that take less are C, 1,250 of them. The longer ones are tested by comparing their calls, and by runs with C all the time.
+
+**A routine that waits for the disc stays recompiled in play.** Several pictures go by while it waits. In its interrupts the game counts them and reads the controllers, and C would hold those back until the wait is over. We tried it with four fatalities: they went on, but the game came out 4 to 6 frames off. So such a routine says 4000000 in its `PORT` line, more than a frame, and then the recompiled one always runs. There are 17, all to do with models that a scene needs. They are C all the same, for the day the disc is ours too, and compared like the others. Two more say it because recompiled code calls them for much longer work than usual: the one that walks a list (`0x8C06B680`), which all the drawing hangs on, and the one that plays a sound by its number (`0x8C12FD80`), because number 0 stops 64 voices.
 
 ## Online play
 
@@ -184,11 +202,20 @@ Two sides of a match compare their whole memory. Two different ports leave diffe
 
 ## What is left
 
-2,284 routines, 679,454 bytes. The enhancements stand at another 62.
+1,036 routines, 354,698 bytes. The enhancements stand at another 62.
 
-- **From the bottom up, 1,618 of them (361,284 bytes) can follow** with nothing recompiled below them. 166 others (138,396 bytes) call through a pointer or into a library themselves, and 500 depend on those.
-- **Next are the effects** (`0x8C06AD20`–`0x8C08A000`), then the win poses and fatalities (`0x8C0B5D00`–`0x8C0E0000`, `0x8C106000`–`0x8C110000`), then the menus and the course of a game.
-- **Drawing** (`0x8C166B80`–`0x8C16E740`) goes together with the graphics library.
-- **The seven cases call 1,090 routines, and 729 of those are C.** Nine in ten of their calls still go to recompiled code, over half of them to a single drawing routine (`0x8C16E700`).
+| What | Where | Routines | Bytes |
+| --- | --- | ---: | ---: |
+| **Writing the scripts:** routines that run once at start-up and do nothing but write scripts and tables, one word at a time. They are data in the shape of code. | listed at `0x8C58F44C` | 38 | 112,320 |
+| **The course of a game:** choosing a character, one round and one match after the other, what is written over the fight, the endings | `0x8C087E00`–`0x8C0A3600`, `0x8C0DA140`–`0x8C0DC500`, `0x8C0E7CC0`–`0x8C0EC500`, `0x8C10E720`–`0x8C1100E0`, `0x8C13A740`–`0x8C13C140` | 376 | 97,350 |
+| **The menus** | `0x8C152000`–`0x8C166B80` | 255 | 72,000 |
+| **Gold's own layer** under it all: memory, files, sound, the console | up to `0x8C066220` | 169 | 32,864 |
+| **The rest of the fight:** the conditions of the special moves, the texts for a row of blows, the characters' costumes, and the tails described below | `0x8C0A6FC0`–`0x8C0A8420`, `0x8C0E0000`–`0x8C0E4000`, `0x8C133040`–`0x8C134700` and single ones | 153 | 25,528 |
+| **Drawing** | `0x8C166B80`–`0x8C16E740` | 45 | 14,636 |
+
+- **From the bottom up, 708 of them (153,674 bytes) can follow** with nothing recompiled below them. 140 others (127,658 bytes) call through a pointer or into a library themselves, and 188 depend on those.
+- **Next are the rest of the fight and the course of a game.** MK4 PC has twins for about four in five of them.
+- **Drawing** goes together with the graphics library.
+- **The seven cases call 1,090 routines, and 748 of those are C.** Nine in ten of their calls still go to recompiled code, over half of them to a single drawing routine (`0x8C16E700`).
 - **The libraries come alongside:** sound, movies, graphics and system code ([true port 1](game-plan.md#true-port-1-finish-sdk-and-middleware-independence)).
 - **Some "routines" are none.** A few dozen of the 4,884 are only the tail of another one, cut off because some number in the data looks like its address. They go when the routine before them does, and are not ported.

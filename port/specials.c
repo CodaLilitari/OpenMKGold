@@ -724,13 +724,12 @@ static void has_flown(kr_ctx *c) {
     if (!LEAVE) process_sleep(10, 0x8C117600u, 1);
 }
 PORT(8c117600, 300000) { has_flown(c); }
-static void trail(kr_ctx *c) { port_call(c, 0x8C06EE80u); }
 static void flies_past(kr_ctx *c) {
     spend(ROUTINE);
     if (!step_now()) {
         R5 = 12;
     } else {
-        trail(c);
+        spark_near(c);
         if (LEAVE) return;
         uint32_t r5 = R5;
         R0 = 1;
@@ -754,7 +753,7 @@ PORT(8c1176a0, 400000) { flies_past(c); }
 static void flies(kr_ctx *c) {
     spend(ROUTINE);
     if (step_now()) {
-        trail(c);
+        spark_near(c);
         if (LEAVE) return;
         R0 = 1;
         try_blow(c, BLOWS_4);
@@ -784,7 +783,7 @@ PORT(8c117380, 500000) {
         if (LEAVE) return;
         F0 = OBJECT(AR6)->velocity.y = -0.15f;
     } else {
-        trail(c);
+        spark_near(c);
         if (LEAVE) return;
         F0 = OBJECT(AR6)->position.y;
         if (!(F0 > -2.5f)) {
@@ -940,7 +939,7 @@ PORT(8c1169e0, 400000) {
     hook_timer();
     do_script(c, 0x8C328DF0u);
 }
-PORT(8c116be0, 100000) {
+PORT(8c116be0, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         clear_hook();
@@ -1014,7 +1013,7 @@ PORT(8c113500, 400000) {
 /* ---- Fujin: into a whirl (40008), a blow that shakes (40009), and a flying knee (40010, Kung Lao's too) ------------------------------------ */
 
 #define WHIRLS 0x8C119A20u
-PORT(8c1199c0, 10000) { spend(ROUTINE); doing(522); port_call(c, 0x8C0770C0u); if (!LEAVE) do_script(c, 0x8C329048u); }
+PORT(8c1199c0, 10000) { spend(ROUTINE); doing(522); whirlwind(); do_script(c, 0x8C329048u); }
 static void whirl_sound(kr_ctx *c) {
     spend(ROUTINE);
     R0 = 62;
@@ -1139,7 +1138,7 @@ static void shove_over(kr_ctx *c) {
 PORT(8c118480, 200000) { shove_over(c); }
 static void jolt_down(kr_ctx *c) { jolt(c, 0x8C1185E0u, -0.3f); }
 PORT(8c1185e0, 20000) { jolt_down(c); }
-PORT(8c118720, 20000) { spend(ROUTINE); shake(R4 = 0); leap(-0.02f, -0.1f, 0.005f); stack_push(0x8C117F80u); wait_to_land(c); }
+PORT(8c118720, 45000) { spend(ROUTINE); shake(R4 = 0); leap(-0.02f, -0.1f, 0.005f); stack_push(0x8C117F80u); wait_to_land(c); }
 static void shakes_him(kr_ctx *c) {
     spend(ROUTINE);
     uint32_t step = step_now();
@@ -1453,7 +1452,7 @@ PORT(8c115940, 200000) {                           /* three times */
     process_call(c, play_frames, STAMPS_ON, 1);
 }
 #define OFF_HIS_HEAD 0x8C115B20u
-PORT(8c115b20, 200000) {
+PORT(8c115b20, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1737,7 +1736,7 @@ PORT(8c113f60, 100000) { lands_and_over(c, 0x8C113F60u); }
 
 PORT(8c1101e0, 200) { move_script(c, 523, 0x8C328938u); }
 PORT(8c110240, 210000) { spend(ROUTINE); show_frames(c, 0x8C328968u); }
-PORT(8c110280, 100000) {
+PORT(8c110280, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);
@@ -1912,7 +1911,7 @@ PORT(8c110640, 400000) {
 }
 
 #define CIRCLES 0x8C110380u
-PORT(8c110380, 200000) {
+PORT(8c110380, 300000) {
     enum { DISTANCE = 11 };                        /* where in the process that is */
     spend(ROUTINE);
     switch (step_now()) {
@@ -2096,8 +2095,7 @@ PORT(8c113480, 100) { after_shake(c); }
 PORT(8c1133c0, 200000) {                           /* whoever stands on it */
     spend(ROUTINE);
     doing(0x200F);
-    port_call(c, 0x8C07B420u);
-    if (LEAVE) return;
+    ring_of_flames();
     opponent_in_air();
     if (!(FLAGS & CARRY)) {
         F0 = 0.14f;
@@ -2168,7 +2166,7 @@ static void rolls(kr_ctx *c) {
     process_sleep(1, ROLLS, 2);
 }
 PORT(8c113000, 300000) { port_keep_fr12(c, rolls); }
-PORT(8c110fc0, 100000) {
+PORT(8c110fc0, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);
@@ -2490,7 +2488,7 @@ PORT(8c112660, 300000) {
 static void shadow_colour(void) {                  /* by how often he has done it */
     spend(ROUTINE);
     R0 = GLOBAL(uint32_t, AR6 == fighter_1 ? 0x8C315474u : 0x8C315478u) & 1;
-    GLOBAL(uint32_t, 0x8C309B6Cu) = R0;
+    shadow_is_other = R0;
 }
 PORT(8c1110e0, 24) { (void)c; shadow_colour(); }
 #define SHADOW_KICK 0x8C1111C0u
@@ -2863,7 +2861,7 @@ PORT(8c11c420, 100000) {
     spend(ROUTINE);
     if (!step_now()) {
         R0 = R4;
-        port_call(c, 0x8C06AFC0u);
+        part_to_model(c);
         if (LEAVE) return;
         if (!(FLAGS & ZERO)) {
             AR6 = AR0;
@@ -2893,7 +2891,7 @@ static void to_pieces(void) {
         process_create(AR2);
     }
 }
-PORT(8c11c580, 40000) { (void)c; to_pieces(); }
+PORT(8c11c580, 60000) { (void)c; to_pieces(); }
 #define VANISHES 0x8C11C660u
 PORT(8c11c660, 300000) {
     spend(ROUTINE);
@@ -2906,7 +2904,7 @@ PORT(8c11c660, 300000) {
     case 1:
         R2 = 0x1CC0;
         play_numbered(c);
-        port_call(c, 0x8C06E220u);
+        orange_flash(c);
         if (LEAVE) return;
         to_pieces();
         R0 = OBJECT(AR6)->flags ^= HIDDEN;
@@ -3093,7 +3091,7 @@ static void wind_ring(kr_ctx *c) {
     spend(ROUTINE);
     ref she = AR6;
     motions_start_over();
-    port_call(c, 0x8C166D40u);
+    parts_find_places(c);
     if (LEAVE) return;
     R0 = 10;
     motion_with(10);
@@ -3395,7 +3393,7 @@ void blades_out(kr_ctx *c) {
                 continue;
             }
             R0 = PART(AR0)->number = (uint32_t)blades[i].number;
-            R0 = PART(AR2)->flags |= 4;
+            R0 = PART(AR2)->flags |= UNSEEN;
             AR1 = AR2;
             spend(ROUTINE);
             list_prepend(AR1, AR0);

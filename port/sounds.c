@@ -9,6 +9,9 @@ void play_sound(kr_ctx *c, int32_t number) {
     port_call(c, 0x8C060A60u);
 }
 
+/* The one that the word at R0 names. Another enhancement stands here. */
+void play_at(kr_ctx *c) { port_call(c, 0x8C12FEA0u); }
+
 /* The lists have a sound in each word; 0 is none. */
 static int32_t sound_at(uint32_t address) { return *(const int16_t *)port_view(address); }
 void play_from_list(kr_ctx *c, int list, uint32_t which) {
@@ -25,7 +28,7 @@ PORT(8c130040, 100000) { play_from_list(c, SOUNDS_3, R0); }
 PORT(8c130000, 100000) { play_from_list(c, SOUNDS_4, R0); }
 
 void play_numbered(kr_ctx *c) { spend(ROUTINE); play_sound(c, (int16_t)R2); }
-PORT(8c12fd80, 100000) { play_numbered(c); }
+PORT(8c12fd80, 4000000) { play_numbered(c); }       /* number 0 stops all of them, which takes 5 ms */
 
 /* One of several, by chance: a list that begins with how many there are. */
 void play_one_of(kr_ctx *c, uint32_t list) {
@@ -97,7 +100,7 @@ PORT(8c130220, 100000) { play_by_character(c); }
 
 static void want(uint32_t which) { spend(ROUTINE); R0 = which; wanted |= which; R1 = wanted; }
 PORT(8c130080, 24) { (void)c; want(R0); }
-static void wanted_begin(kr_ctx *c) {
+void wanted_begin(kr_ctx *c) {
     spend(ROUTINE);
     if (!first_voice && wanted & 1) {
         spend(ROUTINE);
@@ -126,3 +129,4 @@ void sounds_let_go(void) {
     motor_off();
     second_off();
 }
+PORT(8c1301c0, 100000) { spend(ROUTINE); play_one_of(c, 0x8C32BFDCu); }                                /* somebody burns */

@@ -75,7 +75,7 @@ void missile_begins(void) {
 PORT(8c149f20, 24) { (void)c; missile_begins(); }
 
 /* The missile AR0 is put in front of the thrower. AR3: how far, how much higher, and what its parts show. */
-static void set_off(void) {
+void set_off(void) {
     spend(ROUTINE);
     struct object *it = OBJECT(AR0);
     const struct object *he = VIEW(struct object, AR6);
@@ -100,7 +100,7 @@ static void set_off(void) {
 }
 PORT(8c149d60, 9000) { (void)c; set_off(); }
 /* One from a model, which the list begins with: AR0, or 0 with zero set. */
-static int missile_from(kr_ctx *c, uint32_t list) {
+int missile_from(kr_ctx *c, uint32_t list) {
     spend(ROUTINE);
     AR3 = HALVED(list);
     AR1 = HALVED(*VIEW(uint32_t, AR3));
@@ -227,9 +227,6 @@ static void thrown(kr_ctx *c, uint32_t model, float speed, uint32_t frames, uint
     if (frames) lives_for(frames);
     flies(c, flight);
 }
-static void hits_with(kr_ctx *c, uint32_t effect) {        /* what else is to be seen or heard */
-    port_call(c, effect);
-}
 
 /* ---- fireballs ------------------------------------------------------------------------------------------------------------ */
 
@@ -314,8 +311,8 @@ static void cage_throws(kr_ctx *c) {
     spend(ROUTINE);
     SELF->doing = R0;
     aims();
-    port_call(c, 0x8C076380u);
-    if (!LEAVE) do_script(c, 0x8C32F46Cu);
+    light_gathers();
+    do_script(c, 0x8C32F46Cu);
 }
 PORT(8c1436c0, 60000) { cage_throws(c); }
 PORT(8c143640, 60000) { spend(ROUTINE); R0 = 786; cage_throws(c); }
@@ -361,7 +358,7 @@ static void falls_faster(void) {
 }
 PORT(8c143980, 300000) {
     spend(ROUTINE);
-    port_call(c, 0x8C076480u);
+    green_light(c);
     if (LEAVE) return;
     falls_faster();
     flown_if_out(c);
@@ -370,9 +367,9 @@ PORT(8c143a20, 300000) {
     spend(ROUTINE);
     play_from_list(c, SOUNDS_2, R0 = R7 == 1 ? 97 : 96);
     if (LEAVE) return;
-    hits_with(c, 0x8C06E360u);
+    green_flash_too(c);
     if (LEAVE) return;
-    hits_with(c, 0x8C076BC0u);
+    streaks(c);
     if (!LEAVE) missile_ends();
 }
 PORT(8c143aa0, 20000) { (void)c; missile_ends(); }
@@ -421,7 +418,7 @@ PORT(8c149980, 700000) { dragon_thrown(c, 0x8C32FADCu); }
 PORT(8c149a80, 700000) { dragon_thrown(c, 0x8C32FB0Cu); }
 PORT(8c1499e0, 700000) { dragon_low(c, 0x8C32FAFCu, 0x8C32FAECu); }
 PORT(8c149880, 10000) { spend(ROUTINE); rise(0.0f, 0.008f); stack_push(0x8C1498C0u); wait_to_land(c); }
-PORT(8c1498c0, 200000) {
+PORT(8c1498c0, 300000) {
     spend(ROUTINE);
     if (step_now()) move_over(c);
     else process_call(c, landing, 0x8C1498C0u, 1);
@@ -429,15 +426,15 @@ PORT(8c1498c0, 200000) {
 static void glitters_and_flies(kr_ctx *c) {
     spend(ROUTINE);
     TESTED = SELF->local[EVERY_THIRD] - 1;
-    if (third_frame()) port_call(c, 0x8C06E8E0u);
+    if (third_frame()) fire_trail(c);
     if (!LEAVE && time_is_up()) flown(c);
 }
 PORT(8c149ba0, 300000) { glitters_and_flies(c); }
 PORT(8c149c40, 300000) {
     spend(ROUTINE);
-    hits_with(c, 0x8C06E220u);
+    orange_flash(c);
     if (LEAVE) return;
-    hits_with(c, 0x8C06C7A0u);
+    pieces_bounce(c);
     if (!LEAVE) missile_ends();
 }
 PORT(8c149c80, 20000) { (void)c; missile_ends(); }
@@ -464,8 +461,7 @@ static void star(kr_ctx *c) {
 }
 PORT(8c143340, 700000) {
     spend(ROUTINE);
-    port_call(c, 0x8C07B880u);
-    if (LEAVE) return;
+    sprays();
     missile_begins();
     star(c);
     if (LEAVE) return;
@@ -530,8 +526,8 @@ PORT(8c149100, 300000) {
     spend(ROUTINE);
     play_from_list(c, SOUNDS_2, R0 = 94);
     if (LEAVE) return;
-    hits_with(c, 0x8C06FC80u);
-    if (!LEAVE) missile_ends();
+    bursts_on_him();
+    missile_ends();
 }
 PORT(8c149160, 20000) { (void)c; missile_ends(); }
 static void glows_and_flies(kr_ctx *c) { spend(ROUTINE); glow_add(0x41F04); glow_from(AR6); flown_if_out(c); }
@@ -539,11 +535,11 @@ PORT(8c1491a0, 200000) { glows_and_flies(c); }
 PORT(8c149200, 200000) { spend(ROUTINE); glow_add_times(0x808, R0); glow_from(AR6); flown_if_out(c); }
 
 /* Sub-Zero: ice (20004) */
-PORT(8c149300, 150000) {
+PORT(8c149300, 200000) {
     spend(ROUTINE);
     aims();
     doing(772);
-    port_call(c, 0x8C06F560u);
+    swarm_gathers(c);
     if (!LEAVE) do_script(c, 0x8C32F940u);
 }
 PORT(8c149380, 700000) {
@@ -568,20 +564,20 @@ PORT(8c149560, 700000) { thrown(c, 0x8C32FA1Cu, 0.2f, 48, 0x8C32FA0Cu); }
 PORT(8c149640, 300000) {
     spend(ROUTINE);
     if (is_out()) flown(c);
-    else port_go_on(c, 0x8C06EE80u);
+    else spark_near(c);
 }
 PORT(8c1496a0, 300000) {
     spend(ROUTINE);
-    hits_with(c, 0x8C06E6E0u);
+    slow_flash(c);
     if (LEAVE) return;
-    hits_with(c, 0x8C06DC20u);
+    bursts_slower();
     if (!LEAVE) missile_ends();
 }
 PORT(8c1496e0, 20000) { (void)c; missile_ends(); }
 
 /* Quan Chi: a skull that lights up and burns (20007) */
 PORT(8c146520, 1000) { throws(c, 774, 0x8C32F740u); }
-PORT(8c146580, 3000) {
+PORT(8c146580, 7924) {
     spend(ROUTINE);
     for (;;) {
         process_start(0x8C146760u, 73);
@@ -636,7 +632,7 @@ PORT(8c146940, 300000) {
         return;
     }
     TESTED = SELF->local[EVERY_THIRD] - 1;
-    if (third_frame()) port_go_on(c, 0x8C06EBA0u);
+    if (third_frame()) skull_trail(c);
 }
 PORT(8c1469e0, 300000) {                           /* it bites, and flies on */
     spend(ROUTINE);
@@ -715,8 +711,7 @@ static void blade_falls(kr_ctx *c) {
                 F0 = it->position.y = -0.1f;
                 AR0 = AR6 + offsetof(struct object, position) / 4;
                 AR1 = AR6 + offsetof(struct object, velocity) / 4;
-                port_call(c, 0x8C06DE20u);
-                if (LEAVE) return;
+                ice_there();
                 play_some(c, 0x8C32C0D0u);
                 if (LEAVE) return;
             }
@@ -774,7 +769,7 @@ PORT(8c144280, 20000) { (void)c; missile_ends(); }
 
 /* Kai: a ball from the sky (20009), or out of the ground (20008), wherever the opponent is */
 PORT(8c145c20, 1000) { throws(c, 776, 0x8C32F6A0u); }
-PORT(8c145c80, 200000) {
+PORT(8c145c80, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -810,7 +805,7 @@ static void bursts(kr_ctx *c, uint32_t effect, float up) { /* where it meets him
     shake(R4 = 0);
     port_call(c, effect);
     if (LEAVE) return;
-    port_call(c, 0x8C06E220u);
+    orange_flash(c);
     if (LEAVE) return;
     F0 = EDIT(struct object, AR0)->velocity.y = up;
     object_free_quietly(AR6);
@@ -863,8 +858,8 @@ PORT(8c145dc0, 700000) {
     process_sleep(1, FROM_SKY, 3);
 }
 PORT(8c146140, 1000) { throws(c, 775, 0x8C32F6D4u); }
-PORT(8c1461a0, 3000) { spend(ROUTINE); process_start(0x8C146220u, 72); do_script(c, 0x8C32F6E8u); }
-PORT(8c1461e0, 200000) { spend(ROUTINE); happens_now(3); move_over(c); }
+PORT(8c1461a0, 7924) { spend(ROUTINE); process_start(0x8C146220u, 72); do_script(c, 0x8C32F6E8u); }
+PORT(8c1461e0, 300000) { spend(ROUTINE); happens_now(3); move_over(c); }
 #define FROM_GROUND 0x8C146220u
 PORT(8c146220, 700000) {
     spend(ROUTINE);
@@ -1006,7 +1001,6 @@ PORT(8c144ee0, 400000) {
 PORT(8c145040, 400000) { spend(ROUTINE); flies(c, 0x8C32F578u); }
 PORT(8c145060, 200000) { spend(ROUTINE); turns_on(); flown_if_out(c); }
 PORT(8c1450c0, 20000) { (void)c; missile_ends(); }
-static void shatters(kr_ctx *c) { port_call(c, 0x8C074B80u); }
 PORT(8c145100, 500000) {                           /* it breaks now and then, or falls down */
     spend(ROUTINE);
     if (step_now()) {
@@ -1018,7 +1012,7 @@ PORT(8c145100, 500000) {                           /* it breaks now and then, or
     }
     AR4 = AR6;
     R0 = OBJECT(AR4)->kind;
-    if (R0 != 220 && random_chance(R0 = 300)) process_call(c, shatters, 0x8C145100u, 1);
+    if (R0 != 220 && random_chance(R0 = 300)) process_call(c, into_the_camera, 0x8C145100u, 1);
     else process_call(c, weapon_comes_down, 0x8C145100u, 2);
 }
 
@@ -1182,7 +1176,7 @@ static void bolt_hits(kr_ctx *c) {
     spend(ROUTINE);
     play_from_list(c, SOUNDS_2, R0 = 67);
     if (LEAVE) return;
-    hits_with(c, 0x8C06E220u);
+    orange_flash(c);
     if (!LEAVE) bolt_ends();
 }
 PORT(8c147820, 200000) { bolt_hits(c); }
@@ -1334,7 +1328,7 @@ PORT(8c14f400, 200000) {
     spend(ROUTINE);
     play_from_list(c, SOUNDS_2, R0 = 67);
     if (LEAVE) return;
-    hits_with(c, 0x8C06E220u);
+    orange_flash(c);
     if (!LEAVE) missile_ends();
 }
 PORT(8c14f460, 20000) { (void)c; missile_ends(); }
@@ -1401,7 +1395,7 @@ enum { TIP_OF_ROPE = 0, SPEED_X = 1, SPEED_Z = 2, ROPE_1 = 4, ROPE_2 = 5, ROPE_3
 PORT(8c147900, 1000) { throws_as(c, 768, 0x8C32F7F8u); }
 #define PULLS 0x8C147960u
 PORT(8c147960, 300) { spend(ROUTINE); do_script(c, 0x8C32F854u); }
-PORT(8c147980, 200000) { spend(ROUTINE); happens_now(19); move_over(c); }
+PORT(8c147980, 300000) { spend(ROUTINE); happens_now(19); move_over(c); }
 
 static void free_spear(void) { AR0 = AR6; object_free(AR0); }
 static void pulled_in(kr_ctx *c) {                 /* the opponent stands in front of him now, and is dizzy */
@@ -1791,7 +1785,7 @@ PORT(8c1479c0, 900000) {
 /* ---- those who are new in Gold ----------------------------------------------------------------------------------------------------------------------------------- */
 
 /* Baraka: a spark from his blades (2001b), slow or fast */
-PORT(8c14a640, 100000) {
+PORT(8c14a640, 300000) {
     spend(ROUTINE);
     aims();
     doing(791);
@@ -1832,7 +1826,7 @@ static void one_of_two_sounds(kr_ctx *c, uint32_t hit, uint32_t blocked) {
 PORT(8c14aac0, 300000) {
     spend(ROUTINE);
     one_of_two_sounds(c, 0x1C52, 0x1C57);
-    hits_with(c, 0x8C06E6E0u);
+    slow_flash(c);
     if (!LEAVE) missile_ends();
 }
 PORT(8c14ab20, 20000) { (void)c; missile_ends(); }
@@ -1885,7 +1879,8 @@ static void holds_copy(ref model, ref poses) {
     spend(ROUTINE);
     if (has_none(IN_HAND)) into_hand(RIGHT_HAND, 1);
 }
-PORT(8c14bf40, 100000) { (void)c; spend(ROUTINE); if (has_none(IN_HAND)) into_hand(RIGHT_HAND, 1); }
+void into_right_hand(void) { spend(ROUTINE); if (has_none(IN_HAND)) into_hand(RIGHT_HAND, 1); }
+PORT(8c14bf40, 100000) { (void)c; into_right_hand(); }
 void lets_copies_go(void) {
     spend(ROUTINE);
     for (int i = 0; i < 2; i++)
@@ -2024,11 +2019,11 @@ PORT(8c14b360, 1000) {
     doing(794);
     do_script(c, 0x8C32FE40u);
 }
-static void bare_head(kr_ctx *c) {
+void bare_head(void) {
     enum { HEAD = 2 };
     spend(ROUTINE);
-    port_call(c, 0x8C132780u);
-    if (LEAVE || !(FLAGS & ZERO)) return;
+    is_meat();
+    if (!(FLAGS & ZERO)) return;
     test_character(SHINNOK);
     if (FLAGS & ZERO) return;
     test_character(QUAN_CHI);
@@ -2042,12 +2037,12 @@ static void bare_head(kr_ctx *c) {
     if (FLAGS & ZERO) return;
     PART(AR0)->number = R0 = (uint32_t)ON_HEAD;
     F0 = PART(AR0)->angles.y = 5.9f;
-    R0 = PART(AR2)->flags |= 4;
+    R0 = PART(AR2)->flags |= UNSEEN;
     AR1 = AR2;
     spend(ROUTINE);
     list_prepend(AR1, AR0);
 }
-PORT(8c14b120, 100000) { bare_head(c); }
+PORT(8c14b120, 100000) { (void)c; bare_head(); }
 void hat_again(void) {
     spend(ROUTINE);
     test_character(SHINNOK);
@@ -2079,7 +2074,7 @@ PORT(8c14b3e0, 300000) {
             break;
         }
         holds_copy(HAT, HAT_POSES);
-        bare_head(c);
+        bare_head();
         next = 2;
         break;
     case 2:
@@ -2112,7 +2107,7 @@ PORT(8c14b640, 300000) {
         break;
     case 1:
         holds_copy(HAT, HAT_POSES);
-        bare_head(c);
+        bare_head();
         R5 = 40;
         process_call(c, play_until_fast, 0x8C14B640u, 2);
         break;
@@ -2129,7 +2124,7 @@ PORT(8c14b640, 300000) {
 PORT(8c14b8a0, 700000) { if (spinning(c, 0x1D92, 0x0015C2B3u, -0.4f, 48)) flies_low(c, 0x8C32FE58u); }
 PORT(8c14ba60, 300000) {
     spend(ROUTINE);
-    port_call(c, 0x8C076820u);
+    other_light(c);
     if (LEAVE) return;
     falls_faster();
     flown_if_out(c);
@@ -2184,7 +2179,7 @@ PORT(8c14c660, 400000) { sticks(c, 0x8C14C660u, 0x1D0B, 0x1D10, 47); }
 PORT(8c14c840, 20000) { (void)c; missile_ends(); }
 
 /* What comes out of the cyborgs' chests: the door opens, something flies out, and it closes. */
-static void door_opens(void) { spend(ROUTINE); animation_waits(0x00156387u); }
+void door_opens(void) { spend(ROUTINE); animation_waits(0x00156387u); }
 PORT(8c14c880, 200) { (void)c; door_opens(); }
 static void door_closes(kr_ctx *c) { spend(ROUTINE); do_script(c, 0x8C32FE88u); }
 PORT(8c14c8c0, 300) { door_closes(c); }
@@ -2298,7 +2293,7 @@ PORT(8c14d0c0, 300000) {
         return;
     }
     TESTED = SELF->local[EVERY_THIRD] - 1;
-    if (third_frame()) port_call(c, 0x8C06E8E0u);
+    if (third_frame()) fire_trail(c);
     if (!LEAVE) R0 = --SELF->local[LEFT];
 }
 static void straight_at_him(void) {                /* F0, F1 and F2: the direction, of length 1 */
@@ -2385,7 +2380,7 @@ PORT(8c14d280, 300000) { turns_after_him(c); }
 PORT(8c14d600, 500000) {
     spend(ROUTINE);
     TESTED = SELF->local[EVERY_THIRD] - 1;
-    if (third_frame()) port_call(c, 0x8C06E8E0u);
+    if (third_frame()) fire_trail(c);
     if (LEAVE) return;
     AR1 = SELF->local[MARK];
     AR0 = SELF->opponent;
@@ -2400,9 +2395,9 @@ PORT(8c14d600, 500000) {
 }
 static int rocket_bursts(kr_ctx *c) {
     one_of_two_sounds(c, 0x1E82, 0x1E87);
-    hits_with(c, 0x8C06E220u);
+    orange_flash(c);
     if (LEAVE) return 0;
-    hits_with(c, 0x8C06C7A0u);
+    pieces_bounce(c);
     return !LEAVE;
 }
 PORT(8c14d700, 300000) { spend(ROUTINE); if (rocket_bursts(c)) missile_ends(); }
@@ -2663,9 +2658,9 @@ static void bomb(kr_ctx *c) {
             if (LEAVE) return;
             R2 = 0x1CBB;
             play_numbered(c);
-            hits_with(c, 0x8C06E220u);
+            orange_flash(c);
             if (LEAVE) return;
-            hits_with(c, 0x8C06C7A0u);
+            pieces_bounce(c);
             if (LEAVE) return;
             BOMBS--;
             object_free_quietly(AR6);

@@ -117,7 +117,7 @@ void particle_throw(ref particle, ref velocity) {
 static float somewhere(float limit) { return F0 = limit == 0.0f ? limit : random_around(limit); }
 
 /* Puts each particle from AR0 on somewhere in a box around the middle of the part. */
-static void particles_scatter(ref box) {
+void particles_scatter(ref box) {
     spend(ROUTINE);
     const struct vector *limit = VIEW(struct vector, box);
     R0 = AR0;
@@ -129,6 +129,72 @@ static void particles_scatter(ref box) {
         AR0 = R0 = p->next;
         if (AR0) spend(65);
     }
+}
+
+/* What else is done to those from AR0 on: they are moved by the vector AR1, or put at the height 0. */
+void particles_carry(void) {
+    spend(ROUTINE);
+    R1 = AR0;
+    while (AR0) {
+        struct particle *p = PARTICLE(AR0);
+        const struct vector *by = VIEW(struct vector, AR1);
+        p->position.x = by->x + p->position.x;
+        p->position.y = by->y + p->position.y;
+        p->position.z = F0 = by->z + p->position.z;
+        AR0 = R1 = p->next;
+        if (AR0) spend(42);
+    }
+}
+void particles_lie_down(void) {
+    spend(ROUTINE);
+    R0 = AR0;
+    while (AR0) {
+        PARTICLE(AR0)->position.y = 0.0f;
+        AR0 = PARTICLE(AR0)->next;
+        if (AR0) spend(13);
+    }
+}
+void particles_slow(void) {
+    spend(ROUTINE);
+    R1 = AR0;
+    while (AR0) {
+        struct particle *p = PARTICLE(AR0);
+        const struct vector *times = VIEW(struct vector, AR1);
+        p->velocity.x = p->velocity.x * times->x;
+        p->velocity.y = p->velocity.y * times->y;
+        p->velocity.z = F0 = p->velocity.z * times->z;
+        AR0 = p->next;
+        if (AR0) spend(41);
+    }
+}
+/* The particle AR1 goes from the part AR0. If that has none, the original forgets what it has on the stack. */
+void part_drop_particle(void) {
+    spend(ROUTINE);
+    stack_push(AR2);
+    R0 = PART(AR0)->particles;
+    if (!R0) return;
+    if (AR1 == R0) {
+        PART(AR0)->particles = R0 = PARTICLE(AR1)->next;
+    } else {
+        for (;; spend(26)) {
+            particles_in_use--;
+            AR2 = R0;
+            R0 = PARTICLE(AR2)->next;
+            if (!R0) game_error();
+            if (!R0 || AR1 == R0) break;
+        }
+        if (R0) PARTICLE(AR2)->next = R0 = PARTICLE(AR1)->next;
+        else AR1 = 0;
+    }
+    if (AR1) {
+        PARTICLE(AR1)->next = R0 = spare_particles;
+        spare_particles = AR1;
+    }
+    AR2 = stack_pop();
+}
+void particle_at(void) {
+    spend(ROUTINE);
+    PARTICLE(AR0)->position = (struct vector){F1, F2, F0 = F3};
 }
 
 /* ---- bursts ------------------------------------------------------------------------------------------- */
@@ -143,7 +209,7 @@ struct burst {                                     /* how a bunch of particles f
 };
 
 /* Gives each particle from AR0 on a direction and a speed. */
-static void particles_burst(ref first, ref burst) {
+void particles_burst(ref first, ref burst) {
     spend(2 * ROUTINE);
     const struct burst *b = VIEW(struct burst, burst);
     ref speed = scratch_a, angles = scratch_b, facing = scratch_rotation;
@@ -167,7 +233,7 @@ static void particles_burst(ref first, ref burst) {
 }
 
 /* Where the process AR0 is to set off its bursts: at object AR4, or at the place AR4 points at. */
-static void process_place(ref process, ref place) {
+void process_place(ref process, ref place) {
     spend(ROUTINE);
     EDIT(struct process, process)->place = *VIEW(struct vector, place);
     R0 = VIEW(uint32_t, place)[2];
@@ -191,7 +257,7 @@ static void object_place_by_process(ref object) {
 }
 
 /* An object full of particles, placed by the running process, and a process with the id in R4 that looks after it. */
-static void burst_begin(kr_ctx *c, ref burst) {
+void burst_begin(kr_ctx *c, ref burst) {
     spend(ROUTINE);
     struct pointers kept = pointers_push();
     const struct burst *b = VIEW(struct burst, burst);
@@ -236,11 +302,16 @@ static void burst_begin(kr_ctx *c, ref burst) {
 PORT(8c150da0, 17700) { (void)c; particles_init(); }
 PORT(8c150e80, 36000) { (void)c; particles_take(R0); }
 PORT(8c150fe0, 36000) { (void)c; part_add_particles(AR0, R0); }
-PORT(8c1510e0, 9000) { (void)c; spend(ROUTINE); part_add_particles(AR0, R0); }
+PORT(8c1510e0, 36000) { (void)c; spend(ROUTINE); part_add_particles(AR0, R0); }
 PORT(8c151120, 15000) { (void)c; part_free_particles(AR0); }
 PORT(8c151300, 6000) { (void)c; part_step_particles(AR0); }
 PORT(8c1513a0, 24) { (void)c; particle_place(AR0, AR1); }
 PORT(8c151460, 24) { (void)c; particle_throw(AR0, AR1); }
+PORT(8c151400, 24) { (void)c; particle_at(); }
+PORT(8c151740, 12000) { (void)c; particles_carry(); }
+PORT(8c1515a0, 6000) { (void)c; particles_lie_down(); }
+PORT(8c1518a0, 12000) { (void)c; particles_slow(); }
+PORT(8c1511e0, 9000) { (void)c; part_drop_particle(); }
 PORT(8c1514c0, 30000) { (void)c; particles_scatter(AR1); }
 PORT(8c151940, 60000) { (void)c; particles_burst(AR0, AR1); }
 PORT(8c151bc0, 24) { (void)c; object_place_by_process(AR6); }

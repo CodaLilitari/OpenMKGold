@@ -120,7 +120,7 @@ PORT(8c0fac40, 100000) { back_and_over(c, 0x8C0FAC40u); }
 /* A knee, or a throw if he is near and the opponent is free. */
 #define THROW 0x8C09CA40u
 static void knee_script(kr_ctx *c) { do_script(c, 0x8C3264FCu); }
-PORT(8c0faa60, 5000) {
+PORT(8c0faa60, 300000) {
     spend(ROUTINE);
     R0 = kodes;
     if (!(R0 & 1)) {
@@ -142,7 +142,7 @@ knee:
     port_hold(c, knee_script);
     if (!LEAVE) port_go_on(c, THROW);
 }
-PORT(8c0fab60, 48) { spend(ROUTINE); port_go_on(c, THROW); }
+PORT(8c0fab60, 300000) { spend(ROUTINE); port_go_on(c, THROW); }
 
 /* ---- throws --------------------------------------------------------------------------------------------------------------- */
 
@@ -161,6 +161,7 @@ static void throw_begins(kr_ctx *c, uint32_t frames, uint32_t script) {
 }
 PORT(8c0fad80, 65000) { spend(ROUTINE); doing(1282); throw_begins(c, 60, 0x8C326698u); }
 PORT(8c0faf00, 65000) { spend(ROUTINE); doing(1282); throw_begins(c, 64, 0x8C3266E4u); }
+PORT(8c104660, 65000) { spend(ROUTINE); doing(1282); throw_begins(c, 64, 0x8C32788Cu); }
 static void throw_facing(kr_ctx *c, uint32_t frames, uint32_t script) {
     spend(ROUTINE);
     doing(1282);
@@ -184,6 +185,7 @@ static void hurt(kr_ctx *c, uint32_t reaction, float damage) {
 }
 PORT(8c0faea0, 62000) { spend(ROUTINE); hurt(c, 166, 0.13f); if (!LEAVE) do_script(c, 0x8C3266D8u); }
 PORT(8c0fafa0, 62000) { spend(ROUTINE); hurt(c, 89, 0.13f); if (!LEAVE) do_script(c, 0x8C326708u); }
+PORT(8c104700, 62000) { spend(ROUTINE); hurt(c, 196, 0.13f); if (!LEAVE) do_script(c, 0x8C3278B8u); }
 PORT(8c0fae20, 100) {
     spend(ROUTINE);
     AR0 = SELF->opponent;
@@ -228,7 +230,7 @@ void jump_back_after(kr_ctx *c) {
 }
 PORT(8c0fb240, 62000) { jump_back_after(c); }
 PORT(8c0fb200, 63000) { spend(ROUTINE); F0 = 0.19f; take_health(c); if (!LEAVE) jump_back_after(c); }
-PORT(8c0fb500, 62000) {
+PORT(8c0fb500, 100000) {
     spend(ROUTINE);
     if (!step_now()) {
         hurt(c, 85, 0.15f);
@@ -319,7 +321,7 @@ PORT(8c0fba80, 9800) {
     OBJECT(AR6)->animation = animation_for(0x0014D096, 0x0014D027);
     process_call(c, play_from_first, 0x8C0FBA80u, 1);
 }
-static void go_down(kr_ctx *c) {
+void go_down(kr_ctx *c) {
     spend(ROUTINE);
     if (step_now()) {
         doing(0x2001);
@@ -461,7 +463,7 @@ static void lands(kr_ctx *c, ref moves) {
 }
 static void high_kick_lands(kr_ctx *c) { lands(c, 0x000C9DFB); }
 #define HIGH_KICK 0x8C0FC4C0u
-PORT(8c0fc4c0, 200000) {
+PORT(8c0fc4c0, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -505,7 +507,7 @@ PORT(8c0fc4c0, 200000) {
 }
 static void high_punch_lands(kr_ctx *c) { lands(c, 0x000C9DEF); }
 #define HIGH_PUNCH 0x8C0FC920u
-PORT(8c0fc920, 200000) {
+PORT(8c0fc920, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -578,14 +580,14 @@ static void near_high_punch(kr_ctx *c) {           /* each character has one of 
     do_script(c, 0x8C326AA0u);
 }
 PORT(8c0fc860, 150) { near_high_punch(c); }
-PORT(8c0fcc80, 500) { spend(ROUTINE); R4 = 0x80002; do_move(c); }
-PORT(8c0fccc0, 500) { spend(ROUTINE); R4 = 0x80003; do_move(c); }
-PORT(8c0fcd00, 500) { spend(ROUTINE); R4 = 0x80000; do_move(c); }
-PORT(8c0fcd40, 500) { spend(ROUTINE); R4 = 0x80001; do_move(c); }
-PORT(8c103d20, 500) { spend(ROUTINE); R4 = 0x80004; do_move(c); }
-PORT(8c103d60, 500) { spend(ROUTINE); R4 = 0x80000; do_move(c); }
-PORT(8c103da0, 500) { spend(ROUTINE); R4 = 0x80001; do_move(c); }
-PORT(8c0fa0c0, 610) { spend(ROUTINE); R4 = 0x20012; do_move(c); }
+PORT(8c0fcc80, 900) { spend(ROUTINE); R4 = 0x80002; do_move(c); }
+PORT(8c0fccc0, 900) { spend(ROUTINE); R4 = 0x80003; do_move(c); }
+PORT(8c0fcd00, 900) { spend(ROUTINE); R4 = 0x80000; do_move(c); }
+PORT(8c0fcd40, 900) { spend(ROUTINE); R4 = 0x80001; do_move(c); }
+PORT(8c103d20, 900) { spend(ROUTINE); R4 = 0x80004; do_move(c); }
+PORT(8c103d60, 900) { spend(ROUTINE); R4 = 0x80000; do_move(c); }
+PORT(8c103da0, 900) { spend(ROUTINE); R4 = 0x80001; do_move(c); }
+PORT(8c0fa0c0, 900) { spend(ROUTINE); R4 = 0x20012; do_move(c); }
 
 /* With a weapon he does what it can do instead: its data has a routine for each button. */
 static void with_weapon(kr_ctx *c, unsigned button) {
@@ -714,7 +716,7 @@ PORT(8c0fd480, 200000) {
 PORT(8c0fd5a0, 1200) { spend(ROUTINE); fighter_stand(AR6); low_kick(c); }
 static void test_followed(void) { spend(ROUTINE); R2 = OBJECT(AR6)->state; set_flag(CARRY, (R2 & 0x200) != 0); }
 PORT(8c0fd5e0, 24) { (void)c; test_followed(); }
-PORT(8c0fd500, 63000) {
+PORT(8c0fd500, 100000) {
     spend(ROUTINE);
     if (armed()) with_weapon(c, 1);
     else low_punch(c);
@@ -747,7 +749,7 @@ static void maybe_throw(kr_ctx *c) {
     port_go_on(c, THROW_HIGH);
 }
 void may_throw(kr_ctx *c) { port_hold(c, maybe_throw); }
-PORT(8c0fee60, 20000) { may_throw(c); }
+PORT(8c0fee60, 100000) { may_throw(c); }
 static void low_punch(kr_ctx *c) {
     spend(ROUTINE);
     if (GLOBAL(uint32_t, 0x8C336224u)) {
@@ -764,7 +766,7 @@ static void low_punch(kr_ctx *c) {
     R0 = SELF->spare[6] = 257;
     do_script(c, 0x8C326C6Cu);
 }
-PORT(8c0fef80, 20000) { low_punch(c); }
+PORT(8c0fef80, 100000) { low_punch(c); }
 
 /* ---- the high punch: up to four of them ---------------------------------------------------------------------------------------------------- */
 
@@ -930,7 +932,7 @@ static void high_punches(kr_ctx *c) {
     R5 = frames;
     process_call(c, play_new_frames, HIGH_PUNCHES, frames == 5 ? 17 : 19);
 }
-PORT(8c0fe460, 200000) {
+PORT(8c0fe460, 400000) {
     spend(ROUTINE);
     if (GLOBAL(uint32_t, 0x8C336220u)) {
         may_finish();
@@ -1011,7 +1013,7 @@ PORT(8c0fc3a0, 9800) {
 
 /* The knee: three pictures that can hit, and then a few times up and down again. */
 #define KNEE 0x8C0FDEC0u
-PORT(8c0fdec0, 200000) {
+PORT(8c0fdec0, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1192,7 +1194,7 @@ PORT(8c101340, 200000) {
 }
 
 /* The low punch with a weapon, and what only a weapon can do. */
-PORT(8c0fe320, 100000) {
+PORT(8c0fe320, 700000) {
     spend(ROUTINE);
     R0 = SELF->weapon;
     if (R0) {
@@ -1209,7 +1211,7 @@ PORT(8c0fe320, 100000) {
     doing(0x1004);
     do_script(c, 0x8C326C44u);
 }
-PORT(8c0fe400, 200000) {
+PORT(8c0fe400, 600000) {
     spend(ROUTINE);
     arm(c);
     if (LEAVE) return;
@@ -1246,7 +1248,7 @@ static void go_over(kr_ctx *c) {
     }
 }
 PORT(8c101780, 29000) { go_over(c); }
-PORT(8c101820, 120000) {
+PORT(8c101820, 300000) {
     spend(ROUTINE);
     if (!step_now()) {
         test_block_held();

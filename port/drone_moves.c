@@ -230,7 +230,7 @@ PORT(8c0b01c0, 100) { spend(ROUTINE); process_return(c); }
 #define DONE 0x8C0B1680u
 static void done(kr_ctx *c) { spend(ROUTINE); forget_seen(); next_move(c); }
 PORT(8c0b1680, 210000) { done(c); }
-PORT(8c0b16c0, 210000) { spend(ROUTINE); forget_seen(); move_over(c); }
+PORT(8c0b16c0, 300000) { spend(ROUTINE); forget_seen(); move_over(c); }
 void jump_at_him(kr_ctx *c) { spend(ROUTINE); stack_push(DONE); go_through(c, 3); }
 PORT(8c0b1160, 210000) { jump_at_him(c); }
 void get_up(kr_ctx *c) { spend(ROUTINE); stack_push(0x8C0B16C0u); go_through(c, 1); }

@@ -91,7 +91,7 @@ void test_blow(kr_ctx *c) {
     AR2 = AR6;
     AR6 = SELF->opponent;
     motions_start_over();
-    port_call(c, 0x8C166D40u);                     /* where all his parts are */
+    parts_find_places(c);
     if (LEAVE) return;
     ref him = AR6;
     AR6 = AR2;

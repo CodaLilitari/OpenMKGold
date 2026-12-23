@@ -5,7 +5,7 @@
 #include "mkg_game.h"
 
 /* A picture of AR6 that is drawn after the world, sized and turning, by a routine that also changes it. */
-static void picture_begin(float size, float spin, uint32_t draw) {
+void picture_begin(float size, float spin, uint32_t draw) {
     AR0 = OBJECT(AR6)->parts;
     PART(AR0)->flags |= 0x40;
     AR1 = PART(AR0)->motion;
@@ -17,7 +17,7 @@ static void picture_begin(float size, float spin, uint32_t draw) {
     m->draw = R0 = draw;
     process_end();
 }
-static void picture_leave_world(void) {
+void picture_leave_world(void) {
     AR0 = AR6;
     object_leave_list(AR0);
     object_show(list_7174, AR0);

@@ -100,7 +100,7 @@ static void frame_after(ref object, ref shown, int32_t step) {
     }
 }
 
-static void object_step(int32_t step) {
+void object_step(int32_t step) {
     spend(ROUTINE);
     frame_after(AR6, AR0, step);
     OBJECT(AR6)->frame = (int32_t)R0;
@@ -121,7 +121,7 @@ static void object_displace(ref object, ref by) {
 }
 
 /* What the pose moved the object by becomes its position, and the pose is gone. */
-static void object_settle(ref object) {
+void object_settle(ref object) {
     spend(ROUTINE);
     ref pose = R0 = OBJECT(object)->pose;
     if (!pose) return;
@@ -519,7 +519,7 @@ PORT(8c069800, 400) { (void)c; object_animate(AR6, AR1, (int32_t)R0); }
 PORT(8c0693a0, 20000) { (void)c; object_blend_from(); }
 PORT(8c069340, 20000) { (void)c; object_blend(); }
 
-PORT(8c06a6e0, 22000) { motion_step(c, AR0, AR1); }
-PORT(8c06a600, 20000) { object_step_motions(c); }
-PORT(8c06a920, 9000) { (void)c; object_set_scripts(); }
+PORT(8c06a6e0, 100000) { motion_step(c, AR0, AR1); }
+PORT(8c06a600, 100000) { object_step_motions(c); }
+PORT(8c06a920, 100000) { (void)c; object_set_scripts(); }
 PORT(8c06a5c0, 24) { (void)c; spend(ROUTINE); R0 = MOTION(AR1)->flags |= 0x400; }

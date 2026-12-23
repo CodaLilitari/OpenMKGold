@@ -320,7 +320,7 @@ static void rest_and_over(kr_ctx *c, uint32_t routine) {
 PORT(8c120de0, 120000) { rest_and_up(c, 0x8C120DE0u); }
 PORT(8c121be0, 120000) { rest_and_up(c, 0x8C121BE0u); }
 PORT(8c122580, 100000) { rest_and_over(c, 0x8C122580u); }
-PORT(8c129f00, 100000) {
+PORT(8c129f00, 300000) {
     spend(ROUTINE);
     if (step_now()) move_over(c);
     else process_call(c, play_or_think, 0x8C129F00u, 1);
@@ -385,10 +385,7 @@ static void forgets_all(kr_ctx *c) {
     settle_height();
     if (LEAVE) return;
     R0 = AR6 == fighter_1 ? character_1 : character_2;
-    if (R0 == REPTILE) {
-        port_call(c, 0x8C070DC0u);
-        if (LEAVE) return;
-    }
+    if (R0 == REPTILE) reptile_hurt();
     R0 = kodes;
     if (R0 & 0x2000) return;
     F0 = SELF->damage;
@@ -420,7 +417,7 @@ static void undo_freeze(kr_ctx *c) {
     if (R0 != FROZEN) return;
     port_call(c, 0x8C133DA0u);
     if (LEAVE) return;
-    port_call(c, 0x8C06F0E0u);
+    splinters_fly(c);
     if (LEAVE) return;
     play_from_list(c, SOUNDS_2, R0 = 59);
 }
@@ -460,7 +457,7 @@ PORT(8c126700, 500) {
         process_sleep(88, 0x8C126700u, 1);
     }
 }
-PORT(8c1267e0, 26000) {
+PORT(8c1267e0, 300000) {
     spend(ROUTINE);
     if (--R5) {
         shivers(c, 0x8C1267E0u);
@@ -507,7 +504,8 @@ static void freezes(kr_ctx *c) {
     play_from_list(c, SOUNDS_2, R0 = 1);
     if (LEAVE) return;
     port_call(c, 0x8C133C80u);
-    R4 = LEAVE;
+    if (LEAVE) return;
+    R4 = 0;
     he_in_air();
     if (FLAGS & CARRY) R4 = 1;
     R5 = 6;
@@ -523,7 +521,7 @@ PORT(8c126540, 300000) {                                                   /* 15
 
 /* ---- he blocks ------------------------------------------------------------------------------------------------------------- */
 
-static void spark(kr_ctx *c) {                     /* half way between the two */
+static void spark(void) {                          /* half way between the two */
     spend(ROUTINE);
     uint32_t r0 = R0, r1 = R1, r4 = R4, r5 = R5;
     direction_to_opponent();
@@ -537,14 +535,13 @@ static void spark(kr_ctx *c) {                     /* half way between the two *
     AR0 = AR7 + 25;
     *EDIT(struct vector, AR0) = (struct vector){F0, F2, F1};
     AR1 = 0x000CAA3Au;
-    port_call(c, 0x8C06DE20u);
-    if (LEAVE) return;
+    ice_there();
     R0 = r0;
     R1 = r1;
     R4 = r4;
     R5 = r5;
 }
-PORT(8c126e40, 20000) { spark(c); }
+PORT(8c126e40, 20000) { (void)c; spark(); }
 static void block_sound(kr_ctx *c) {               /* R5 is how hard the blow is */
     spend(ROUTINE);
     play_some(c, (int32_t)R5 > 4 ? 0x8C32C0A8u : 0x8C32C0B4u);
@@ -557,7 +554,7 @@ static void blocks_weapon(kr_ctx *c) {
         blocks_bare(c);
         return;
     }
-    spark(c);
+    spark();
     if (!LEAVE) play_some(c, 0x8C32C0D0u);
 }
 static void blocks_blow(kr_ctx *c) {
@@ -632,7 +629,7 @@ static void blocks(kr_ctx *c) {
 }
 PORT(8c1276c0, 200000) { blocks(c); }
 static void shake_2(void) { spend(ROUTINE); uint32_t r0 = R0; R4 = 2; shake(R4); R0 = r0; }
-PORT(8c127c20, 7950) { (void)c; shake_2(); }
+PORT(8c127c20, 20000) { (void)c; shake_2(); }
 
 /* R0 is how fast he slides back, R1 if the ground shakes, R2 if the edge pushes the other one back. */
 static void slides_back(kr_ctx *c) {
@@ -689,12 +686,11 @@ PORT(8c1280a0, 270000) {                                                   /* 21
 
 /* ---- he staggers ---------------------------------------------------------------------------------------------------------- */
 
-PORT(8c11ee00, 3000) {
+PORT(8c11ee00, 40000) {
+    (void)c;
     spend(ROUTINE);
-    port_call(c, 0x8C07D060u);
-    if (LEAVE) return;
-    R0 = 181;
-    port_go_on(c, 0x8C150C80u);
+    mask_on();
+    process_kill_own(R0 = 181);
 }
 static void hurt_by_sound(kr_ctx *c, int list, uint32_t which) { spend(ROUTINE); play_from_list(c, list, R0 = which); }
 
@@ -746,7 +742,7 @@ PORT(8c1213a0, 200000) {                                                   /* 43
 PORT(8c121540, 200) { spend(ROUTINE); doing(0x4001); hurts_less(0.6f); do_script(c, 0x8C329D94u); }      /* 27 */
 
 /* He goes on in the animation that his stance has for it. */
-PORT(8c1215c0, 100000) {                                                   /* 120 */
+PORT(8c1215c0, 300000) {                                                   /* 120 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0: {
@@ -861,7 +857,7 @@ PORT(8c11fd40, 130000) { spend(ROUTINE); if (pushes_and_drops(c)) then_up_3(c, 0
 static void sways(kr_ctx *c) { script(c, 0x8C329614u); }                   /* and comes back */
 PORT(8c120040, 100) { sways(c); }
 PORT(8c120060, 48) { spend(ROUTINE); process_return(c); }
-PORT(8c11fda0, 100000) {                                                   /* 46 */
+PORT(8c11fda0, 300000) {                                                   /* 46 */
     spend(ROUTINE);
     if (step_now()) move_over(c);
     else process_call(c, sways, 0x8C11FDA0u, 1);
@@ -871,7 +867,7 @@ PORT(8c11fe60, 2400) {
     if (step_now()) wait_forever();
     else process_call(c, sways, 0x8C11FE60u, 1);
 }
-PORT(8c11ff20, 100000) {
+PORT(8c11ff20, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -904,7 +900,7 @@ PORT(8c120080, 90000) {                                                    /* 23
     drop_weapon(c);
     if (!LEAVE) do_script(c, 0x8C329654u);
 }
-PORT(8c120180, 90000) {                                                    /* 11 */
+PORT(8c120180, 100000) {                                                    /* 11 */
     spend(ROUTINE);
     hurts_less(0.6f);
     edge_pushes_back_from(c, 2);
@@ -915,7 +911,7 @@ PORT(8c120180, 90000) {                                                    /* 11
     opponent_calls(c, 0x8C138380u);
     if (!LEAVE) do_script(c, 0x8C329698u);
 }
-PORT(8c120200, 30000) {                                                    /* 55 */
+PORT(8c120200, 100000) {                                                    /* 55 */
     spend(ROUTINE);
     opponent_ahead(c, 1.7f, -0.1f);
     if (LEAVE) return;
@@ -935,7 +931,7 @@ PORT(8c120280, 170000) { spend(ROUTINE); play_from_list(c, SOUNDS_3, R0 = 6); if
 PORT(8c1202c0, 170000) { spend(ROUTINE); play_from_list(c, SOUNDS_2, R0 = 8); if (!LEAVE) thrown_off(c); }          /* 54 */
 PORT(8c120380, 20000) { drops(c, 0x8C329740u); }                           /* 170 */
 PORT(8c1203c0, 20000) { drops(c, 0x8C329750u); }                           /* 96, 146 */
-PORT(8c120400, 30000) {                                                    /* 62, 148 */
+PORT(8c120400, 100000) {                                                    /* 62, 148 */
     spend(ROUTINE);
     drop_weapon(c);
     if (LEAVE) return;
@@ -977,7 +973,7 @@ static void play_or_look(kr_ctx *c) {
     else play_or_look_one(c);
 }
 PORT(8c12a740, 9600) { play_or_look(c); }
-PORT(8c120520, 100000) {
+PORT(8c120520, 300000) {
     spend(ROUTINE);
     if (step_now()) move_over(c);
     else process_call(c, play_or_look, 0x8C120520u, 1);
@@ -1217,7 +1213,7 @@ static void drifts_perhaps(kr_ctx *c) {
 }
 PORT(8c122960, 100) { drifts(c); }
 PORT(8c122900, 200) { drifts_perhaps(c); }
-PORT(8c122820, 700) {
+PORT(8c122820, 100000) {
     spend(ROUTINE);
     if (!step_now()) {
         R5 = 60;
@@ -1364,7 +1360,7 @@ static void hit_as(kr_ctx *c, uint32_t what) {     /* 2013, 1013 */
 PORT(8c1231a0, 100000) { hit_as(c, R0); }
 PORT(8c123120, 190000) { spend(ROUTINE); is_hit(c); if (!LEAVE) hit_as(c, 0x2013); }                     /* 45 */
 PORT(8c123160, 190000) { spend(ROUTINE); is_hit(c); if (!LEAVE) hit_as(c, 0x1013); }                     /* 41 */
-PORT(8c123000, 190000) {                                                   /* 173 */
+PORT(8c123000, 300000) {                                                   /* 173 */
     spend(ROUTINE);
     if (step_now()) {
         next_move(c);
@@ -1372,8 +1368,7 @@ PORT(8c123000, 190000) {                                                   /* 17
     }
     is_hit(c);
     if (LEAVE) return;
-    port_call(c, 0x8C07D280u);
-    if (LEAVE) return;
+    smoke_rises();
     he_in_air();
     R0 = 0;
     if (!(FLAGS & CARRY)) {
@@ -1403,7 +1398,7 @@ static void shaken(kr_ctx *c) {
     }
 }
 PORT(8c123380, 100000) { shaken(c); }
-PORT(8c123360, 2000) { spend(ROUTINE); R4 = 10; shaken(c); }
+PORT(8c123360, 100000) { spend(ROUTINE); R4 = 10; shaken(c); }
 static void shaken_less(kr_ctx *c) {
     spend(ROUTINE);
     if (step_now()) {
@@ -1436,7 +1431,7 @@ PORT(8c123260, 100000) {
 }
 
 /* His weapon is pulled out of his hand, and flies to the other one. */
-PORT(8c1235a0, 100000) {                                                   /* 108 */
+PORT(8c1235a0, 300000) {                                                   /* 108 */
     spend(ROUTINE);
     R0 = 3;
     play_voice(c);
@@ -1456,7 +1451,7 @@ PORT(8c1235a0, 100000) {                                                   /* 10
     else do_script(c, 0x8C32A308u);
 }
 PORT(8c1236a0, 100) { script(c, 0x8C32A328u); }
-PORT(8c1236c0, 1000) {                             /* the weapon's process */
+PORT(8c1236c0, 300000) {                             /* the weapon's process */
     spend(ROUTINE);
     step_now();
     AR1 = SELF->opponent_process;
@@ -1551,7 +1546,7 @@ PORT(8c123e20, 20000) {                                                    /* 10
     state_clear(0x80);
     do_script(c, 0x8C32A370u);
 }
-PORT(8c123e80, 200) {                                                      /* 85 */
+PORT(8c123e80, 100000) {                                                      /* 85 */
     spend(ROUTINE);
     R0 = finish_timer = 0;
     opponent_ahead(c, -1.0f, 1.5f);
@@ -1573,7 +1568,7 @@ static void lands_thinking(kr_ctx *c) {
     process_call(c, play_or_think, 0x8C124080u, step + 1);
 }
 PORT(8c124080, 100000) { lands_thinking(c); }
-PORT(8c123ee0, 100000) {
+PORT(8c123ee0, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1675,7 +1670,7 @@ static void thinks_on(kr_ctx *c) {
     look_and_go_on(c);
 }
 PORT(8c124560, 200) { thinks_on(c); }
-PORT(8c1245e0, 100000) {
+PORT(8c1245e0, 300000) {
     spend(ROUTINE);
     if (step_now()) move_over(c);
     else if (--R5) thinks_on(c);
@@ -1691,7 +1686,7 @@ PORT(8c124500, 200) {
     thinks_on(c);
 }
 
-PORT(8c124720, 100000) {                                                   /* 78 */
+PORT(8c124720, 300000) {                                                   /* 78 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0: {
@@ -1718,7 +1713,7 @@ PORT(8c124720, 100000) {                                                   /* 78
         move_over(c);
     }
 }
-PORT(8c124940, 100000) {                                                   /* 77 */
+PORT(8c124940, 300000) {                                                   /* 77 */
     spend(ROUTINE);
     if (!step_now()) {
         AR1 = 0x0014D2FA;
@@ -1746,7 +1741,7 @@ static void starts_as(kr_ctx *c, ref animation) {
     (void)c;
 }
 static void go_away(float speed) { spend(ROUTINE); go_towards(F0 = -speed); }
-PORT(8c124aa0, 100000) {                                                   /* 111 */
+PORT(8c124aa0, 300000) {                                                   /* 111 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1783,7 +1778,7 @@ PORT(8c124c80, 130000) {                                                   /* 13
         turned_up_2(c);
     }
 }
-PORT(8c124de0, 100000) {                                                   /* 135 */
+PORT(8c124de0, 300000) {                                                   /* 135 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1824,8 +1819,8 @@ PORT(8c1250c0, 20000) {                                                    /* 15
     state_clear(0x80);
     do_script(c, 0x8C32A4A0u);
 }
-PORT(8c125120, 100000) { spend(ROUTINE); fighter_stand(AR6); next_move(c); }
-PORT(8c125160, 130000) {                                                   /* 133 */
+PORT(8c125120, 300000) { spend(ROUTINE); fighter_stand(AR6); next_move(c); }
+PORT(8c125160, 200000) {                                                   /* 133 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1844,7 +1839,7 @@ PORT(8c125160, 130000) {                                                   /* 13
         up_3(c);
     }
 }
-PORT(8c125340, 100000) {                                                   /* 132 */
+PORT(8c125340, 300000) {                                                   /* 132 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -1905,7 +1900,7 @@ static void both_same_way(void) {                  /* the other one, as he does 
 }
 PORT(8c1256e0, 300) { spend(ROUTINE); both_same_way(); do_script(c, 0x8C32A564u); }                      /* 80 */
 PORT(8c125720, 100) { script(c, 0x8C32A584u); }
-PORT(8c125740, 100000) { spend(ROUTINE); turn_over(); move_over(c); }
+PORT(8c125740, 300000) { spend(ROUTINE); turn_over(); move_over(c); }
 
 static void thrown(kr_ctx *c) {                    /* F6 is how high he is */
     spend(ROUTINE);
@@ -2073,7 +2068,7 @@ static void up_and_down(kr_ctx *c) {            /* he and object AR4, by F6 */
     process_sleep(3, 0x8C126380u, step + 1);
 }
 PORT(8c126380, 100) { up_and_down(c); }
-PORT(8c126260, 100000) {
+PORT(8c126260, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -2101,7 +2096,7 @@ PORT(8c1264c0, 290000) {                                                   /* 12
     if (FLAGS & CARRY) thrown_high(c);
     else do_script(c, 0x8C32A7D4u);
 }
-PORT(8c126a00, 100000) {
+PORT(8c126a00, 300000) {
     spend(ROUTINE);
     if (step_now()) move_over(c);
     else process_call(c, landing, 0x8C126A00u, 1);
@@ -2139,7 +2134,7 @@ PORT(8c127c80, 300) {                                                      /* 21
     slides();
     do_script(c, 0x8C32A968u);
 }
-PORT(8c127ce0, 100000) {
+PORT(8c127ce0, 300000) {
     spend(ROUTINE);
     if (!step_now()) {
         starts_as(c, 0x0014CFEB);
@@ -2177,7 +2172,7 @@ PORT(8c127e60, 300) {                                                      /* 72
     }
     process_sleep(1, 0x8C127E60u, 1);
 }
-PORT(8c127fa0, 100000) {                           /* until the other one is down, but not for ever */
+PORT(8c127fa0, 300000) {                           /* until the other one is down, but not for ever */
     spend(ROUTINE);
     if (!step_now()) {
         R5 = 64;
@@ -2194,7 +2189,7 @@ PORT(8c127fa0, 100000) {                           /* until the other one is dow
 PORT(8c128100, 200) { spend(ROUTINE); set_hook(SLIDE); state_set(4); do_script(c, 0x8C32A9B4u); }        /* 209 */
 static void can_be_hit(void) { spend(ROUTINE); state_clear(4); state_clear(1); }
 PORT(8c1282c0, 100) { (void)c; can_be_hit(); }
-PORT(8c128160, 100000) {
+PORT(8c128160, 300000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -2222,7 +2217,7 @@ PORT(8c128160, 100000) {
         move_over(c);
     }
 }
-PORT(8c128300, 100000) {                                                   /* 207 */
+PORT(8c128300, 300000) {                                                   /* 207 */
     spend(ROUTINE);
     if (step_now()) {
         next_move(c);
@@ -2269,11 +2264,11 @@ static void held_while(kr_ctx *c) {
     process_sleep(1, 0x8C128640u, 1);
 }
 PORT(8c128640, 110000) { held_while(c); }
-PORT(8c128580, 700) { spend(ROUTINE); R4 = 1281; AR4 = 0; held_while(c); }  /* 208 */
+PORT(8c128580, 110000) { spend(ROUTINE); R4 = 1281; AR4 = 0; held_while(c); }  /* 208 */
 static void held_by_that(kr_ctx *c) { spend(ROUTINE); AR4 = 0; held_while(c); }
 PORT(8c128620, 700) { held_by_that(c); }                                   /* 212 */
 PORT(8c1285c0, 800) { spend(ROUTINE); AR0 = SELF->opponent_process; R4 = VIEW(struct process, AR0)->doing; held_by_that(c); }        /* 88, 215 */
-PORT(8c1283e0, 20000) {                                                    /* 87 */
+PORT(8c1283e0, 110000) {                                                    /* 87 */
     spend(ROUTINE);
     drop_weapon(c);
     if (LEAVE) return;
@@ -2292,7 +2287,7 @@ static void strangled_picture(kr_ctx *c) {
     OBJECT(AR6)->frame = 4;
 }
 PORT(8c128520, 9500) { strangled_picture(c); }
-PORT(8c128480, 130000) {                           /* and blood every eighth frame */
+PORT(8c128480, 200000) {                           /* and blood every eighth frame */
     spend(ROUTINE);
     int32_t left = (int32_t)SELF->spare[3] - 1;
     R0 = left ? (uint32_t)left : 8;
@@ -2460,8 +2455,7 @@ PORT(8c128dc0, 120000) {                                                   /* 92
         play_voice(c);
         if (LEAVE) return;
         animation_runs(0x0014CDAB);
-        port_call(c, 0x8C077740u);
-        if (LEAVE) return;
+        whirled();
         OBJECT(AR6)->fall = F0 = -0.01f;
         process_sleep(10, LIFTED, 1);
         return;
@@ -2523,7 +2517,7 @@ PORT(8c1294a0, 30000) { bleeds(c, 15); }                                   /* 16
 PORT(8c1294e0, 30000) { bleeds(c, 9); }                                    /* 93 */
 PORT(8c129520, 100) { script(c, 0x8C32AAA8u); }
 PORT(8c129540, 100) { script(c, 0x8C32AAB8u); }                            /* 94 */
-PORT(8c129560, 100000) {                                                   /* 161 */
+PORT(8c129560, 300000) {                                                   /* 161 */
     spend(ROUTINE);
     switch (step_now()) {
     case 0:
@@ -2596,7 +2590,7 @@ PORT(8c129720, 110000) {
     spend(ROUTINE);
     cries(c, 0x8C32AAE8u);
 }
-PORT(8c1298e0, 100000) {
+PORT(8c1298e0, 300000) {
     spend(ROUTINE);
     if (!step_now()) {
         OBJECT(AR6)->velocity.y = F0 = 0.05f;
@@ -2609,7 +2603,7 @@ PORT(8c1298e0, 100000) {
 
 static void bleeding(kr_ctx *c) { drops(c, 0x8C32AB1Cu); }
 PORT(8c129b40, 20000) { bleeding(c); }
-PORT(8c129a40, 120000) {                                                   /* 121 */
+PORT(8c129a40, 200000) {                                                   /* 121 */
     spend(ROUTINE);
     edge_pushes_back(c);
     if (LEAVE) return;
@@ -2621,9 +2615,9 @@ PORT(8c129a40, 120000) {                                                   /* 12
 }
 static void bleeding_at_edge(kr_ctx *c) { spend(ROUTINE); edge_pushes_back(c); if (!LEAVE) bleeding(c); }
 PORT(8c129b00, 90000) { bleeding_at_edge(c); }                             /* 95 */
-PORT(8c129ac0, 120000) { spend(ROUTINE); R0 = 0; bleed(c); if (!LEAVE) bleeding_at_edge(c); }            /* 138 */
+PORT(8c129ac0, 200000) { spend(ROUTINE); R0 = 0; bleed(c); if (!LEAVE) bleeding_at_edge(c); }            /* 138 */
 PORT(8c129b80, 20000) { drops(c, 0x8C32AB5Cu); }                           /* 84 */
-PORT(8c129bc0, 130000) {                           /* as long as the other one does 518 */
+PORT(8c129bc0, 200000) {                           /* as long as the other one does 518 */
     spend(ROUTINE);
     if (step_now()) {
         opponent_doing();
@@ -2855,7 +2849,7 @@ PORT(8c11fb40, 100000) { flies_off(c); }
 PORT(8c11f940, 200000) {
     spend(ROUTINE);
     R0 = R4;
-    port_call(c, 0x8C06AD20u);
+    part_to_object(c);
     if (LEAVE) return;
     if (FLAGS & ZERO) {
         process_end();
@@ -2877,7 +2871,7 @@ PORT(8c11f940, 200000) {
 PORT(8c11fa60, 200000) {
     spend(ROUTINE);
     R0 = R4;
-    port_call(c, 0x8C06AFC0u);
+    part_to_model(c);
     if (LEAVE) return;
     if (FLAGS & ZERO) {
         process_end();

@@ -52,7 +52,7 @@ static void wheel_spins(kr_ctx *c) {
     AR0 = ar0;
 }
 PORT(8c13d200, 200000) { wheel_spins(c); }
-PORT(8c13d340, 6100) {                             /* and what draws it steps that part's motion too */
+PORT(8c13d340, 100000) {                             /* and what draws it steps that part's motion too */
     (void)c;
     spend(ROUTINE);
     struct pointers kept = POINTERS;
@@ -155,7 +155,7 @@ static void any_weapon(void) {
     if (!finishing_move) random_below(R0 = 14);
 }
 PORT(8c13c580, 100) { (void)c; any_weapon(); }
-static void weapon_by_character(kr_ctx *c) {
+void weapon_by_character(kr_ctx *c) {
     enum { ANY_WEAPON = 32, BY_CHARACTER = 0x000CBC81 };
     spend(ROUTINE);
     R1 = kodes;
@@ -210,12 +210,10 @@ void lose_weapon(kr_ctx *c) {
         it->parts = AR0;
         PART(AR0)->siblings.next = AR1;
         motions_start_over();
-        port_call(c, 0x8C166D40u);
+        parts_find_places(c);
         if (LEAVE) return;
-        const float *was = VIEW(struct motion, AR2)->unknown30;
-        F0 = it->position.x = was[3];
-        F0 = it->position.y = was[4];
-        F0 = it->position.z = was[5];
+        it->position = VIEW(struct motion, AR2)->place;
+        F0 = it->position.z;
         struct part *whole = PART(AR0);
         whole->angles = whole->position = (struct vector){0, 0, 0};
         R0 = SELF->weapon = 0;
@@ -336,7 +334,7 @@ PORT(8c13c140, 500000) {
     if (LEAVE) return;
     R0 = it->light = effect_light;
     it->flags |= LIT_ALONE;
-    port_call(c, 0x8C067720u);                     /* onto the world's list */
+    show_in_world(c);
     if (!LEAVE) set_flag(ZERO, !AR6);
 }
 
@@ -406,7 +404,7 @@ PORT(8c13d6e0, 400000) {
     port_call(c, AR0);
     if (!LEAVE) bounces(c);
 }
-PORT(8c13d8c0, 9000) { (void)c; spend(ROUTINE); shake(R4 = 0); }            /* from such a list */
+PORT(8c13d8c0, 45000) { (void)c; spend(ROUTINE); shake(R4 = 0); }            /* from such a list */
 void weapon_comes_down(kr_ctx *c) {                       /* the weapon AR4 */
     enum { FALLS_BY_KIND = 0x000CBC68 };
     spend(ROUTINE);

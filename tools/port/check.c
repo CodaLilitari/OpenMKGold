@@ -95,7 +95,7 @@ static void note_pages(void) {
 static uint8_t *catch_up(struct depth *d) {
     note_pages();
     if (!d->twin) {
-        d->twin = calloc(1, RAM_BYTES);
+        d->twin = calloc(1, RAM_BYTES + PAGE);     /* one page more: see compare */
         if (!d->twin) exit(1);
         memset(d->stale, 1, PAGES);
     }
@@ -139,23 +139,31 @@ static void forget_seen(unsigned from) {
 
 /* ---- calls that leave the game ----------------------------------------------------------------------- */
 
-enum { CALLS_OUT = 4096, CHANGES = 1 << 20 };
+enum { CALLS_OUT = 1 << 17, CHANGES = 1 << 22 };   /* reading a model asks thousands of times whether it is there */
 static struct call_out {
     const check_routine *f;
     uint32_t given[8], r0, fr0;
+    uint32_t spoiled, fr[4];                       /* fr12 to fr15, a bit for each that it did not put back */
     unsigned first, last;                          /* what it changed */
     uint64_t cycles;
 } calls_out[CALLS_OUT];
 static struct change changes[CHANGES];
 static unsigned call_out_count, change_count, next_call_out;
+static int no_room;                                /* for all of them: then there is nothing to compare */
 static int trying;                                 /* a call the game did not make: the libraries must not hear of it */
 int check_on_trial;                                /* and it can be left */
 static int simulating;                             /* a move is on trial, with the frames after it */
+enum { FINDS_PLACES = 0x8C166D40 };                /* the code that finds where parts are, */
+static int finding_places;                         /* and that it is at work */
 static sigjmp_buf out;
 
 static void differs(check_routine *f, const char *what, uint32_t which, uint32_t theirs, uint32_t mine);
 static void run_original(kr_ctx *c, const check_routine *f, struct depth *d);
 
+static void keep_call_out(const struct call_out *it) {
+    if (call_out_count < CALLS_OUT) calls_out[call_out_count++] = *it;
+    else no_room = 1;
+}
 static void note_call_out(kr_ctx *c, const check_routine *f) {
     struct depth *d = &depths[depth];
     const uint8_t *before = catch_up(d);
@@ -164,13 +172,17 @@ static void note_call_out(kr_ctx *c, const check_routine *f) {
     if (trying) {
         now.last = change_count;
         c->r[0] = c->fr[0] = 0;
-        if (call_out_count < CALLS_OUT) calls_out[call_out_count++] = now;
+        keep_call_out(&now);
         return;
     }
     unsigned count = call_out_count;               /* others it calls in turn are part of this one */
     uint64_t start = kr_cycles;
+    memcpy(now.fr, c->fr + 12, sizeof now.fr);
     run_original(c, f, d);
     if (c->resume) return;                         /* interrupted: whoever waits for it is not compared */
+    for (unsigned i = 0; i < 4; i++)
+        if (c->fr[12 + i] != now.fr[i]) now.spoiled |= 1u << i;
+    memcpy(now.fr, c->fr + 12, sizeof now.fr);
     change_count = now.first;
     for (unsigned p = 0; p < PAGES; p++) {
         if (!d->theirs[p] || !memcmp(kr_ram + p * PAGE, before + p * PAGE, PAGE)) continue;
@@ -182,8 +194,9 @@ static void note_call_out(kr_ctx *c, const check_routine *f) {
     now.r0 = c->r[0];
     now.fr0 = c->fr[0];
     now.cycles = kr_cycles - start;
+    if (change_count == CHANGES) no_room = 1;
     call_out_count = count;
-    if (call_out_count < CALLS_OUT) calls_out[call_out_count++] = now;
+    keep_call_out(&now);
 }
 
 /* Ours calls it: it gets what the original's call did. */
@@ -201,10 +214,14 @@ static void repeat_call_out(kr_ctx *c, const check_routine *f) {
     for (unsigned i = then->first; i < then->last; i++) poke(changes[i].offset, changes[i].value);
     c->r[0] = then->r0;
     c->fr[0] = then->fr0;
+    for (unsigned i = 0; i < 4; i++)
+        if (then->spoiled >> i & 1u) c->fr[12 + i] = then->fr[i];
     kr_cycles += then->cycles;
 }
 
 /* ---- one call -------------------------------------------------------------------------------------- */
+
+enum { NO_INTERRUPT = 0x6E6F6E65 };                /* in SPC, where an interrupt leaves the address it came at */
 
 static void differs(check_routine *f, const char *what, uint32_t which, uint32_t theirs, uint32_t mine) {
     if (++f->wrong <= 4 && reported++ < 200)
@@ -273,23 +290,29 @@ static void compare(kr_ctx *c, check_routine *f) {
     const struct entry entry = entry_of(c);
     unsigned long wrong = f->wrong + f->other_time;
     kr_ctx mine = *c;
-    uint64_t start = kr_cycles, event = kr_next_event;
+    uint64_t start = kr_cycles;
     uint32_t stack = c->r[15] & (RAM_BYTES - 1u);
     if (!stack) stack = RAM_BYTES;
-    if (!depth) call_out_count = change_count = fresh_count = 0;
+    if (!depth) call_out_count = change_count = fresh_count = no_room = 0;
     unsigned first_call_out = call_out_count, first_fresh = fresh_count;
 
     int outside = comparing;
     comparing = 1;
+    c->spc = NO_INTERRUPT;
     run_original(c, f, d);
     comparing = outside;
-    if (c->resume || kr_next_event != event) {     /* an interrupt came in between: nothing to compare */
+    int interrupted = c->resume || c->spc != NO_INTERRUPT;
+    if (c->spc == NO_INTERRUPT) c->spc = mine.spc;
+    if (interrupted || no_room) {                  /* the handler's work is not the routine's: nothing to compare */
         forget_seen(first_fresh);
         f->interrupted++;
         return;
     }
-    if (check_on_trial && d->theirs[0] && wrote_to_nothing(twin)) siglongjmp(out, 1);
-    uint64_t end = kr_cycles, time = end - start;
+    if (check_on_trial) {
+        if (d->theirs[0] && wrote_to_nothing(twin)) siglongjmp(out, 1);
+        memcpy(twin + RAM_BYTES, twin, PAGE);      /* what a senseless pointer to the last words goes on with is the first page */
+    }
+    uint64_t end = kr_cycles, event = kr_next_event, time = end - start;
 
     ours_began = entry;
     in_ours = f;
@@ -395,7 +418,7 @@ static void leave_after(unsigned milliseconds) {
     (be_ready_to_leave(), real_ram = kr_ram, !sigsetjmp(out, 1) && (check_on_trial = 1, leave_after(milliseconds), 1))
 static void tried(void) {
     leave_after(0);
-    check_on_trial = overdue = 0;
+    check_on_trial = overdue = finding_places = 0;
 }
 
 static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; } kept;
@@ -732,7 +755,7 @@ void check_call(uint32_t target) { if (target < GAME_START || target >= GAME_END
 void check_read(uint32_t address, uint32_t stack) {
     check_write(address);
     uint32_t offset = address & (RAM_BYTES - 4u);
-    if (offset >= 0xFF0000u && offset + BELOW < (stack & (RAM_BYTES - 1u))) siglongjmp(out, 1);
+    if (offset >= 0xFF0000u && offset + (finding_places ? BELOW : 0u) < (stack & (RAM_BYTES - 1u))) siglongjmp(out, 1);
     if (!noting_reads || read_count == READS || offset < 0x2F0000u || offset >= 0xF00000u) return;    /* tables, the stack */
     if (word_at(kr_ram, offset) != word_at(depths[0].twin, offset)) return;            /* it was written on the way */
     uint32_t slot = (offset >> 2) * 2654435761u >> 20;
@@ -1028,41 +1051,21 @@ void check_enter(kr_ctx *c, check_routine *f) {
     if (f->mode == PLAY || (f->mode == CHECK && in_ours)) f->ours(c);
     else if (f->mode == CHECK && depth < deepest && !makes_no_sense()) compare(c, f);
     else if (f->leaves && in_ours) repeat_call_out(c, f);
-    else if (f->leaves && depth && depth <= deepest) note_call_out(c, f);
+    else if (f->leaves && f->mode != CHECK && depth && depth <= deepest) note_call_out(c, f);
     else {
-        int outside = comparing;
+        int outside = comparing, finding = finding_places;
         if (f->mode == CHECK) comparing = 0;       /* the others are part of whoever calls them */
+        if (f->address == FINDS_PLACES) finding_places = 1;
         f->original(c);
+        finding_places = finding;
         comparing = outside;
-    }
-}
-
-static unsigned long number(const char *name) {
-    const char *text = getenv(name);
-    return text ? strtoul(text, NULL, 0) : 0;
-}
-
-__attribute__((constructor)) static void set_up(void) {
-    const char *how = getenv("PORT_CHECK"), *only = getenv("PORT_CHECK_ONLY");
-    if (!how) return;
-    random_rounds = number("PORT_CHECK_RANDOM");
-    probe_frames = number("PORT_CHECK_PROBE");
-    move_frames = number("PORT_CHECK_MOVES");
-    next_move = number("PORT_CHECK_FIRST_MOVE");
-    checking = 1;
-    memset(check_seen, 2, sizeof check_seen);
-    for (uint32_t i = 0; i < check_count; i++) {
-        char address[16];
-        snprintf(address, sizeof address, "%08x", check_table[i].address);
-        if (!check_table[i].ours || (only && *only && !strstr(only, address))) continue;
-        check_table[i].mode = strcmp(how, "check") ? PLAY : CHECK;
-        for (unsigned b = 0; b < check_table[i].block_count; b++) check_seen[check_table[i].blocks[b] - GAME_START] = 0;
     }
 }
 
 /* One line for each routine in C, for tools/port/check.py to add up. */
 static void report(void) {
-    if (!checking) return;
+    static int reported;
+    if (!checking || reported++) return;
     for (uint32_t i = 0; i < check_count; i++) {
         const check_routine *f = &check_table[i];
         if (f->ours) fprintf(stderr, "port check total: %08x %s %lu %lu %lu %lu %lu %llu\n", f->address, f->name, f->calls,
@@ -1078,6 +1081,30 @@ static void report(void) {
     }
     fprintf(stderr, "port check unmarked: %lu\n", unmarked);
     if (move_frames) fprintf(stderr, "port check moves: up to %lu of %lu, %lu left\n", next_move, move_count, moves_left);
+}
+
+static unsigned long number(const char *name) {
+    const char *text = getenv(name);
+    return text ? strtoul(text, NULL, 0) : 0;
+}
+
+__attribute__((constructor)) static void set_up(void) {
+    const char *how = getenv("PORT_CHECK"), *only = getenv("PORT_CHECK_ONLY");
+    if (!how) return;
+    random_rounds = number("PORT_CHECK_RANDOM");
+    probe_frames = number("PORT_CHECK_PROBE");
+    move_frames = number("PORT_CHECK_MOVES");
+    next_move = number("PORT_CHECK_FIRST_MOVE");
+    checking = 1;
+    atexit(report);                                /* a run that stops at a saved state leaves with exit */
+    memset(check_seen, 2, sizeof check_seen);
+    for (uint32_t i = 0; i < check_count; i++) {
+        char address[16];
+        snprintf(address, sizeof address, "%08x", check_table[i].address);
+        if (!check_table[i].ours || (only && *only && !strstr(only, address))) continue;
+        check_table[i].mode = strcmp(how, "check") ? PLAY : CHECK;
+        for (unsigned b = 0; b < check_table[i].block_count; b++) check_seen[check_table[i].blocks[b] - GAME_START] = 0;
+    }
 }
 
 /* The headless runner leaves with _Exit, which skips atexit: the linker sends it here first. */

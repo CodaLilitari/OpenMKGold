@@ -9,7 +9,6 @@
 
 /* ---- first or second ------------------------------------------------------------------------------------- */
 
-#define sides_swapped GLOBAL(uint32_t, 0x8C31632Cu)    /* the first one stands to the right on the screen */
 
 ref of_player(ref first, ref second) { spend(ROUTINE); return AR0 = AR6 == fighter_1 ? first : second; }
 PORT(8c0a8280, 24) { of_player(c->r[4], c->r[5]); }
@@ -291,7 +290,6 @@ void test_opponent_at_edge(void) {
 PORT(8c137460, 72) { (void)c; test_opponent_at_edge(); }
 
 /* If he is further out than the opponent, and nearer to the edge than R2, both move away from it a little. */
-#define arena_radius GLOBAL(float, 0x8C3161F8u)
 #define MOVE_IN 0x8C09CE80u
 void both_move_in(void) { spend(ROUTINE); process_start(MOVE_IN, 20); }
 PORT(8c09ce60, 8000) { (void)c; both_move_in(); }
@@ -539,7 +537,7 @@ void turn_to_opponent(void) {
 PORT(8c139ee0, 72) { (void)c; turn_to_opponent(); }
 
 /* The opponent is put where he is, turned the same way. */
-static void opponent_to_him(void) {
+void opponent_to_him(void) {
     spend(ROUTINE);
     AR4 = SELF->opponent;
     struct object *to = OBJECT(AR4);
@@ -839,7 +837,7 @@ void empty_run_meter(void) {
 PORT(8c138280, 72) { (void)c; empty_run_meter(); }
 void empty_whole_run_meter(void) { spend(ROUTINE); F0 = 1.0f; R1 = 40; empty_run_meter(); }
 PORT(8c138380, 100) { (void)c; empty_whole_run_meter(); }
-PORT(8c138360, 200) { spend(ROUTINE); opponent_calls(c, 0x8C138380u); }
+PORT(8c138360, 100000) { spend(ROUTINE); opponent_calls(c, 0x8C138380u); }
 
 /* ---- the end of a move, and of a round -------------------------------------------------------------------------------------- */
 
@@ -1101,13 +1099,14 @@ PORT(8c136ba0, 100) {                               /* does the player hold up? 
     set_flag(CARRY, (R1 & R0) != 0);
 }
 PORT(8c136380, 24) { (void)c; spend(ROUTINE); R0 = game_phase; if (R0 != 2) R0 = game_phase = 11; }
-PORT(8c1362e0, 110000) {
+void finish_music(kr_ctx *c) {
     spend(ROUTINE);
     camera_does(18, 0x8C136340u);
     R2 = 60;
     play_numbered(c);
     if (!LEAVE) R0 = finish_timer = 4095;
 }
+PORT(8c1362e0, 110000) { finish_music(c); }
 PORT(8c136340, 100) { spend(ROUTINE); port_call(c, 0x8C0A5520u); if (!LEAVE) wait_forever(); }
 
 /* A blow that only makes the opponent stagger: he gets R4 and AR4 to work with. */
@@ -1120,7 +1119,7 @@ PORT(8c138020, 62000) {
     EDIT(struct process, AR0)->r4 = R4;
     EDIT(struct process, AR0)->ar4 = AR4;
 }
-PORT(8c1380a0, 1000) {                             /* he does nothing any more */
+PORT(8c1380a0, 100000) {                             /* he does nothing any more */
     spend(ROUTINE);
     for_opponent(c, 0x8C138100u);
     if (LEAVE) return;

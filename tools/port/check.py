@@ -7,6 +7,7 @@ import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import time
 
+import finish
 from program import ADDRESS_OF, BASE, FP, ROOT, Program
 from registers import Registers
 import table
@@ -25,7 +27,7 @@ import check_startup  # noqa: E402
 HERE = Path(__file__).resolve().parent
 KATANA = ROOT / "katana-recomp"
 LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c"}
-NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do
+NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do (but see ON_OBJECTS)
 ANGLES = {0x8C08EF80, 0x8C08F000}
 BEGIN_SCRIPT = 0x8C0DC920
 LEAVE = 0x8C2F3074
@@ -55,7 +57,7 @@ ON_OBJECTS = {
     0x8C12FDA0: "R0=n", 0x8C12FE60: "R0=n", 0x8C130040: "R0=n", 0x8C130080: "R0=n", 0x8C1300E0: "", 0x8C1301E0: "",
     0x8C130200: "", 0x8C130280: "", 0x8C130380: "", 0x8C1303A0: "", 0x8C136440: "AR6=o R0=n", 0x8C136A80: "AR7=f",
     0x8C13DC40: "AR7=f R0=n", 0x8C150DA0: "", 0x8C150E80: "R0=n", 0x8C150FE0: "AR0=p R0=n",
-    0x8C08B9E0: "", 0x8C08BAA0: "", 0x8C08BB00: "", 0x8C093000: "AR7=f", 0x8C095260: "",
+    0x8C08B9E0: "", 0x8C08BAA0: "", 0x8C08BB00: "", 0x8C093000: "AR7=f", 0x8C095260: "", 0x8C09ADE0: "r4=v", 0x8C09AEE0: "r4=v",
 }
 # What a button starts, in the phases that the cases press nothing in.
 PRESSED = """1520 15c0 15e0 1600 1680 18e0 1920 1960 1980 1a00 1a40 1a80 1b20 1b60 1b80 1c00 1c40 1c80 1cc0 1d80 1da0 1e20 1e60
@@ -195,7 +197,8 @@ def generate(program, boot, work):
     out, done = work / "generated", work / "generated.key"
     parts = [tables] + [ROOT / "native" / f"{n}-us-v1.006.csv" for n in LIBRARIES]
     parts += sorted((KATANA / "recomp").rglob("*.py"))
-    key = hashlib.sha256(b"blocks 10" + b"".join(p.read_bytes() for p in parts)).hexdigest()
+    marks = INTO_THE_ORIGINALS + inspect.getsource(mark_blocks)     # what goes into them besides the game
+    key = hashlib.sha256(marks.encode() + b"".join(p.read_bytes() for p in parts)).hexdigest()
     if out.is_dir() and done.is_file() and done.read_text() == key:
         return out
     command = [sys.executable, "-B", KATANA / "tools/recompile.py", boot, "--out", out, "--base", hex(BASE)]
@@ -264,7 +267,7 @@ def wrappers(program, registers, work):
                 word = (ADDRESS_OF[name] & 0xFFF) // 4
                 keep[word // 32] |= 1 << word % 32
             returns = bool(registers.readers(a, "r0")) | bool(registers.readers(a, "fr0")) << 1
-            given = "angles" if a in ANGLES else "numbers" if ported[a] in NUMBERS else ON_OBJECTS.get(a)
+            given = "angles" if a in ANGLES else ON_OBJECTS.get(a, "numbers" if ported[a] in NUMBERS else None)
         words = ", ".join(f"0x{k:x}u" for k in keep)
         rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
                     + ("0" if given is None else f'"{given}"')
@@ -341,7 +344,9 @@ def run_cases(runner, boot, tracks, cases, settings):
         result = subprocess.run([str(runner), str(boot), hex(BASE)], capture_output=True, env=env)
         log = result.stderr.decode("utf-8", "replace")
         if result.returncode:
-            raise RuntimeError(f"{case}: the runner exited {result.returncode}\n{log[-2000:]}")
+            whole = logs / f"{case}-failed.txt"
+            whole.write_text(log, encoding="utf-8")
+            raise RuntimeError(f"{case}: the runner exited {result.returncode}. All it said is in {whole}\n{log[-2000:]}")
         kept.with_suffix(".part").write_text(log, encoding="utf-8")
         os.replace(kept.with_suffix(".part"), kept)
         return case, log
@@ -393,6 +398,7 @@ def main(command, argv):
     parser.add_argument("--random", type=int, default=20000, help="calls with random input for each routine that takes numbers")
     parser.add_argument("--probe", type=int, default=100, help="frames between calls on the running game's objects (0: none)")
     parser.add_argument("--moves", type=int, default=0, help="frames for each of the moves that fighters make on trial (0: none)")
+    parser.add_argument("--fatalities", default="", metavar="NAMES", help="play these characters' finishing moves too, whole; or all")
     parser.add_argument("--unseen", action="store_true", help="list what no comparison reached: blocks+instructions, jumps>")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     args = parser.parse_args(argv)
@@ -416,19 +422,28 @@ def main(command, argv):
     notes = [line for line in add_up(logs)[1] if "random input" not in line]
     played = run_cases(runner, args.boot, args.tracks, cases,
                        {**settings, "PORT_CHECK_PROBE": str(args.probe), "PORT_CHECK_MOVES": str(args.moves)})
+    other_ends = []
+    if args.fatalities:
+        whole, other_ends, shifted = finish.play_all(runner, args.boot, args.tracks, work, finish.names_of(args.fatalities), settings)
+        played.update(whole)
+        print(f"{len(whole)} fatalities played by the original and by the port: "
+              f"{'the same memory at the end of each' if not other_ends else 'NOT the same'}. "
+              f"With C all the time, as in play, {shifted} of them ended a frame earlier or later.", flush=True)
     totals, more, unmarked = add_up(played)
-    notes += more
+    notes += other_ends + more
     if args.only:
         totals = {a: t for a, t in totals.items() if f"{a:08x}" in args.only.lower()}
 
     for line in notes[:40]:
         print(line)
     longest = {address: cycles for address, cycles, _ in table.ported()}
+    late = 0                                       # a routine that takes longer than it says can keep an interrupt waiting
     for address, t in sorted(totals.items()):
         if t.wrong or t.other_time:
             print(f"{address:08x} {t.name}: {t.compared} calls compared, {t.wrong} differences, {t.other_time} took other cycles")
         if t.longest > longest[address]:
             print(f"{address:08x} {t.name}: took {t.longest} cycles; its PORT line says {longest[address]}")
+            late += 1
     code, jumps, missing = what_ran(json.loads((work / "blocks.json").read_text()), [*logs.values(), *played.values()], totals)
     for address, rest in missing.items() if args.unseen else ():
         print(f"{address:08x} {totals[address].name}: {sum(length for _, length in rest)} instructions never compared:",
@@ -444,4 +459,4 @@ def main(command, argv):
           f"{sum(t.other_time for t in totals.values())}. Unmarked writes: {unmarked}. Not compared because an interrupt "
           f"came in between: {sum(t.interrupted for t in totals.values())}. "
           f"Never compared: {' '.join(unseen) or 'none'}. ({time.time() - started:.0f} s)")
-    return 1 if wrong or unmarked or any(t.other_time for t in totals.values()) else 0
+    return 1 if wrong or other_ends or unmarked or late or any(t.other_time for t in totals.values()) else 0

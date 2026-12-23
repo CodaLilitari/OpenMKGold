@@ -11,7 +11,6 @@
 enum { PROCESSES = 64, GUARD = 0x12345678, ENDED = -1 };
 
 #define SLOTS      0x8C30CF6Cu
-#define live_count GLOBAL(int32_t, 0x8C30CF68u)
 #define run_list   GLOBAL(uint32_t, 0x8C31546Cu)   /* address of the first to run */
 
 static const struct process *process_at(uint32_t address) { return port_view(address); }
@@ -230,11 +229,12 @@ void process_start_as_this(uint32_t routine) {      /* with the running one's id
     R2 = SELF->id;
     process_create(routine);
 }
-void process_kill_id(uint32_t id) {                /* every one that has it */
+void process_kill_like(uint32_t id, uint32_t mask) {       /* every one whose id has these bits */
     R0 = id;
-    R1 = 0xFFFFFFFFu;
+    R1 = mask;
     through(process_kill_all);
 }
+void process_kill_id(uint32_t id) { process_kill_like(id, 0xFFFFFFFFu); }
 
 /* ---- the running process's stack ----------------------------------------------------------------- */
 
@@ -270,7 +270,8 @@ PORT(8c0889c0, 36000) { (void)c; process_kill_all(); }
 PORT(8c150a60, 7924) { process_start(c->r[4], c->r[5]); }
 PORT(8c150aa0, 7924) { (void)c; spend(ROUTINE); process_create(AR2); }
 PORT(8c150ac0, 1924) { (void)c; through(process_find); }
-PORT(8c150ae0, 648)  { (void)c; through(process_kill); }
+void process_stop(void) { through(process_kill); }
+PORT(8c150ae0, 648)  { (void)c; process_stop(); }
 PORT(8c150b00, 2448) { (void)c; process_find_id(R0); }
 PORT(8c150b20, 2424) { (void)c; through(process_find_exact); }
 PORT(8c150b40, 72)   { (void)c; spend(ROUTINE); through(process_end_self); }
@@ -290,6 +291,48 @@ void process_look_for(uint32_t id) {
     R1 = r1;
 }
 PORT(8c065a20, 1950) { process_look_for(c->r[4]); }
+/* From the process AR0 on, one with the id R0 that belongs to the object AR6: carry, or zero and AR0 is 0. */
+static void process_find_own(void) {
+    spend(ROUTINE);
+    for (uint32_t at = ADDRESS(AR0); at; at = process_at(at)->next) {
+        if (process_at(at)->running) {
+            AR0 = REF(at);
+            R2 = process_at(at)->id;
+            if (R2 == R0 && process_at(at)->ar6 == AR6) {
+                FLAGS = (FLAGS | CARRY) & ~(uint32_t)ZERO;
+                return;
+            }
+        }
+        if (process_at(at)->next) spend(35);
+    }
+    AR0 = 0;
+    FLAGS = (FLAGS & ~(uint32_t)CARRY) | ZERO;
+}
+PORT(8c088720, 2400) { (void)c; process_find_own(); }
+PORT(8c150c40, 2448) { (void)c; R0 = R1 & R0; through(process_find_own); }
+void process_kill_own(uint32_t id) {
+    spend(ROUTINE);
+    ref ar0 = AR0;
+    R2 = id;
+    process_find_id(id);
+    while (!(FLAGS & ZERO)) {
+        if (EDIT(struct process, AR0)->ar6 == AR6) {
+            AR2 = AR0;
+            through(process_kill);
+            spend(35);
+            process_find_id(id);
+            continue;
+        }
+        set_flag(ZERO, !AR0);
+        if (!AR0) break;
+        R1 = 0xFFFFFFFFu;
+        R0 = id;
+        through(process_find_own);
+        if (!(FLAGS & ZERO)) spend(51);
+    }
+    AR0 = ar0;
+}
+PORT(8c150c80, 40000) { (void)c; process_kill_own(R0); }
 /* Ends every process with an id. */
 void process_kill_all_of(uint32_t id) {
     spend(ROUTINE);

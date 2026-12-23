@@ -6,15 +6,14 @@
  */
 #include "mkg_game.h"
 
-enum { BLOOD = 194, FLASH = 114 };                 /* kinds of objects */
-#define blood_is_on GLOBAL(int8_t, 0x8C3369A5u)    /* a player can turn it off */
+enum { FLASH = 114 };                              /* a kind of object */
 #define GRAVITY     0.0035000001080334187f
 
 /* ---- drops ---------------------------------------------------------------------------------------------- */
 
 /* About the length of (x, y). Such a sum takes the longer side times 0.96 and the shorter times 0.4, but the original
  * never looks which one is longer. */
-static float about_length(float x, float y) {
+float about_length(float x, float y) {
     spend(ROUTINE);
     if (0.0f > x) x = -x;
     if (0.0f > y) y = -y;
@@ -38,7 +37,7 @@ static void drop_land(ref drop) {
 }
 
 /* A drop with a process of its own. */
-PORT(8c073760, 900) {
+PORT(8c073760, 6000) {
     (void)c;
     spend(ROUTINE);
     struct object *o = OBJECT(AR6);
@@ -70,7 +69,7 @@ PORT(8c073760, 900) {
 }
 
 /* A drop that moves as it is drawn: AR0 is its part and AR1 the motion. It goes when it gets too near to the camera. */
-static void drop_draw(void) {
+void drop_draw(void) {
     spend(ROUTINE);
     if (paused_by) return;
     uint32_t ar6 = AR6, r3 = R3;
@@ -91,7 +90,7 @@ static void drop_draw(void) {
     R3 = r3;
     AR6 = ar6;
 }
-PORT(8c073da0, 3000) { (void)c; drop_draw(); }
+PORT(8c073da0, 18100) { (void)c; drop_draw(); }
 
 /* Drops from object AR4 towards the camera. */
 PORT(8c073f60, 60000) {
@@ -187,7 +186,7 @@ static void splash_begin(void) {
 }
 PORT(8c072cc0, 8100) { (void)c; splash_begin(); }
 
-static void splash_with(uint32_t numbers) {
+void splash_with(uint32_t numbers) {
     spend(ROUTINE);
     R0 = HALVED(numbers);
     splash_begin();
@@ -258,7 +257,7 @@ PORT(8c072de0, 60000) {
 
 /* A flash on the fighter AR4, two pictures of it upside down to each other. It goes off away from the other fighter.
  * Zero is set if there was no room. */
-static void flash_begin(kr_ctx *c) {
+void flash_begin(kr_ctx *c) {
     spend(ROUTINE);
     if (!object_from_script(c, 0x000C274Fu)) return;
     AR6 = AR0;

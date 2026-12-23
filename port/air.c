@@ -367,7 +367,7 @@ static void next_try(kr_ctx *c, uint32_t frame, uint32_t blow, uint32_t then) {
 }
 static void falls_from_him(kr_ctx *c) { spend(ROUTINE); stack_push(0x8C1008C0u); wait_to_land(c); }
 PORT(8c100880, 100) { falls_from_him(c); }
-PORT(8c1008c0, 120000) {
+PORT(8c1008c0, 300000) {
     spend(ROUTINE);
     if (step_now()) {
         move_over(c);
