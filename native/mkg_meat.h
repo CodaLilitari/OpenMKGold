@@ -45,15 +45,21 @@ static void meat_shared(kr_ctx *c) {
 }
 
 /* Return the next distinct appearance in retail order. 0,1,2,1 and
- * 0,1,0,3 both have three looks. Sektor's two are used by both robots.
+ * 0,1,0,3 both have three looks. Smoke uses all four colors.
  * Zero means all remaining entries duplicate an earlier outfit. */
 static unsigned meat_next_outfit(kr_ctx *c, unsigned cell, unsigned current) {
     if (!cell || cell > 20 + SMOKE_SLOT || current > 3) return 0;
-    if (cell > 20 + HIDDEN_COUNT) return current == 0 ? 1 : 0;
+    if (cell == 20 + SMOKE_SLOT) return (current + 1) & 3u;
+    if (cell == 20 + EXTRA_SLOT) return (current & 1u) ^ 1u;
     unsigned id = cell > 20 ? hidden_defs[cell - 21].fighter_id : kr_read8(c, 0x8c3371f8u + cell - 1);
     if (id > 22) return 0;
     uint32_t row = 0x8c32ce78u + 4 * id;
-    for (unsigned i = current + 1; i < 4; ++i) {
+    /* The cursor can carry index 2 or 3 over from a different tile.
+     * Continue from the first occurrence of the outfit now visible. */
+    unsigned first = 0;
+    while (first < current && kr_read8(c, row + first) != kr_read8(c, row + current))
+        ++first;
+    for (unsigned i = first + 1; i < 4; ++i) {
         unsigned j = 0;
         while (j < i && kr_read8(c, row + j) != kr_read8(c, row + i))
             ++j;

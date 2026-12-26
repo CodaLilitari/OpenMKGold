@@ -32,10 +32,14 @@ static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
     /* Blank regions below the tower art. Replicate a one-pixel border
      * so the stock filter can never sample a neighboring portrait. */
     static const unsigned tile_x[] = {0, 360, 424};
-    /* There is one climbing player. Both gray forms share a private tile. */
+    /* There is one climbing player. Reuse the same two tiles for either shade. */
     uint32_t src[58 * 58];
     for (unsigned i = 0; i < 3; ++i) {
-        unsigned portrait = i == 1 && human_smoke(c, player) ? HUMAN_PORTRAIT : HIDDEN_COUNT + i;
+        unsigned portrait = HIDDEN_COUNT + i;
+        if (i) portrait += robot_color(player) & 2u;
+        else if (mkg_robot_id(player) == 4 && robot_color(player)) portrait = ICE_PORTRAIT;
+        if (i == 1 && human_smoke(c, player))
+            portrait = robot_color(player) ? HUMAN_ALT_PORTRAIT : HUMAN_PORTRAIT;
         if (!meat || i || !meat_tile(src)) read_portrait(kr_ram + (pixels & 0xffffffu), portrait, src);
         for (unsigned y = 0; y < 60; ++y) {
             unsigned sy = y == 0 ? 0 : y == 59 ? 57 : y - 1;
@@ -82,7 +86,7 @@ static void robot_ladder_player(kr_ctx *c)
     if (!meat && !cyber_player(c, p)) return;
     uint32_t geo = robot_ladder_geo(c);
     unsigned smoke = !meat && mkg_robot_id(p) == 0;
-    unsigned i = smoke ? 1u + !!rs.purple[p] : 0u;
+    unsigned i = smoke ? 1u + (human_smoke(c, p) ? 0u : robot_color(p) & 1u) : 0u;
     uint32_t g = geo + LADDER_GEO_BYTES + i * LADDER_STRIDE;
     uint32_t original = smoke ? 0x579adcu : 0x579b5cu;
     if (meat) {

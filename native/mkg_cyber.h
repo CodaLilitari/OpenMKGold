@@ -27,6 +27,28 @@ static uint32_t mkg_robot_id(unsigned p) {
     return UINT32_MAX;
 }
 
+/* Save the requested colors, never a result that depends on lock order.
+ * Smoke's low bit picks the family, his second bit picks the shade.
+ * Cyber Sub-Zero has one pair of blues. */
+static int robot_pair(unsigned slot) {
+    return slot >= EXTRA_SLOT && slot <= SMOKE_SLOT && row5_count() == SMOKE_SLOT &&
+           rs.locked_hidden[0] == slot && rs.locked_hidden[1] == slot &&
+           !rs.human[0] && !rs.human[1] && !meat_locked(0) && !meat_locked(1);
+}
+
+static unsigned matched_color(unsigned slot, unsigned p, int shared) {
+    unsigned shade = slot == SMOKE_SLOT && !rs.human[p] ? 2u : 1u;
+    unsigned color = rs.robot_color[p] & (2 * shade - 1u);
+    if (p && shared && color == rs.robot_color[0]) color ^= shade;
+    return color;
+}
+
+static unsigned robot_color(unsigned p) {
+    unsigned slot = rs.locked_hidden[p];
+    int shared = rs.human[p] ? rs.human[1 - p] : robot_pair(slot);
+    return matched_color(slot, p, shared);
+}
+
 static int mkg_cyber_selected(unsigned p) {
     return mkg_robot_id(p) != UINT32_MAX;
 }
@@ -73,14 +95,34 @@ static uint16_t cyber_vs_blue(uint16_t v) {
     return (uint16_t)((v & 0x8000u) | (base << 10) | ((base + (r - base) * 2 / 5) << 5) | r);
 }
 
+/* In battle the two Sektor suits already supply different reds.
+ * The single portrait needs a cooler highlight for the alternate blue. */
+static uint16_t ice_highlight(uint16_t v) {
+    unsigned r = (v >> 10) & 31, g = (v >> 5) & 31, b = v & 31;
+    if (b <= r + 1 || b <= g + 1) return v;
+    return (uint16_t)(v + ((b - g) / 2 << 5));
+}
+
 /* Map either cyborg's warm armor panels, keeping the original metal,
  * shadows and visor. The palette is fixed at confirmation per player. */
-static uint16_t smoke_palette(uint16_t v, int purple, int portrait) {
+static uint16_t smoke_palette(uint16_t v, unsigned color, int portrait) {
     unsigned r = (v >> 10) & 31, g = (v >> 5) & 31, b = v & 31;
     if (r <= b + 1 || g > r + 2) return v;
     /* Charcoal with a cold steel edge, across all three resolutions. */
     unsigned hi = (r * 3 + b) / 7;
-    if (purple) {
+    if (color == 2) {
+        /* Silver keeps the steel hue with a brighter midtone. */
+        unsigned steel = (3 * r + b) / 4;
+        return (uint16_t)((v & 0x8000u) | (steel << 10) | (steel << 5) | (steel + (r - steel) / 3));
+    }
+    if (color == 3) {
+        /* Brighter violet, distinct from the dark indigo even in shadow. */
+        unsigned red = (11 * r + 3 * b) / 16;
+        unsigned green = (7 * r + 4 * b) / 16;
+        unsigned blue = (15 * r + b) / 16;
+        return (uint16_t)((v & 0x8000u) | (red << 10) | (green << 5) | blue);
+    }
+    if (color == 1) {
         /* MK3-style indigo rather than saturated magenta. The cold blue
          * channel carries the highlights on the ridges of the armor. */
         unsigned red = portrait ? (6 * r + 3 * b) / 16 : (7 * r + 4 * b) / 16;
@@ -100,6 +142,16 @@ static uint16_t human_gray(uint16_t v) {
     return (uint16_t)((v & 0x8000u) | y * 0x421u);
 }
 
+/* The alternate masked suit also has silver gloves and legs. The
+ * shared face art has only the tunic to show which suit was picked. */
+static uint16_t human_portrait_gray(uint16_t v, int silver) {
+    uint16_t gray = human_gray(v);
+    if (!silver || gray == v) return gray;
+    unsigned y = gray & 31;
+    y += y * (31 - y) / 36;
+    return (uint16_t)((v & 0x8000u) | y * 0x421u);
+}
+
 /* Blend clean skin on either side of the painted stripe, above and
  * below the eye. All coordinates refer to the original disc pages. */
 static uint16_t human_skin(uint16_t v, uint16_t a, uint16_t b, unsigned x, unsigned width) {
@@ -111,12 +163,12 @@ static uint16_t human_skin(uint16_t v, uint16_t a, uint16_t b, unsigned x, unsig
     return (uint16_t)out;
 }
 
-static uint16_t human_portrait_pixel(const uint8_t *pix, unsigned x, unsigned y, uint16_t v) {
+static uint16_t human_portrait_pixel(const uint8_t *pix, unsigned x, unsigned y, uint16_t v, int silver) {
     if (x > 152 && x < 159 && ((y >= 334 && y <= 337) || (y >= 345 && y <= 350))) {
         const uint8_t *row = pix + 2 * (512 * y + 152);
         v = human_skin(v, row[0] | (row[1] << 8), row[14] | (row[15] << 8), x - 152, 7);
     }
-    return human_gray(v);
+    return human_portrait_gray(v, silver);
 }
 
 static void human_face(kr_ctx *c, uint32_t buf, int vs, int alternate) {
@@ -152,11 +204,15 @@ static void human_face(kr_ctx *c, uint32_t buf, int vs, int alternate) {
  * copies this key into the page table before calling the texture upload.
  * The descriptor itself must be back to normal before the opponent loads. */
 enum { CYBER_KEY = 0x4000, SMOKE_KEY = 0x4100, PURPLE_KEY = 0x4200, HUMAN_KEY = 0x4300,
+       SILVER_KEY = 0x4500, VIOLET_KEY = 0x4600, ICE_KEY = 0x4700, /* 4400 belongs to Meat */
+       HUMAN_ALT_KEY = 0x4800,
        SZ_MAIN = 20, SZ_MASKED_ALT = 22, SE_MAIN = 61, SE_ALT = 62, VS_SZ = 74, VS_CY = 89, VS_SE = 90 };
 
 static unsigned robot_key(unsigned p) {
-    return mkg_robot_id(p) == 4 ? CYBER_KEY : rs.human[p] ? HUMAN_KEY :
-           rs.purple[p] ? PURPLE_KEY : SMOKE_KEY;
+    static const unsigned colors[] = {SMOKE_KEY, PURPLE_KEY, SILVER_KEY, VIOLET_KEY};
+    if (mkg_robot_id(p) == 4) return robot_color(p) ? ICE_KEY : CYBER_KEY;
+    if (rs.human[p]) return robot_color(p) ? HUMAN_ALT_KEY : HUMAN_KEY;
+    return colors[robot_color(p)];
 }
 
 static void cyber_load_tagged(kr_ctx *c, kr_fn fn, uint32_t descriptor, unsigned key, unsigned p) {
@@ -182,7 +238,7 @@ void mkg_cyber_upload(kr_ctx *c) {
             (key == (MEAT_VS_KEY | MEAT_VS_SC) || key == (MEAT_VS_KEY | MEAT_VS_SE))) {
             meat_vs_upload(c, buf);
         }
-        int human = tag == HUMAN_KEY;
+        int human = tag == HUMAN_KEY || tag == HUMAN_ALT_KEY;
         int body = page < 8 && (human ? (key == (tag | SZ_MAIN) || key == (tag | SZ_MASKED_ALT))
                                      : (key == (tag | SE_MAIN) || key == (tag | SE_ALT)));
         int vs = page >= 8 && (human ? key == (tag | VS_SZ)
@@ -190,13 +246,15 @@ void mkg_cyber_upload(kr_ctx *c) {
         if (getenv("MKG_CYBER_TRACE"))
             fprintf(stderr, "[cyber] texture page %u key %x body %d vs %d\n", page, key, body, vs);
         if (body || vs) {
+            unsigned color = robot_color(p);
             if (human) human_face(c, buf, vs, key == (tag | SZ_MASKED_ALT));
             for (unsigned i = 0; i < 512u * 256u; ++i) {
                 uint32_t ptr = buf + 2 * i;
                 uint16_t v = kr_read16(c, ptr);
-                uint16_t out = human ? human_gray(v) :
-                               tag == CYBER_KEY ? (vs ? cyber_vs_blue(v) : cyber_blue(v))
-                                               : smoke_palette(v, tag == PURPLE_KEY, vs);
+                uint16_t out = human ? human_portrait_gray(v, vs && tag == HUMAN_ALT_KEY) :
+                               tag == ICE_KEY ? (vs ? ice_highlight(cyber_vs_blue(v)) : cyber_blue(v)) :
+                               tag == CYBER_KEY ? (vs ? cyber_vs_blue(v) : cyber_blue(v)) :
+                               smoke_palette(v, color, vs);
                 kr_write16(c, ptr, out);
             }
         }
@@ -228,10 +286,10 @@ static void cyber_model(kr_ctx *c, kr_fn fn, enum cyber_call mode) {
          * Avoid sharing live part trees with a stock Sub-Zero or mirror. */
         appearance = 0x8c32c7b8u;
         separate = 1;
-        variant = 0;
-        if (human_smoke(c, other)) variant = p * 2;
-        else if (!cyber_player(c, other) && kr_read32(c, RAM_P1_FIGHTER + 8 * other) == 4 &&
-                 kr_read32(c, 0x8c315474u + 4 * other) == 0) variant = 2;
+        variant = 2 * robot_color(p);
+        if (!cyber_player(c, other) && kr_read32(c, RAM_P1_FIGHTER + 8 * other) == 4 &&
+            kr_read32(c, RAM_P1_COSTUME + 4 * other) == variant)
+            variant ^= 2u;
     } else if (cyber_player(c, other) && !human_smoke(c, other)) { separate = 1; variant = p; }
     uint32_t row = 0x8c32c6f8u + mkg_robot_id(p) * 48;
     uint32_t saved[12];
@@ -240,22 +298,94 @@ static void cyber_model(kr_ctx *c, kr_fn fn, enum cyber_call mode) {
         saved[i] = kr_read32(c, row + 4 * i);
         kr_write32(c, row + 4 * i, kr_read32(c, appearance + 4 * src));
     }
-    if (mode == CYBER_LOAD && human) {
-        cyber_load_tagged(c, fn, variant ? 0x8c2f2598u : 0x8c2f2570u,
-                          variant ? SZ_MASKED_ALT : SZ_MAIN, p);
-    } else if (mode == CYBER_LOAD) {
-        /* The engine may choose the alternate costume inside the load call. */
-        uint16_t alt = kr_read16(c, 0x8c2f28c2u);
-        if (alt == SE_ALT) kr_write16(c, 0x8c2f28c2u, robot_key(p) | SE_ALT);
-        cyber_load_tagged(c, fn, 0x8c2f28a4u, SE_MAIN, p);
-        if (alt == SE_ALT) kr_write16(c, 0x8c2f28c2u, alt);
+    if (mode == CYBER_LOAD) {
+        /* Keep separate live models when sharing Sektor or Sub-Zero.
+         * Only the first word of the record selects the file. Direct it
+         * to the chosen suit for the duration of this load. The other
+         * words, including the live model, belong to this side. */
+        unsigned suit = human ? 2 * robot_color(p) : robot_color(p);
+        uint32_t record = (human ? 0x8c55b6c0u : 0x8c55d2e0u) + 12 * variant;
+        uint32_t base = human ? 0x8c2f2570u : 0x8c2f28a4u;
+        uint32_t descriptor = base + 20 * variant;
+        int swap = separate && (human || mkg_robot_id(p) == 4) && variant != suit &&
+                   kr_read32(c, record) == descriptor;
+        if (swap) kr_write32(c, record, base + 20 * suit);
+        if (human) {
+            cyber_load_tagged(c, fn, base + 20 * suit, suit ? SZ_MASKED_ALT : SZ_MAIN, p);
+        } else {
+            uint16_t alt = kr_read16(c, 0x8c2f28c2u);
+            if (alt == SE_ALT) kr_write16(c, 0x8c2f28c2u, robot_key(p) | SE_ALT);
+            cyber_load_tagged(c, fn, base, SE_MAIN, p);
+            if (alt == SE_ALT) kr_write16(c, 0x8c2f28c2u, alt);
+        }
+        if (swap) kr_write32(c, record, descriptor);
     } else {
         fn(c);
     }
     for (unsigned i = 0; i < 12; ++i) kr_write32(c, row + 4 * i, saved[i]);
 }
 
-void mkg_cyber_load(kr_ctx *c)    { cyber_model(c, f_8c1328e0, CYBER_LOAD); }
+/* Teams share a costume counter per side. Keep the stock tie-breaker
+ * if even one opposing pair would have identical suits. Otherwise it
+ * can replace e.g. Raiden's third outfit when the other team wears 0. */
+static int teams_distinct(kr_ctx *c, unsigned p, unsigned a, unsigned b) {
+    if (p > 3 || ((a ^ b) & 1u)) return 0;
+    unsigned active = RAM_P1_FIGHTER + 8 * (p & 1u) + 4 * (p >> 1);
+    if (kr_read32(c, active) != kr_read32(c, 0x8c2f3130u)) return 0;
+    int overlap = 0;
+    for (unsigned i = 0; i < 2; ++i) {
+        unsigned id = kr_read32(c, RAM_P1_FIGHTER + 4 * i);
+        for (unsigned j = 0; j < 2; ++j) {
+            if (id != kr_read32(c, RAM_P2_FIGHTER + 4 * j)) continue;
+            if (id > 22) return 0;
+            overlap = 1;
+            /* The new fighters resolve their own shades. A partner can
+             * still be wearing the ordinary version of the same ID. */
+            if ((!i && cyber_player(c, 0)) || (!j && cyber_player(c, 1))) continue;
+            uint32_t row = 0x8c32ce78u + 4 * id;
+            if (kr_read8(c, row + a) == kr_read8(c, row + b)) return 0;
+        }
+    }
+    return overlap;
+}
+
+/* 8C132956..29EA flips P2's low bit on equal parity. When the looks
+ * are already separate, present opposite parity on the inactive side
+ * during this synchronous call. At 8C1329EA the loader reads only the
+ * active side to determine its appearance. */
+static int distinct_outfits(kr_ctx *c, unsigned p) {
+    if (!meat_enabled() || !kr_read8(c, 0x8c33620cu)) return 0;
+    unsigned a = kr_read32(c, RAM_P1_COSTUME), b = kr_read32(c, RAM_P1_COSTUME + 4);
+    if (a > 3 || b > 3) return 0;
+    if (kr_read32(c, 0x8c21f044u) == 1) return teams_distinct(c, p, a, b);
+    if (p > 1) return 0;
+    unsigned id = kr_read32(c, RAM_P1_FIGHTER);
+    if (id > 22 || id != kr_read32(c, RAM_P2_FIGHTER) || id != kr_read32(c, 0x8c2f3130u))
+        return 0;
+    if (robot_pair(SMOKE_SLOT)) {
+        unsigned selected = robot_color(1);
+        if (b != selected) kr_write32(c, RAM_P1_COSTUME + 4, selected);
+        b = selected;
+        return !((a ^ b) & 1u);
+    }
+    if ((a ^ b) & 1u) return 0;
+    if (meat_locked(0) != meat_locked(1) || mkg_robot_id(0) != mkg_robot_id(1) ||
+        human_smoke(c, 0) != human_smoke(c, 1)) return 1;
+    uint32_t row = 0x8c32ce78u + 4 * id;
+    return !cyber_player(c, 0) && kr_read8(c, row + a) != kr_read8(c, row + b);
+}
+
+void mkg_cyber_load(kr_ctx *c) {
+    unsigned p = kr_read32(c, 0x8c2f3134u);
+    if (!distinct_outfits(c, p)) {
+        cyber_model(c, f_8c1328e0, CYBER_LOAD);
+        return;
+    }
+    uint32_t addr = RAM_P1_COSTUME + 4 * (1 - (p & 1u)), saved = kr_read32(c, addr);
+    kr_write32(c, addr, saved ^ 1u);
+    cyber_model(c, f_8c1328e0, CYBER_LOAD);
+    kr_write32(c, addr, saved);
+}
 void mkg_cyber_reload(kr_ctx *c)  { cyber_model(c, f_8c132b20, CYBER_LOAD); }
 void mkg_cyber_body(kr_ctx *c)    { cyber_model(c, f_8c133a80, CYBER_BODY); }
 void mkg_cyber_parts(kr_ctx *c)   { cyber_model(c, f_8c133c80, CYBER_PARTS); }
@@ -268,10 +398,11 @@ static int cyber_vs_cyrax(kr_ctx *c, unsigned p) {
            kr_read32(c, RAM_P1_FIGHTER + 8 * (1 - p)) == 22;
 }
 
-/* A VS appearance has one live GEO pointer at +4. When the other side
- * is stock Sub-Zero, borrow the unused Sektor frame for the gray copy.
- * The loader reads the file descriptor from the first word of the frame. */
+/* A VS appearance has one live GEO pointer at +4. Borrow the unused
+ * Sektor frame if Sub-Zero or the other Human Smoke needs the first
+ * copy. Otherwise both portraits show the last texture loaded. */
 static int human_vs_separate(kr_ctx *c, unsigned p) {
+    if (p && human_smoke(c, 0)) return 1;
     return kr_read32(c, RAM_P1_FIGHTER + 8 * (1 - p)) == 4 && !cyber_player(c, 1 - p);
 }
 

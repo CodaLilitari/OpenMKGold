@@ -356,7 +356,7 @@ static void check_all_victims(int network) {
 #ifndef MKG_EXTRA_FIGHTER
             for (unsigned variant = 0; variant < 4; ++variant) {
                 rs.locked_hidden[p] = variant == 0 ? EXTRA_SLOT : SMOKE_SLOT;
-                rs.purple[p] = variant == 2;
+                rs.robot_color[p] = variant == 2;
                 rs.human[p] = variant == 3;
                 kr_write32(&c, RAM_P1_FIGHTER + 8 * p, variant == 0 ? 4 : 0);
                 mkg_cyber_particle_spawn(&c);
@@ -422,29 +422,95 @@ void f_8c155b40(kr_ctx *c) {
     kr_write32(c, 0x8c004084, 0);
 }
 
+/* One retail task turns the shared portrait. Either player can arrive
+ * second, with a different starting color, or leave before it lands. */
+static void check_shared_turn(unsigned p) {
+    kr_ctx c = {0};
+    memset(&rs, 0, sizeof rs);
+    uint32_t counter = RAM_P1_COSTUME + 4 * p;
+    uint32_t other = RAM_P1_COSTUME + 4 * (1 - p);
+    for (unsigned side = 0; side < 2; ++side) {
+        kr_write32(&c, RAM_P1_SLOT + 4 * side, 16);
+        kr_write32(&c, RAM_P1_STATE + 4 * side, 0);
+        kr_write32(&c, RAM_P1_HIDMODE + 4 * side, 0);
+        rs.hidden_slot[side] = SMOKE_SLOT;
+    }
+    kr_write32(&c, 0x8c2f3120, 0x1000);
+    kr_write32(&c, 0x8c2f3104, 0x1000);
+    kr_write32(&c, 0x8c004008, 0x8c155b40);
+    kr_write32(&c, 0x8c00400c, 0x239 - p);
+    kr_write32(&c, 0x8c2f3138, 0x239 - p);
+    kr_write32(&c, 0x8c2f3128, 1);
+    kr_write32(&c, 0x8c2f3100, 0);
+    share_turn(&c, p);
+    assert(!rs.cursor[p].flip_slot); /* A regular confirm. */
+    kr_write32(&c, 0x8c2f3100, p ? 32 : 4);
+    classic = 1;
+    share_turn(&c, p);
+    classic = 0;
+    assert(!rs.cursor[p].flip_slot);
+    kr_write32(&c, RAM_P1_HIDMODE + 4 * p, 1);
+    rs.hidden_slot[p] = 0;
+    share_turn(&c, p);
+    assert(!rs.cursor[p].flip_slot);
+    rs.hidden_slot[p] = SMOKE_SLOT;
+    share_turn(&c, p);
+    assert(rs.cursor[p].flip_slot == (SHARED_TURN | 25));
+    finish_shared_turn(&c, p, 0);
+    kr_write32(&c, RAM_P1_HIDMODE + 4 * p, 0);
+    for (unsigned before = 0; before < 5; ++before) {
+        kr_write32(&c, counter, before & 3);
+        kr_write32(&c, other, 0);
+        kr_write32(&c, 0x8c004084, 3);
+        if (p) mkg_roster_p2_tick(&c);
+        else mkg_roster_p1_tick(&c);
+        assert(rs.cursor[p].flip_slot == (SHARED_TURN | 25));
+        assert(kr_read32(&c, counter) == (before & 3));
+        mkg_roster_flip(&c);
+        unsigned after = before < 3 ? before + 1 : 0;
+        assert(!rs.cursor[p].flip_slot && kr_read32(&c, other) == 1);
+        assert(kr_read32(&c, counter) == after && rs.robot_color[p] == after);
+        assert(rs.meat[p] == (before == 3 ? 25 : 0));
+    }
+    share_turn(&c, p);
+    finish_shared_turn(&c, p, 0);
+    assert(!rs.cursor[p].flip_slot && !kr_read32(&c, counter));
+    share_turn(&c, p);
+    rs.hidden_slot[p] = 1;
+    finish_shared_turn(&c, p, 1);
+    assert(!rs.cursor[p].flip_slot && !kr_read32(&c, counter));
+    kr_write32(&c, 0x8c2f3128, 0);
+    kr_write32(&c, 0x8c2f3100, 0);
+    kr_write32(&c, other, 0);
+    memset(&rs, 0, sizeof rs);
+}
+
 static void check_smoke_preview(unsigned p) {
     kr_ctx c = {0};
     memset(&rs, 0, sizeof rs);
-    human_tex = 3;
-    purple_tex = 2;
+    portrait_tex[SMOKE_PORTRAIT] = 1;
+    portrait_tex[SMOKE_PORTRAIT + 1] = 2;
+    portrait_tex[HUMAN_PORTRAIT] = 3;
+    portrait_tex[SMOKE_PORTRAIT + 2] = 4;
+    portrait_tex[SMOKE_PORTRAIT + 3] = 5;
     rs.hidden_slot[p] = rs.locked_hidden[p] = SMOKE_SLOT;
     rs.human[p] = 1;
-    assert(smoke_preview(1) == 3);
+    assert(robot_tile(SMOKE_SLOT) == 3);
     rs.hidden_slot[1 - p] = SMOKE_SLOT;
-    assert(smoke_preview(1) == 1);
+    assert(robot_tile(SMOKE_SLOT) == 1);
     kr_write32(&c, 0x8c2f3120, 0x1000);
     kr_write32(&c, 0x8c00400c, 0x238u + 1 - p);
     kr_write32(&c, 0x8c004084, 3);
     rs.cursor[1 - p].flip_slot = SMOKE_SLOT;
     mkg_roster_flip(&c);
-    assert(!rs.cursor[1 - p].flip_slot && smoke_preview(1) == 2);
+    assert(!rs.cursor[1 - p].flip_slot && robot_tile(SMOKE_SLOT) == 2);
     rs.human[p] = 0;
-    rs.purple[p] = 1;
-    rs.purple[1 - p] = 0;
-    assert(smoke_preview(1) == 1);
+    rs.robot_color[p] = 1;
+    rs.robot_color[1 - p] = 0;
+    assert(robot_tile(SMOKE_SLOT) == 1);
     rs.hidden_slot[1 - p] = 0;
-    assert(smoke_preview(1) == 2);
-    human_tex = purple_tex = 0;
+    assert(robot_tile(SMOKE_SLOT) == 2);
+    for (unsigned i = SMOKE_PORTRAIT; i <= HUMAN_PORTRAIT; ++i) portrait_tex[i] = 0;
 }
 
 /* A valid mechanical cue must take the same guest path on both peers even
@@ -496,12 +562,12 @@ static void check_human_smoke(unsigned p) {
     assert(!rs.red_blood);
     kr_write32(&c, 0x8c2f307cu, ~run_bit);
     mkg_roster_frame_tick(&c);
-    kr_write32(&c, RAM_P1_COSTUME + 4 * p, 1); /* Human overrides the alternate. */
+    kr_write32(&c, RAM_P1_COSTUME + 4 * p, 1); /* Flip to the other masked suit. */
     kr_write32(&c, 0x8c2f3078u, ~block_bit);
     mkg_roster_frame_tick(&c);
     confirm(&c);
-    assert(human_smoke(&c, p) && !rs.purple[p] && !rs.human[other]);
-    assert(kr_read32(&c, hid) == 1 && mkg_robot_id(p) == 0 && robot_key(p) == HUMAN_KEY);
+    assert(human_smoke(&c, p) && rs.robot_color[p] == 1 && !rs.human[other]);
+    assert(kr_read32(&c, hid) == 1 && mkg_robot_id(p) == 0 && robot_key(p) == HUMAN_ALT_KEY);
     kr_write32(&c, 0x8c2f307cu, ~0u);
     kr_write32(&c, 0x8c2f3078u, ~0u);
     mkg_roster_frame_tick(&c);
@@ -552,7 +618,7 @@ static void check_human_smoke(unsigned p) {
         kr_write32(&c, 0x8c2f3078u, missing == 1 ? block_bit : ~block_bit);
         kr_write32(&c, 0x8c2f307cu, missing == 2 ? run_bit : ~run_bit);
         confirm(&c);
-        assert(!rs.human[p] && !rs.purple[p]);
+        assert(!rs.human[p] && !rs.robot_color[p]);
     }
     kr_write32(&c, hid, 0);
     kr_write32(&c, 0x8c2f3078u, ~0u);
@@ -602,20 +668,22 @@ static void check_pair(unsigned smoke, unsigned costume) {
     kr_write32(&c, RAM_P1_COSTUME + 4 * smoke, costume);
     kr_write32(&c, RAM_P1_COSTUME + 4 * (1 - smoke), 1);
     mkg_roster_frame_tick(&c);
-    assert(rs.purple[smoke] == (costume & 1u) && !rs.purple[1-smoke]);
+    assert(rs.robot_color[smoke] == costume && rs.robot_color[1-smoke] == 1);
     mkg_roster_p1_confirm(&c);
     mkg_roster_p2_confirm(&c);
     assert(mkg_robot_id(smoke) == 0 && mkg_robot_id(1-smoke) == 4);
     assert(cyber_player(&c, 0) && cyber_player(&c, 1));
     char json[512];
     mkg_roster_agent_state(&c, json, sizeof json);
-    assert(strstr(json, "\"cyber_sub_zero\"") &&
-           strstr(json, costume & 1u ? "\"smoke_purple\"" : "\"smoke\""));
+    static const char *const names[] = {
+        "\"smoke\"", "\"smoke_purple\"", "\"smoke_silver\"", "\"smoke_violet\""
+    };
+    assert(strstr(json, "\"cyber_sub_zero\"") && strstr(json, names[costume]));
     kr_write32(&c, RAM_P1_STATE, 1);
     kr_write32(&c, RAM_P2_STATE, 1);
     kr_write32(&c, RAM_P1_COSTUME + 4 * smoke, costume ^ 1u);
     mkg_roster_frame_tick(&c);
-    assert(rs.purple[smoke] == (costume & 1u) && !rs.purple[1-smoke]);
+    assert(rs.robot_color[smoke] == costume && rs.robot_color[1-smoke] == 1);
     assert(!handle_dir(&c, smoke, 3));
     kr_write32(&c, RAM_P1_STATE, 0);
     kr_write32(&c, RAM_P2_STATE, 0);
@@ -972,7 +1040,7 @@ static void check_launcher(kr_ctx *c, unsigned p) {
     kr_write32(c, RAM_P1_FIGHTER + 8*p, 0);
     rs.locked_hidden[p] = SMOKE_SLOT;
     for (int purple = 0; purple <= 1; ++purple) {
-        rs.purple[p] = purple;
+        rs.robot_color[p] = purple;
         launcher_frame(c, body, 0xe314cdbdu, 12, MOVING);
         launcher_frame(c, body, 0xe314cdbdu, 30, OPEN);
         launcher_frame(c, body, 0xe314cdbdu, 60, OPEN);
@@ -1093,7 +1161,7 @@ static void check_specials(unsigned p) {
         unsigned id = form >= 4 ? 4 : 0;
         rs.locked_hidden[p] = smoke ? SMOKE_SLOT : cyber ? EXTRA_SLOT : 0;
         rs.human[p] = form == 3;
-        rs.purple[p] = form == 2;
+        rs.robot_color[p] = form == 2;
 #ifdef MKG_EXTRA_FIGHTER
         smoke = cyber = 0;
 #endif
@@ -1171,6 +1239,8 @@ static void check_meat(void) {
             assert(meat_next_outfit(&c, 1, 0) == 1);
             assert(meat_next_outfit(&c, 1, 1) == (row ? last : 0));
             assert(!meat_next_outfit(&c, 1, last));
+            assert(meat_next_outfit(&c, 1, 2) == (row == 1 ? 0 : 1));
+            assert(meat_next_outfit(&c, 1, 3) == (row == 1 ? 2 : 0));
             kr_write32(&c, counter, (last + 1) & 3);
             meat_flip_done(&c, p, last);
 #ifdef MKG_EXTRA_FIGHTER
@@ -1187,7 +1257,11 @@ static void check_meat(void) {
 #ifdef MKG_EXTRA_FIGHTER
         assert(!meat_cell(&c, p));
 #else
-        assert(meat_cell(&c, p) == 25 && !meat_next_outfit(&c, 25, 1));
+        assert(meat_cell(&c, p) == 25);
+        for (unsigned i = 0; i < 4; ++i) {
+            assert(meat_next_outfit(&c, 25, i) == ((i + 1) & 3));
+            assert(meat_next_outfit(&c, 24, i) == !(i & 1));
+        }
 #endif
         for (unsigned mode = 0; mode < 2; ++mode) {
             classic = mode == 0;
@@ -1203,9 +1277,12 @@ static void check_meat(void) {
 #ifndef MKG_EXTRA_FIGHTER
         for (unsigned earned = 0; earned < 2; ++earned) {
             kr_write32(&c, flag, earned);
-            kr_write32(&c, counter, 2);
-            meat_flip_done(&c, p, 1);
-            assert(rs.meat[p] == 25);
+            for (unsigned i = 0; i < 4; ++i) {
+                kr_write32(&c, counter, (i + 1) & 3);
+                meat_flip_done(&c, p, i);
+                assert(kr_read32(&c, counter) == ((i + 1) & 3));
+                assert(rs.meat[p] == (i == 3 ? 25 : 0));
+            }
             meat_confirm(&c, p);
             assert(meat_locked(p) && !meat_locked(1 - p));
             assert(kr_read32(&c, flag) == 1 && !oil_victim(&c, p, 20));
@@ -1214,8 +1291,8 @@ static void check_meat(void) {
             assert(kr_read32(&c, flag) == earned && !rs.meat[p]);
         }
         kr_write32(&c, flag, 0);
-        kr_write32(&c, counter, 2);
-        meat_flip_done(&c, p, 1);
+        kr_write32(&c, counter, 0);
+        meat_flip_done(&c, p, 3);
         assert(handle_dir(&c, p, 3) && !rs.meat[p]);
         meat_confirm(&c, p);
         assert(!kr_read32(&c, flag));
@@ -1238,7 +1315,8 @@ static void check_online_meat(int bonus) {
         kr_write32(&c, RAM_P1_SLOT + p * 4, bonus ? (p ? 16 : 20) : 1);
         kr_write32(&c, RAM_P1_HIDMODE + p * 4, 0);
         kr_write32(&c, RAM_P1_MEAT + p * 4, 0);
-        kr_write32(&c, RAM_P1_COSTUME + p * 4, 2);
+        unsigned last = slot == SMOKE_SLOT ? 3 : 1;
+        kr_write32(&c, RAM_P1_COSTUME + p * 4, (last + 1) & 3);
         if (bonus) move(&c, p, 1, slot);
         else {
             kr_write8(&c, 0x8c3371f8u, 20);
@@ -1246,7 +1324,7 @@ static void check_online_meat(int bonus) {
                 kr_write8(&c, 0x8c32ce78u + 4 * ids[p] + i, i & 1);
             rs.hidden_slot[p] = slot;
         }
-        meat_flip_done(&c, p, 1);
+        meat_flip_done(&c, p, last);
         if (p) mkg_roster_p2_confirm(&c);
         else mkg_roster_p1_confirm(&c);
         if (bonus) assert(cyber_player(&c, p) && mkg_robot_id(p) == ids[p]);
@@ -1327,7 +1405,7 @@ static void check_ladder(void) {
     for (unsigned i = 0; i < 3; ++i) {
         uint32_t original = (i ? 0x579adcu : 0x579b5cu) >> 2;
         kr_write32(&c, 0x8c33619cu, i ? 0 : 1);
-        rs.purple[1] = i == 2;
+        rs.robot_color[1] = i == 2;
         kr_write32(&c, slot, original);
         c.pr = 0x8c0eb2a0u; /* CPU tower. */
         mkg_cyber_hud_name(&c);
@@ -1341,7 +1419,7 @@ static void check_ladder(void) {
     assert(kr_read32(&c, slot) == 0x579b5cu >> 2);
     online = 0;
     rs.human[1] = 1;
-    rs.purple[1] = 0;
+    rs.robot_color[1] = 0;
     uint32_t blue = pix + 2 * (317 * 512 + 125);
     kr_write16(&c, blue, 0x801f);
     robot_ladder_upload(&c, pix);
@@ -1693,6 +1771,302 @@ static void check_arcade(void) {
     memset(kr_ram, 0, 1u << 24);
 }
 
+/* Model only the stock loader's equal-parity rule. Verify the active
+ * appearance seen inside the hook and both sides after it returns. */
+static unsigned loaded_costume[2];
+void f_8c1328e0(kr_ctx *c) {
+    unsigned p = kr_read32(c, 0x8c2f3134u);
+    assert(p < 2);
+    unsigned a = kr_read32(c, RAM_P1_COSTUME), b = kr_read32(c, RAM_P1_COSTUME + 4);
+    if (kr_read32(c, RAM_P1_FIGHTER) == kr_read32(c, RAM_P2_FIGHTER) && !((a ^ b) & 1u))
+        kr_write32(c, RAM_P1_COSTUME + 4, b ^ 1u);
+    loaded_costume[p] = kr_read32(c, RAM_P1_COSTUME + 4 * p);
+}
+
+static void load_pair(kr_ctx *c, unsigned a, unsigned b, unsigned expected) {
+    kr_write32(c, RAM_P1_COSTUME, a);
+    kr_write32(c, RAM_P1_COSTUME + 4, b);
+    kr_write8(c, 0x8c33620cu, 1);
+    for (unsigned p = 0; p < 2; ++p) {
+        kr_write32(c, 0x8c2f3130u, kr_read32(c, RAM_P1_FIGHTER + 8 * p));
+        kr_write32(c, 0x8c2f3134u, p);
+        mkg_cyber_load(c);
+        assert(kr_read32(c, RAM_P1_COSTUME) == a);
+        assert(kr_read32(c, RAM_P1_COSTUME + 4) == expected);
+    }
+    assert(loaded_costume[0] == a && loaded_costume[1] == expected);
+    kr_write8(c, 0x8c33620cu, 0);
+}
+
+/* Both three-outfit row types have two distinct choices of the same parity.
+ * Repeated appearances remain ties. Classic and modules retain stock behavior. */
+static void check_retail_pairs(void) {
+    kr_ctx c = {0};
+    memset(&rs, 0, sizeof rs);
+    kr_write32(&c, RAM_P1_FIGHTER, 1);
+    kr_write32(&c, RAM_P2_FIGHTER, 1);
+    uint32_t row = 0x8c32ce78u + 4;
+    for (unsigned third = 2; third <= 3; ++third) {
+        for (unsigned i = 0; i < 4; ++i) kr_write8(&c, row + i, i == third ? i : i & 1u);
+        for (unsigned a = 0; a < 4; ++a) {
+            for (unsigned b = 0; b < 4; ++b) {
+                int clash = kr_read8(&c, row + a) == kr_read8(&c, row + b);
+                load_pair(&c, a, b, meat_enabled() ? b ^ (unsigned)clash : b ^ !((a ^ b) & 1u));
+            }
+        }
+    }
+    classic = 1;
+    load_pair(&c, 1, 3, 2);
+    classic = 0;
+    kr_write32(&c, 0x8c21f044u, 1);
+    kr_write32(&c, RAM_P1_FIGHTER + 4, 12);
+    kr_write32(&c, RAM_P2_FIGHTER + 4, 11);
+    load_pair(&c, 1, 3, meat_enabled() ? 3 : 2);
+    load_pair(&c, 3, 3, 2);
+    for (unsigned p = 2; p < 4; ++p) {
+        kr_write32(&c, 0x8c2f3130u, p == 2 ? 12 : 11);
+        assert(teams_distinct(&c, p, 1, 3));
+    }
+    /* Two identical partners share a second, genuinely duplicated look. */
+    kr_write32(&c, RAM_P2_FIGHTER + 4, 12);
+    for (unsigned i = 0; i < 4; ++i) kr_write8(&c, 0x8c32ce78u + 4 * 12 + i, i & 1);
+    load_pair(&c, 1, 3, 2);
+    kr_write32(&c, 0x8c21f044u, 0);
+}
+
+#ifndef MKG_EXTRA_FIGHTER
+/* The texture descriptor follows the requested blue, even when Sektor
+ * or another robot occupies the model record that normally supplies it. */
+static unsigned expected_suit;
+static void inspect_suit(kr_ctx *c) {
+    uint32_t record = kr_read32(c, 0x8c32c7b8u);
+    assert(record == 0x8c55d2e0u || record == 0x8c55d2ecu);
+    uint32_t file = kr_read32(c, record);
+    assert(file == 0x8c2f28a4u + 20 * expected_suit);
+    assert(kr_read16(c, file + 10) == (expected_suit ? ICE_KEY | SE_ALT : CYBER_KEY | SE_MAIN));
+}
+
+static void check_blue_pairs(void) {
+    kr_ctx c = {0};
+    for (unsigned i = 0; i < 2; ++i) {
+        uint32_t record = 0x8c55d2e0u + 12 * i, file = 0x8c2f28a4u + 20 * i;
+        kr_write32(&c, 0x8c32cb18u + 12 * i, record);
+        kr_write32(&c, record, file);
+        kr_write16(&c, file + 10, SE_MAIN + i);
+    }
+    for (unsigned p = 0; p < 2; ++p) {
+        for (unsigned enemy = 0; enemy < 3; ++enemy) {
+            for (unsigned a = 0; a < 2; ++a) {
+                for (unsigned b = 0; b < 2; ++b) {
+                    memset(&rs, 0, sizeof rs);
+                    rs.hidden_slot[p] = EXTRA_SLOT;
+                    rs.hidden_slot[1-p] = enemy == 0 ? EXTRA_SLOT : enemy == 1 ? SMOKE_SLOT : 3;
+                    kr_write32(&c, RAM_P1_FIGHTER + 8 * p, 4);
+                    kr_write32(&c, RAM_P1_FIGHTER + 8 * (1-p), enemy == 0 ? 4 : enemy == 1 ? 0 : 22);
+                    kr_write32(&c, RAM_P1_COSTUME + 4 * p, a);
+                    kr_write32(&c, RAM_P1_COSTUME + 4 * (1-p), b);
+                    lock_outfit(&c, p);
+                    lock_outfit(&c, 1-p);
+                    expected_suit = a ^ (p && !enemy && a == b);
+                    assert(robot_color(p) == expected_suit);
+                    kr_write32(&c, 0x8c2f3134u, p);
+                    kr_write32(&c, 0x8c2f3130u, 4);
+                    cyber_model(&c, inspect_suit, CYBER_LOAD);
+                    for (unsigned i = 0; i < 2; ++i) {
+                        uint32_t file = 0x8c2f28a4u + 20 * i;
+                        assert(kr_read32(&c, 0x8c55d2e0u + 12 * i) == file);
+                        assert(kr_read16(&c, file + 10) == SE_MAIN + i);
+                    }
+                }
+            }
+        }
+    }
+    memset(&rs, 0, sizeof rs);
+}
+
+static void inspect_masked_suit(kr_ctx *c) {
+    uint32_t record = kr_read32(c, 0x8c32c6f8u);
+    assert(record == 0x8c55b6c0u || record == 0x8c55b6d8u);
+    uint32_t file = kr_read32(c, record);
+    assert(file == 0x8c2f2570u + 40 * expected_suit);
+    assert(kr_read16(c, file + 10) ==
+           (expected_suit ? HUMAN_ALT_KEY | SZ_MASKED_ALT : HUMAN_KEY | SZ_MAIN));
+}
+
+static void check_masked_pairs(void) {
+    kr_ctx c = {0};
+    for (unsigned i = 0; i < 2; ++i) {
+        uint32_t record = 0x8c55b6c0u + 24 * i, file = 0x8c2f2570u + 40 * i;
+        kr_write32(&c, 0x8c32c7b8u + 24 * i, record);
+        kr_write32(&c, record, file);
+        kr_write16(&c, file + 10, i ? SZ_MASKED_ALT : SZ_MAIN);
+        kr_write32(&c, RAM_P1_HIDMODE + 4 * i, 1);
+    }
+    kr_write32(&c, 0x8c2f3078u, 0);
+    kr_write32(&c, 0x8c2f307cu, 0);
+    for (unsigned p = 0; p < 2; ++p) {
+        for (unsigned mirror = 0; mirror < 2; ++mirror) {
+            for (unsigned a = 0; a < 2; ++a) {
+                for (unsigned b = 0; b < 2; ++b) {
+                    memset(&rs, 0, sizeof rs);
+                    rs.hidden_slot[p] = SMOKE_SLOT;
+                    rs.hidden_slot[1-p] = mirror ? SMOKE_SLOT : 0;
+                    kr_write32(&c, RAM_P1_FIGHTER + 8 * p, 0);
+                    kr_write32(&c, RAM_P1_FIGHTER + 8 * (1-p), mirror ? 0 : 4);
+                    kr_write32(&c, RAM_P1_COSTUME + 4 * p, a);
+                    kr_write32(&c, RAM_P1_COSTUME + 4 * (1-p), mirror ? b : 2 * b);
+                    lock_outfit(&c, p);
+                    lock_outfit(&c, 1-p);
+                    expected_suit = a ^ (p && mirror && a == b);
+                    assert(human_smoke(&c, p) && robot_color(p) == expected_suit);
+                    /* Two shades of the same face need two live VS records. */
+                    assert(human_vs_separate(&c, p) == (!mirror || p == 1));
+                    kr_write32(&c, 0x8c2f3134u, p);
+                    kr_write32(&c, 0x8c2f3130u, 0);
+                    cyber_model(&c, inspect_masked_suit, CYBER_LOAD);
+                    for (unsigned i = 0; i < 2; ++i) {
+                        uint32_t file = 0x8c2f2570u + 40 * i;
+                        assert(kr_read32(&c, 0x8c55b6c0u + 24 * i) == file);
+                        assert(kr_read16(&c, file + 10) == (i ? SZ_MASKED_ALT : SZ_MAIN));
+                    }
+                }
+            }
+        }
+    }
+    kr_write32(&c, 0x8c2f3078u, ~0u);
+    kr_write32(&c, 0x8c2f307cu, ~0u);
+    kr_write32(&c, RAM_P1_HIDMODE, 0);
+    kr_write32(&c, RAM_P2_HIDMODE, 0);
+    memset(&rs, 0, sizeof rs);
+}
+
+static void check_smoke_pairs(void) {
+    kr_ctx c = {0};
+    static const unsigned keys[] = {SMOKE_KEY, PURPLE_KEY, SILVER_KEY, VIOLET_KEY};
+    kr_write32(&c, RAM_P1_HIDMODE, 0);
+    kr_write32(&c, RAM_P2_HIDMODE, 0);
+    kr_write32(&c, RAM_P1_FIGHTER, 0);
+    kr_write32(&c, RAM_P2_FIGHTER, 0);
+    for (unsigned i = 0; i < 4; ++i) portrait_tex[SMOKE_PORTRAIT + i] = 100 + i;
+    for (unsigned first = 0; first < 2; ++first) {
+        for (unsigned a = 0; a < 4; ++a) {
+            for (unsigned b = 0; b < 4; ++b) {
+                memset(&rs, 0, sizeof rs);
+                kr_write32(&c, RAM_P1_COSTUME, a);
+                kr_write32(&c, RAM_P1_COSTUME + 4, b);
+                rs.hidden_slot[0] = rs.hidden_slot[1] = SMOKE_SLOT;
+                rs.robot_color[0] = a;
+                rs.robot_color[1] = b;
+                unsigned out = a == b ? b ^ 2u : b;
+                assert(robot_shared(SMOKE_SLOT) && robot_preview(SMOKE_SLOT, 0) == 100 + a && robot_preview(SMOKE_SLOT, 1) == 100 + out);
+                lock_outfit(&c, first);
+                assert(robot_color(first) == (first ? b : a));
+                lock_outfit(&c, 1 - first);
+                assert(robot_color(0) == a && robot_color(1) == out);
+                assert(robot_key(0) == keys[a] && robot_key(1) == keys[out]);
+                assert(smoke_palette(0xfc00, a, 0) != smoke_palette(0xfc00, out, 0));
+                assert(smoke_palette(0xffe0, a, 1) != smoke_palette(0xffe0, out, 1));
+                load_pair(&c, a, b, out);
+                assert(rs.robot_color[0] == a && rs.robot_color[1] == b);
+                assert(robot_color(1) == out);
+            }
+        }
+    }
+    for (unsigned i = 0; i < 4; ++i) portrait_tex[SMOKE_PORTRAIT + i] = 0;
+    /* Smoke, Scorpion and Human Smoke share a moveset ID, not a costume. */
+    rs.human[0] = 1;
+    assert(!robot_pair(SMOKE_SLOT) && robot_color(1) == 3);
+    load_pair(&c, 1, 3, 3);
+    rs.human[0] = 0;
+    rs.meat[0] = MEAT_LOCK | 25;
+    assert(!robot_pair(SMOKE_SLOT) && robot_color(1) == 3);
+    load_pair(&c, 0, 0, 0);
+    rs.meat[0] = 0;
+    rs.locked_hidden[0] = 0;
+    assert(!robot_pair(SMOKE_SLOT) && robot_color(1) == 3);
+    load_pair(&c, 3, 3, 3);
+    /* Same internal ID, different fighters in 2 on 2. A genuine
+     * match between the second partners still takes priority. */
+    kr_write32(&c, 0x8c21f044u, 1);
+    kr_write32(&c, RAM_P1_FIGHTER + 4, 19);
+    kr_write32(&c, RAM_P2_FIGHTER + 4, 21);
+    for (unsigned p = 0; p < 2; ++p) {
+        rs.locked_hidden[p] = SMOKE_SLOT;
+        rs.locked_hidden[1 - p] = 0;
+        rs.robot_color[p] = 0;
+        load_pair(&c, 0, 0, 0);
+    }
+    kr_write32(&c, RAM_P2_FIGHTER + 4, 19);
+    load_pair(&c, 0, 0, 1);
+    kr_write32(&c, 0x8c21f044u, 0);
+    memset(&rs, 0, sizeof rs);
+}
+
+/* Optional check with a local US V1.006 boot file. Only read the three
+ * relevant tables. Determine distinct costumes from the appearance
+ * records independently of the selector's four-column index. */
+static void read_table(FILE *f, unsigned address, unsigned length) {
+    assert(!fseek(f, address - 0x8c010000u, SEEK_SET));
+    assert(fread(kr_ram + (address & 0xffffffu), 1, length, f) == length);
+}
+
+static void check_disc_outfits(const char *path) {
+    if (!path || !*path) return;
+    kr_ctx c = {0};
+    memset(kr_ram, 0, 1u << 24);
+    FILE *f = fopen(path, "rb");
+    assert(f);
+    read_table(f, 0x8c3371f8u, 20);
+    read_table(f, 0x8c32c6f8u, 23 * 48);
+    read_table(f, 0x8c32ce78u, 23 * 4);
+    fclose(f);
+
+    unsigned seen = 0, total = 0;
+    for (unsigned cell = 1; cell <= 23; ++cell) {
+        unsigned id = cell <= 20 ? kr_read8(&c, 0x8c3371f8u + cell - 1) : hidden_defs[cell - 21].fighter_id;
+        assert(id < 23 && !(seen & (1u << id)));
+        seen |= 1u << id;
+        const uint8_t *row = kr_ram + 0x32c6f8u + id * 48;
+        unsigned first[4], count = 0;
+        for (unsigned i = 0; i < 4; ++i) {
+            unsigned j = 0;
+            while (j < i && memcmp(row + i * 12, row + j * 12, 12)) ++j;
+            if (j == i) first[count++] = i;
+            assert(kr_read8(&c, 0x8c32ce78u + id * 4 + i) == j);
+        }
+        total += count;
+        for (online = 0; online <= 1; ++online) {
+            for (unsigned p = 0; p < 2; ++p) {
+                memset(&rs, 0, sizeof rs);
+                rs.hidden_slot[p] = cell <= 20 ? 0 : cell - 20;
+                kr_write32(&c, RAM_P1_SLOT + 4 * p, cell <= 20 ? cell : hidden_defs[cell - 21].base_slot);
+                uint32_t addr = RAM_P1_COSTUME + 4 * p;
+                kr_write32(&c, addr, 0);
+                for (unsigned i = 0; i <= count; ++i) {
+                    unsigned before = kr_read32(&c, addr);
+                    assert(before == (i < count ? first[i] : 0));
+                    assert(rs.meat[p] == (i < count ? 0 : cell));
+                    kr_write32(&c, addr, (before + 1) & 3u);
+                    meat_flip_done(&c, p, before);
+                }
+                assert(!kr_read32(&c, addr) && !rs.meat[p]);
+            }
+            kr_write32(&c, RAM_P1_FIGHTER, id);
+            kr_write32(&c, RAM_P2_FIGHTER, id);
+            for (unsigned a = 0; a < 4; ++a)
+                for (unsigned b = 0; b < 4; ++b) {
+                    unsigned expected = b ^ !memcmp(row + a * 12, row + b * 12, 12);
+                    assert(memcmp(row + a * 12, row + expected * 12, 12));
+                    load_pair(&c, a, b, expected);
+                }
+        }
+    }
+    online = 0;
+    assert(total == 57);
+    printf("US V1.006: %u outfits across 23 fighters, both sides and all mirror pairs passed\n", total);
+}
+#endif
+
 int main(void) {
     /* A first visit to select must keep earlier checkpoints and both state blocks. */
     kr_ctx c = {.resume = 1};
@@ -1719,13 +2093,13 @@ int main(void) {
     rs.particle[8] = ROBOT_BOMB;
     rs.hidden_slot[0] = SMOKE_SLOT;
     rs.locked_hidden[0] = rs.locked_hidden[1] = SMOKE_SLOT;
-    rs.human[0] = rs.purple[1] = 1;
+    rs.human[0] = rs.robot_color[1] = 1;
     assert(kr_state_checkpoint(&c, 2));
     assert(kr_state_rewind(&c, 1));
     assert(!rs.zone && !rs.hidden_slot[0] && !robot_audio.announcer.frame);
     assert(!rs.meat[1] && !rs.red_blood && !rs.particle[4] && !rs.particle[5]);
     assert(!rs.particle[6] && !rs.particle[7] && !rs.particle[8]);
-    assert(!rs.locked_hidden[0] && !rs.locked_hidden[1] && !rs.human[0] && !rs.purple[1]);
+    assert(!rs.locked_hidden[0] && !rs.locked_hidden[1] && !rs.human[0] && !rs.robot_color[1]);
     kr_state_ring(0);
     kr_ram = calloc(1, 1u << 24);
     assert(kr_ram);
@@ -1733,12 +2107,19 @@ int main(void) {
     check_arcade();
     for (int network = 0; network < 2; ++network) {
         online = network;
+        check_retail_pairs();
+#ifndef MKG_EXTRA_FIGHTER
+        check_blue_pairs();
+        check_masked_pairs();
+        check_smoke_pairs();
+#endif
         for (int p = 0; p < 2; ++p) {
 #ifdef MKG_EXTRA_FIGHTER
             check_player(p, network ? 3 : 4);
 #else
             check_player(p, 5);
             for (unsigned i = 0; i < 4; ++i) check_pair(p, i);
+            check_shared_turn(p);
             check_smoke_preview(p);
             check_human_smoke(p);
 #endif
@@ -1757,6 +2138,9 @@ int main(void) {
     check_meat_art();
     check_online_meat(0);
     check_ladder();
+#ifndef MKG_EXTRA_FIGHTER
+    check_disc_outfits(getenv("MKG_ROSTER_TEST_BOOT"));
+#endif
     free(kr_ram);
     return 0;
 }
