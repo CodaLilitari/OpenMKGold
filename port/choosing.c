@@ -70,7 +70,7 @@ enum { CHOSEN_1 = 0x8C31B628, CHOSEN_2 = 0x8C31B62C, JOINS = 0x8C31B634 };      
 RECOMPILED(frames_show, 0x8C152D40u)               /* an enhancement stands here */
 static const struct chooser *chooser(uint32_t which) {     /* AR1 */
     AR1 = the_choosers;
-    AR1 = VIEW(ref, AR1)[which];
+    AR1 = *VIEW(ref, AR1 + which);
     return CHOOSER(AR1);
 }
 static void into_world(void) { spend(ROUTINE); list_append(world_objects, AR0); }
@@ -172,7 +172,8 @@ static void frame_of(void) {
     const struct chooser *his = chooser(R0);
     int box = *VIEW(uint32_t, his->place) > CHARACTERS;
     R0 = *VIEW(uint32_t, his->is_second);
-    AR1 = his->frames[(box ? ON_BOX : ON_PORTRAIT) + (R0 ? OF_SECOND : 0) + R1];
+    uint32_t picture = (box ? ON_BOX : ON_PORTRAIT) + (R0 ? OF_SECOND : 0) + R1;
+    AR1 = *VIEW(ref, AR1 + offsetof(struct chooser, frames) / 4u + picture);
     AR0 = ar0;
 }
 PORT(8c1531e0, 24) { (void)c; frame_of(); }
@@ -181,7 +182,7 @@ PORT(8c1531e0, 24) { (void)c; frame_of(); }
 PORT(8c153440, 21000) {
     spend(ROUTINE);
     uint32_t step = step_now();
-    int first = step ? step == 2 : SELF->id == BLINKS_1;
+    int first = step ? step != 1 : SELF->id == BLINKS_1;
     if (!step) R0 = SELF->id;
     if (step) spend(first ? 67 : 57);
     AR6 = step ? AR6 ^ 1 : 0;
@@ -204,7 +205,7 @@ static int next_frame(kr_ctx *c, uint32_t which, uint32_t kind, uint32_t place) 
     object_find_kind(c, kind);
     if (LEAVE || !(FLAGS & ZERO)) return 0;
     AR0 = the_choosers;
-    AR0 = VIEW(ref, AR0)[which];
+    AR0 = *VIEW(ref, AR0 + which);
     AR1 = CHOOSER(AR0)->frames[2];
     if (!object_from_model(c) || FLAGS & ZERO) return 0;
     into_world();
@@ -371,8 +372,8 @@ static void frame_goes(kr_ctx *c, uint32_t (*next)(void), unsigned back) {
 PORT(8c153960, 400000) { frame_goes(c, above, 86); }
 PORT(8c153ca0, 400000) { frame_goes(c, below, 42); }
 PORT(8c153f80, 400000) { frame_goes(c, to_the_left, 23); }
-PORT(8c154240, 400000) { frame_goes(c, to_the_right, 23); spend(ROUTINE); }
-PORT(8c154328, 24) { (void)c; spend(ROUTINE); }    /* the end of the routine above */
+/* 8C154328 is inside the return sequence of 8C154240. There is no second call to charge here. */
+PORT(8c154240, 400000) { frame_goes(c, to_the_right, 23); }
 
 /* ---- who still chooses ------------------------------------------------------------------------------------------------------- */
 
@@ -742,7 +743,7 @@ PORT(8c155ea0, 300000) {                           /* for player AR4 */
             }
         }
     }
-    R0 = VIEW(uint32_t, AR6)[IR1];
+    R0 = *VIEW(uint32_t, AR6 + IR1);
     if (!R0) {
         is_drawn(c);
         return;
@@ -756,7 +757,7 @@ PORT(8c155ea0, 300000) {                           /* for player AR4 */
     play_at(c);
     if (LEAVE) return;
     AR1 = stack_pop();
-    AR2 = VIEW(uint32_t, AR3)[IR1];
+    AR2 = *VIEW(uint32_t, AR3 + IR1);
     registers_aside();
     process_sleep(AR2, AT_RANDOM, 1);
 }

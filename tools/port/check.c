@@ -647,6 +647,7 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'z': return arcade_word(object + 10u);                            /* the frame it shows */
     case 'k': return dice() & 1u ? arcade_word(object + 12u) : dice() % 40u;    /* its kind, or a number */
     case 'n': return 1u + dice() % 12u;
+    case 'h': return 1u + dice() % 20u;           /* a portrait on the character board */
     case 'l': return arcade_word(0x8C2F716Cu >> 2);                        /* the world's list */
     case 'c': return dice() & 0xFFFFFFu;                                   /* a colour */
     case 'v': return ((SCRATCH & 0xFFFFFFu) + 256u * (dice() & 7u)) >> 2;  /* numbers */
