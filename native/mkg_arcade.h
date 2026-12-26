@@ -155,13 +155,20 @@ void mkg_arcade_clone(kr_ctx *c) {
  * drawn first and in order. This feeds that list as 8C168F20 does, 32 bytes at
  * a time through a store queue. */
 static void arcade_send(kr_ctx *c, const uint32_t word[8]) {
+#ifdef MKG_STANDALONE
+    extern void mkg_submit(kr_ctx *, const uint32_t *, unsigned);
+    mkg_submit(c, word, 8);
+#else
     for (unsigned i = 0; i < 8; ++i) kr_write32(c, 0xe0000000u + 4 * i, word[i]);
     kr_pref(c, 0xe0000000u);
+#endif
 }
 
 static void arcade_flash(kr_ctx *c) {
+#ifndef MKG_STANDALONE
     uint32_t chip = kr_read32(c, kr_read32(c, 0x8c223d88u));
     if ((chip & 0x1f800000u) != 0x10000000u) return;   /* not the polygon input of the chip */
+#endif
     uint32_t rgb = kr_read32(c, ARCADE_FLASH + 28) >> 16, bright = kr_read32(c, ARCADE_FLASH - 40) & 255u;
     uint32_t color = 0xffu;
     for (int shift = 10; shift >= 0; shift -= 5) {
@@ -178,8 +185,10 @@ static void arcade_flash(kr_ctx *c) {
      * 2.4: at depth 1 the quad covers the one and not the other. It reaches past
      * both edges of a 16:9 picture. */
     static const float corner[4][2] = {{-300, 480}, {-300, 0}, {940, 480}, {940, 0}};
+#ifndef MKG_STANDALONE
     kr_write32(c, 0xff000038u, chip >> 24);
     kr_write32(c, 0xff00003cu, chip >> 24);
+#endif
     arcade_send(c, header);
     for (unsigned v = 0; v < 4; ++v) {
         const uint32_t vertex[8] = {v == 3 ? 0xf0000000u : 0xe0000000u, kr_f_bits(corner[v][0]),

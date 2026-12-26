@@ -54,6 +54,10 @@ def table_text():
     out = io.StringIO()
     out.write("address,function\n")
     for address, _, name in ported():
+        # The combined reference build still gives the hook first refusal. In a
+        # standalone build that hook calls the C body instead of a generated original.
+        if claimed.get(address) == "enhancements-us-v1.006.csv":
+            continue
         if address in claimed:
             raise ValueError(f"{address:08x} in {name} is already replaced by {claimed[address]}")
         out.write(f"{address:08x},port_{address:08x}\n")

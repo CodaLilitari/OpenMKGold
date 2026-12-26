@@ -2,6 +2,72 @@
 
 Andrei started OpenMKGold on 16 December 2026. Read [AGENTS.md](../AGENTS.md) before contributing, and [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. The plan is in [game-plan.md](game-plan.md).
 
+## Standalone player checkpoint, 26 December
+
+The development branch has a second player. Build it from the repository root
+after initializing the pinned submodule. The first command uses SDL3 development
+files from pkg-config. With an SDL3 prefix, add `--sdl3 PATH`. On Windows use
+a C11 compiler such as LLVM-MinGW Clang, add `--cc clang` and run the executable
+with its `.exe` suffix.
+
+```sh
+python3 -B tools/native_game.py --out ../gold-native
+../gold-native/OpenMKGold-native "/path/to/your/US-v1.006.chd"
+```
+
+Enhanced play is the default. Pass `--classic` to the player for the regular
+rules. To check a build without opening a window or installing SDL3, use a
+separate output directory. The last two arguments below request a picture on
+tick 2300.
+
+```sh
+python3 -B tools/native_game.py --headless --out ../gold-check
+../gold-check/OpenMKGold-native "/path/to/your/US-v1.006.chd" 2600 ../frame.ppm 2300
+```
+
+[The builder](../tools/native_game.py) takes no disc input. It compiles
+`port/`, `engine/`, the selected enhancements and the kit libraries. It makes
+a registry from C function names and the numeric identifiers in the scripts.
+[The player](../engine/game.c) stops on an unregistered call. There is no
+fallback to generated game code. The C routines still share a register context
+and address-based data layout, so this is an intermediate source port.
+
+The reference is US V1.006 `1ST_READ.BIN` (SHA-256
+`0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`).
+The player keeps 4,843,541 bytes from that file, beginning at file offset
+`0x16a02c`, with SHA-256
+`a67410c222758442a275e671c651c0fb50d09f9357069e971082a84815994fc5`.
+The disc remains necessary for these data, movies, sound and other assets.
+`python3 -B tools/port assets BOOT` checks the initialized script tables
+separately. Keep all game data and generated reference code outside Git.
+
+### What was checked
+
+- At port revision `64dd0809`, the reference comparison below reached
+  1,016 of 4,691 C routines in 50,888,786 calls with zero differences and
+  zero unmarked writes. Interrupts excluded 174,124 comparisons. This checks
+  the routines it reaches. It does not validate every path in the new host.
+- The Windows SDL player ran 18 scripted roster cases through the agent
+  interface. The reported selections matched the previous player. A save
+  during combat reproduced the same picture 2,860 ticks after reloading.
+- On Linux the headless player saved, loaded and erased the Classic memory
+  unit. Its saved SHA-256 was
+  `3fe0a173b42f5ab61d6d0ac6c32940966b9dfb3984b6eac9b498451608be6261`.
+  Two local peers with rollback agreed on game-state hashes over 6,000 ticks.
+  Use the same native build and mode on both ends.
+
+```sh
+python3 -B tools/port check BOOT DISC --work ../gold-reference --cc gcc --jobs 1 --random 20000 --probe 100 --moves 90
+```
+
+### Where to resume
+
+The graphical setup, updater and release workflow still target the previous
+player. Keep that build available for comparisons. Before switching releases,
+exercise the remaining routines and finishers, check online and relay play
+beyond loopback, and test the packaged player and setup on each platform.
+The older progress notes below describe the reference build.
+
 ## Why this project
 
 Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Gold, meaning the same thing he asked of OpenDemolition and OpenMKSF: the game's own code recompiled and the console's libraries replaced natively, not "a glorified emulation". Nobody had. The nearest project has chosen a reconstructed decompilation with no recompiled code and no library replacement, and a modder's announced "recomp" has no public details yet ([prior art](game-plan.md#prior-art)). Andrei asked for the same setup as his other two ports, starting with just the repository, the game plan and this handoff.

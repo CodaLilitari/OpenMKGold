@@ -27,7 +27,7 @@ import check_startup  # noqa: E402
 HERE = Path(__file__).resolve().parent
 KATANA = ROOT / "katana-recomp"
 LIBRARIES = {"files": "mkg_files.c", "backup": "mkg_backup.c", "pad": "mkg_pad.c"}
-NUMBERS = {"vectors.c"}                      # routines here only take numbers, so random ones will do (but see ON_OBJECTS)
+NUMBERS = {"vectors.c", "rotations.c"}                      # routines here only take numbers, so random ones will do (but see ON_OBJECTS)
 ANGLES = {0x8C08EF80, 0x8C08F000}
 BEGIN_SCRIPT = 0x8C0DC920
 LEAVE = 0x8C2F3074
@@ -88,11 +88,11 @@ ON_OBJECTS.update({0x8C0E4960: "AR7=f AR6=g R1=n", 0x8C0E5500: "AR7=f AR6=g R1=n
 ON_OBJECTS[0x8C08C300] = "AR5=P"
 # A frame belongs to one of two players and blinks between two pictures. The place used to look up a
 # character is a one-based portrait number. An arbitrary bit pattern here can index the SH-4 stack.
-ON_OBJECTS.update({0x8C1531E0: "R0=b R1=b", 0x8C155E20: "R3=h",
+ON_OBJECTS.update({0x8C09A960: "AR7=f AR4=n", 0x8C1531E0: "R0=b R1=b", 0x8C155E20: "R3=h",
                    0x8C155EA0: "+AR4=b", 0x8C1566A0: "+AR4=b", 0x8C1581E0: "AR0=o",
                    0x8C158580: "r4=o r5=V", 0x8C158900: "AR0=v AR1=v"})
 # The characters' costumes: an object, and which one.
-ON_OBJECTS.update({0x8C130000 + int(low, 16): "AR0=o R2=n" for low in """4080 40e0 4140 4180 41e0 4240 4280 42e0 4320 4380 43e0
+ON_OBJECTS.update({0x8C130000 + int(low, 16): "AR0=o R2=n" for low in """4000 4080 40e0 4140 4180 41e0 4240 4280 42e0 4320 4380 43e0
     4440 44a0 4500 4560 45c0 4600 4680 46c0""".split()})
 
 
@@ -199,10 +199,22 @@ def mark_blocks(out, work):
     write_if_changed(work / "blocks.json", json.dumps({**known, "written": sorted(written)}))
 
 
+# The display initializer also mounts the drive. Its call crosses from game
+# code to the file service without another game wrapper in between. Replaying
+# it as a new invocation reinitializes the same drive twice. Record its
+# arguments, return value, timing and memory writes exactly like a call out
+# from a menu or a fighter, then replay those effects on the comparison RAM.
+SERVICES = {0x8C042AAA: 0x0F}  # file service initialization, r4 through r7
+
+
+def checked_entries(program):
+    return sorted([*program.game, *SERVICES])
+
+
 def generate(program, boot, work):
     """the recompiled game with every routine of its own going through check_enter"""
     tables = work / "every-routine.csv"
-    write_if_changed(tables, "address,function\n" + "".join(f"{a:08x},check_{a:08x}\n" for a in program.game))
+    write_if_changed(tables, "address,function\n" + "".join(f"{a:08x},check_{a:08x}\n" for a in checked_entries(program)))
     out, done = work / "generated", work / "generated.key"
     parts = [tables] + [ROOT / "native" / f"{n}-us-v1.006.csv" for n in LIBRARIES]
     parts += sorted((KATANA / "recomp").rglob("*.py"))
@@ -262,7 +274,7 @@ def wrappers(program, registers, work):
     ported = {address: name for address, _, name in table.ported()}
     lines = ['#include "check.h"']
     rows = []
-    for i, a in enumerate(program.game):
+    for i, a in enumerate(checked_entries(program)):
         lines.append(f"void f_{a:08x}(kr_ctx *c); void check_{a:08x}(kr_ctx *c) {{ check_enter(c, &check_table[{i}]); }}")
         ours, keep, returns, given, known = "0", [0] * 4, 0, None, "0, 0, 0, 0"
         if a in ported:
@@ -278,9 +290,13 @@ def wrappers(program, registers, work):
             returns = bool(registers.readers(a, "r0")) | bool(registers.readers(a, "fr0")) << 1
             given = "angles" if a in ANGLES else ON_OBJECTS.get(a, "numbers" if ported[a] in NUMBERS else None)
         words = ", ".join(f"0x{k:x}u" for k in keep)
+        external = a in leave or a in SERVICES
+        arguments = SERVICES.get(a, 0)
+        if a in leave:
+            arguments = sum(1 << bit for bit in taken(registers, a))
         rows.append(f'    {{0x{a:08x}u, "{ported.get(a, "")}", f_{a:08x}, {ours}, {{{words}}}, {int(returns)}, '
                     + ("0" if given is None else f'"{given}"')
-                    + f", {int(a in leave)}, {sum(1 << bit for bit in taken(registers, a)) if a in leave else 0}"
+                    + f", {int(external)}, {arguments}"
                     + f", {int(a in begin)}, {known}"
                     + ", 0, 0, 0, 0, 0, 0, 0},")
     path = work / "wrappers.c"

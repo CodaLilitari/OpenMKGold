@@ -794,6 +794,9 @@ void check_read(uint32_t address, uint32_t stack) {
  * those wrong, nothing makes sense any more, so they stay. */
 static int is_link(uint32_t offset) {
     uint32_t at = offset >> 2, object = at - (word_at(kr_ram, POOLS) & 0xFFFFFFu), part = at - (word_at(kr_ram, 0x2F718Cu) & 0xFFFFFFu);
+    /* The steam animation is a list of tagged mesh pointers followed by a
+     * routine. A random scalar here can point at the checker's own stack. */
+    if (within(offset, 0x31BEDCu, 0x31BF3Cu)) return 1;
     if (within(offset, POOLS, POOLS_END + 4u) || within(offset, HEAP, HEAP + 8u)) return 1;
     if ((object < 200u * 33u && object % 33u < 8u) || (part < 450u * 19u && part % 19u < 7u)) return 1;
     uint32_t process = offset - 0x30CF6Cu;

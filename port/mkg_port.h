@@ -27,7 +27,8 @@ static inline const void *port_view(uint32_t address) { return kr_ram + (address
 static inline void *port_edit(uint32_t address, uint32_t bytes) {
     uint32_t first = address & 0x00FFFFFFu;
     kr_ram_pages[first >> 12] = 1;
-    kr_ram_pages[((first + bytes - 1u) & 0x00FFFFFFu) >> 12] = 1;
+    if (bytes > 4096u) kr_ram_written(first, bytes);
+    else if (bytes) kr_ram_pages[((first + bytes - 1u) & 0x00FFFFFFu) >> 12] = 1;
     return kr_ram + first;
 }
 #define VIEW(type, r) ((const type *)port_view(ADDRESS(r)))
@@ -82,7 +83,12 @@ struct pointers { ref ar[8]; };
 
 /* Virtual time, as the recompiled game counts it: 24 cycles for a routine, and for each jump back in it one for every
  * instruction it goes back over. A replacement takes the same, so the game goes on to the same cycle. */
+#ifdef MKG_STANDALONE
+/* The host owns the frame clock. Timing annotations only apply to comparisons. */
+static inline void spend(unsigned cycles) { (void)cycles; }
+#else
 static inline void spend(unsigned cycles) { kr_cycles += cycles; }
+#endif
 #define ROUTINE KR_CYCLES_PER_CALL
 
 /* The arcade's own stack grows upwards. C has no use for it, but some routines hand an address over on it. */
@@ -171,6 +177,11 @@ static inline void game_error(void) {
  * recompiled code calls for much longer work than usual: the one that walks a list, and the one that plays a sound. */
 enum { PORT_WAITS = 4000000 };
 extern int mkg_port_exact;
+#ifdef MKG_STANDALONE
+/* No generated originals are linked into the native engine. Its frame loop owns
+ * input and I/O, so neither a time check nor an interrupt can select a fallback. */
+#define PORT(address, longest) void port_##address(kr_ctx *c)
+#else
 #define PORT(address, longest) \
     void f_##address(kr_ctx *c); \
     static void port_body_##address(kr_ctx *c); \
@@ -179,5 +190,6 @@ extern int mkg_port_exact;
         else port_body_##address(c); \
     } \
     static void port_body_##address(kr_ctx *c)
+#endif
 
 #endif

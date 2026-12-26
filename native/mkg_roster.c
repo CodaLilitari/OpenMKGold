@@ -824,7 +824,7 @@ void mkg_roster_flip(kr_ctx *c) {
          * portrait object, whose word handle is in the task's object slot. */
         uint32_t h = kr_read32(c, 0x8c2f311cu);
         uint32_t obj = 0x8c000000u | ((h & 0xffffffu) << 2);
-        if (h && kr_is_ram(obj + 40) && kr_read32(c, obj + 40) == kr_read32(c, 0x8c155decu))
+        if (h && kr_is_ram(obj + 40) && kr_read32(c, obj + 40) == kr_f_bits(0.098174f))
             kr_write32(c, obj + 40, 0);
     }
     if (phase >= 3 || !kr_read32(c, task + 132)) {

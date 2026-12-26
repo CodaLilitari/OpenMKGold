@@ -3,6 +3,7 @@
 
     python3 -B tools/port table                       after a change in port/: write the replacement table and revision
     python3 -B tools/port coverage                    how much of the game's code is C now
+    python3 -B tools/port assets BOOT                 check that the boot data already contains the finished scripts
     python3 -B tools/port read BOOT ADDRESS ...       show routines as short pseudo-code, to read, never to commit
     python3 -B tools/port list BOOT LOW HIGH          the routines of a stretch: size, callers, twins, whether they are C
     python3 -B tools/port check BOOT TRACKS --work D  run the game with every C routine checked against the original
@@ -17,7 +18,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-COMMANDS = {"table": "table", "coverage": "table", "read": "read", "list": "read", "check": "check"}
+COMMANDS = {"assets": "assets", "table": "table", "coverage": "table", "read": "read", "list": "read", "check": "check"}
 
 
 def main():
