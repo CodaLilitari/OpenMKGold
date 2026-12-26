@@ -1,0 +1,15 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Mortal Kombat Gold",
+  "wikidata": "Q2598607",
+  "system": "Dreamcast",
+  "type": "recomp",
+  "original": { "region": "USA", "revision": "V1.006 (Rev 1)", "serial": "T-9701N" },
+  "project": "OpenMKGold",
+  "status": "released",
+  "targets": ["Windows", "Linux", "macOS"],
+  "toolchain": "katana-recomp",
+  "approach": "Static recompilation, with the recompiled code being replaced step by step by native C",
+  "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
+  "notes": "Local versus, online play with rollback, a larger roster and widescreen. The setup window builds it from your own disc image."
+}
