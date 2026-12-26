@@ -96,11 +96,19 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 [What changed in each release](CHANGELOG.md)
 
+## In development
+
+The [costume changes](docs/costumes.md) below are in the development build after v1.1.8. Both players can flip the same portrait together and select any of the 57 retail outfits. Gray and purple cyborg Smoke each have a second shade. If both players pick the same shade, P1 keeps it and P2 gets its partner.
+
+| Both picked charcoal | Both picked dark purple |
+| --- | --- |
+| ![P1 wears charcoal and P2 wears silver after choosing the same gray Smoke](docs/screenshots/enhanced/mirror-gray.png) | ![P1 wears dark purple and P2 wears violet after choosing the same purple Smoke](docs/screenshots/enhanced/mirror-purple.png) |
+
 ## Play online
 
 **Both players** need v1.1.7 or newer and the US V1.006 disc revision. Keep **Online & Extra Fighters** on in [setup](docs/play.md#one-time-setup). Start the game and select **Online** just below **Tournament**. Use Up and Down to move, Left and Right to change a setting, **Delete** to clear a text field and **Enter** to confirm.
 
-**Use v1.1.8 or v1.1.7 on both computers.** Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
+**Playing a release?** Use v1.1.8 or v1.1.7 on both computers. For the new costumes, use the same development build on both sides. Leave **Rollback** at `8` for a first match. This includes [the v1.1.2 fix for a crash near the main menu](docs/online.md#rollback-in-v112).
 
 ### Play directly with a friend
 
@@ -154,7 +162,7 @@ The lobby screenshots use test rooms and messages on a local server.
 - **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. **Smoke** and **Cyber Sub-Zero** occupy the outer cells both locally and [online](docs/online.md#extra-fighters). There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Turn off **Online & Extra Fighters** in setup for the original menu and grid.
 - **[Meat](docs/meat.md)** is an extra costume for all 25 portraits locally and online with **Online & Extra Fighters** enabled. Hold Start, tap Low Punch and release both. Wait for each flip to finish and repeat until the red skull appears. Press Low Punch alone to confirm. The original 20-win Group unlock still works.
 - **[Special moves](docs/local-robots.md#special-moves)** include gray-mist invisibility for both Smokes, a chest harpoon for cyborg Smoke, a freeze bomb for Cyber Sub-Zero and a teleport uppercut for both robots. All four cyborgs share Cyrax’s air throw in enhanced play. [Opening chest armor](docs/local-robots.md#chest-launchers) also appears on Cyrax’s net and bombs and Sektor’s missiles.
-- **Smoke's alternate costume** uses the standard portrait flip. Hold Start and tap Low Punch on Smoke. Release both, wait for the portrait to turn purple, then confirm. [Keyboard and gamepad instructions](docs/local-robots.md#smokes-costumes)
+- **[Costumes](docs/costumes.md)** use the standard portrait flip. Hold **Start**, tap **Low Punch**, then release both and wait for the turn to finish. Repeat to browse or press Low Punch alone to confirm. In the development build, Smoke cycles through **charcoal → dark purple → silver → violet → Meat**. Matching picks give P2 the other shade in that pair. In v1.1.8, the second flip goes straight to Meat.
 - **Options → Blood** lets you choose oil or red for cyborgs locally and online, or disable blood for everyone. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
 - **Options → Arcade Effects** turns the [arcade effects](#arcade-effects) off and on. Online, Player 1 sets this for both players after connecting.
 - [Online Kombat](#play-online) supports direct connections, relay rooms and [public lobby chat](docs/online.md#lobby-chat) with typed messages or gamepad quick replies.
@@ -220,14 +228,15 @@ The current playable build provides a reference for checking each native replace
 | SDK and middleware | In progress | Native file, save and controller support is in place. Sound, movies, graphics and system services remain. See the [library boundary](docs/library-boundary.md). |
 | Player features | In progress | Keep setup, widescreen rendering, controls, saves and rollback working through each replacement. |
 | Map the game code | In progress | All 4,884 routines are listed, and [three quarters of the code](docs/port.md#the-map) is matched with the PC or arcade Mortal Kombat 4. |
-| Replace the game code | In progress | 4,168 routines (74% of the code) are [rewritten in C](docs/port.md) and checked call by call against the original: nearly the whole fight, how the computer plays, and most of what lies between the matches. |
+| Replace the game code | In progress | The development branch has [4,270 routines in C](docs/port.md) (76.4% by size), including character selection, the title screen, most of the fight and much of the time between matches. |
 | Retire the recompiled executable | Planned | Build and run the native engine from the player's own assets without recompiled SH-4 code or a Dreamcast hardware model. |
 
 ## Verification tools
 
 - `python3 -B -m unittest discover tests` — offline unit tests (disc wrapper, VMU save parser, symbol map, native override CSVs, and local builder).
-- `python3 -B tools/port check 1ST_READ.BIN TRACKS --work FOLDER`: runs the game with every routine of [the port](docs/port.md#how-it-is-checked) compared with the original, call by call.
-- `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` — verifies all 7 deterministic baseline cases (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc` (pass `--native` for native-library runners, asserting 0 GD-ROM calls).
+- `python3 -B tools/check_costumes.py PLAYER DISC.chd` turns every portrait with both controllers and checks a mirror with P2 confirming first. Add `--fights` to load [all 57 retail looks](docs/costumes.md#how-to-verify-the-count) in 34 matches.
+- `python3 -B tools/port check 1ST_READ.BIN TRACKS --work FOLDER --jobs 1` compares calls in [the C port](docs/port.md#how-it-is-checked) with the original. Use a work folder outside this checkout.
+- `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` checks the seven reference scenarios (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`). Use `--suite nodisc` separately to check a missing disc. Add `--native` for native-library runners.
 - `python3 -B tools/check_saves.py [--native] RUNNER 1ST_READ.BIN TRACKS` — verifies VMU Save, Load, and Erase byte-for-byte against `data/saves-us-v1.006.json` (with 0 Maple storage frames under `--native`).
 - `python3 -B tools/check_play.py PLAY 1ST_READ.BIN DISC.chd` checks HD rendering, texture replacement and state reload. Add `--online` to exercise the [rollback test](docs/online.md#earlier-rollback-benchmark).
 
@@ -237,7 +246,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
-- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection and disc-based portraits, and regression tests.
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection, disc-based portraits, mirror colors, the menu port and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's; [the port](docs/port.md) of the game's code to C (`port/`, `tools/port/`) and the map of its routines
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

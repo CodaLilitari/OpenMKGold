@@ -8,25 +8,33 @@ In enhanced local and online play, the fifth row reads **Smoke · Goro · Noob S
 
 ## Smoke's costumes
 
-Highlight **Smoke** on the far left of the fifth row. The charcoal outfit is selected by default. To change it, use the usual alternate-costume input.
+Highlight **Smoke** on the far left of the fifth row. From charcoal, flip once for dark purple. Use the same input for every subsequent turn.
 
 | Input | Keyboard | Gamepad |
 | --- | --- | --- |
 | Hold Start and tap Low Punch | Hold Enter and tap J | Hold Start/Menu and tap South (A or Cross) |
-| Release both and let the portrait finish turning | Wait for purple Smoke | Wait for purple Smoke |
+| After each flip | Release both and wait for the turn to finish | Release both and wait for the turn to finish |
 | Confirm the outfit | Press J or Space | Press South |
 
-Starting in v1.1.5, Smoke cycles through **charcoal → purple → [Meat](meat.md) → charcoal**. Each player can choose a different outfit. Both cyborg portraits face the opposite way from Cyrax on the roster and the arcade ladder.
+**In the development build**, the order is **charcoal → dark purple → silver → violet → [Meat](meat.md) → charcoal**. Both players can turn a shared portrait at once. With matching picks, P2 swaps between charcoal and silver or between dark purple and violet. With different picks, each player keeps their selection. See the [costume guide](costumes.md) for every fighter.
+
+In v1.1.5 through v1.1.8 the second flip goes straight from dark purple to Meat. All cyborg Smoke portraits face the opposite way from Cyrax on the roster and arcade ladder.
 
 | Charcoal | During the flip | Purple |
 | --- | --- | --- |
 | ![Charcoal Smoke](screenshots/enhanced/smoke-gray.png) | ![Yin-yang on Smoke's cell](screenshots/enhanced/smoke-flip.png) | ![Purple Smoke](screenshots/enhanced/smoke-alt.png) |
 
+See the new [mirror pairs and arcade portraits](screenshots/enhanced/README.md#mirror-matches) for silver and violet.
+
+## Cyber Sub-Zero’s costumes
+
+In the development build, flip once on Cyber Sub-Zero at the far right of the fifth row for ice blue. The next flip shows Meat. Matching blue outfits give P2 the other blue, even if P2 locked in first.
+
 ## Cyborg blood
 
 With **Online & Extra Fighters** enabled, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
 
-- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, both outfits of cyborg Smoke and Cyber Sub-Zero bleed black oil. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
+- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, every color of cyborg Smoke and Cyber Sub-Zero bleed black oil. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
 - **Blood On  Cyborg Red** restores red blood for the cyborgs.
 - **Blood Disabled** turns off blood for everyone.
 
@@ -42,9 +50,10 @@ The game keeps the oil or red choice for the current session. VMU saves keep the
 
 1. In enhanced play, select **Hidden** on the bottom bar and release Select.
 2. Tap **Up, Right, Right** to reach cyborg Smoke at the far left of row five.
-3. Press **Block + Run** together. Use **Q + E** or **L + O** on the default keyboard profile, both shoulder buttons, or both triggers. The combination confirms the fighter by itself. If the timing is tricky, hold Run first and press Block while still holding Run.
+3. For the usual black gloves and leggings, leave the portrait as it is. **In the development build**, flip once now for silver gloves and leggings. Let the turn finish.
+4. Press **Block + Run** together. Use **Q + E** or **L + O** on the default keyboard profile, both shoulder buttons, or both triggers. The combination confirms the fighter by itself. If the timing is tricky, hold Run first and press Block while still holding Run.
 
-The portrait changes to a gray masked ninja when the choice locks. Each player can use the trick independently.
+The portrait changes to a gray masked ninja when the choice locks. Each player can use the trick independently. Press the combination before the selection timer expires. If it expires while you are on cyborg Smoke, the game confirms the cyborg.
 
 Human Smoke shares the gray trail, invisibility and fatalities with cyborg Smoke. He throws a spear by hand and keeps the human combat grunts. He bleeds red even when cyborgs bleed oil. The announcer and fight labels still call him Smoke.
 
@@ -72,7 +81,7 @@ Since v1.1.6, these moves work locally and online with **Online & Extra Fighters
 | --- | --- | --- | --- |
 | Both forms of Smoke | Turn invisible or visible | Block + High Kick together | Q + I |
 | Human Smoke | Hand spear | Back, Back, Low Punch | ← ← J |
-| Cyborg Smoke, charcoal or purple | Three-pronged chest harpoon | Back, Back, Low Punch | ← ← J |
+| Cyborg Smoke, any color | Three-pronged chest harpoon | Back, Back, Low Punch | ← ← J |
 | Cyrax, Sektor, cyborg Smoke and Cyber Sub-Zero | Air throw | Down, Forward + Block, then Low Punch | ↓ → + Q, then J |
 | Cyborg Smoke and Cyber Sub-Zero | Teleport uppercut | Forward, Forward, Low Kick | → → K |
 | Cyber Sub-Zero | Freeze bomb | Down, Back, Low Punch | ↓ ← J |
@@ -103,7 +112,7 @@ The upper plate lifts, the lower plate drops and a short metal launcher extends 
 | Sektor | Double missile | Back, Back, Forward, Low Punch | ← ← → J |
 | Sektor | Homing missile | Forward, Down, Back, High Punch | → ↓ ← U |
 
-Unmasked Cyrax and orange Sektor keep all the launcher animations above. Both gray and purple cyborg Smoke open their armor for the harpoon. Cyber Sub-Zero opens his for the freeze bomb.
+Unmasked Cyrax and orange Sektor keep all the launcher animations above. Cyborg Smoke opens his armor for the harpoon in every color. Cyber Sub-Zero opens his for the freeze bomb.
 
 **Fatalities** use the same armor as the selected costume. [Sektor](https://www.mortalkombatwarehouse.com/mkg/sektor/) keeps the plates apart while the compactor extends and retracts. [Cyrax](https://www.mortalkombatwarehouse.com/mkg/cyrax/) holds them open for the entire bomb barrage. The armor stays shut for Sektor’s forearm flamethrower, Cyrax’s wrist-activated self-destruct and moves fired from the hands.
 
@@ -150,11 +159,11 @@ The target is the US V1.006 release with `1ST_READ.BIN` SHA-256 `0518524820d8a24
 * [Chest animation](../native/mkg_launcher.h) follows the live fighter pose at `0x8C2F7208 + 132 × slot`. Smoke uses clip `0x14CDBD`. The other launchers use `0x156387` and recover with `0x15638A`. Sektor’s compactor and Cyrax’s barrage call the launcher at `0x8C0F293A` and `0x8C0F1942` respectively. Both hold phase 19 for an extended time. No independent timer needs to survive rollback.
 * The part draw at `0x8C169220` matches torso part 1 to its fighter through the joint parents. Unmasked Cyrax’s torso starts 32 bytes earlier. Only this part draws from temporary storage. The hook defers event polling until it restores the mesh and weapon buffer so an interrupted strip reader cannot resume on overwritten data.
 * [Freeze bomb](../native/mkg_freeze_bomb.h) substitutes Cyrax’s short throw for the command at `0x8C32355C` in Cyber Sub-Zero’s private list. At the timed detonation (`0x8C14E5F8`), the owner’s bomb keeps its blast radius and uses the ice projectile’s reaction and damage for that hit check. The original records are restored before returning.
-* [Costume selection](../native/mkg_roster.c) follows the original flip task at `0x8C155B40` and the low bit of each player's costume counter at `0x8C315474 + 4 * player` (P1 is zero). The back of the tile uses the disc's yin-yang image referenced by `SELECT_G.GEO+0x1B60`. The shared 58 by 58 portrait reader reverses the horizontal sample order for both cyborg Smoke outfits.
+* [Costume selection](../native/mkg_roster.c) follows the original flip task at `0x8C155B40` and each player's costume counter at `0x8C315474 + 4 * player` (P1 is zero). Cyborg Smoke uses the low bit for gray or purple and the next bit for shade. The selector records each request separately. When the handlers at `0x8C154A42` and `0x8C154CE2` find a turn in progress on the same tile, both players can share that animation. The back of the tile uses the disc's yin-yang image referenced by `SELECT_G.GEO+0x1B60`. The shared 58 by 58 portrait reader reverses the horizontal sample order for all four colors.
 * [Options](../native/mkg_roster.c) extends the existing Blood row via the input callback at `0x8C15CA00` and label refresh at `0x8C15CCA0`. The saved setting at `0x8C3369A5` stays binary. The [particle hook](../native/mkg_cyber_effects.h) checks the victim's fighter ID and the confirmed variant for that player. The [roster tests](../tests/test_roster.c) check each side independently.
 * [Arcade ladder](../native/mkg_cyber_ladder.h) uses the same disc portraits as character select, including the purple Smoke alternate. On the US disc, the texture upload at `0x8C0618DC` supplies `LADDER_G.IMG` on page 12 with key `0x42`. The mod fills three unused areas and stores private sprites after `LADDER_G.GEO` in the same allocation. Only the climbing player at `0x8C0EAAC0` receives a replacement. Opponents at `0x8C0EB060` keep their original portraits. The [roster tests](../tests/test_roster.c) exercise both paths with synthetic data.
 * The US Sektor checks at `0x8C15512A` and `0x8C15556A` read each player's Hidden flag and the active-low Block and Run bits. The enhanced selector checks those inputs on Smoke before applying its temporary cursor flags.
-* [Model and palette handling](../native/mkg_cyber.h) uses Sektor for the robots and masked Sub-Zero for Human Smoke. On the human's tagged pages only, the game maps blue cloth to gray and repairs the scar above and below the eye using clean skin from the same image. The two masked costumes in the appearance row at `0x8C32C7B8` keep separate model data in a mirror match. Human Smoke has his own masked ladder portrait. [Fight labels](../native/mkg_cyber_hud.h) use the game font and a separate winner caption.
+* [Model and palette handling](../native/mkg_cyber.h) uses Sektor for the robots and masked Sub-Zero for Human Smoke. The human’s tagged pages map blue cloth to gray and repair the scar using clean skin from the same image. The two masked suits in the appearance row at `0x8C32C7B8` keep separate model data. In a Human Smoke mirror the second versus portrait uses the spare appearance record at `0x8C58929C` so loading it preserves P1’s shade. [Fight labels](../native/mkg_cyber_hud.h) use the game font and a separate winner caption.
 * [Particle handling](../native/mkg_cyber_effects.h) distinguishes the victim of each tagged hit. Smoke uses the game's joint emitter with rising, spreading gray vapor. Cyber Sub-Zero keeps Sub-Zero's frost.
 * [Audio](../native/mkg_cyber_voice.h) routes combat sounds and selection and win calls through the host mixer. The [sample cuts](../native/mkg_robot_speech.h) build the two names from recordings on the player's disc, so joins can be audible. In a fresh process a save made in the middle of a callout may lose the tail of that line.
 

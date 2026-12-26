@@ -30,7 +30,7 @@ Window hotkeys reserved by `kr_play`: `Esc` quit, `F5` save state, `F9` load sta
 
 For [stage select](arenas.md) in enhanced play, hold **Start** and tap **Left** or **Right** when both players have joined. Release Start before selecting your fighter. In Practice use Left or Right on **Kombat Zone** without Start.
 
-To change [cyborg Smoke's costume](local-robots.md#smokes-costumes), hold **Start** and tap **Low Punch** on Smoke. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Press Low Punch again to select the outfit you see.
+To [change costumes](costumes.md), hold **Start** and tap **Low Punch** on the fighter. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Repeat to browse. Press Low Punch alone to confirm. [Dark purple Smoke](local-robots.md#smokes-costumes) takes one flip. The development build adds silver on the second flip and violet on the third.
 
 With **Online & Extra Fighters** enabled, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade. **Options → Arcade Effects** works the same way and turns the [arcade effects](arcade-effects.md) off or on.
 

@@ -111,7 +111,11 @@ Com **Online & Extra Fighters** ativado, você pode escolher o **Meat** em qualq
 
 1. Coloque o cursor sobre o retrato do lutador que quiser usar.
 2. Segure **Start** e dê um toque em **Low Punch** (`Enter` + `J` no teclado ou **Start/Menu** + o botão inferior do controle). Solte os dois e espere o retrato terminar de girar.
-3. Repita até aparecer o **Meat**, depois dos trajes normais. No retrato do Smoke, o primeiro giro mostra o traje roxo e o segundo mostra o Meat. Confirme com **Low Punch**. Se girar o retrato mais uma vez, você volta ao traje padrão.
+3. Repita até aparecer o **Meat**, depois dos trajes normais. Na versão **v1.1.8**, o primeiro giro no retrato do Smoke mostra o traje roxo e o segundo mostra o Meat. Confirme com **Low Punch**. Se girar o retrato mais uma vez, você volta ao traje padrão.
+
+**Na versão em desenvolvimento**, os dois jogadores podem girar o mesmo retrato ao mesmo tempo e escolher qualquer um dos [57 trajes originais](costumes.md#retail-fighters). O Smoke passa de cinza-escuro para roxo-escuro, prata e violeta. O Meat aparece no quarto giro. Se os dois escolherem a mesma cor, o jogador 2 recebe o outro tom de cinza ou de roxo. Se escolherem cores diferentes, cada um mantém a sua. Para jogar online, use a mesma versão de desenvolvimento nos dois computadores.
+
+Para escolher azul-gelo, gire o retrato do Cyber Sub-Zero uma vez. Para usar as luvas e as perneiras prateadas do Human Smoke, siga o caminho de **Hidden** e gire o retrato do Smoke uma vez antes de apertar **Block + Run**.
 
 Você mantém os golpes do lutador escolhido e o nome dele continua na tela durante a luta. No modo clássico, o desbloqueio continua pelo modo **Group**.
 

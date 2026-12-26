@@ -4,6 +4,10 @@
 
 Use the **top-level launcher** in your unpacked release for updates. It can check for new versions starting with v1.1.0. Automatic checks are off by default and you approve each download. The player inside `game/`, the Python desktop launcher and MCP sessions do not run the updater.
 
+## Matching versions for online play
+
+Released v1.1.7 and v1.1.8 players can play each other. The [new costumes](costumes.md) and [C port](port.md#online-play) are in development. To test them online, both players need the same development build with **Online & Extra Fighters** enabled. When the first release with these changes arrives, update both machines before hosting.
+
 ## Moving to v1.1.8
 
 **Windows users who want the bundled compiler** should [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip) and [install it in a fresh folder](#coming-from-v100). Updaters from v1.1.0 through v1.1.3 look for the smaller Windows package, which still requires a local x64 MinGW-w64 GCC installation.

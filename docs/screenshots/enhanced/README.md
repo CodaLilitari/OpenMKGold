@@ -2,6 +2,32 @@
 
 The 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
 
+## Mirror matches
+
+These [costumes](../../costumes.md) are in the development build after v1.1.8. The Windows x64 player built from the US V1.006 disc with port revision `a13e4d34` had SHA-256 `ca8f86eb8c0011db06c47bc8be40b806016e00ae0d66e9fd712e9ec575cac6d8`. The [offline player](../../agent.md) captured each complete 640 × 480 game frame at scale 1. The numbers below are frame numbers in each session.
+
+For the shared portrait and versus screens, P2 joined Arcade at the mode menu. For the charcoal and dark purple fights, P2 joined at character selection. Both players picked Smoke at the left end of row five. Neither flipped for charcoal and both flipped once for dark purple. For the other pairs, P1 alone flipped once on Cyber Sub-Zero, both used [Hidden](../../local-robots.md#human-smoke) for Human Smoke, and only P2 flipped twice on Raiden. The two single-player shots show Smoke climbing after two and three flips respectively.
+
+| Charcoal and silver · 3,967 | Dark purple and violet · 4,077 |
+| --- | --- |
+| ![Charcoal Smoke faces silver Smoke on the versus screen](mirror-gray-vs.png) | ![Dark purple Smoke faces violet Smoke on the versus screen](mirror-purple-vs.png) |
+| Both picked charcoal · 6,099 | Both picked dark purple · 6,209 |
+| ![P1 wears charcoal and P2 wears silver after choosing the same gray Smoke](mirror-gray.png) | ![P1 wears dark purple and P2 wears violet after choosing the same purple Smoke](mirror-purple.png) |
+| One portrait, two players · 3,970 | Cyber Sub-Zero · 4,127 |
+| ![Red 1 and green 2 on opposite sides of the Smoke portrait](mirror-select.png) | ![P1 picked ice blue and P2 picked blue](mirror-ice.png) |
+| Human Smoke · 4,707 | Raiden, first and third outfits · 4,732 |
+| ![Black gloves and leggings for P1 and silver for P2](mirror-human.png) | ![P1 keeps the original Raiden and P2 keeps the third outfit with gold armbands](mirror-raiden.png) |
+| Silver Smoke on the ladder · 4,945 | Violet Smoke on the ladder · 5,055 |
+| ![Silver Smoke approaches Tanya on the arcade ladder](mirror-silver-ladder.png) | ![Violet Smoke approaches Tanya on the arcade ladder](mirror-violet-ladder.png) |
+
+### Online mirror matches
+
+The same Windows build ran on both sides of [direct and local relay matches](../../online.md#development-build-connection-checks). Both installations had a local [Skull import](../../arenas.md#import-the-skull-from-mk4-pc). The images show P1’s full game frame at scale 1, render request 4,155 in each session. The direct pair chose charcoal, and the relay pair both flipped once. The latency reading in the corner belongs to the player who took the screenshot.
+
+| Direct · charcoal and silver | Relay · dark purple and violet |
+| --- | --- |
+| ![Smoke in the two gray shades on The Skull](mirror-online-gray.png) | ![Smoke in the two purple shades on The Skull](mirror-online-purple.png) |
+
 ## Meat
 
 These frames show the [offline costume shortcut](../../meat.md) in a development build after v1.1.4. The Windows x64 player used for all seven frames had SHA-256 `b3e4b21d0609bc28516bfec862f5a7790f92d3d45899407d5b6e26d4045711e6`. The [offline driver](../../agent.md) captured full 640 × 480 game frames at scale 1. Frame numbers are local to each session.

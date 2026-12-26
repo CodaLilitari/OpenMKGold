@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. On both computers, use **v1.1.8** or **v1.1.7** and leave **Rollback** at `8`. Start with **Input Delay** at `2`.
+Both players need their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. For the released game, use **v1.1.8** or **v1.1.7** on both computers. For the new [costume rules](costumes.md#mirror-matches), both players need the same development build. Leave **Rollback** at `8` and start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -42,8 +42,8 @@ If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-p
 | --- | --- |
 | ![Online roster with Smoke and Cyber Sub-Zero selected](screenshots/enhanced/net-row-five.png) | ![Smoke fighting Cyber Sub-Zero on The Skull](screenshots/enhanced/net-skull-fight.png) |
 
-- **Purple Smoke** uses the standard costume flip on Smoke. Hold Start, tap Low Punch, release both and wait for the flip. Press Low Punch alone to confirm.
-- For **Human Smoke**, select Hidden, release Select, then tap Up, Right, Right. On Smoke press Block + Run together (`Q` + `E` on keyboard). See the [fighter guide](local-robots.md#human-smoke).
+- **Purple Smoke** takes one flip. Hold Start, tap Low Punch, release both and wait for the flip. Press Low Punch alone to confirm. In the development build, either player can flip twice for silver or three times for violet. If both players choose the same shade, P2 swaps between charcoal and silver or between dark purple and violet.
+- For **Human Smoke**, select Hidden, release Select, then tap Up, Right, Right. On Smoke, press Block + Run together before the timer expires (`Q` + `E` on keyboard). See the [fighter guide](local-robots.md#human-smoke).
 
 | Human Smoke vs purple Smoke | Relay match on The Ladder |
 | --- | --- |
@@ -58,13 +58,26 @@ External fighter modules stay local and require a matching module build for onli
 1. **Connect first.** Creating or joining a match restarts the game. Wait for P1 and P2 to appear on the respective screens, then have Player 1 press Start at the title screen.
 2. **Choose the blood setting together.** Before starting Arcade, Player 1 can open **Options → Blood** and press Left or Right. **Cyborg Oil** is the default. **Cyborg Red** restores red blood. **Blood Disabled** turns blood off for everyone. The choice applies to both players for this online session.
 3. Return to the main menu and start **Arcade → 1 on 1 Kombat**. Player 2 presses Start when the roster appears.
-4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. Take turns flipping if you share a tile.
+4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. On a shared tile, take turns in v1.1.8. The development build lets both players flip together.
 
-The shortcut works on all 25 online portraits. Both players keep their chosen fighter's moves. With Cyborg Oil on, Cyrax, Sektor, Cyber Sub-Zero and both mechanical Smoke outfits bleed oil. Human Smoke and Meat bleed red when blood is enabled.
+The shortcut works on all 25 online portraits. Both players keep their chosen fighter's moves. With Cyborg Oil on, Cyrax, Sektor, Cyber Sub-Zero and every cyborg Smoke color bleed oil. Human Smoke and Meat bleed red when blood is enabled.
 
 | Player 2 sees the shared setting | Both players have picked Meat |
 | --- | --- |
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
+
+### Development build connection checks
+
+Two copies of the same Windows build played on one computer. Both used **Input Delay** 2 and **Rollback** 8. The tests used a local connection with simulated lag (`KR_NET_LAG=40:10`). In each match the two players agreed on all 5,645 state records after rollback and all 32 captures outside the latency display. [Compare the two Smoke mirrors](screenshots/enhanced/README.md#online-mirror-matches). Internet play across two homes remains untested for this build.
+
+| Route | P1 and P2 picked | P1 and P2 in the fight | Rollbacks P1 / P2 |
+| --- | --- | --- | ---: |
+| Direct | Charcoal Smoke twice | Charcoal and silver | 11 / 20 |
+| Relay | Dark purple Smoke twice | Dark purple and violet | 24 / 19 |
+| Direct | Silver and violet Smoke | Silver and violet | 24 / 30 |
+| Direct | Ice-blue Cyber Sub-Zero twice | Ice blue and blue | 15 / 26 |
+| Relay | Human Smoke twice | Black and silver gloves and leggings | 18 / 20 |
+| Direct | Silver Human Smoke and default Human Smoke | Silver and black gloves and leggings | 18 / 38 |
 
 ### Connection checks for v1.1.6
 

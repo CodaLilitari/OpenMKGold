@@ -4,7 +4,9 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 
 ## Unreleased
 
-- **Three quarters of the game itself are now ours.** 4,168 of its 4,884 routines run as [hand-written C](docs/port.md) instead of recompiled Dreamcast code: nearly the whole fight, with special moves, weapons, effects, win poses and all fatalities, how the computer plays, and most of what lies between the matches, from the ladder and the Kombat Kodes to the credits. The game plays the same. It is the way to the full port.
+- **Choose either color in a mirror match.** Both players can flip the same portrait together. If you pick the same fighter in different outfits, both choices stick in one-on-one play. This fixes cases like Raiden’s third outfit being replaced by the second.
+- **Smoke has two more colors.** Flip through charcoal, dark purple, silver and violet, then Meat. If both players choose the same color, P2 gets the other shade of gray or purple. Either player can also pick Cyber Sub-Zero’s ice blue or Human Smoke’s silver gloves and leggings. See [all 57 retail outfits and the new colors](docs/costumes.md).
+- **More of the game runs in C.** [4,270 of 4,884 routines](docs/port.md) now cover character selection, the title screen, most of the fighting, all fatalities and much of what happens between matches. The development build also keeps enhanced fighter art, labels and effects working through the new code.
 - **Online, both players will need the same version** from the next release on.
 
 ## v1.1.8

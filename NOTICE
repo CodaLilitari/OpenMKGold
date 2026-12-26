@@ -8,7 +8,7 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   offline slot, disc-driven robot variants, special moves, chest animation, audio,
   the local MCP interface, rollback startup fix, Python discovery and packaging, setup
   diagnostics, Windows compiler packaging, Meat costume selection and
-  disc-based portraits, and regression tests.
+  disc-based portraits, mirror colors, the menu port and regression tests.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation; arcade effects (native/mkg_arcade.h, docs/arcade-effects.md),
   found by reading the MK4 arcade program beside Gold's; the port of the

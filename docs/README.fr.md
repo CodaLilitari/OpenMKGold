@@ -109,7 +109,11 @@ Avec **Online & Extra Fighters** activé, vous pouvez choisir **Meat** sur chacu
 
 1. Placez le curseur sur le portrait du combattant de votre choix.
 2. Maintenez **Start** et appuyez brièvement sur **Low Punch** (`Entrée` + `J` au clavier ou **Start/Menu** + le bouton du bas de la manette). Relâchez les deux touches et attendez que le portrait ait fini de tourner.
-3. Répétez l’opération jusqu’à voir **Meat**, après les tenues habituelles. Sur le portrait de Smoke, le premier tour affiche sa tenue violette et le deuxième fait apparaître Meat. Validez avec **Low Punch**. Un tour de plus vous ramène à la tenue par défaut.
+3. Répétez l’opération jusqu’à voir **Meat**, après les tenues habituelles. Dans la version **v1.1.8**, le premier tour sur Smoke affiche sa tenue violette et le deuxième fait apparaître Meat. Validez avec **Low Punch**. Un tour de plus vous ramène à la tenue par défaut.
+
+**Dans la version en développement**, les deux joueurs peuvent faire tourner le même portrait en même temps et choisir parmi les [57 tenues d’origine](costumes.md#retail-fighters). Smoke passe du gris anthracite au violet foncé, puis au gris argenté et au violet clair. Meat apparaît au quatrième tour. Si les deux joueurs choisissent la même couleur, le joueur 2 obtient l’autre nuance de gris ou de violet. Si leurs choix diffèrent, chacun garde sa couleur. En ligne, utilisez la même version de développement sur les deux ordinateurs.
+
+Pour le bleu glacier, faites tourner le portrait de Cyber Sub-Zero une fois. Pour obtenir les gants et les jambières argentés de Human Smoke, passez par **Hidden** et faites tourner le portrait de Smoke une fois avant d’appuyer sur **Block + Run**.
 
 Vous gardez les coups du combattant choisi et son nom reste affiché pendant le combat. En mode classique, Meat se débloque toujours en mode **Group**.
 

@@ -6,7 +6,7 @@ Starting in **v1.1.5**, leave **Online & Extra Fighters** on in setup to choose 
 
 1. Highlight the fighter whose moves you want. Stay on their portrait.
 2. Hold **Start** and tap **Low Punch**. Release both buttons and let the portrait finish turning.
-3. Repeat the flip until you see Meat's red skull. From the default outfit, that takes **two flips on Cyrax or Smoke** and **three on Scorpion**.
+3. Repeat the flip until you see Meat's red skull. From the default outfit, that takes **two flips on Cyrax**, **three on Scorpion** and **four on cyborg Smoke in the development build**. Smoke takes two flips in v1.1.5 through v1.1.8. See the [full outfit list and flip counts](costumes.md#retail-fighters).
 4. Press **Low Punch** by itself to confirm. One more flip instead takes you back to the default outfit. Moving to another portrait cancels the preview.
 
 | Default controls | Flip once | Confirm |
@@ -21,7 +21,7 @@ Starting in **v1.1.5**, leave **Online & Extra Fighters** on in setup to choose 
 
 ## Two players
 
-Each player chooses separately. Online, use the same version on both computers. After Player 2 joins with Start, use the same costume controls as in a local match. If both cursors are on the same fighter, take turns flipping and wait for each turn to finish. When only one player has Meat selected, a small skull on the tile marks their choice. Look at the upper left for P1 or the lower right for P2.
+Each player chooses separately. Online, use the same build on both computers. After Player 2 joins with Start, use the same costume controls as in a local match. In the development build, both players can flip a shared portrait together. In v1.1.8, take turns. When only one player has Meat selected, a small skull on the tile marks their choice. Look at the upper left for P1 or the lower right for P2.
 
 | P1 previews Meat while P2 stays on Cyrax | Both players chose Meat on Cyrax |
 | --- | --- |
