@@ -88,7 +88,10 @@ class Player:
         result = subprocess.run(self.command, capture_output=True, env=env)
         log = result.stderr.decode("utf-8", "replace")
         if result.returncode or not end.is_file():
-            raise RuntimeError(f"no {end.name}: the runner exited {result.returncode}\n{log[-2000:]}")
+            # The thousands of per-routine counters at exit can hide the actual reason for the failure.
+            detail = log.partition("port check total:")[0][-2000:]
+            size = f"{end.stat().st_size} bytes" if end.is_file() else "no file"
+            raise RuntimeError(f"could not save {end.name} ({size}): the runner exited {result.returncode}\n{detail}")
         return log
 
 
@@ -166,13 +169,13 @@ def play(player, name, state, frame, which, settings):
     return logs["check"], wrong, shifted
 
 
-def play_all(runner, boot, tracks, work, names, settings):
+def play_all(runner, boot, tracks, work, names, settings, jobs=None):
     """({case: log} of the runs that compare each call, what is wrong, how many gained or lost a frame in play)"""
     player = Player(runner, boot, tracks, work)
     selection = player.folder / "selection.state"
     if not selection.is_file():
         player.run(None, selection, SELECTION, TO_SELECTION)
-    with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+    with ThreadPoolExecutor(jobs or os.cpu_count() or 1) as pool:
         ready = dict(zip(names, pool.map(lambda name: set_up(player, selection, name), names)))
         runs = [(name, which) for name in names for which in FATALITIES]
         done = list(pool.map(lambda run: play(player, run[0], *ready[run[0]], run[1], settings), runs))

@@ -262,7 +262,7 @@ void burst_begin(kr_ctx *c, ref burst) {
     struct pointers kept = pointers_push();
     const struct burst *b = VIEW(struct burst, burst);
     AR3 = burst;
-    if (object_from_script(c, b->script)) {
+    if (object_from_script_at(c, b->script, 0x8C151C7Eu)) {
         ref object = AR6;
         OBJECT(object)->kind = R4;
         object_place_by_process(object);

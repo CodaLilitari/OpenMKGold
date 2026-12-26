@@ -357,7 +357,7 @@ PORT(8c081ae0, 300000) {
         stiffens();
         large_flash(c);
         if (LEAVE) return;
-        port_call(c, 0x8C073640u);
+        port_call_at(c, 0x8C073640u, 0x8C081B7Eu);
         break;
     case 1: process_start(HEAD_COMES, 135); break;
     case 2: hands_fly(c); break;

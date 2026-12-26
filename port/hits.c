@@ -103,7 +103,7 @@ PORT(8c073f60, 60000) {
     never_busy();
     AR3 = the_camera;
     for (;;) {
-        if (!object_from_script(c, 0x000C278Bu)) break;
+        if (!object_from_script_at(c, 0x000C278Bu, 0x8C073FCEu)) break;
         struct object *o = OBJECT(AR6);
         o->kind = BLOOD;
         o->light = the_camera;                     /* which is no light: it is drawn as it is */
@@ -198,7 +198,7 @@ PORT(8c06b920, 8124) { (void)c; splash_with(0x8C30B0F4u); }
 static int splash_piece(kr_ctx *c, const struct splash *s) {
     F0 = random_float(0.15f) + 0.88f;
     never_busy();
-    if (!object_from_script(c, s->script)) return 0;
+    if (!object_from_script_at(c, s->script, 0x8C072E7Cu)) return 0;
     struct object *o = OBJECT(AR6);
     const struct vector *velocity = (const struct vector *)SELF->local;
     o->kind = BLOOD;
@@ -259,7 +259,7 @@ PORT(8c072de0, 60000) {
  * Zero is set if there was no room. */
 void flash_begin(kr_ctx *c) {
     spend(ROUTINE);
-    if (!object_from_script(c, 0x000C274Fu)) return;
+    if (!object_from_script_at(c, 0x000C274Fu, 0x8C073422u)) return;
     AR6 = AR0;
     AR1 = 0x00163B71u;
     part_from_mesh(AR1);

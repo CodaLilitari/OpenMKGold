@@ -1,28 +1,8 @@
-/* Everything on the screen: clearing it for the next scene, and the text that is not part of one.
+/* Clearing the screen for the next scene. The menu objects are kept in menus.c.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "mkg_game.h"
-
-/* ---- the menus' lines of text --------------------------------------------------------------------------------- */
-
-#define line_count GLOBAL(int32_t, 0x8C336298u)
-#define line(i)    GLOBAL(ref, 0x8C33629Cu + 4 * (uint32_t)(i))
-#define cursor     GLOBAL(ref, 0x8C33633Cu)
-static void lines_free(void) {
-    spend(ROUTINE);
-    for (int32_t i = 0; i < line_count; i++) {
-        AR0 = line(i);
-        object_free(AR0);
-        line(i) = 0;
-        if (i + 1 < line_count) spend(11);
-    }
-    AR0 = cursor;
-    cursor = 0;
-    object_free(AR0);
-    line_count = 0;
-}
-PORT(8c158320, 400000) { (void)c; lines_free(); }
 
 /* ---- the next scene ----------------------------------------------------------------------------------------------- */
 
@@ -39,7 +19,7 @@ PORT(8c095260, 61000) { (void)c; objects_reset(); }
 /* Ends everything but the running process, which goes on to show something else. */
 void scene_clear(void) {
     spend(ROUTINE);
-    lines_free();
+    menu_lines_free();
     buttons_reset();
     spend(ROUTINE);
     GLOBAL(uint32_t, 0x8C337B5Cu) = 0;

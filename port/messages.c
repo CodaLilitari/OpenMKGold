@@ -375,12 +375,12 @@ enum { WINNER_IS_SAID = 0x8C09C300u, WINNER = 587, FATALITY = 651 };
 static void one_more_point(void) {
     if ((one_player == 1 && round_winner == 1) || (one_player == 2 && round_winner == 2)) flawless_or_so++;
 }
-static int in_middle(kr_ctx *c, float x, float y) {
+static int in_middle(kr_ctx *c, float x, float y, uint32_t back) {
     R0 = WINNER;
     R1 = 4;
     F3 = x;
     F4 = y;
-    port_call(c, 0x8C0DA140u);                     /* an enhancement stands here */
+    port_call_at(c, 0x8C0DA140u, back);                     /* an enhancement stands here */
     return !LEAVE;
 }
 void winner_is_said(kr_ctx *c) {
@@ -397,7 +397,7 @@ void winner_is_said(kr_ctx *c) {
         AR5++;
         AR1 = HALVED(AR1);
         if (AR1 != 0xFFFFFFFFu) {
-            if (!in_middle(c, -0.0f, -95.0f)) return;
+            if (!in_middle(c, -0.0f, -95.0f, 0x8C09C3FAu)) return;
             if (!(FLAGS & ZERO)) OBJECT(AR0)->position.z = F0 = 1.25f;
         }
         process_sleep(21, WINNER_IS_SAID, 1);
@@ -405,7 +405,7 @@ void winner_is_said(kr_ctx *c) {
     case 1:
         R0 = *VIEW(uint32_t, AR5);
         if ((int32_t)R0 >= 0) {
-            play_at(c);
+            port_call_at(c, 0x8C12FEA0u, 0x8C09C45Cu);
             if (LEAVE) {
                 spend(25);
                 return;
@@ -439,7 +439,7 @@ void winner_is_said(kr_ctx *c) {
             play_sound(c, (int16_t)GLOBAL(uint32_t, 0x8C31B604u));
             put_aside_too();
             AR1 = REF(0x8C31BFE4u);                /* Flawless Victory */
-            if (!in_middle(c, 0.0f, -65.0f)) return;
+            if (!in_middle(c, 0.0f, -65.0f, c->pr)) return;
             take_back_too();
             if (!(FLAGS & ZERO)) OBJECT(AR0)->position.z = F0 = 1.25f;
         }

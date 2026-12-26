@@ -242,7 +242,7 @@ PORT(8c08ce80, 4000000) {
     if (character_1 == GORO || character_2 == GORO || alternate_1 == GORO || alternate_2 == GORO) {
         the_arena = 0;
         R0 = 0;
-        port_call(c, 0x8C099320u);
+        port_call_at(c, 0x8C099320u, 0x8C08CEBAu);
     }
     R1 = (uint32_t)the_arena;
     AR0 = R1 + ARENA_RADII;

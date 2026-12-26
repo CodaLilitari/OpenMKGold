@@ -4,10 +4,11 @@
  */
 #include "mkg_game.h"
 
-void play_sound(kr_ctx *c, int32_t number) {
+static void play_sound_at(kr_ctx *c, int32_t number, uint32_t back) {
     c->r[4] = (uint32_t)number;
-    port_call(c, 0x8C060A60u);
+    port_call_at(c, 0x8C060A60u, back);
 }
+void play_sound(kr_ctx *c, int32_t number) { play_sound_at(c, number, c->pr); }
 
 /* The one that the word at R0 names. Another enhancement stands here. */
 void play_at(kr_ctx *c) { port_call(c, 0x8C12FEA0u); }
@@ -20,7 +21,8 @@ void play_from_list(kr_ctx *c, int list, uint32_t which) {
     spend(ROUTINE);
     R0 = which;
     uint32_t at = lists[list].first + 4 * which;
-    if (which < lists[list].count && *(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+    if (which < lists[list].count && *(const uint32_t *)port_view(at))
+        play_sound_at(c, sound_at(at), list == SOUNDS_4 ? 0x8C130022u : c->pr);
 }
 PORT(8c12fda0, 100000) { play_from_list(c, SOUNDS_1, R0); }
 PORT(8c12fe60, 100000) { play_from_list(c, SOUNDS_2, R0); }
@@ -77,7 +79,7 @@ void play_voice(kr_ctx *c) {
         R0 = random_below(*VIEW(uint32_t, AR0));
         at = ADDRESS(AR0 + 1 + R0);
     }
-    if (*(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+    if (*(const uint32_t *)port_view(at)) play_sound_at(c, sound_at(at), 0x8C12FFB8u);
 }
 PORT(8c12ff00, 100000) { play_voice(c); }
 
@@ -87,7 +89,7 @@ void play_by_character(kr_ctx *c) {
     AR0 = *(const uint32_t *)port_view(0x8C32C08Cu + 4 * R0);
     R1 = SELF->character;
     uint32_t at = AR0 + 4 * R1;
-    if (*(const uint32_t *)port_view(at)) play_sound(c, sound_at(at));
+    if (*(const uint32_t *)port_view(at)) play_sound_at(c, sound_at(at), 0x8C130258u);
 }
 PORT(8c130220, 100000) { play_by_character(c); }
 

@@ -34,7 +34,7 @@ LEAVE = 0x8C2F3074
 FIRST_MOVES = {"versus": 0, "combat": 280, "arcade": 560, "practice": 800}
 # Routines the cases hardly call are also tried on objects of the running game, with these in their registers: o an object,
 # p a part of it, m its model, M the part's motion, t its table of parts, a its animation, z its frame, k its kind, n a
-# small number, l the world's list, c a colour, v numbers, r a routine, f a fighter's process and g that fighter, A the
+# small number, l the world's list, c a colour, v numbers (V by byte address), r a routine, f a fighter's process and g that fighter, A the
 # fighter with a weapon in his hand, w a weapon to hold, W one lying there, T one that flies, K one at his feet, R a
 # process that holds a rope, s a script to be in, i words behind the call, B a script of bursts, u a burst, L a list of
 # routines, N one without its count, G what only Goro does, P weapons in an arena, h a portrait (1..20), b 0 or 1, a digit itself.
@@ -89,7 +89,8 @@ ON_OBJECTS[0x8C08C300] = "AR5=P"
 # A frame belongs to one of two players and blinks between two pictures. The place used to look up a
 # character is a one-based portrait number. An arbitrary bit pattern here can index the SH-4 stack.
 ON_OBJECTS.update({0x8C1531E0: "R0=b R1=b", 0x8C155E20: "R3=h",
-                   0x8C155EA0: "+AR4=b", 0x8C1566A0: "+AR4=b"})
+                   0x8C155EA0: "+AR4=b", 0x8C1566A0: "+AR4=b", 0x8C1581E0: "AR0=o",
+                   0x8C158580: "r4=o r5=V", 0x8C158900: "AR0=v AR1=v"})
 # The characters' costumes: an object, and which one.
 ON_OBJECTS.update({0x8C130000 + int(low, 16): "AR0=o R2=n" for low in """4080 40e0 4140 4180 41e0 4240 4280 42e0 4320 4380 43e0
     4440 44a0 4500 4560 45c0 4600 4680 46c0""".split()})
@@ -290,7 +291,7 @@ def wrappers(program, registers, work):
     return path
 
 
-def compile_all(cc, generated, wrapper, work):
+def compile_all(cc, generated, wrapper, work, jobs=None):
     """the runner, compiling only what changed since last time"""
     chd = KATANA / "third_party/libchdr"
     objects = work / "objects"
@@ -305,10 +306,10 @@ def compile_all(cc, generated, wrapper, work):
 
     runtime = headers(KATANA / "runtime/include/kr", KATANA / "runtime/src", generated)
     ours = runtime + headers(ROOT / "port", HERE)
-    jobs = [(p, quiet, runtime) for p in sorted(generated.glob("*.c")) + [chd / "unity.c"]]
-    jobs += [(p, strict, runtime) for folder in ("src", "lib") for p in sorted((KATANA / "runtime" / folder).glob("*.c"))]
-    jobs += [(ROOT / "native" / name, strict, runtime) for name in LIBRARIES.values()]
-    jobs += [(p, strict, ours) for p in table.sources() + [HERE / "check.c"]] + [(wrapper, quiet, ours)]
+    sources = [(p, quiet, runtime) for p in sorted(generated.glob("*.c")) + [chd / "unity.c"]]
+    sources += [(p, strict, runtime) for folder in ("src", "lib") for p in sorted((KATANA / "runtime" / folder).glob("*.c"))]
+    sources += [(ROOT / "native" / name, strict, runtime) for name in LIBRARIES.values()]
+    sources += [(p, strict, ours) for p in table.sources() + [HERE / "check.c"]] + [(wrapper, quiet, ours)]
 
     def one(job):
         source, flags, needs = job
@@ -319,8 +320,8 @@ def compile_all(cc, generated, wrapper, work):
             os.replace(f"{made}.part", made)
         return made
 
-    with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
-        made = list(pool.map(one, jobs))
+    with ThreadPoolExecutor(jobs or os.cpu_count() or 1) as pool:
+        made = list(pool.map(one, sources))
     runner = work / "port_check"
     subprocess.run([cc, "-o", runner, *made, "-Wl,--wrap=_Exit", "-lm", "-lpthread", "-ldl"], check=True)
     return runner
@@ -329,7 +330,7 @@ def compile_all(cc, generated, wrapper, work):
 Total = collections.namedtuple("Total", "name calls compared interrupted wrong other_time longest")
 
 
-def run_cases(runner, boot, tracks, cases, settings):
+def run_cases(runner, boot, tracks, cases, settings, jobs=None):
     """Run cases side by side; {case: log}. A run always goes the same way, so its log is kept for as long as the runner
     stays the same, and a check that was cut off goes on where it stopped."""
     logs = runner.parent / "logs"
@@ -359,7 +360,7 @@ def run_cases(runner, boot, tracks, cases, settings):
         os.replace(kept.with_suffix(".part"), kept)
         return case, log
 
-    with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+    with ThreadPoolExecutor(jobs or os.cpu_count() or 1) as pool:
         return dict(pool.map(one, cases))
 
 
@@ -409,7 +410,10 @@ def main(command, argv):
     parser.add_argument("--fatalities", default="", metavar="NAMES", help="play these characters' finishing moves too, whole; or all")
     parser.add_argument("--unseen", action="store_true", help="list what no comparison reached: blocks+instructions, jumps>")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
+    parser.add_argument("-j", "--jobs", type=int, help="maximum parallel compiles, game runs and finishing moves")
     args = parser.parse_args(argv)
+    if args.jobs is not None and args.jobs < 1:
+        parser.error("--jobs must be positive")
     work = args.work.resolve()
     if work == ROOT or ROOT in work.parents:
         parser.error("choose --work outside the checkout")
@@ -419,20 +423,20 @@ def main(command, argv):
     generated = generate(program, args.boot, work)
     registers = Registers(program, work)
     see_that_native_code_is_called(registers)
-    runner = compile_all(args.cc, generated, wrappers(program, registers, work), work)
+    runner = compile_all(args.cc, generated, wrappers(program, registers, work), work, args.jobs)
     print(f"Built {runner} in {time.time() - started:.0f} s", flush=True)
 
     cases = [c for c in args.cases.split(",") if c]
     settings = {"PORT_CHECK": "check", "PORT_CHECK_ONLY": args.only}
-    logs = run_cases(runner, args.boot, args.tracks, cases[:1], {**settings, "PORT_CHECK_RANDOM": str(args.random)}) \
+    logs = run_cases(runner, args.boot, args.tracks, cases[:1], {**settings, "PORT_CHECK_RANDOM": str(args.random)}, args.jobs) \
         if args.random else {}
     random_notes = [line for line in add_up(logs)[1] if "random input" in line]
     notes = [line for line in add_up(logs)[1] if "random input" not in line]
     played = run_cases(runner, args.boot, args.tracks, cases,
-                       {**settings, "PORT_CHECK_PROBE": str(args.probe), "PORT_CHECK_MOVES": str(args.moves)})
+                       {**settings, "PORT_CHECK_PROBE": str(args.probe), "PORT_CHECK_MOVES": str(args.moves)}, args.jobs)
     other_ends = []
     if args.fatalities:
-        whole, other_ends, shifted = finish.play_all(runner, args.boot, args.tracks, work, finish.names_of(args.fatalities), settings)
+        whole, other_ends, shifted = finish.play_all(runner, args.boot, args.tracks, work, finish.names_of(args.fatalities), settings, args.jobs)
         played.update(whole)
         print(f"{len(whole)} fatalities played by the original and by the port: "
               f"{'the same memory at the end of each' if not other_ends else 'NOT the same'}. "

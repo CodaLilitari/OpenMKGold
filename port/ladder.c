@@ -416,7 +416,8 @@ static void face_show(kr_ctx *c) {                 /* AR0, or zero is set */
     R0 = first_human == 1 ? character_1 : character_2;
     AR0 = R0 + FACES;
     AR1 = *VIEW(uint32_t, AR0);
-    if (flat_from_mesh(c)) {
+    port_call_at(c, 0x8C0689E0u, 0x8C0EAB14u);
+    if (!LEAVE && !(FLAGS & ZERO)) {
         OBJECT(AR0)->kind = R0 = HIS_FACE;
         object_in_world(c);
     }

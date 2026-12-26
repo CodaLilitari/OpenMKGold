@@ -23,6 +23,7 @@
  */
 #include "check.h"
 
+#include <fenv.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>
@@ -435,7 +436,7 @@ static void tried(void) {
     check_on_trial = overdue = finding_places = 0;
 }
 
-static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; } kept;
+static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; int rounding; } kept;
 
 static void keep_game(const kr_ctx *c) {
     kept.ram = malloc(RAM_BYTES);
@@ -444,6 +445,7 @@ static void keep_game(const kr_ctx *c) {
     note_pages();
     memset(changed, 0, PAGES);
     kept.context = *c;
+    kept.rounding = fegetround();
     kept.cycles = kr_cycles;
     kept.event = kr_next_event;
     kr_next_event = UINT64_MAX;
@@ -458,6 +460,9 @@ static void restore_game(kr_ctx *c) {
         changed[p] = 0;
     }
     *c = kept.context;
+    /* Jumping out of a signal handler can leave the host rounding to nearest even though the
+     * restored SH-4 context still says to round towards zero. Start each trial like the real game. */
+    if (fegetround() != kept.rounding) fesetround(kept.rounding);
     kr_cycles = kept.cycles;
 }
 
@@ -650,6 +655,7 @@ static uint32_t what(char letter, uint32_t object, uint32_t part) {
     case 'h': return 1u + dice() % 20u;           /* a portrait on the character board */
     case 'l': return arcade_word(0x8C2F716Cu >> 2);                        /* the world's list */
     case 'c': return dice() & 0xFFFFFFu;                                   /* a colour */
+    case 'V': return SCRATCH + 256u * (dice() & 7u);                      /* the same by byte address */
     case 'v': return ((SCRATCH & 0xFFFFFFu) + 256u * (dice() & 7u)) >> 2;  /* numbers */
     case 'r': return FRAME;                                                /* a routine */
     case 'f': return word_at(kr_ram, 0x8C316304u + (side = dice() & 4u));  /* a fighter's process */

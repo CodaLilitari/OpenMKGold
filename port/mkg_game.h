@@ -246,6 +246,7 @@ ref  object_from_model(kr_ctx *c);                 /* AR1; 0, with zero set, if 
 ref  object_from_model_numbered(kr_ctx *c);        /* the same with numbers and motions for its parts, and in AR6 as well */
 void object_draw_solid(void);
 void object_unseen(void);                          /* AR0 */
+void menu_lines_free(void);                        /* the menu bars and the cursor */
 void objects_reset(void);                          /* scene.c */
 void scene_clear(void);                            /* and with them all other processes and all sounds */
 void scene_is_plain(void);                         /* R0: 0 or 1 (guess: whether there is an arena behind it) */
@@ -297,10 +298,13 @@ static inline void object_show_last(ref object) { spend(2 * ROUTINE); list_appen
 void never_busy(void);
 
 /* Two of the game's own routines that enhancements stand at. C calls them by address, like recompiled ones. */
-static inline int object_from_script(kr_ctx *c, ref script) {              /* AR0 and AR6; 0, with zero set, if it failed */
+static inline int object_from_script_at(kr_ctx *c, ref script, uint32_t back) {
     R0 = script;
-    port_call(c, 0x8C0686E0u);
+    port_call_at(c, 0x8C0686E0u, back);
     return !LEAVE && !(FLAGS & ZERO);
+}
+static inline int object_from_script(kr_ctx *c, ref script) {              /* AR0 and AR6; 0, with zero set, if it failed */
+    return object_from_script_at(c, script, c->pr);
 }
 static inline void object_show_world(kr_ctx *c, ref object) {
     AR0 = object;

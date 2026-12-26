@@ -233,7 +233,7 @@ void frame_show(kr_ctx *c) {
         o->frame = count;
         spend(29);
     } else {
-        pose(c);
+        port_call_at(c, 0x8C068F40u, 0x8C098F24u);
         if (LEAVE) return;
     }
     R0 = (uint32_t)o->frame;

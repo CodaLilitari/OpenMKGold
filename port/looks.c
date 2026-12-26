@@ -25,9 +25,9 @@ static void dress(kr_ctx *c) {
     AR1 = AR0;
     AR0 = body;
     R0 = GLOBAL(uint32_t, AR1 + BUILD_DRESSES);
-    port_go_on(c, R0);
+    port_call_at(c, R0, 0x8C133C4Cu);
 }
-PORT(8c133c00, 48) { dress(c); }
+PORT(8c133c00, 110000) { dress(c); }
 
 /* A costume is a list of scripts for the parts, which show other meshes then. */
 static void wears(ref costume) { AR1 = costume; object_set_scripts(); }
@@ -88,7 +88,7 @@ void body_make(kr_ctx *c) {
     R2 = costume;
     dress(c);
 }
-PORT(8c1339e0, 14000) { body_make(c); }
+PORT(8c1339e0, 130000) { body_make(c); }
 
 /* A body from the model AR1 that stands in the arena. */
 PORT(8c133040, 90000) {
@@ -295,7 +295,7 @@ static void cold_wisp(kr_ctx *c) {
     spend(ROUTINE);
     ref ar4 = AR4, ar6 = AR6;
     AR4 = AR6;
-    if (object_from_script(c, 0x000C6D36u)) {
+    if (object_from_script_at(c, 0x000C6D36u, 0x8C093CA6u)) {
         struct object *wisp = OBJECT(AR6);
         const struct object *he = VIEW(struct object, AR4);
         wisp->kind = 600;

@@ -17,12 +17,14 @@ uint8_t *kr_ram = memory;
 uint8_t kr_ram_pages[4096];
 uint64_t kr_cycles, kr_next_event = UINT64_MAX;
 static unsigned calls_back, errors, checks;
-static uint32_t called[64], seen_mask;
+static uint32_t called[64], seen_mask, seen_target, seen_back;
 
 void kr_call(kr_ctx *c, uint32_t target) {
     if (calls_back < 64) called[calls_back] = AR0;
     calls_back++;
     seen_mask = c->sr & KR_SR_IMASK;
+    seen_target = target;
+    seen_back = c->pr;
     set_flag(CARRY, target == 0x8C100004u && AR0 == called[0] + 8);
 }
 void kr_trapa(kr_ctx *c, uint32_t code, uint32_t pc) { (void)c; (void)code; (void)pc; errors++; }
@@ -530,6 +532,43 @@ static void blows(void) {
     round_winner = 0;
 }
 
+/* A call can have the right target and still lose an enhancement if the
+ * hook cannot identify its caller. Exercise the actual port entries. */
+DECLARE(8c133c00); DECLARE(8c13ad40); DECLARE(8c13ad80); DECLARE(8c10f300);
+DECLARE(8c0eaac0); DECLARE(8c0e3340); DECLARE(8c0e33e0); DECLARE(8c130000);
+
+static void check_hook(kr_ctx *c, kr_fn fn, uint32_t target, uint32_t back) {
+    uint32_t old = c->pr, mask = c->sr & KR_SR_IMASK;
+    calls_back = 0;
+    fn(c);
+    CHECK(calls_back == 1 && seen_target == target && seen_back == back);
+    CHECK(seen_mask == KR_SR_IMASK && (c->sr & KR_SR_IMASK) == mask && c->pr == old);
+}
+
+static void hook_callers(void) {
+    kr_ctx c = {.pr = 0x8C001234u};
+    LEAVE = 0;
+    character_1 = 0;
+    character_2 = 1;
+    R0 = 0;
+    GLOBAL(uint32_t, 0x8C32CB80u) = 0x8C134000u;
+    check_hook(&c, port_8c133c00, 0x8C134000u, 0x8C133C4Cu);
+    check_hook(&c, port_8c13ad40, 0x8C13ADC0u, 0x8C13AD60u);
+    check_hook(&c, port_8c13ad80, 0x8C13ADC0u, 0x8C13AD9Eu);
+    FLAGS = ZERO;     /* Stop after the sprite request. */
+    GLOBAL(uint32_t, 0x8C3285FCu) = GLOBAL(uint32_t, 0x8C328600u) = 0;
+    check_hook(&c, port_8c10f300, 0x8C0689E0u, 0x8C10F386u);
+    GLOBAL(uint32_t, 0x8C3285FCu) = 0xffffffffu;
+    check_hook(&c, port_8c10f300, 0x8C0689E0u, 0x8C10F41Eu);
+    check_hook(&c, port_8c0eaac0, 0x8C0689E0u, 0x8C0EAB14u);
+    fighter_1_process = fighter_2_process = 0;
+    check_hook(&c, port_8c0e3340, 0x8C0E3480u, 0x8C0E3388u);
+    check_hook(&c, port_8c0e33e0, 0x8C0E3480u, 0x8C0E3426u);
+    R0 = 0;
+    GLOBAL(uint32_t, 0x8C32BE30u) = 123;
+    check_hook(&c, port_8c130000, 0x8C060A60u, 0x8C130022u);
+}
+
 int main(void) {
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
     remember();
@@ -552,6 +591,9 @@ int main(void) {
     only_marked_pages_changed();
     remember();
     blows();
+    only_marked_pages_changed();
+    remember();
+    hook_callers();
     only_marked_pages_changed();
     printf("PASS %u checks of the port's lists, processes, memory blocks, objects, animations, fighters and blows\n", checks);
     return 0;

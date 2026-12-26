@@ -257,7 +257,7 @@ PORT(8c071d60, 3000) {
         towards_place();
         F4 = OBJECT(AR4)->position.x + F4;
         F5 = OBJECT(AR4)->position.z + F5;
-        if (!object_from_script(c, 0x000C287Cu)) goto over;
+        if (!object_from_script_at(c, 0x000C287Cu, 0x8C071E04u)) goto over;
         struct object *it = OBJECT(AR6);
         it->position = (struct vector){F4, -0.3f, F5};
         it->kind = 70;
@@ -269,7 +269,7 @@ PORT(8c071d60, 3000) {
         m->shade = 255;
         m->draw = 0x8C072080u;
         show_picture();
-        if (!object_from_script(c, 0x000C2A3Du)) goto over;
+        if (!object_from_script_at(c, 0x000C2A3Du, 0x8C071EA2u)) goto over;
         it = OBJECT(AR6);
         it->kind = 70;
         R0 = 192;
@@ -480,7 +480,7 @@ PORT(8c073aa0, 18100) {
     }
     F0 = random_float(0.2f) + 0.8f;
     never_busy();
-    if (object_from_script(c, 0x000C278Bu)) {
+    if (object_from_script_at(c, 0x000C278Bu, 0x8C073B1Eu)) {
         struct object *drop = OBJECT(AR6);
         const struct object *him = VIEW(struct object, AR4);
         drop->kind = BLOOD;
@@ -511,7 +511,7 @@ void drop_from(kr_ctx *c) {
     if (blood_is_on) {
         F0 = random_float(0.2f) + 0.8f;
         never_busy();
-        if (object_from_script(c, 0x000C278Bu)) {
+        if (object_from_script_at(c, 0x000C278Bu, 0x8C0742D6u)) {
             struct object *drop = OBJECT(AR6);
             drop->kind = BLOOD;
             drop->light = the_camera;

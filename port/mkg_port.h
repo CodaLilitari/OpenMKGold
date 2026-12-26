@@ -118,6 +118,16 @@ static inline void port_call(kr_ctx *c, uint32_t routine) {
     port_held(c, then);
 }
 
+/* Some enhancements distinguish calls to the same routine by the return
+ * address of the original JSR. Supply that address for just this call.
+ * port_call holds interrupts, so a resume never lands on a synthetic frame. */
+static inline void port_call_at(kr_ctx *c, uint32_t routine, uint32_t back) {
+    uint32_t saved = c->pr;
+    c->pr = back;
+    port_call(c, routine);
+    c->pr = saved;
+}
+
 /* The same for one of the port's own that may go on in such a routine, when there is something to do after it. */
 static inline void port_hold(kr_ctx *c, void (*routine)(kr_ctx *c)) {
     struct port_hold then = port_holds(c);

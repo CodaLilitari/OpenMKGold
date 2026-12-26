@@ -267,7 +267,7 @@ static void flame_behind(kr_ctx *c) {
     never_busy();
     ref ar6 = AR6;
     R0 = OBJECT(AR2)->flags;
-    if (R0 & SMOKES && object_from_script(c, 0x000C2894u)) {
+    if (R0 & SMOKES && object_from_script_at(c, 0x000C2894u, 0x8C06D4C6u)) {
         struct object *flame = OBJECT(AR6);
         const struct object *piece = VIEW(struct object, AR2);
         flame->state = AR2;
@@ -311,7 +311,7 @@ PORT(8c06d760, 60000) {                            /* one more, where a flame wa
 }
 
 /* Five pieces fly off the missile AR6 in all directions, and a process looks after them. */
-static void pieces_fly(kr_ctx *c, uint32_t routine) {
+static void pieces_fly(kr_ctx *c, uint32_t routine, uint32_t back) {
     spend(ROUTINE);
     struct pointers kept = pointers_push();
     AR4 = AR6;
@@ -329,7 +329,7 @@ static void pieces_fly(kr_ctx *c, uint32_t routine) {
             R5 = 5;
             for (R4 = 0;; spend(337)) {
                 AR1 = 0x00162961;
-                port_call(c, 0x8C0685E0u);         /* an object from the model AR1; an enhancement looks on */
+                port_call_at(c, 0x8C0685E0u, back);         /* an object from the model AR1; an enhancement looks on */
                 if (LEAVE) return;
                 if (FLAGS & ZERO) break;
                 AR6 = AR0;
@@ -372,9 +372,9 @@ static void pieces_fly(kr_ctx *c, uint32_t routine) {
 }
 #define PIECES       0x8C06CB80u
 #define PIECES_BOUNCE 0x8C06D280u
-void pieces_bounce(kr_ctx *c) { pieces_fly(c, PIECES_BOUNCE); }
+void pieces_bounce(kr_ctx *c) { pieces_fly(c, PIECES_BOUNCE, 0x8C06C878u); }
 PORT(8c06c7a0, 300000) { pieces_bounce(c); }
-void pieces_burn(kr_ctx *c) { pieces_fly(c, PIECES); }
+void pieces_burn(kr_ctx *c) { pieces_fly(c, PIECES, c->pr); }
 PORT(8c06cd00, 300000) { pieces_burn(c); }
 
 /* Their process: R4 of them, for 120 frames. Shortly before the end they go out. */
@@ -573,10 +573,10 @@ void ring_there(kr_ctx *c) {
 }
 PORT(8c06e100, 3000) { ring_there(c); }
 /* A picture where the missile is, bright, with a size if one is given, and how much of its speed it keeps. */
-static void picture_there(kr_ctx *c, ref script, float size, float keeps) {
+static void picture_there(kr_ctx *c, ref script, float size, float keeps, uint32_t back) {
     ref ar1 = AR1, ar4 = AR4, ar6 = AR6;
     AR4 = AR6;
-    if (object_from_script(c, script)) {
+    if (object_from_script_at(c, script, back)) {
         if (size != 0.0f) sized(size);
         if (keeps != 0.0f) {
             F1 = keeps;
@@ -595,20 +595,20 @@ void orange_flash(kr_ctx *c) {
     spend(ROUTINE);
     glow(0x806000);
     not_busy();
-    picture_there(c, 0x000C2858u, 0.0f, 0.0f);
+    picture_there(c, 0x000C2858u, 0.0f, 0.0f, 0x8C06E298u);
 }
 PORT(8c06e220, 3000) { orange_flash(c); }
 void large_flash(kr_ctx *c) {
     spend(ROUTINE);
     glow(0x806000);
     not_busy();
-    picture_there(c, 0x000C287Cu, 1.5f, 0.0f);
+    picture_there(c, 0x000C287Cu, 1.5f, 0.0f, c->pr);
 }
 PORT(8c06e560, 3000) { large_flash(c); }
 void green_flash(kr_ctx *c) {
     spend(ROUTINE);
     glow(0x408040);
-    picture_there(c, 0x000C286Au, 1.2f, 0.125f);
+    picture_there(c, 0x000C286Au, 1.2f, 0.125f, c->pr);
 }
 PORT(8c06e3e0, 3000) { green_flash(c); }
 void green_flash_too(kr_ctx *c) {

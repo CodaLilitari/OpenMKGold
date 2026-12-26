@@ -218,14 +218,14 @@ static void names_write(kr_ctx *c) {
     IR0 = character_1;
     int go_on = character_1 <= 23;
     if (go_on && name_mesh(character_1)) {
-        port_call(c, 0x8C0689E0u);
+        port_call_at(c, 0x8C0689E0u, 0x8C10F386u);
         if (LEAVE) return;
         go_on = !(FLAGS & ZERO);
         if (go_on) name_put(c, -188.0f, NAME_1);
     }
     if (go_on && name_mesh(character_2)) {
         F1 = screen_scale * VIEW(struct flat_mesh, AR1)->width;
-        port_call(c, 0x8C0689E0u);
+        port_call_at(c, 0x8C0689E0u, 0x8C10F41Eu);
         if (LEAVE) return;
         if (!(FLAGS & ZERO)) name_put(c, 188.0f - F1, NAME_2);
     }

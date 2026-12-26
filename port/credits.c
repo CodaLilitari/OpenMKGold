@@ -297,7 +297,7 @@ void film_of_end(kr_ctx *c) {
         all_colours = 256;
         c->r[4] = R4 + 26;
         c->r[5] = 1;
-        port_call(c, 0x8C05E320u);                 /* it is played */
+        port_call_at(c, 0x8C05E320u, 0x8C08DC84u);                 /* it is played */
     }
     process_sleep(1, FILM_OF_END, 1);
 }

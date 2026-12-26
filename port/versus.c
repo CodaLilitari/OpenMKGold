@@ -153,7 +153,7 @@ static void portrait_read(kr_ctx *c, uint32_t character, int32_t place, ref mode
     AR2++;
     AR0 = (ref)((int32_t)AR0 >> 2);
     AR1 = model;
-    port_call(c, 0x8C0EC620u);                     /* an enhancement stands here */
+    port_call_at(c, 0x8C0EC620u, place ? 0x8C13C094u : 0x8C13C058u);                     /* an enhancement stands here */
 }
 static void scene_ready(kr_ctx *c) {
     spend(ROUTINE);
@@ -178,7 +178,7 @@ static void portrait_show(kr_ctx *c, uint32_t character, int left) {
     R0 = character;
     R1 = (uint32_t)left;
     F2 = left ? -1.0f : 1.0f;
-    port_call(c, 0x8C13ADC0u);                     /* an enhancement stands here */
+    port_call_at(c, 0x8C13ADC0u, left ? 0x8C13AD60u : 0x8C13AD9Eu);                     /* an enhancement stands here */
 }
 PORT(8c13ad40, 60000) { portrait_show(c, character_1, 1); }
 PORT(8c13ad80, 60000) { portrait_show(c, character_2, 0); }

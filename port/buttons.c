@@ -344,7 +344,7 @@ static void find_move_1(kr_ctx *c, uint32_t list) {
     AR0 = fighter_1_process;
     R3 = VIEW(struct process, AR0)->character;
     c->r[4] = list;
-    port_call(c, 0x8C0E3480u);
+    port_call_at(c, 0x8C0E3480u, 0x8C0E3388u);
 }
 static void find_move_2(kr_ctx *c, uint32_t list) {
     spend(ROUTINE);
@@ -355,7 +355,7 @@ static void find_move_2(kr_ctx *c, uint32_t list) {
     AR0 = fighter_2_process;
     R3 = VIEW(struct process, AR0)->character;
     c->r[4] = list;
-    port_call(c, 0x8C0E3480u);
+    port_call_at(c, 0x8C0E3480u, 0x8C0E3426u);
 }
 PORT(8c0e3340, 310000) { find_move_1(c, c->r[4]); }
 PORT(8c0e33e0, 200000) { find_move_2(c, c->r[4]); }
@@ -549,23 +549,24 @@ PORT(8c0e2500, 200) { (void)c; trigger(fighter_2, fighter_2_process, second_huma
 /* ---- in the other phases ------------------------------------------------------------------------------------------------ */
 
 /* Any of these does the same on the selection screen, in a routine an enhancement stands at. */
-static void on_selection(kr_ctx *c, uint32_t routine) {
+static void on_selection_at(kr_ctx *c, uint32_t routine, uint32_t back) {
     spend(ROUTINE);
-    port_call(c, routine);
+    port_call_at(c, routine, back);
     if (!LEAVE) process_end();
 }
+static void on_selection(kr_ctx *c, uint32_t routine) { on_selection_at(c, routine, c->pr); }
 PORT(8c0e1680, 400000) { on_selection(c, 0x8C1548C0u); }
 PORT(8c0e18e0, 400000) { on_selection(c, 0x8C1548C0u); }
 PORT(8c0e1a00, 400000) { on_selection(c, 0x8C1548C0u); }
 PORT(8c0e1b20, 400000) { on_selection(c, 0x8C1548C0u); }
 PORT(8c0e1c00, 400000) { on_selection(c, 0x8C1548C0u); }
-PORT(8c0e1e20, 400000) { on_selection(c, 0x8C1548C0u); }
+PORT(8c0e1e20, 400000) { on_selection_at(c, 0x8C1548C0u, 0x8C0E1E2Au); }
 PORT(8c0e2080, 400000) { on_selection(c, 0x8C154B60u); }
 PORT(8c0e2160, 400000) { on_selection(c, 0x8C154B60u); }
 PORT(8c0e2680, 400000) { on_selection(c, 0x8C154B60u); }
 PORT(8c0e2780, 400000) { on_selection(c, 0x8C154B60u); }
 PORT(8c0e2860, 400000) { on_selection(c, 0x8C154B60u); }
-PORT(8c0e2980, 400000) { on_selection(c, 0x8C154B60u); }
+PORT(8c0e2980, 400000) { on_selection_at(c, 0x8C154B60u, 0x8C0E298Au); }
 
 /* The icons before a match between two players, which turn with the punches, kicks and block. */
 PORT(8c0e1920, 400000) { on_selection(c, 0x8C13B620u); }

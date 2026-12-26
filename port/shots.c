@@ -1681,7 +1681,7 @@ static int spear_begins(kr_ctx *c) {
     F0 = it->spin.z = 0.6f;
     F0 = it->velocity.x = SELF->number[8 + SPEED_X] * 0.2f;
     F0 = it->velocity.z = SELF->number[8 + SPEED_Z] * 0.2f;
-    object_show_world(c, AR0);
+    port_call_at(c, 0x8C067780u, 0x8C147B36u);
     if (LEAVE) return 0;
     AR6 = AR0;
     R0 = it->kind = MISSILE;
@@ -2609,7 +2609,7 @@ static void bomb(kr_ctx *c) {
         self->local[WHOSE] = AR6;
         self->local[WHICH] = R5;
         AR1 = 0x0015C293u;
-        object_from_model(c);
+        port_call_at(c, 0x8C0685E0u, 0x8C14E26Cu);
         if (LEAVE) return;
         BOMBS++;
         object_show_world(c, AR0);
@@ -2654,7 +2654,8 @@ static void bomb(kr_ctx *c) {
     default:
         if (time_is_up()) {
             notes_direction();
-            is_at_him(c, TICKS);
+            R0 = TICKS;
+            port_call_at(c, 0x8C14A2C0u, 0x8C14E5F8u);
             if (LEAVE) return;
             R2 = 0x1CBB;
             play_numbered(c);
