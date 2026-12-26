@@ -2,9 +2,12 @@
 
 Andrei started OpenMKGold on 16 December 2026. Read [AGENTS.md](../AGENTS.md) before contributing, and [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. The plan is in [game-plan.md](game-plan.md).
 
-## Standalone player checkpoint, 26 December
+## Native player and one-time setup, 26 December
 
-The development branch has a second player. Build it from the repository root
+Use [One-Time Disc Setup](play.md#one-time-setup) in a native package. The
+launcher starts the native C player by default and remembers the last
+successful [Play choice](play.md#choose-how-to-play) in `game/`. The optional updater can bring
+over v1.1.8 settings and cards. For a source build, start in the repository root
 after initializing the pinned submodule. The first command uses SDL3 development
 files from pkg-config. With an SDL3 prefix, add `--sdl3 PATH`. On Windows use
 a C11 compiler such as LLVM-MinGW Clang, add `--cc clang` and run the executable
@@ -30,7 +33,8 @@ python3 -B tools/native_game.py --headless --out ../gold-check
 a registry from C function names and the numeric identifiers in the scripts.
 [The player](../engine/game.c) stops on an unregistered call. There is no
 fallback to generated game code. The C routines still share a register context
-and address-based data layout, so this is an intermediate source port.
+and an address-based data layout. Removing those conventions is a separate
+refactoring task.
 
 The reference is US V1.006 `1ST_READ.BIN` (SHA-256
 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`).
@@ -42,6 +46,62 @@ The disc remains necessary for these data, movies, sound and other assets.
 separately. Keep all game data and generated reference code outside Git.
 
 ### What was checked
+
+The package tests below refer to local preview builds before the final
+sprite-reference change. The source branch is ahead of those binaries.
+
+- On 26 December, the [setup checks](../tools/test_native_setup.py) passed on
+  Windows and Linux, including failed changes, opt-in and restoring each mode.
+  In the Windows Full preview the bundled compiler built both optional players
+  from a US V1.006 image. All four choices reopened twice without a rebuild.
+  Native Classic and Native Enhanced wrote different, expected snapshot IDs.
+- Both Windows package variants and the Linux x64 package passed the
+  [migration test](../tools/check_native_update.py) with a local release server,
+  a VMU card and the actual updater from v1.1.8. The old updater's SHA-256 is
+  `7667b80e99b6896ee83bd235a2db7a10d885fa4c5cf558641dcc4d86941f5461`.
+  The [Linux package checks](../.github/workflows/release.yml) cover all
+  three binaries. In the local build using Ubuntu 22.04 libraries and
+  SDL 3.4.22, the highest required glibc symbol was `GLIBC_2.34`.
+  The packaged [Linux desktop test](../tools/check_native_play.py) matched
+  all 150 states and the image after a reload. Its texture override changed
+  the image and preserved every recorded gameplay hash.
+- On Windows and Linux, the desktop [card test](../tools/check_native_play.py)
+  saved in Native Classic and loaded in Native Enhanced, then reversed
+  the order with a new card. Loading preserved the bytes both ways.
+  Each erase restored 200 free blocks. Run with `--case cards`.
+- [Windows and Linux players](online.md#native-connection-check-26-december-2026)
+  agreed on 6,000 confirmed ticks at native revision `e5f3d4756de9f299`.
+  Both see the same fog table and 16-bit rotations. [The C tests](../tests/test_port.c)
+  run all 65,536 phases with nearest and toward-zero rounding.
+- The Windows native player with SHA-256
+  `9582f3ff63282066e723b56dfc6cd2e298cfda9324d66c3ff70dfb26a9ff18fc`
+  ran the same combat script with an intact GDI and with a temporary test
+  track in which the first 1,482,796 bytes of the boot file were zero.
+  The data suffix still matched the hash above. Across 7,320 ticks, all 5,900
+  recorded state hashes and pictures at draws 900, 3,400, 4,060 and 5,350
+  matched. The full save at tick 6,600 was also byte-identical (SHA-256
+  `0cbb808f713cb154666b893a0535ffa4745d5555c37bb61698aa153d6ed9fdde`).
+  This used [the combat inputs](../tools/check_startup.py), 1× rendering and
+  a fresh card per run. Only native play was tested this way. Keep an intact
+  disc for installation and both optional recomp builds.
+- On Windows, [the two-cursor selection check](../tools/check_costumes.py)
+  covered 226 selection states across 25 portraits. The 34 mirror matches
+  exercised all 57 retail outfits, including automatic color changes for P2.
+  Selecting dark purple Smoke on both sides gave the second player violet.
+- The [source inventory](port.md) accounts for all 4,884 map entries. On
+  the reference disc the startup verifier checked 11,741 words in 40 routines.
+- The standalone C test passed both finishers for each of the 20 original
+  fighters (1,162 distinct C targets across 40 cases). It sets up the end of
+  a round, lands a hit and invokes the finishing routine after a real KO.
+  The Enhanced Arcade check shortened 14 rounds, presented 6,488 movie frames
+  in the ending phase, reached high scores and returned to the menu. Repeat
+  with [the test driver](../tools/check_native_fighters.py) and `--arcade`.
+- Repeating the Windows update with Original Recomp selected and the Linux
+  update with Enhanced Recomp selected built only the chosen optional player.
+  Ordinary launches then reopened the correct engine. These were local
+  [release fixtures](../tools/check_native_update.py), with no public upload.
+
+### Earlier checks
 
 - At port revision `64dd0809`, the reference comparison below reached
   1,016 of 4,691 C routines in 50,888,786 calls with zero differences and
@@ -62,11 +122,27 @@ python3 -B tools/port check BOOT DISC --work ../gold-reference --cc gcc --jobs 1
 
 ### Where to resume
 
-The graphical setup, updater and release workflow still target the previous
-player. Keep that build available for comparisons. Before switching releases,
-exercise the remaining routines and finishers, check online and relay play
-beyond loopback, and test the packaged player and setup on each platform.
-The older progress notes below describe the reference build.
+First check the reference runner's trial isolation. The focused combat
+case at port revision 36366585 with --probe 100 and --moves 90 reached
+the 7,200-frame cycle target. It compared 6,613,076 calls across 1,653
+routines, with zero state or cycle differences and no unmarked writes.
+It completed 29 simulated moves and compared 8,152 of 8,599 object trials.
+The outer step at 0x8C166B00 ran 3,300 times versus 5,600 in the earlier
+control. Compare the same script with both trial options off and check
+non-RAM state before drawing conclusions about coverage. The desktop
+player does not link this test runner.
+
+Repeat the reference check above with the updated trial runner and
+`--unseen --fatalities all` in a work folder outside Git. Record the
+completed object and move counts separately from the in-game comparisons.
+Rebuild the preview packages at the current revision before repeating the
+mixed Windows/Linux rollback and update checks.
+
+Use the [build, test and migration instructions](native.md) for this branch. The [release workflow](../.github/workflows/release.yml) packages the native player and both launcher entry points. The two Windows variants run the same player. Only Full includes a compiler and the full native C sources. The other Windows download runs both native modes and can use an installed x64 MinGW-w64 GCC for recomp. The two optional recompiled players are local builds made only on request.
+
+Before a public release, exercise the packages on the target systems, including macOS, test remote peers on different networks and try physical input and audio. [Earlier release measurements](online.md#measured-verification-on-mortal-kombat-gold) belong to the versions named there. Keep the reference tools for investigating discrepancies.
+
+**Historical notes follow.** The remaining sections describe the original baseline, its setup and the project decisions that led to the native player. For current build commands and the active submodule pin use the branch you checked out.
 
 ## Why this project
 

@@ -1,0 +1,2 @@
+# Also run the Linux checks from a Windows checkout using WSL.
+*.sh text eol=lf

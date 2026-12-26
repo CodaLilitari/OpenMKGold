@@ -32,7 +32,7 @@ In the development build, flip once on Cyber Sub-Zero at the far right of the fi
 
 ## Cyborg blood
 
-With **Online & Extra Fighters** enabled, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
+In either Enhanced mode, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
 
 - **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, every color of cyborg Smoke and Cyber Sub-Zero bleed black oil. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
 - **Blood On  Cyborg Red** restores red blood for the cyborgs.
@@ -75,7 +75,7 @@ The player tile follows the locked outfit. The tower still shows the regular por
 
 ## Special moves
 
-Since v1.1.6, these moves work locally and online with **Online & Extra Fighters** enabled. Both players need the same build. **Forward** means toward your opponent and **Back** means away. Tap the directions in order and press the attack with the last direction. Keyboard examples assume you are facing right. On the other side, swap the left and right arrows.
+Since v1.1.6, these moves work locally and online in either Enhanced mode. Both players need the same build. **Forward** means toward your opponent and **Back** means away. Tap the directions in order and press the attack with the last direction. Keyboard examples assume you are facing right. On the other side, swap the left and right arrows.
 
 | Fighter | Move | Controller input | Default keyboard |
 | --- | --- | --- | --- |

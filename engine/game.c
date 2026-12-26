@@ -136,27 +136,6 @@ void kr_trapa(kr_ctx *c, uint32_t imm, uint32_t pc) {
     mkg_error("game assertion at", pc);
 }
 
-/* Direct C math for the port's matrix helpers. A full turn has 65536 units.
- * Handle axes explicitly so that rotations through them are exact. */
-static float sine(unsigned angle) {
-    if (!(angle & 0x7FFFu)) return 0;
-    if ((angle & 0x7FFFu) == 0x4000u) return angle & 0x8000u ? -1 : 1;
-    return (float)sin((angle & 65535u) * (6.283185307179586 / 65536.0));
-}
-void kr_fsca(kr_ctx *c, int n) {
-    kr_setf(c, n, sine(c->fpul));
-    kr_setf(c, n + 1, sine(c->fpul + 16384u));
-}
-void kr_ftrv(kr_ctx *c, int n) {
-    float v[4];
-    for (int k = 0; k < 4; k++) v[k] = kr_f(c, n + k);
-    for (int i = 0; i < 4; i++) {
-        float x = kr_xf(c, i) * v[0];
-        for (int j = 1; j < 4; j++) x += kr_xf(c, i + j * 4) * v[j];
-        kr_setf(c, n + i, x);
-    }
-}
-
 void mkg_material_header(kr_ctx *c) {
     if (!mkg_graphics_call(c, 0x8C02AA40u)) mkg_error("missing material setup", 0x8C02AA40u);
 }
@@ -170,7 +149,10 @@ static void begin(kr_ctx *c) {
     kr_call(c, 0x8C05E400u);
 }
 
-void mkg_start(kr_ctx *c) {
+/* The last routine of the game (8C16E760) is also its entry thunk.
+ * The desktop host calls this replacement for the CRT entry by name.
+ * Its zero-filled storage and loaded script tables are already in place. */
+GAME(8c16e76c, mkg_start) {
     memset(c, 0, sizeof *c);
     c->r[15] = 0x8CFFFFFCu;
     c->fpscr = 1; /* preserve rounding on return from a rollback checkpoint */

@@ -1,6 +1,6 @@
 # Kombat Zones
 
-The expanded selector is available since v1.1.6. Keep **Online & Extra Fighters** enabled in setup. Both players need the same build for online play.
+The expanded selector is available since v1.1.6. Choose **Play Native Enhanced Port** or **Play Enhanced Recomp** in setup. Both players need the same build for online play.
 
 ## Choose a stage
 

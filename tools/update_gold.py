@@ -61,11 +61,15 @@ def fetch(url, timeout):
 
 
 def latest(root):
-    current = version((root / "VERSION.txt").read_text(encoding="ascii").strip())
+    label = (root / "VERSION.txt").read_text(encoding="ascii").strip()
+    current = version(label.removesuffix("-preview"))
     with fetch(API, 5) as response:
         release = json.loads(response.read(1024 * 1024))
     tag = release["tag_name"]
-    if release["draft"] or release["prerelease"] or version(tag) <= current:
+    if release["draft"] or release["prerelease"]:
+        return None
+    remote = version(tag)
+    if remote < current or (remote == current and not label.endswith("-preview")):
         return None
     package = target(root)
     name = f"openmkgold-{tag}-{package}"
@@ -91,9 +95,10 @@ def check(root, force=False):
             return ""
         if stamp.is_file() and 0 <= time.time() - stamp.stat().st_mtime < 86400:
             return ""
-    result = latest(root)
+    # A disconnected computer should not have to wait at every launch.
     if not force:
         stamp.touch()
+    result = latest(root)
     if result and os.path.lexists(destination(root, result[0])):
         return "exists:" + result[0] if force else ""
     return result[0] if result else ""
@@ -162,41 +167,57 @@ def unpack(archive, dest, *, full=False):
                 member(m.name, m.size, None if m.isdir() else partial(tar.extractfile, m), m.mode)
 
 
-def rebuild(root, dest, tag):
+def configure(root, dest, tag):
+    """Prepare only the new sibling directory. The old player stays usable."""
     old, new = root / "game", dest / "game"
     if ((dest / "VERSION.txt").read_text(encoding="ascii").strip() != tag or
-            not (dest / EXE).is_file() or not (dest / "sdl3").is_dir()):
-        raise ValueError("Wrong package version or missing launcher/SDK")
+            not (dest / EXE).is_file() or not (dest / "sdl3" / PLAYER).is_file() or
+            not (dest / "tools/update_gold.py").is_file()):
+        raise ValueError("Wrong package version or missing native player")
     package = target(root)
-    if package != target(dest) or (package == FULL_TARGET and not (dest / "toolchain/bin/clang.exe").is_file()):
-        raise ValueError("Wrong package variant or missing bundled compiler")
+    if package != target(dest):
+        raise ValueError("Wrong package variant")
+    if os.name == "nt" and (not (dest / "SDL3.dll").is_file() or
+                            not (dest / "python/python.exe").is_file()):
+        raise ValueError("Missing Windows runtime")
     disc = Path((old / "disc.txt").read_text(encoding="utf-8").strip())
-    if not disc.is_absolute() or not disc.exists():
+    if not disc.is_absolute() or not disc.is_file():
         raise ValueError("Original disc unavailable")
-    marker = (old / "setup_complete.txt").read_bytes()
-    bundled = dest / "python/python.exe"
-    python = str(bundled) if package.endswith(".zip") and bundled.is_file() else sys.executable
-    cmd = [python, "-B", str(dest / "tools" / "build_gold.py"), str(disc),
-           "--out", str(new), "--sdl", str(dest / "sdl3")]
-    if os.name == "nt":
-        cmd.append("--gui")
-    if b"enhanced=0" in marker.splitlines():
-        cmd.append("--no-enhancements")
-    with (dest / "update-build.log").open("xb") as log:
-        subprocess.run(cmd, cwd=dest, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
-    (new / EXE).rename(new / PLAYER)
+    marker = (old / "setup_complete.txt").read_bytes().splitlines()
+    cmd = [str(dest / EXE), "--configure", str(disc)]
+    # Only carry over a named mode. Never migrate a locally built program,
+    # generated code or state snapshot. Rebuild that player's chosen mode
+    # with the new release's sources, leaving the old installation intact.
+    recomp = None
+    for mode, label in (("recomp-original", "Original"), ("recomp-enhanced", "Enhanced")):
+        if ("mode=" + mode).encode("ascii") in marker:
+            cmd.append("--" + mode)
+            recomp = new / ("OpenMKGold-" + label + "-Recomp" + Path(PLAYER).suffix)
+            break
+    if not recomp and b"enhanced=0" in marker:
+        cmd.append("--classic")
+    with (dest / "update-setup.log").open("xb") as log:
+        subprocess.run(cmd, cwd=dest, stdout=log, stderr=subprocess.STDOUT, check=True,
+                       timeout=2200 if recomp else 165)
+    status = new / "setup_complete.txt"
+    completed = status.read_bytes().splitlines() if status.is_file() else []
+    if (not (new / PLAYER).is_file() or not (new / "saves").is_dir() or
+            (new / "disc.txt").read_text(encoding="utf-8").strip() != str(disc) or
+            ("version=" + tag).encode() not in completed or b"native=1" not in completed):
+        raise ValueError("The new player did not finish disc setup")
+    if recomp and (not recomp.is_file() or ("mode=" + mode).encode("ascii") not in completed):
+        raise ValueError("The selected recomp was not rebuilt")
     for name in ("options.txt", "controls.txt", "controls-2p.txt", "controls-2pads.txt", "skull.bin"):
         source = old / name
         if source.is_file() and not source.is_symlink():
             shutil.copyfile(source, new / name)
-    for save in (old / "saves").glob("*.bin"):
-        if save.is_file() and not save.is_symlink():
-            shutil.copyfile(save, new / "saves" / save.name)
+    if not (old / "saves").is_symlink():
+        for save in (old / "saves").glob("*.bin"):
+            if save.is_file() and not save.is_symlink():
+                shutil.copyfile(save, new / "saves" / save.name)
     if (root / "auto-update.txt").is_file():
         (dest / "auto-update.txt").touch()
     (new / "last-update-check").touch()
-    settings = [line for line in marker.splitlines() if not line.startswith(b"version=")]
-    (new / "setup_complete.txt").write_bytes(b"\n".join([b"version=" + tag.encode(), *settings]) + b"\n")
 
 
 def install(root, approved):
@@ -212,17 +233,23 @@ def install(root, approved):
     with tempfile.TemporaryDirectory(prefix="openmkgold-") as tmp:
         archive = Path(tmp) / asset["name"]
         download(tag, asset, archive)
-        # The build uses the final SDK path for its runtime library search.
         # Never merge with a prior installation or replace its player.
         dest.mkdir()
         try:
             unpack(archive, dest, full=target(root) == FULL_TARGET)
-            rebuild(root, dest, tag)
+            configure(root, dest, tag)
         except Exception:
-            # Retain the failed build log for diagnosis, outside the new folder.
-            log = dest / "update-build.log"
+            # Retain the failed setup log for diagnosis, outside the new folder.
+            # A GUI launcher can have no stdout on Windows. Its own log
+            # contains the disc check and the reason setup stopped.
+            log = dest / "game" / "setup.log"
+            if not log.is_file() or not log.stat().st_size:
+                log = dest / "update-setup.log"
             if log.is_file():
-                shutil.copyfile(log, root / "game" / "last-update-build.log")
+                try:
+                    shutil.copyfile(log, root / "game" / "last-update-setup.log")
+                except OSError:
+                    pass
             shutil.rmtree(dest)
             raise
     return dest

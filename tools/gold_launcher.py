@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Cross-platform desktop GUI launcher and builder for OpenMKGold (US V1.006).
+"""Developer reference build for comparing the earlier US V1.006 player.
+
+For native play, use the packaged launcher or tools/native_game.py. This
+legacy tool is separate from the one-time setup shipped in native releases.
 
 Lets a player pick their own Mortal Kombat Gold (US V1.006, T-9701N) `.chd`, `.gdi`, or
 extracted tracks folder, build/update `OpenMKGold` outside the Git checkout via
@@ -119,7 +122,7 @@ def run_gui() -> int:
         return 1
 
     root = tk.Tk()
-    root.title("OpenMKGold Launcher — Mortal Kombat Gold (US V1.006)")
+    root.title("OpenMKGold — Developer reference build (US V1.006)")
     root.minsize(680, 560)
 
     default_out = Path.home() / "OpenMKGold-dist"
@@ -287,8 +290,8 @@ def run_gui() -> int:
         status_var.set(f"Launching: {' '.join(cmd)}")
         subprocess.Popen(cmd, cwd=str(cfg.install_dir))
 
-    ttk.Button(btns, text="Build / Update OpenMKGold", command=on_build).pack(side="left", padx=(0, 8))
-    ttk.Button(btns, text="Save Options & Launch", command=on_launch).pack(side="left")
+    ttk.Button(btns, text="Build reference player", command=on_build).pack(side="left", padx=(0, 8))
+    ttk.Button(btns, text="Launch reference player", command=on_launch).pack(side="left")
 
     ttk.Label(frame, textvariable=status_var, relief="sunken", anchor="w", padding=6).pack(fill="x", side="bottom")
     root.mainloop()

@@ -24,7 +24,9 @@ class Updates(unittest.TestCase):
         (self.game / "saves").mkdir(parents=True)
         (self.old / "VERSION.txt").write_text("v1.9.0\n")
         (self.game / u.PLAYER).write_bytes(b"previous player")
-        (self.game / "disc.txt").write_text(str(self.old), encoding="utf-8")
+        self.disc = self.parent / "My Disc.chd"
+        self.disc.write_bytes(b"fixture")
+        (self.game / "disc.txt").write_text(str(self.disc), encoding="utf-8")
         (self.game / "controls.txt").write_text("personal")
         (self.game / "skull.bin").write_bytes(b"local import")
         (self.game / "saves/A1.bin").write_bytes(b"my VMU")
@@ -40,7 +42,8 @@ class Updates(unittest.TestCase):
     def package(self, full=False, omit=None):
         self.stem = "openmkgold-v1.10.0-windows-x64" + ("-full" if full else "")
         self.dest = self.parent / self.stem
-        files = {"VERSION.txt": "v1.10.0", u.EXE: "launcher", "sdl3/sdk": "sdl", "python/python.exe": "python"}
+        files = {"VERSION.txt": "v1.10.0", u.EXE: "launcher", "sdl3/" + u.PLAYER: "native player",
+                 "tools/update_gold.py": "updater", "SDL3.dll": "dll", "python/python.exe": "python"}
         if full:
             files.update({"WINDOWS_FULL.txt": "full", "toolchain/bin/clang.exe": "compiler"})
         if omit:
@@ -88,7 +91,7 @@ class Updates(unittest.TestCase):
             u.latest(self.old)
         self.assertFalse(self.dest.exists())
 
-    def test_integrity_before_build(self):
+    def test_integrity_before_setup(self):
         original = self.blob
         for broken in (original[:-1], original + b"x", b"x" + original[1:]):
             self.blob = broken
@@ -132,8 +135,8 @@ class Updates(unittest.TestCase):
             u.unpack(path, self.dest)
         self.assertEqual((self.dest / "OpenMKGold").read_bytes(), b"test")
 
-    def test_rebuild_failure(self):
-        diagnostic = b"compiler error\n" + b"x" * 4096 + b"\nfailed\n"
+    def test_setup_failure(self):
+        diagnostic = b"disc verification error\n" + b"x" * 4096 + b"\nfailed\n"
 
         def fail(argv, **kwargs):
             self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
@@ -144,7 +147,21 @@ class Updates(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 u.install(self.old, "v1.10.0")
         self.assertFalse(self.dest.exists())
-        self.assertEqual((self.game / "last-update-build.log").read_bytes(), diagnostic)
+        self.assertEqual((self.game / "last-update-setup.log").read_bytes(), diagnostic)
+        self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
+
+    def test_failed_gui_setup_retains_native_diagnostic(self):
+        def fail(argv, **kwargs):
+            game = self.dest / "game"
+            game.mkdir()
+            (game / "setup.log").write_bytes(b"wrong image")
+            raise subprocess.CalledProcessError(1, argv)
+
+        with patch.object(u.subprocess, "run", side_effect=fail):
+            with self.assertRaises(subprocess.CalledProcessError):
+                u.install(self.old, "v1.10.0")
+        self.assertFalse(self.dest.exists())
+        self.assertEqual((self.game / "last-update-setup.log").read_bytes(), b"wrong image")
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
 
     def test_full_marker_only_affects_windows(self):
@@ -168,10 +185,10 @@ class Updates(unittest.TestCase):
         with self.assertRaises(ValueError):
             u.latest(self.old)
 
-    def test_incomplete_or_oversized_full_archive_never_builds(self):
+    def test_incomplete_or_oversized_full_archive_never_installs(self):
         (self.old / "WINDOWS_FULL.txt").touch()
         with patch.object(u.subprocess, "run") as run:
-            for missing in ("WINDOWS_FULL.txt", "toolchain/bin/clang.exe"):
+            for missing in ("WINDOWS_FULL.txt", "sdl3/" + u.PLAYER, "tools/update_gold.py"):
                 self.package(full=True, omit=missing)
                 with self.subTest(missing=missing), self.assertRaises(ValueError):
                     u.install(self.old, "v1.10.0")
@@ -184,46 +201,117 @@ class Updates(unittest.TestCase):
             run.assert_not_called()
         self.assertEqual((self.game / "saves/A1.bin").read_bytes(), b"my VMU")
 
-    def test_full_update_uses_new_python_and_preserves_variant(self):
+    def test_full_update_preserves_variant(self):
         self.dest.mkdir()  # the adjacent small package may already exist
         small = self.asset
         (self.old / "WINDOWS_FULL.txt").touch()
         self.package(full=True)
         self.info["assets"].insert(0, small)
         self.assertEqual(u.check(self.old, force=True), "v1.10.0")
-        self.assert_installs_with(str(self.dest / "python/python.exe"))
+        self.assert_installs()
         self.assertEqual(u.target(self.dest), "windows-x64-full.zip")
 
-    def test_full_update_without_bundled_python_uses_running_interpreter(self):
+    def test_native_update_needs_no_compiler(self):
         (self.old / "WINDOWS_FULL.txt").touch()
-        self.package(full=True, omit="python/python.exe")
-        self.assert_installs_with(sys.executable)
+        self.package(full=True, omit="toolchain/bin/clang.exe")
+        self.assert_installs()
 
-    def test_install_rebuilds_beside_old_game(self):
+    def test_install_configures_beside_old_game(self):
         self.info["assets"].insert(0, dict(self.asset, name=self.stem + "-full.zip"))
-        self.assert_installs_with(str(self.dest / "python/python.exe"))
+        self.assert_installs()
 
-    def test_smaller_update_without_bundled_python_uses_running_interpreter(self):
-        self.package(omit="python/python.exe")
-        self.assert_installs_with(sys.executable)
+    def test_missing_disc_aborts_before_configure(self):
+        self.disc.unlink()
+        with patch.object(u.subprocess, "run") as run, self.assertRaises(ValueError):
+            u.install(self.old, "v1.10.0")
+        run.assert_not_called()
+        self.assertFalse(self.dest.exists())
 
-    def assert_installs_with(self, python):
+    def test_success_exit_without_setup_is_rejected(self):
+        with patch.object(u.subprocess, "run"), self.assertRaises(ValueError):
+            u.install(self.old, "v1.10.0")
+        self.assertFalse(self.dest.exists())
+        self.assertEqual((self.game / "saves/A1.bin").read_bytes(), b"my VMU")
+
+    def test_preview_only_moves_forward_to_same_or_later_stable(self):
+        (self.old / "VERSION.txt").write_text("v1.10.0-preview\n")
+        self.assertEqual(u.check(self.old, force=True), "v1.10.0")
+        (self.old / "VERSION.txt").write_text("v1.10.1-preview\n")
+        self.assertIsNone(u.latest(self.old))
+        with self.assertRaises(ValueError):
+            u.version("v1.10.0-preview")
+
+    def test_offline_attempt_is_throttled_and_manual_still_works(self):
         (self.old / "auto-update.txt").touch()
+        with patch.object(u, "latest", side_effect=OSError("offline")):
+            with self.assertRaises(OSError):
+                u.check(self.old)
+            self.assertEqual(u.check(self.old), "")
+        self.assertEqual(u.check(self.old, force=True), "v1.10.0")
 
-        def build(argv, **kwargs):
-            self.assertEqual(argv[:3], [python, "-B", str(self.dest / "tools/build_gold.py")])
-            self.assertIn("--no-enhancements", argv)
+    def test_enhanced_install_and_quick_states(self):
+        (self.game / "setup_complete.txt").write_bytes(b"version=v1.9.0\nenhanced=1\n")
+        (self.game / "states").mkdir()
+        (self.game / "states/quick-native.state").write_bytes(b"only compatible with the old build")
+        self.assert_installs(classic=False)
+        self.assertFalse((self.dest / "game/states/quick-native.state").exists())
+        self.assertTrue((self.game / "states/quick-native.state").is_file())
+
+    def test_choosing_original_recomp_rebuilds_only_original(self):
+        self.assert_recomp_install("original", "Original")
+
+    def test_choosing_enhanced_recomp_rebuilds_only_enhanced(self):
+        self.assert_recomp_install("enhanced", "Enhanced")
+
+    def assert_recomp_install(self, mode, label):
+        (self.game / "setup_complete.txt").write_text(
+            f"enhanced={int(mode == 'enhanced')}\nmode=recomp-{mode}\n", encoding="ascii")
+        for old in ("Original", "Enhanced"):
+            (self.game / f"OpenMKGold-{old}-Recomp{Path(u.PLAYER).suffix}").write_bytes(b"old binary")
+        self.assert_installs(recomp=mode)
+        updated = list((self.dest / "game").glob("*-Recomp" + Path(u.PLAYER).suffix))
+        self.assertEqual([f.name for f in updated], [f"OpenMKGold-{label}-Recomp{Path(u.PLAYER).suffix}"])
+        self.assertEqual(updated[0].read_bytes(), b"new recomp")
+
+    def test_missing_rebuilt_recomp_keeps_current_install(self):
+        (self.game / "setup_complete.txt").write_text("mode=recomp-original\n")
+        with self.assertRaisesRegex(ValueError, "not rebuilt"):
+            self.assert_installs(recomp="original", omit_recomp=True)
+        self.assertFalse(self.dest.exists())
+        self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
+
+    def assert_installs(self, classic=True, recomp=None, omit_recomp=False):
+        (self.old / "auto-update.txt").touch()
+        (self.game / "options.txt").write_bytes(b"--wide\n--bindings controls-2pads.txt\n")
+        (self.game / "controls-2p.txt").write_bytes(b"2p")
+        (self.game / "controls-2pads.txt").write_bytes(b"two controllers")
+
+        def configure(argv, **kwargs):
+            expected = [str(self.dest / u.EXE), "--configure", str(self.disc)]
+            if recomp:
+                expected.append("--recomp-" + recomp)
+            elif classic:
+                expected.append("--classic")
+            self.assertEqual(argv, expected)
             self.assertEqual(kwargs["cwd"], self.dest)
+            self.assertTrue(kwargs["check"])
             game = self.dest / "game"
             (game / "saves").mkdir(parents=True)
-            (game / u.EXE).write_bytes(b"new player")
+            (game / u.PLAYER).write_bytes(b"new player")
+            (game / "disc.txt").write_text(str(self.disc), encoding="utf-8")
+            marker = b"version=v1.10.0\nnative=1\n"
+            if recomp and not omit_recomp:
+                marker += f"mode=recomp-{recomp}\n".encode()
+                (game / f"OpenMKGold-{recomp.title()}-Recomp{Path(u.PLAYER).suffix}").write_bytes(b"new recomp")
+            (game / "setup_complete.txt").write_bytes(marker)
 
-        with patch.object(u.subprocess, "run", side_effect=build):
+        with patch.object(u.subprocess, "run", side_effect=configure):
             self.assertEqual(u.install(self.old, "v1.10.0"), self.dest)
         self.assertTrue((self.dest / "auto-update.txt").is_file())
         new = self.dest / "game"
-        self.assertEqual((new / "setup_complete.txt").read_bytes(), b"version=v1.10.0\nenhanced=0\n")
+        self.assertTrue((new / "last-update-check").is_file())
         self.assertEqual((new / u.PLAYER).read_bytes(), b"new player")
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
-        for item in ("saves/A1.bin", "controls.txt", "skull.bin"):
+        for item in ("saves/A1.bin", "controls.txt", "controls-2p.txt", "controls-2pads.txt",
+                     "options.txt", "skull.bin"):
             self.assertEqual((new / item).read_bytes(), (self.game / item).read_bytes())

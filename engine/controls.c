@@ -106,7 +106,22 @@ int mkg_controls_start(const char *const *paths, unsigned count_paths, int onlin
     mkg_controls_close();
     kr_input_reset();
     if (!kr_input_parse(game_defaults, "OpenMKGold controls")) return 0;
-    for (unsigned p = 0; p < count_paths; p++) if (!kr_input_load(paths[p])) return 0;
+    for (unsigned p = 0; p < count_paths; ++p) {
+        size_t bytes = 0;
+        SDL_PathInfo info;
+        if (!SDL_GetPathInfo(paths[p], &info) || info.type != SDL_PATHTYPE_FILE || info.size >= 16384) {
+            fprintf(stderr, "Missing or oversized controls file: %s\n", paths[p]);
+            return 0;
+        }
+        char *text = SDL_LoadFile(paths[p], &bytes);
+        if (!text) {
+            fprintf(stderr, "Cannot open controls %s: %s\n", paths[p], SDL_GetError());
+            return 0;
+        }
+        int ok = bytes < 16384 && !memchr(text, 0, bytes) && kr_input_parse(text, paths[p]);
+        SDL_free(text);
+        if (!ok) return 0;
+    }
     /* Retain the user's action bindings while routing all local devices to
      * the one controller this peer sends to the network session. */
     if (online && !kr_input_parse("players = 1\nkeyboard = A\npads = auto\n", "online ports")) return 0;

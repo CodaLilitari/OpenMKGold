@@ -166,7 +166,11 @@ class Player:
                 "--no-vsync", "--scale", "1", cwd=self.temp.name, env=env,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            steps = ["state"]
+            # The native agent is ready before its first tick. The recomp
+            # reports frame 1 at its first input boundary. Match the documented
+            # start, title and menu frames without moving a running session.
+            result = await self.request("state")
+            steps = ["step 1 0 0"] if result.get("frame") == 0 else []
             if "preset" in args:
                 steps.append("step 2199 0 0")  # check_startup.py starts at frame 2200
                 if args["preset"] == "menu":

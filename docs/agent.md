@@ -15,11 +15,13 @@ The [MCP server](../tools/mkg_mcp.py) uses Python 3.10 or newer and the standard
 }
 ```
 
+On Windows you can use the included interpreter. Use an absolute path such as `D:/Games/OpenMKGold/python/python.exe` for `command`, and begin `args` with `"-I", "-B"`. Adjust the example paths for your folder and include the `.exe` suffix on the player. For a source build, use `OpenMKGold-native` from your external build directory.
+
 The server starts one hidden player on request. The player needs a working OpenGL display. Linux automation can run the server under `xvfb-run -a`. Each session uses a temporary working directory, two virtual controller ports, muted sound and no memory card. The driver skips normal options and physical input. It never attaches to an existing game. Online play and lobby access are disabled. Game screenshots go back to the calling client, so use a trusted client and keep captures private.
 
 | Tool | Example arguments | Result |
 | --- | --- | --- |
-| `start` | `{"preset":"menu"}` | Boots to the menu. Omit the preset for frame 1 or use `title` to pause before Start. |
+| `start` | `{"preset":"menu"}` | Omit the preset for frame 1. Use `title` for frame 2,200 or `menu` for frame 2,550 on either engine. |
 | `state` | `{}` | Reports the virtual frame, number of render requests and available game observations. |
 | `step` | `{"frames":12,"p1":["right","hp"],"p2":["block"]}` | Holds each player's buttons for the requested number of frames. Omitted buttons are released. |
 | `screenshot` | `{}` | Returns the latest game frame as a PNG and reads state without advancing. |

@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   SDL3_VERSION: "3.4.22"
@@ -48,7 +48,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/sdl3-install
-          key: sdl3-linux-x64-ubuntu22.04-${{ env.SDL3_VERSION }}
+          key: sdl3-native-linux-x64-ubuntu22.04-${{ env.SDL3_VERSION }}
 
       - name: Build SDL3 ${{ env.SDL3_VERSION }}
         if: steps.cache-sdl3.outputs.cache-hit != 'true'
@@ -60,285 +60,99 @@ jobs:
             -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DBUILD_SHARED_LIBS=ON
           cmake --build /tmp/sdl3-build -j
           cmake --install /tmp/sdl3-build
+          cp /tmp/sdl3-src/LICENSE.txt /tmp/sdl3-install/LICENSE.txt
 
       - name: Run unit tests
         run: |
           python3 -B -m unittest discover -s tests
+          python3 -B tools/port native
           bash tests/test_roster.sh
           bash tests/test_online.sh
+          bash tests/test_port.sh
           python3 -B -m unittest discover -s katana-recomp/tests
 
-      - name: Build & stage Linux x64 clean-room release
+      - name: Stage and test the Linux x64 native player
         run: |
-          TAG="$GITHUB_REF_NAME"
-          [[ "$TAG" =~ ^v[0-9][A-Za-z0-9.+-]*$ ]] || exit 1
-          printf '#define MKG_VERSION "%s"\n' "$TAG" > launcher/mkg_version.h
-          STAGE="/tmp/pkg/openmkgold-${TAG}-linux-x64"
-          mkdir -p "$STAGE/sdl3/include" "$STAGE/sdl3/lib"
-          PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" \
-          gcc -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h \
-            $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --cflags sdl3) \
-            launcher/mkg_setup.c \
-            $(PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig" pkg-config --libs sdl3 | sed 's/-Wl,-rpath,[^ ]*//') -lm \
-            -Wl,-rpath,'$ORIGIN' -Wl,-rpath,'$ORIGIN/sdl3/lib' -o "$STAGE/OpenMKGold"
-          strip "$STAGE/OpenMKGold"
-          cp -L /tmp/sdl3-install/lib/libSDL3.so.0 "$STAGE/libSDL3.so.0"
-          # Versions up to v1.1.7 needed glibc 2.43, so they did not start on Ubuntu 24.04.
-          needs="$(objdump -T "$STAGE/OpenMKGold" "$STAGE/libSDL3.so.0" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -n 1)"
-          echo "Newest C library version needed: $needs"
-          if [ "$(printf '%s\n' "$needs" GLIBC_2.35 | sort -V | tail -n 1)" != GLIBC_2.35 ]; then
-            echo "The Linux package must run on glibc 2.35 (Ubuntu 22.04)" >&2
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          python3 -B tools/package_native.py --archive --version "$GITHUB_REF_NAME" \
+            --dest /tmp/pkg --work /tmp/native-game --cc gcc --sdl3 /tmp/sdl3-install \
+            --sdl-license /tmp/sdl3-install/LICENSE.txt
+          stage="/tmp/pkg/openmkgold-$GITHUB_REF_NAME-linux-x64"
+          needs="$(objdump -T "$stage/OpenMKGold" "$stage/sdl3/OpenMKGold-game" "$stage/sdl3/libSDL3.so.0" |
+            grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -n 1)"
+          echo "Newest glibc symbol is $needs"
+          test "$(printf '%s\n' "$needs" GLIBC_2.35 | sort -V | tail -n 1)" = GLIBC_2.35
+          if nm "$stage/sdl3/OpenMKGold-game" | grep -E ' [Tt] (f_8c[0-9a-f]{6}|kr_dispatch|kr_run|kr_bios|kr_device)$'; then
+            echo "Unexpected reference player symbol" >&2
             exit 1
           fi
-          # The launcher must only look for SDL3 inside its own folder.
-          readelf -d "$STAGE/OpenMKGold" | grep -F 'runpath: [$ORIGIN:$ORIGIN/sdl3/lib]'
-          cp -RL /tmp/sdl3-install/include/SDL3 "$STAGE/sdl3/include/"
-          cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so.0"
-          cp "$STAGE/libSDL3.so.0" "$STAGE/sdl3/lib/libSDL3.so"
-          printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
-          cp -R data docs launcher native play port symbols tests tools "$STAGE/"
-          mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
-          cp .github/workflows/release.yml "$STAGE/.github/workflows/"
-          cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
-            katana-recomp/tools katana-recomp/tests katana-recomp/LICENSE \
-            katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
-          cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
-          find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp AGENTS.md CHANGELOG.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
-          cat > "$STAGE/QUICKSTART.txt" <<'EOF'
-          OpenMKGold (Linux x64)
-          ======================
-          Needs Ubuntu 22.04 or newer, or another Linux with glibc 2.35 or newer.
-          Install Python 3.10+ and GCC or Clang (cc).
-
-          1. Unpack everything into a new writable folder outside Git. Keep sdl3
-             beside the launcher. Run ./OpenMKGold from the top folder.
-          2. Click Check Tools to check Python and the compiler. If necessary, use
-             Browse for Python to choose an installed interpreter (3.10 or newer).
-             Click Browse Disc Image or drag in your
-             own Mortal Kombat Gold US V1.006 (Redump Rev 1) CHD or GDI. Keep all
-             GDI tracks together. Leave Online & Extra Fighters on for the new roster.
-          3. Click Extract Assets & Complete One-Time Setup. The launcher checks
-             your disc, builds the player automatically and starts the game.
-          4. Use the same launcher next time. Keep your image in its original location.
-             Run the launcher with --setup to reopen the setup window.
-
-          Enhanced play
-          - Meat. On any fighter, hold Start and tap Low Punch. Release both
-            and wait for each flip. Repeat until the skull appears. Confirm
-            with Low Punch alone. Use Enter + J, then J, or Start/Menu + the
-            bottom face button, then the bottom button alone.
-          - Options > Blood. Press Left or Right for Cyborg Oil, Cyborg Red
-            or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
-            blood is on, even on a cyborg's portrait.
-          - Online. Use the same version on both PCs. Once connected, Player 1
-            can set Blood and Arcade Effects for both players before starting
-            Arcade. When Player 2 joins on character select with Start, either
-            player can pick Meat.
-
-          New in enhanced local and online play
-          - Arcade effects. Explosions flash the scene and knock the winner over,
-            blood hits the lens, and more. They contain flashing lights and start
-            on. Options > Arcade Effects turns them off.
-          - All 25 portraits are available online. Update both players.
-          - With both cursors active, hold Start and tap Left for The Ladder
-            from Auto, or Right to cycle through the Wind World variants.
-            The Skull requires each player to import their own MK4 PC data.
-            See docs/arenas.md for Practice and import instructions.
-          - All four cyborgs can air throw. Press Down, Forward + Block, then Low Punch near a jumping opponent.
-          - See docs/local-robots.md for the new moves and chest launchers.
-          - Smoke's purple outfit. Flip Smoke once and confirm with Low Punch.
-          - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
-            On Smoke, press Block + Run together (Q + E or both shoulder buttons).
-
-          Online Kombat is below Tournament. See docs/online.md for lobbies and chat.
-          If setup fails, use Open Setup Log before retrying. Each check or build
-          replaces game/setup.log. Remove personal paths before sharing an error.
-          Never run unsolicited scripts from comments or disable your antivirus.
-          See docs/play.md for the illustrated setup guide and docs/controls.md for inputs.
-
-          Updates
-          Automatic checks start off. Use --check-updates after setup to check once.
-          Install and play builds a new copy beside this one using your disc. Open
-          that folder's launcher next time. Keep old quick states with the old game.
-          See docs/updates.md for VMU saves and manual upgrades from v1.0.0.
-
-          No disc files or recompiled retail code are shipped in this release.
-          EOF
-          invalid="$(find "$STAGE" ! -type d \( ! -type f -o -links +1 \) -print)"
-          if [ -n "$invalid" ]; then
-            echo "Expected regular files and directories only. Found $invalid" >&2
-            exit 1
-          fi
-          mkdir -p /tmp/release-artifacts
-          tar -C /tmp/pkg -czf "/tmp/release-artifacts/openmkgold-${TAG}-linux-x64.tar.gz" "openmkgold-${TAG}-linux-x64"
-          ls -lh /tmp/release-artifacts/
+          python3 -B tools/verify_native_package.py --run "$stage.tar.gz"
 
       - uses: actions/upload-artifact@v4
         with:
+          name: linux-x64
+          path: /tmp/pkg/*.tar.gz
           if-no-files-found: error
-          name: release-linux-x64
-          path: /tmp/release-artifacts/*
 
   package-windows:
     if: github.event.created
-    name: Package Windows x64
+    name: Package both Windows x64 native players
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - uses: msys2/setup-msys2@v2
+      - uses: actions/setup-python@v5
         with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-gcc
-            curl
-            tar
-            unzip
+          python-version: "3.13"
 
-      - name: Build & stage Windows x64 clean-room release
-        shell: msys2 {0}
+      - name: Get the pinned SDL3, Python and LLVM-MinGW inputs
+        shell: pwsh
         run: |
-          set -e
-          TAG="$GITHUB_REF_NAME"
-          [[ "$TAG" =~ ^v[0-9][A-Za-z0-9.+-]*$ ]] || exit 1
-          printf '#define MKG_VERSION "%s"\n' "$TAG" > launcher/mkg_version.h
-          STAGE="/tmp/pkg/openmkgold-${TAG}-windows-x64"
-          # Use the standalone SDL release for both setup and the local game build.
-          # The MSYS2 SDL3 DLL also imports libiconv-2.dll, absent on a clean PC.
-          ARCHIVE="SDL3-devel-${SDL3_VERSION}-mingw.tar.gz"
-          curl --fail --location --retry 3 -o "$ARCHIVE" \
-            "https://github.com/libsdl-org/SDL/releases/download/release-${SDL3_VERSION}/$ARCHIVE"
-          echo "ae41d22d9ce52214e9d691415caaa1205d9e3eedd0a903a87b0202dba73975c0  $ARCHIVE" | sha256sum -c -
-          TRIPLET=x86_64-w64-mingw32
-          PREFIX="SDL3-${SDL3_VERSION}/$TRIPLET"
-          SDK="$STAGE/sdl3/$TRIPLET"
-          # Official 64-bit embeddable CPython. Keep the upstream license and
-          # isolate imports to the runtime and this release's Katana helpers.
-          PYZIP="python-3.14.11-embed-amd64.zip"
-          curl --fail --location --retry 3 -o "$PYZIP" \
-            "https://www.python.org/ftp/python/3.14.11/$PYZIP"
-          echo "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964  $PYZIP" | sha256sum -c -
-          mkdir -p "$STAGE/python"
-          unzip -q "$PYZIP" -d "$STAGE/python"
-          printf '%s\n' python314.zip . ../katana-recomp/tools > "$STAGE/python/python314._pth"
-          mkdir -p "$STAGE/sdl3"
-          tar -xzf "$ARCHIVE" -C "$STAGE/sdl3" --strip-components=1 \
-            "$PREFIX/include/SDL3" "$PREFIX/lib/libSDL3.dll.a" "$PREFIX/bin/SDL3.dll" "SDL3-${SDL3_VERSION}/LICENSE.txt"
-          gcc -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h -mwindows \
-            -I"$SDK/include" launcher/mkg_setup.c "$SDK/lib/libSDL3.dll.a" \
-            -static-libgcc -o "$STAGE/OpenMKGold.exe"
-          strip "$STAGE/OpenMKGold.exe"
-          cp "$SDK/bin/SDL3.dll" "$STAGE/SDL3.dll"
-          printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
-          cp -R data docs launcher native play port symbols tests tools "$STAGE/"
-          mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
-          cp .github/workflows/release.yml "$STAGE/.github/workflows/"
-          cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
-            katana-recomp/tools katana-recomp/tests katana-recomp/LICENSE \
-            katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
-          cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
-          find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp AGENTS.md CHANGELOG.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
-          "$STAGE/python/python.exe" -I -B -c 'import sys, headless, ssl; assert sys.version_info[:3] == (3, 14, 11)'
-          "$STAGE/python/python.exe" -I -B "$STAGE/tools/build_gold.py" --check-tools
-          "$STAGE/python/python.exe" -I -B "$STAGE/tools/update_gold.py" --help
-          cat > "$STAGE/QUICKSTART.txt" <<'EOF'
-          OpenMKGold (Windows x64, smaller)
-          =================================
-          Python is included in the python folder. Keep it beside OpenMKGold.exe.
-          Install x64 MinGW-w64 GCC and make sure gcc is on PATH.
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use a stable vX.Y.Z tag' }
+          $work = $env:RUNNER_TEMP
+          $archive = "SDL3-devel-$env:SDL3_VERSION-mingw.tar.gz"
+          $sdl = "$work/$archive"
+          curl.exe --fail --location --retry 3 -o $sdl "https://github.com/libsdl-org/SDL/releases/download/release-$env:SDL3_VERSION/$archive"
+          if ((Get-FileHash -LiteralPath $sdl -Algorithm SHA256).Hash -ne 'ae41d22d9ce52214e9d691415caaa1205d9e3eedd0a903a87b0202dba73975c0') { throw 'SDL3 digest mismatch' }
+          $prefix = "SDL3-$env:SDL3_VERSION/x86_64-w64-mingw32"
+          tar.exe -xzf $sdl -C $work "$prefix/include/SDL3" "$prefix/lib/libSDL3.dll.a" "$prefix/bin/SDL3.dll" "SDL3-$env:SDL3_VERSION/LICENSE.txt"
+          $python = "$work/python-3.14.11-embed-amd64.zip"
+          curl.exe --fail --location --retry 3 -o $python 'https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip'
+          if ((Get-FileHash -LiteralPath $python -Algorithm SHA256).Hash -ne '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964') { throw 'Python digest mismatch' }
+          python -B -m zipfile -e $python "$work/embed"
+          $llvm = 'llvm-mingw-20261215-ucrt-x86_64.zip'
+          curl.exe --fail --location --retry 3 -o "$work/$llvm" "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$llvm"
+          # The stager verifies this archive against its pinned SHA-256 before extraction.
+          python -B tools/stage_windows_compiler.py "$work/$llvm" $work
 
-          1. Unpack everything into a new writable folder outside Git. Keep sdl3
-             beside the launcher. Double-click OpenMKGold.exe from the top folder.
-          2. Click Check Tools to check Python and the compiler. If necessary, use
-             Browse for Python to choose an installed interpreter (3.10 or newer).
-             Click Browse Disc Image or drag in your
-             own Mortal Kombat Gold US V1.006 (Redump Rev 1) CHD or GDI. Keep all
-             GDI tracks together. Leave Online & Extra Fighters on for the new roster.
-          3. Click Extract Assets & Complete One-Time Setup. The launcher checks
-             your disc, builds the player automatically and starts the game.
-          4. Use the same launcher next time. Keep your image in its original location.
-             Run the launcher with --setup to reopen the setup window.
-
-          Enhanced play
-          - Meat. On any fighter, hold Start and tap Low Punch. Release both
-            and wait for each flip. Repeat until the skull appears. Confirm
-            with Low Punch alone. Use Enter + J, then J, or Start/Menu + the
-            bottom face button, then the bottom button alone.
-          - Options > Blood. Press Left or Right for Cyborg Oil, Cyborg Red
-            or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
-            blood is on, even on a cyborg's portrait.
-          - Online. Use the same version on both PCs. Once connected, Player 1
-            can set Blood and Arcade Effects for both players before starting
-            Arcade. When Player 2 joins on character select with Start, either
-            player can pick Meat.
-
-          New in enhanced local and online play
-          - Arcade effects. Explosions flash the scene and knock the winner over,
-            blood hits the lens, and more. They contain flashing lights and start
-            on. Options > Arcade Effects turns them off.
-          - All 25 portraits are available online. Update both players.
-          - With both cursors active, hold Start and tap Left for The Ladder
-            from Auto, or Right to cycle through the Wind World variants.
-            The Skull requires each player to import their own MK4 PC data.
-            See docs/arenas.md for Practice and import instructions.
-          - All four cyborgs can air throw. Press Down, Forward + Block, then Low Punch near a jumping opponent.
-          - See docs/local-robots.md for the new moves and chest launchers.
-          - Smoke's purple outfit. Flip Smoke once and confirm with Low Punch.
-          - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
-            On Smoke, press Block + Run together (Q + E or both shoulder buttons).
-
-          Online Kombat is below Tournament. See docs/online.md for lobbies and chat.
-          If setup fails, use Open Setup Log before retrying. Each check or build
-          replaces game/setup.log. Remove personal paths before sharing an error.
-          Never run unsolicited scripts from comments or disable your antivirus.
-          See docs/play.md for the illustrated setup guide and docs/controls.md for inputs.
-
-          Updates
-          Automatic checks start off. Use --check-updates after setup to check once.
-          Install and play builds a new copy beside this one using your disc. Open
-          that folder's launcher next time. Keep old quick states with the old game.
-          See docs/updates.md for VMU saves and manual upgrades from v1.0.0.
-
-          No disc files or recompiled retail code are shipped in this release.
-          EOF
-          invalid="$(find "$STAGE" ! -type d \( ! -type f -o -links +1 \) -print)"
-          if [ -n "$invalid" ]; then
-            echo "Expected regular files and directories only. Found $invalid" >&2
-            exit 1
-          fi
-          mkdir -p "$GITHUB_WORKSPACE/release-artifacts"
-          DEST="$GITHUB_WORKSPACE/release-artifacts"
-          "$STAGE/python/python.exe" -I -B -m zipfile -c "$DEST/$(basename "$STAGE").zip" "$STAGE"
-
-          # Preserve the smaller filename for existing updaters. The full ZIP
-          # has a separate root so the user can keep both side by side.
-          FULL="${STAGE}-full"
-          cp -R "$STAGE" "$FULL"
-          LLVM=llvm-mingw-20261215-ucrt-x86_64.zip
-          curl --fail --location --retry 3 -o "/tmp/$LLVM" \
-            "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$LLVM"
-          "$FULL/python/python.exe" -I -B tools/stage_windows_compiler.py "/tmp/$LLVM" "$FULL"
-          sed -i -e 's/Windows x64, smaller/Windows x64, full/' \
-            -e 's/Install x64 MinGW-w64 GCC and make sure gcc is on PATH./The C compiler is included. Keep the toolchain folder beside the launcher./' \
-            "$FULL/QUICKSTART.txt"
-          # Run this probe with no external build tools or Python in PATH.
-          "$FULL/python/python.exe" -I -B -c 'import os, subprocess, sys
-          root = os.environ["SystemRoot"]
-          env = dict(os.environ, PATH=os.path.join(root, "System32") + ";" + root, CC="unavailable")
-          subprocess.run([sys.executable, "-I", "-B", sys.argv[1], "--check-tools"], env=env, check=True, timeout=60)' "$FULL/tools/build_gold.py"
-          "$FULL/python/python.exe" -I -B -m zipfile -c "$DEST/$(basename "$FULL").zip" "$FULL"
-          ls -lh "$GITHUB_WORKSPACE/release-artifacts/"
+      - name: Build once, package both variants and run from clean extractions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $work = $env:RUNNER_TEMP
+          $sdl = "$work/SDL3-$env:SDL3_VERSION"
+          $common = @('--archive', '--version', $env:GITHUB_REF_NAME, '--dest', "$work/pkg",
+                      '--work', "$work/native-game", '--cc', "$work/toolchain/bin/clang.exe",
+                      '--sdl3', "$sdl/x86_64-w64-mingw32", '--sdl-license', "$sdl/LICENSE.txt", '--python', "$work/embed")
+          python -B tools/package_native.py @common
+          python -B tools/package_native.py @common --compiler "$work/toolchain"
+          $stem = "$work/pkg/openmkgold-$env:GITHUB_REF_NAME-windows-x64"
+          python -B tools/verify_native_package.py --run "$stem.zip" "$stem-full.zip"
+          Set-Location -LiteralPath "$stem-full"
+          & ./python/python.exe -B source/tools/native_game.py --cc toolchain/bin/clang.exe --sdl3 sdl3 --out "$work/rebuilt-game"
+          Copy-Item -LiteralPath SDL3.dll -Destination "$work/rebuilt-game/SDL3.dll"
+          & "$work/rebuilt-game/OpenMKGold-native.exe" --print-bindings
 
       - uses: actions/upload-artifact@v4
         with:
+          name: windows-x64
+          path: ${{ runner.temp }}/pkg/*.zip
           if-no-files-found: error
-          name: release-windows-x64
-          path: release-artifacts/*
 
   package-macos:
     if: github.event.created
@@ -348,253 +162,78 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Install SDL3 via Homebrew
-        run: brew install sdl3 pkg-config
-
-      - name: Build & stage macOS arm64 clean-room release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build SDL3 ${{ env.SDL3_VERSION }} for macOS
+        timeout-minutes: 15
         run: |
-          TAG="$GITHUB_REF_NAME"
-          [[ "$TAG" =~ ^v[0-9][A-Za-z0-9.+-]*$ ]] || exit 1
-          printf '#define MKG_VERSION "%s"\n' "$TAG" > launcher/mkg_version.h
-          STAGE="/tmp/pkg/openmkgold-${TAG}-macos-arm64"
-          SDL_PREFIX="$(brew --prefix sdl3)"
-          mkdir -p "$STAGE/sdl3/include" "$STAGE/sdl3/lib"
-          clang -std=c11 -O2 -Wall -Wextra -Werror -include launcher/mkg_version.h \
-            $(pkg-config --cflags sdl3) \
-            launcher/mkg_setup.c \
-            $(pkg-config --libs sdl3) -lm \
-            -Wl,-headerpad_max_install_names -o "$STAGE/OpenMKGold"
-          cp -RL "$SDL_PREFIX/include/SDL3" "$STAGE/sdl3/include/"
-          SDL="$STAGE/libSDL3.0.dylib"
-          cp -L "$SDL_PREFIX/lib/libSDL3.0.dylib" "$SDL"
-          chmod u+w "$SDL"
-          # Resolve the actual Homebrew install name. The launcher uses its sibling,
-          # and the locally built player gets the SDK rpath from Katana's play.py.
-          sdl_dependency() {
-            otool -L "$1" | awk '$1 ~ /(^|\/)libSDL3([.][0-9]+)*[.]dylib$/ {print $1}'
-          }
-          linked="$(sdl_dependency "$STAGE/OpenMKGold")"
-          test -n "$linked"
-          target="@executable_path/libSDL3.0.dylib"
-          if [ "$linked" != "$target" ]; then
-            install_name_tool -change "$linked" "$target" "$STAGE/OpenMKGold"
-          fi
-          install_name_tool -id "@rpath/libSDL3.0.dylib" "$SDL"
-          test "$(sdl_dependency "$STAGE/OpenMKGold")" = "$target"
-          test "$(sdl_dependency "$SDL")" = "@rpath/libSDL3.0.dylib"
-          for file in "$SDL" "$STAGE/OpenMKGold"; do
-            deps="$(otool -L "$file")"
-            if grep -Eq '^[[:space:]]+/(opt/homebrew|usr/local)/' <<< "$deps"; then
-              echo "Unbundled Homebrew dependency in $file" >&2
-              echo "$deps" >&2
-              exit 1
-            fi
-            codesign --force --sign - --timestamp=none "$file"
-            codesign --verify --strict "$file"
-          done
-          cp "$SDL" "$STAGE/sdl3/lib/libSDL3.0.dylib"
-          cp "$SDL" "$STAGE/sdl3/lib/libSDL3.dylib"
-          printf '%s\n' "$TAG" > "$STAGE/VERSION.txt"
-          cp -R data docs launcher native play port symbols tests tools "$STAGE/"
-          mkdir -p "$STAGE/.github/workflows" "$STAGE/katana-recomp/docs/images"
-          cp .github/workflows/release.yml "$STAGE/.github/workflows/"
-          cp -R katana-recomp/recomp katana-recomp/runtime katana-recomp/third_party \
-            katana-recomp/tools katana-recomp/tests katana-recomp/LICENSE \
-            katana-recomp/LICENSE-ADDENDUM.md katana-recomp/NOTICE "$STAGE/katana-recomp/"
-          cp katana-recomp/docs/images/afterglow.png "$STAGE/katana-recomp/docs/images/"
-          find "$STAGE" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          cp AGENTS.md CHANGELOG.md LICENSE LICENSE-ADDENDUM.md NOTICE README.md "$STAGE/"
-          cat > "$STAGE/QUICKSTART.txt" <<'EOF'
-          OpenMKGold (macOS arm64)
-          ========================
-          Install Python 3.10+ and the Xcode Command Line Tools (Clang).
+          set -euo pipefail
+          git clone --depth 1 --branch "release-$SDL3_VERSION" https://github.com/libsdl-org/SDL.git /tmp/sdl3-src
+          cmake -S /tmp/sdl3-src -B /tmp/sdl3-build \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/tmp/sdl3-install \
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_FRAMEWORK=OFF \
+            -DSDL_SHARED=ON -DSDL_STATIC=OFF
+          cmake --build /tmp/sdl3-build --parallel 3
+          cmake --install /tmp/sdl3-build
 
-          1. Unpack everything into a new writable folder outside Git. Keep sdl3
-             beside the launcher. Run ./OpenMKGold from the top folder.
-          2. Click Check Tools to check Python and the compiler. If necessary, use
-             Browse for Python to choose an installed interpreter (3.10 or newer).
-             Click Browse Disc Image or drag in your
-             own Mortal Kombat Gold US V1.006 (Redump Rev 1) CHD or GDI. Keep all
-             GDI tracks together. Leave Online & Extra Fighters on for the new roster.
-          3. Click Extract Assets & Complete One-Time Setup. The launcher checks
-             your disc, builds the player automatically and starts the game.
-          4. Use the same launcher next time. Keep your image in its original location.
-             Run the launcher with --setup to reopen the setup window.
-
-          Enhanced play
-          - Meat. On any fighter, hold Start and tap Low Punch. Release both
-            and wait for each flip. Repeat until the skull appears. Confirm
-            with Low Punch alone. Use Enter + J, then J, or Start/Menu + the
-            bottom face button, then the bottom button alone.
-          - Options > Blood. Press Left or Right for Cyborg Oil, Cyborg Red
-            or Blood Disabled. Only cyborgs bleed oil. Meat bleeds red when
-            blood is on, even on a cyborg's portrait.
-          - Online. Use the same version on both PCs. Once connected, Player 1
-            can set Blood and Arcade Effects for both players before starting
-            Arcade. When Player 2 joins on character select with Start, either
-            player can pick Meat.
-
-          New in enhanced local and online play
-          - Arcade effects. Explosions flash the scene and knock the winner over,
-            blood hits the lens, and more. They contain flashing lights and start
-            on. Options > Arcade Effects turns them off.
-          - All 25 portraits are available online. Update both players.
-          - With both cursors active, hold Start and tap Left for The Ladder
-            from Auto, or Right to cycle through the Wind World variants.
-            The Skull requires each player to import their own MK4 PC data.
-            See docs/arenas.md for Practice and import instructions.
-          - All four cyborgs can air throw. Press Down, Forward + Block, then Low Punch near a jumping opponent.
-          - See docs/local-robots.md for the new moves and chest launchers.
-          - Smoke's purple outfit. Flip Smoke once and confirm with Low Punch.
-          - Human Smoke. Choose Hidden, release Select, then tap Up, Right, Right.
-            On Smoke, press Block + Run together (Q + E or both shoulder buttons).
-
-          Online Kombat is below Tournament. See docs/online.md for lobbies and chat.
-          If setup fails, use Open Setup Log before retrying. Each check or build
-          replaces game/setup.log. Remove personal paths before sharing an error.
-          Never run unsolicited scripts from comments or disable your antivirus.
-          See docs/play.md for the illustrated setup guide and docs/controls.md for inputs.
-
-          Updates
-          Automatic checks start off. Use --check-updates after setup to check once.
-          Install and play builds a new copy beside this one using your disc. Open
-          that folder's launcher next time. Keep old quick states with the old game.
-          See docs/updates.md for VMU saves and manual upgrades from v1.0.0.
-
-          No disc files or recompiled retail code are shipped in this release.
-          EOF
-          invalid="$(find "$STAGE" ! -type d \( ! -type f -o -links +1 \) -print)"
-          if [ -n "$invalid" ]; then
-            echo "Expected regular files and directories only. Found $invalid" >&2
-            exit 1
-          fi
-          mkdir -p /tmp/release-artifacts
-          COPYFILE_DISABLE=1 tar -C /tmp/pkg -czf "/tmp/release-artifacts/openmkgold-${TAG}-macos-arm64.tar.gz" "openmkgold-${TAG}-macos-arm64"
-          ls -lh /tmp/release-artifacts/
+      - name: Stage and test the macOS native player
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          prefix=/tmp/sdl3-install
+          license=/tmp/sdl3-src/LICENSE.txt
+          python3 -B tools/package_native.py --archive --version "$GITHUB_REF_NAME" \
+            --dest /tmp/pkg --work /tmp/native-game --cc clang \
+            --sdl3 "$prefix" --sdl-license "$license"
+          python3 -B tools/verify_native_package.py --run /tmp/pkg/*.tar.gz
 
       - uses: actions/upload-artifact@v4
         with:
+          name: macos-arm64
+          path: /tmp/pkg/*.tar.gz
           if-no-files-found: error
-          name: release-macos-arm64
-          path: /tmp/release-artifacts/*
 
   publish-release:
     name: Publish GitHub Release
     needs: [package-linux, package-windows, package-macos]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: /tmp/all-artifacts
           merge-multiple: true
-
-      - name: Test all four packages with the updater before publishing
-        run: |
-          python3 -B - <<'PY'
-          import os
-          import tempfile
-          from pathlib import Path
-          from tools.update_gold import unpack
-
-          tag = os.environ["GITHUB_REF_NAME"]
-          for platform in ("windows-x64", "windows-x64-full", "linux-x64", "macos-arm64"):
-              windows = platform.startswith("windows-")
-              full = platform == "windows-x64-full"
-              package = f"openmkgold-{tag}-{platform}"
-              archive = Path("/tmp/all-artifacts") / (package + (".zip" if windows else ".tar.gz"))
-              with tempfile.TemporaryDirectory() as tmp:
-                  root = Path(tmp) / package
-                  root.mkdir()
-                  unpack(archive, root, full=full)
-                  if (root / "WINDOWS_FULL.txt").exists() != full or (root / "toolchain").exists() != full:
-                      raise ValueError(f"Wrong Windows variant in {archive.name}")
-                  if full:
-                      from tools.stage_windows_compiler import members
-                      for name in members():
-                          if not (root / "toolchain" / name).is_file():
-                              raise FileNotFoundError(f"Missing compiler file {name}")
-                      if "compiler is included" not in (root / "QUICKSTART.txt").read_text():
-                          raise ValueError("Missing full package instructions")
-                  if (root / "VERSION.txt").read_text().strip() != tag:
-                      raise ValueError(f"Wrong version in {archive.name}")
-                  for filename in ("OpenMKGold.exe" if windows else "OpenMKGold", "tools/update_gold.py",
-                                   "tools/build_gold.py", "docs/updates.md", "docs/screenshots/setup-gui.png",
-                                   "tools/import_skull.py", "tools/skull_pc.py", "docs/arenas.md", "docs/local-robots.md",
-                                   "native/mkg_arena.h", "native/mkg_skull.h", "native/mkg_special.h", "native/mkg_launcher.h",
-                                   "native/mkg_invisibility.h", "native/mkg_harpoon.h", "native/mkg_fork.h",
-                                   "native/mkg_freeze_bomb.h", "native/mkg_arcade.h", "docs/arcade-effects.md", "CHANGELOG.md",
-                                   "native/enhancements-us-v1.006.csv", "native/port-us-v1.006.csv", "port/mkg_port.h",
-                                   "port/mkg_port_revision.h", "port/process.c", "port/vectors.c", "docs/port.md",
-                                   "katana-recomp/LICENSE", ("sdl3/x86_64-w64-mingw32" if windows else "sdl3") + "/include/SDL3/SDL.h"):
-                      if not (root / filename).is_file():
-                          raise FileNotFoundError(f"Missing {filename} in {archive.name}")
-                  if windows:
-                      for name in ("python.exe", "python314.dll", "python314.zip", "python314._pth", "LICENSE.txt"):
-                          if not (root / "python" / name).is_file():
-                              raise FileNotFoundError(f"Missing embedded runtime file {name}")
-                  print(f"Verified {archive.name}")
-          PY
-
-      - name: Compute SHA256SUMS and publish release
+      - name: Check the complete set against the updater
+        run: python3 -B tools/verify_native_package.py --release "$GITHUB_REF_NAME" /tmp/all-artifacts/openmkgold-*
+      - name: Compute SHA256SUMS and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           TAG="$GITHUB_REF_NAME"
           cd /tmp/all-artifacts
-          for platform in windows-x64.zip windows-x64-full.zip linux-x64.tar.gz macos-arm64.tar.gz; do
-            test -s "openmkgold-${TAG}-$platform"
-          done
           sha256sum openmkgold-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cat > /tmp/release-notes.md <<'EOF'
+          ### Play OpenMKGold RELEASE_TAG
+
+          Download the package for your machine and extract the entire archive to a new writable folder. **Open OpenMKGold**, select your own US V1.006 CHD or GDI and choose **Play Native Enhanced Port**. Leave the image and any track files in place. Use **OpenMKGold-Setup** to change settings later.
+
+          * **Windows x64** includes the native game, SDL3 and a private Python runtime for the updater. This is the smaller download.
+          * **Windows x64 Full** includes LLVM-MinGW for the two optional Recomp choices and the native C sources. Both downloads include the same native player.
+          * **Linux x64** targets Ubuntu 22.04 and newer. **macOS arm64** targets Apple silicon. Optional updates and local Recomp builds use Python 3.10 or newer. Recomp also needs a C compiler.
+
           ### What's new in this release?
 
-          **RELEASE_TAG fixes the Linux download.** Up to v1.1.7 the launcher did not open on Ubuntu 24.04 and other systems with glibc older than 2.43. It now runs on Ubuntu 22.04 and newer. If your Linux launcher does not open, download this version by hand.
+          Choose Native Enhanced or Native Classic for immediate play. Each Recomp button builds a separate player locally on first use. Opening OpenMKGold again starts your last successful choice. The new setup screen can check for updates on demand or once a day on launch if enabled. You choose whether to install a new version alongside this one.
 
-          The game itself is unchanged. Windows and Mac players on v1.1.7 can stay there, and both versions can play each other online. [All changes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/CHANGELOG.md)
+          For online matches, pick the same Enhanced button and release on both computers. Back up your VMU saves before upgrading. Quick states from earlier builds are incompatible. This project supplies no retail game data.
 
-          ### New since v1.1.7: the arcade’s effects
-
-          Seven things the arcade’s Mortal Kombat 4 showed are in Gold again: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden’s lightning, steam in The Prison and the glitter on Sub-Zero’s ice clone. [Watch them beside the arcade](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#arcade-effects).
-
-          **The effects contain flashing lights, and they start on.** To turn them off, open **Options → Arcade Effects**.
-
-          - **See an explosion** in a two-player match. Both players press **Block** five times on the versus screen (Kombat Kode `050-050`). Then win a round.
-          - **Online**, both players need v1.1.7 or newer to see the effects. Player 1 can turn them off for both after connecting. You can still play someone on v1.1.6, without the effects.
-          - **They come from your own disc.** Nearly all of them were still on it, unused. [How they work and what was checked](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/arcade-effects.md)
-
-          ### What's been enhanced vs retail?
-
-          OpenMKGold adds online rollback, lobbies and chat, keyboard and modern gamepad support, widescreen and higher resolutions. Enhanced play includes the arcade’s effects, the fifth row, costume shortcuts, a stage selector and cyborg blood options. Turn off **Online & Extra Fighters** during setup to keep the original menus and fighter grid. [See the full comparison](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#whats-been-enhanced-vs-retail).
-
-
-          ### Download and play
-
-          **[Download Windows x64 Full](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64-full.zip)** for the simplest setup. Python and the C compiler are included. Setup runs offline without changing PATH.
-
-          - [Windows x64 Smaller](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip) includes Python. Choose it if x64 MinGW-w64 GCC is already on PATH.
-          - [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-linux-x64.tar.gz) requires glibc 2.35 or newer, as on Ubuntu 22.04, plus Python 3.10+ and GCC or Clang.
-          - [Apple silicon Mac](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-macos-arm64.tar.gz) requires Python 3.10+ and Xcode Command Line Tools.
-
-          Each package includes SDL3 and Katana. Unpack everything into a fresh writable folder outside Git. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or Mac. In [one-time setup](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#one-time-setup), choose your own Dreamcast US V1.006 (Redump Rev 1) CHD or GDI and click **Extract Assets & Complete One-Time Setup**. No game data is included.
-
-          **Upgrading on Windows?** Updaters through v1.1.3 select the smaller ZIP. To switch to Full, [install in a new folder and transfer your VMU saves](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md). From v1.1.4 onward, updates retain your package choice.
-
-          ### One-time setup
-
-          - Windows Full uses the bundled LLVM-MinGW compiler and linker. Both Windows packages include CPython 3.14.11.
-          - **Check Tools** tests Python and the compiler without a disc. Use **Browse for Python** to choose a different interpreter for this session.
-          - **Open Setup Log** opens the latest check or build log in `game/setup.log`. Read it before retrying and remove private paths before sharing an error.
-          - **Safety reminder** — Ignore unsolicited troubleshooting scripts in comments. Keep antivirus protection enabled and use the official downloads above.
-
-          ### Online play
-
-          - Use v1.1.7 or newer on both PCs. The v1.1.2 rollback fix is included. Leave **Rollback** at `8` with **Input Delay** at `2`.
-          - [Host or join a match](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/README.md#play-online) using the illustrated guide. The [Spanish](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.es.md), [Brazilian Portuguese](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.pt-BR.md) and [French](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.fr.md) guides also cover the updated settings.
-          - [Direct and relay tests](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#connection-checks-for-v117) used two players on one computer with simulated network lag and rollback enabled. The Windows build ran under Wine. The arcade effects have not been tried between two homes yet.
+          [Quick start](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md) · [Updates and migration](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) · [All changes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/CHANGELOG.md)
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           # Publishing a new tag on GitHub's release page starts this workflow too.
@@ -604,7 +243,7 @@ jobs:
             gh release edit "$TAG" --repo "$REPO" \
               --title "OpenMKGold ${TAG}" \
               --notes-file /tmp/release-notes.md \
-              --verify-tag --prerelease=false --latest
+              --prerelease=false --latest
           else
             gh release create "$TAG" openmkgold-* SHA256SUMS.txt \
               --repo "$REPO" \

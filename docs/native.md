@@ -1,0 +1,100 @@
+# Native OpenMKGold
+
+For the player instructions, see [One-Time Disc Setup](play.md). This page describes the native build on this branch. A tag or a ZIP from an earlier release can still contain the older local build system.
+
+## What the player runs
+
+The **Native Enhanced Port** and **Native Classic Port** buttons launch the same desktop executable. It links C from [engine](../engine), [port](../port), the selected [enhancements](../native/enhancements-us-v1.006.csv) and the shared Katana libraries listed in [native_game.py](../tools/native_game.py). It needs neither an SH-4 CPU loop nor a local code generator. It boots through `mkg_start`, calls the game scheduler from `mkg_step` and submits scenes directly to the renderer. The player keeps the original game data layout, identifiers, timing conventions and single-precision arithmetic where the scripts depend on them.
+
+[game.c](../engine/game.c) checks the US V1.006 disc. The whole-file reference SHA-256 for `1ST_READ.BIN` is `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`. The native player checks the length and only loads the 4,843,541 bytes from file offset `0x16A02C` through the end of the file. Their SHA-256 is `a67410c222758442a275e671c651c0fb50d09f9357069e971082a84815994fc5`. The earlier program bytes supply no executable code to the player. The disc remains necessary for game data, graphics, movies, sound and music.
+
+Scripts can name functions by their original identifiers. The build makes a sorted table from the declarations in our C sources. An unknown call prints its identifier and recent callers and stops. There is no fallback. The `f_...` names in the enhanced hooks are preprocessor aliases for the C functions that those hooks wrap. The native player and the separate [reference tools](port.md) have different purposes. The latter can still generate a local comparison program.
+
+## The two optional recomp modes
+
+[Setup](play.md#choose-how-to-play) also exposes **Enhanced Recomp** and **Original Recomp**. Only selecting one of these modes runs the local build helper. Both use the shared file, controller and VMU libraries and skip the `port/` overrides. Only Enhanced Recomp adds the roster and online hooks.
+
+The package includes the kit's compiler inputs and Python tools. [build_gold.py](../tools/build_gold.py) is packaged as `tools/recomp_gold.py`. It verifies the whole boot program, builds in a temporary directory under `game/`, replaces only the requested executable on success and deletes the working files. The packaged `tools/build_gold.py` filename is reserved for the [old updater handoff](../tools/upgrade_native.py). No boot program or generated code goes in the distribution.
+
+The launcher reads a fixed mode from `game/setup_complete.txt`. It opens the corresponding prebuilt or locally built executable without invoking the builder again. Recomp quick states go in `game/states-recomp-enhanced` or `game/states-recomp-original`. The native player uses `game/states` by default. VMU cards and controls are shared across those players.
+
+### Comparing the two engines
+
+Expect differences in loading times. In a Windows test of Cyrax against Baraka,
+the native and recompiled Enhanced players displayed identical title, menu,
+roster, versus and opening-round pictures. The same versus picture appeared
+earlier in native play, as did the start of the round. Combat particles differed
+under scripted input. Compare game events when reviewing the two engines.
+Use matching engine versions for [online play](online.md). The direct and relay
+checks within a native revision require agreement on every confirmed state.
+
+## Build a player from source
+
+Use a recursive checkout, Python 3.10 or later, a C11 compiler and SDL3 development files. Pass an output folder **outside Git**. Building needs no disc or extracted game file.
+
+```sh
+git submodule update --init --recursive
+python3 -B tools/native_game.py --out ../mkg-player --cc cc
+../mkg-player/OpenMKGold-native --print-bindings
+../mkg-player/OpenMKGold-native --verify-disc "/path/to/Mortal Kombat Gold (USA).chd"
+../mkg-player/OpenMKGold-native "/path/to/Mortal Kombat Gold (USA).chd"
+```
+
+On Windows, use a native x64 Python interpreter, a UCRT MinGW compiler and the matching SDL3 MinGW development folder. The latter contains `include/SDL3/SDL.h`, `lib/libSDL3.dll.a` and `bin/SDL3.dll`.
+
+```powershell
+python -B tools/native_game.py --cc clang --sdl3 D:/SDL3/x86_64-w64-mingw32 --out D:/mkg-player
+D:/mkg-player/OpenMKGold-native.exe --print-bindings
+```
+
+Use `--classic` at launch to turn off the enhancements, or `--classic-only` at build time to omit their source entirely. Add `--headless` at build time for the software-rendered test host without SDL3. Its arguments are the image, number of ticks and an optional output PPM. Give a local path for your own VMU files when testing. Never commit captures of individual assets, disc files, private saves, or generated code.
+
+## Assemble a portable folder
+
+[package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The version below is a local preview label.
+
+```sh
+python3 -B tools/package_native.py --version v1.2.0-preview --cc cc \
+  --dest ../mkg-dist --work ../mkg-objects --sdl3 /path/to/sdl-prefix \
+  --sdl-license /path/to/SDL3/LICENSE.txt --archive
+python3 -B tools/verify_native_package.py --run ../mkg-dist/*.tar.gz
+```
+
+On Linux add `--sdl-lib` if `libSDL3.so.0` lives outside the prefix's `lib` directory. On macOS the builder adjusts the SDL3 library references and ad hoc signs the binaries. On Windows also pass `--python` pointing at an extracted official x64 CPython 3.14 embeddable distribution for updates and the optional recomp builds. Add `--compiler` with the pinned LLVM-MinGW ZIP for Windows Full. Both variants use the same prebuilt player. The [release workflow](../.github/workflows/release.yml) records the versions and the checks used for each platform.
+
+Only use `--run` with your own trusted build. It unpacks through the actual updater into temporary storage, checks the layout, rejects a bad image through the launcher, and asks the player for the control bindings.
+
+## Test setup and update migration
+
+The launcher and updater share `OpenMKGold --configure PATH [--classic | --recomp-enhanced | --recomp-original]`. On Windows the entry point is `OpenMKGold.exe`. It verifies the selected image through the staged native player before committing settings. The GUI also exposes verification alone. Reopening setup preserves extra options and control profiles.
+
+For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
+
+```sh
+python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.2.0-linux-x64.tar.gz \
+  "/path/to/Mortal Kombat Gold (USA).chd" --work ../mkg-upgrade-test
+```
+
+The fixture provides release metadata and bytes locally. It exercises the normal digest check, extraction, disc verification, player preparation and file migration. Use `--updater` with a trusted copy of a prior release's helper to exercise the compatibility path, `--classic` for Native Classic, or `--card` with a private VMU image to verify a byte-for-byte copy. With the current updater, pass `--recomp enhanced` or `--recomp original` to test a fresh build of just that mode. See [updates](updates.md) for the files copied and the limits of a side-by-side install.
+
+## Verify the player
+
+Run these commands in a recursive source checkout. Give the tests a writable temporary directory outside Git. Use an SDL3 desktop build for the first two tests. On Linux with Mesa you can set `SDL_VIDEODRIVER=offscreen` for unattended tests.
+
+```sh
+python3 -B tools/check_native_play.py ../mkg-player/OpenMKGold-native DISC --case all
+python3 -B tools/check_costumes.py ../mkg-player/OpenMKGold-native DISC --fights
+python3 -B tools/check_native_fighters.py DISC --work ../mkg-rounds --cc cc --fighters all --arcade
+python3 -B tools/port native --boot BOOT
+```
+
+Replace `DISC` with the path to the US disc image. Only the last check needs `BOOT`, a local copy of that disc's `1ST_READ.BIN`. Omit `--boot BOOT` to check just the source inventory. For a Windows package, point the first two commands at `game/OpenMKGold-game.exe` after setup.
+
+- **Desktop play.** The offline test compares a 2× title picture and every state after a reload. A solid-color replacement must change the picture without changing gameplay. The direct and relay cases run two local players with eight frames of rollback, checking all 6,000 confirmed ticks. These are loopback tests.
+- **Memory cards.** Use `--case cards` to test just the shared saves. Classic saves to a fresh, temporary card. Enhanced loads that file and erases it. A second card checks the other direction. The test checks the Classic file and full card against the [reference hashes](../data/saves-us-v1.006.json), verifies that loading leaves each card unchanged and counts the free blocks after erasing.
+- **Selection.** The costume checker drives both cursors through the roster. The optional `--fights` cases also check the models selected at match time.
+- **Finishers.** The [test driver](../tests/native_finisher.c) sets up the end of a round, waits for a real knockout, then directs the winner to the selected finisher. It checks the resulting game phases, rendering and audio. It does not enter the controller combination or judge the picture by eye.
+- **Arcade progression.** With `--arcade` the driver also starts an Enhanced game on a fresh memory card. It gives Cyrax the health lead and shortens the clock after the first second of each round. The game handles opponents, timeouts, round and match results, the ending movie, high scores and the return to the menu. The check requires 14 shortened rounds, Goro and Shinnok at the top of the ladder, movie frames, sound and rendered scenes.
+- **Source inventory.** The [map audit](../tools/port/native_report.py) accounts for the 4,884 original map entries and verifies 11,741 initialized words across 40 startup routines with the disc data. See [the port](port.md) for the breakdown and the separate reference checks.
+
+For the GUI and updater use the same test executable as the [CI workflow](../.github/workflows/ci.yml). Compile `tests/test_setup_tools.c` against SDL3. Run `tools/test_native_setup.py TEST` with `--dll PATH/SDL3.dll` on Windows. Add `--bridge TEST` to the migration command above to drive the launcher's Python discovery, disabled and manual checks, daily check, installation and switch to the new player. The test helper accepts local fixtures only. Its commands are absent from the shipped launcher.

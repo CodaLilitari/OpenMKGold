@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Both players need their own US V1.006 image and **Online & Extra Fighters** enabled in [setup](play.md#one-time-setup). Open **Online** below **Tournament**. For the released game, use **v1.1.8** or **v1.1.7** on both computers. For the new [costume rules](costumes.md#mirror-matches), both players need the same development build. Leave **Rollback** at `8` and start with **Input Delay** at `2`.
+Use the same release on both computers, each with its own US V1.006 image. Both players should choose **Play Native Enhanced Port** in [setup](play.md#choose-how-to-play), then **Online** below **Tournament**. If you prefer **Play Enhanced Recomp**, both people must select it. The native and recompiled engines cannot join each other. Both Windows package sizes support the [mirror costume rules](costumes.md#mirror-matches). Leave **Rollback** at `8` and start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -66,6 +66,12 @@ The shortcut works on all 25 online portraits. Both players keep their chosen fi
 | --- | --- |
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
 
+### Native connection check, 26 December 2026
+
+A Windows x64 host and Linux x64 guest ran the same Native Enhanced revision (`e5f3d4756de9f299`). Both used the [two-player test inputs](../tools/check_native_play.py), input delay 1 and rollback 8. Both desktop players rendered the match. Local loopback endpoints exchanged packets through a pipe between Windows and WSL on one machine.
+
+Both players confirmed all 6,000 gameplay states. Windows rolled back nine times and replayed 68 ticks. Linux rolled back once and replayed three ticks. Those counts depend on timing. The SHA-256 of the confirmed lines joined by LF was `e460ff2fb19db78a0c4b33bef299509816dee77e356116040f20035f4ca83a35` for both players. This measures simulation agreement on a local connection. Latency across two homes still needs a separate test.
+
 ### Development build connection checks
 
 Two copies of the same Windows build played on one computer. Both used **Input Delay** 2 and **Rollback** 8. The tests used a local connection with simulated lag (`KR_NET_LAG=40:10`). In each match the two players agreed on all 5,645 state records after rollback and all 32 captures outside the latency display. [Compare the two Smoke mirrors](screenshots/enhanced/README.md#online-mirror-matches). Internet play across two homes remains untested for this build.
@@ -121,7 +127,7 @@ v1.1.8 only changed the Linux package. Its game on Ubuntu 22.04 played the same 
 
 ## Connection help
 
-- **Can't see Online?** Reopen [setup](play.md#one-time-setup) and check **Online & Extra Fighters** on both machines.
+- **Can't see Online?** Reopen [setup](play.md#one-time-setup) and select **Play Native Enhanced Port** on both machines.
 - **Game closes near the main menu?** If `game/last-run.log` reports `no rollback checkpoint`, verify that both players launched the new installation. Unpacking over an existing folder can leave an old player in place. If both are still on v1.1.1, use **Rollback** `0` on both PCs until you can [update](updates.md).
 - **Still waiting for your friend?** Check the address, port and **Connection** setting. In **Direct** mode, enter the address in **Host**. `127.0.0.1` only reaches your own PC. On a shared network, check the host's active connection in network settings or run `ipconfig` on Windows. Some guest Wi-Fi networks keep devices apart.
 - **Connecting from different networks?** Direct play needs a route to UDP `7845` on the host PC. The host may need to allow the game through their firewall and forward that UDP port on their router. If forwarding is unavailable, use a [relay](#run-a-lobby-server). Share addresses privately.
@@ -181,7 +187,7 @@ The directory, chat and relay share UDP `7847`. The server operator must make th
 
 ## Direct CLI host & join (P2P)
 
-After graphical setup, open a terminal in the package's `game` folder. Use the installed player. Each person runs one command. For direct play, replace `192.168.1.23` with the host's address. For relay play, replace `SERVER_IP` with the server's address. The commands use the same eight frames of rollback as the in-game default. Omitting `--rollback` on both machines selects lockstep.
+After graphical setup, open a terminal in the package's `game` folder. Use the installed player. Each person runs one command. For direct play, replace `192.168.1.23` with the host's address. For relay play, replace `SERVER_IP` with the server's address. The commands use the same eight frames of rollback as the in-game default. The native player defaults to eight frames of rollback. For lockstep play, pass `--rollback 0` on both machines.
 
 | System | Role | Direct command |
 | --- | --- | --- |

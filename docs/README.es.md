@@ -5,42 +5,33 @@
 > [!IMPORTANT]
 > **Descarga OpenMKGold solo desde la sección «Assets» de las [versiones oficiales](https://github.com/CodaLilitari/OpenMKGold/releases).** Nunca desactives el antivirus ni ejecutes comandos o scripts que te envíen sin que los hayas pedido. Si un comentario es engañoso, usa su menú **…** para denunciarlo en GitHub.
 >
-> [¿Problemas con la instalación?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Cuéntanos qué ocurrió y en qué paso. Indica tu sistema operativo, la versión de OpenMKGold, el nombre del archivo descargado y, si las conoces, las versiones de Python y del compilador. Si el antivirus mostró una alerta, incluye el nombre de la detección. Copia solo la primera línea del error y borra los datos personales. Nunca subas la imagen del disco, los archivos del juego ni el registro completo.
+> [¿Problemas con la instalación?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Cuéntanos qué ocurrió y en qué paso. Indica tu sistema operativo, la versión de OpenMKGold, el nombre del archivo descargado. Si el antivirus mostró una alerta, incluye el nombre de la detección. Copia solo la primera línea del error y borra los datos personales. Nunca subas la imagen del disco, los archivos del juego ni el registro completo.
 
-Para jugar **Mortal Kombat Gold** necesitas tu propia imagen CHD o GDI del disco de Dreamcast **US V1.006** (Redump Rev 1, `T-9701N`). No necesitas la BIOS de Dreamcast.
+Para jugar necesitas tu propia imagen CHD o GDI de **Mortal Kombat Gold** para Dreamcast, edición estadounidense **US V1.006** (Rev 1, `T-9701N`). La versión nativa ya trae el juego ejecutable. Para configurarlo y jugar no necesitas instalar Python, un compilador ni una BIOS.
 
 ## Descarga e instalación
 
-**¿Es tu primera instalación en Windows? Elige el ZIP completo.** Incluye Python y Clang de LLVM-MinGW. No necesitas instalar Python ni un compilador por separado. El ZIP pequeño también incluye Python y está pensado para quienes ya tienen GCC de MinGW-w64 de 64 bits.
+1. En **Assets** de la [última versión](https://github.com/CodaLilitari/OpenMKGold/releases/latest), elige `windows-x64.zip`, `linux-x64.tar.gz` o `macos-arm64.tar.gz` para Mac con Apple silicon. Para los modos nativos basta el ZIP pequeño. Elige **Windows Full** si quieres compilar también los modos Recomp sin instalar otras herramientas.
+2. Extrae todo el archivo en una carpeta nueva con permisos de escritura. Abre **OpenMKGold.exe** en Windows o **OpenMKGold** en Linux y macOS.
+3. En **One-Time Disc Setup**, pulsa **Browse Disc Image** o arrastra tu `.chd` o `.gdi` a la ventana. Mantén juntas todas las pistas del GDI. **Verify Disc** comprueba el disco sin cambiar tus ajustes.
+4. Elige la resolución y pulsa **Play Native Enhanced Port** para guardar la configuración y jugar con las mejoras. **Play Native Classic Port** conserva los menús y personajes originales. Ninguna de estas opciones necesita un compilador.
+5. Deja la imagen en su ubicación. **OpenMKGold** inicia directamente el último modo elegido. Abre **OpenMKGold-Setup** para cambiarlo. Si hay un error, pulsa **Setup Log**.
 
-Todos los paquetes incluyen el iniciador gráfico, SDL3 y Katana y requieren **OpenGL 3.3**. En Linux y macOS, instala **Python 3.10 o posterior**.
+**Play Enhanced Recomp** incluye las mejoras. **Play Original Recomp** usa las reglas originales. La primera vez que eliges cada uno, se compila en tu equipo a partir de tu disco. En Windows, usa el paquete Full o instala GCC de MinGW-w64 para x64. En Linux y macOS necesitas Python 3.10 o posterior y un compilador de C. Las partidas normales se comparten entre los modos. Usa el mismo modo y versión para cargar un estado rápido.
 
-| Descarga de v1.1.8 | Requisitos adicionales |
-| --- | --- |
-| **[Windows x64 · ZIP completo (recomendado)](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip)** | Python y Clang incluidos |
-| [Windows x64 · ZIP pequeño](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64.zip) | GCC de MinGW-w64 de 64 bits, con `gcc` en `PATH` |
-| [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-linux-x64.tar.gz) | glibc 2.35 o posterior (por ejemplo, Ubuntu 22.04), `python3` y GCC o Clang disponible como `cc` |
-| [Mac con Apple silicon](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-macos-arm64.tar.gz) | `python3` y Clang de Xcode Command Line Tools |
+![Configuración inicial del juego nativo](screenshots/setup-gui.png)
 
-1. Extrae todo el paquete en una carpeta nueva donde puedas guardar archivos, fuera de cualquier repositorio de Git. Deja las carpetas incluidas junto al iniciador, entre ellas `sdl3`, `python` en Windows y `toolchain` en el ZIP completo.
-2. Abre `OpenMKGold.exe` en Windows o ejecuta `./OpenMKGold` en Linux o macOS. El iniciador busca Python automáticamente. En Windows utiliza primero la copia incluida. Si no está disponible, prueba `py -3` y las instalaciones registradas. Si hace falta, usa **Browse for Python** para elegir `python.exe`. Los accesos directos `.lnk` no sirven.
-3. **Check Tools** comprueba Python y el compilador sin necesidad del disco. Luego pulsa **Browse Disc Image** y elige el archivo `.chd` o `.gdi`. Si usas GDI, conserva todas las pistas en su ubicación original.
-4. Ajusta la resolución y deja activada la opción **Online & Extra Fighters** para acceder al menú en línea y a los luchadores adicionales.
-5. Pulsa **Extract Assets & Complete One-Time Setup**. Espera unos minutos mientras el iniciador verifica el archivo de arranque y compila el juego. En adelante, abre el mismo iniciador y conserva la imagen en su lugar.
-
-Si algo falla, **Open Setup Log** abre el registro local `game/setup.log`. Comparte solo la primera línea de error tras borrar los datos personales.
-
-[![Configuración inicial de OpenMKGold](screenshots/setup-gui.png)](play.md#one-time-setup)
+Si ves **Check Tools**, tienes una [versión anterior](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/README.es.md) que aún compila el juego en tu equipo.
 
 ## ¿Qué cambia respecto al juego de Dreamcast?
 
-Activa **Online & Extra Fighters** para jugar en línea y ampliar la selección de personajes. Los 20 retratos originales siguen en su sitio. La quinta fila reúne a **Smoke, Goro, Noob Saibot, Sektor y Cyber Sub-Zero**. También puedes elegir a [Human Smoke](local-robots.md#human-smoke) y usar el aspecto de Meat en cualquier casilla. Desactiva la opción para volver al modo clásico, con el menú, la selección y las animaciones originales.
+Elige **Play Native Enhanced Port** o **Play Enhanced Recomp** para jugar en línea y ampliar la selección de personajes. Los 20 retratos originales siguen en su sitio. La quinta fila reúne a **Smoke, Goro, Noob Saibot, Sektor y Cyber Sub-Zero**. También puedes elegir a [Human Smoke](local-robots.md#human-smoke) y usar el aspecto de Meat en cualquier casilla. Desactiva la opción para volver al modo clásico, con el menú, la selección y las animaciones originales.
 
 ## Efectos del arcade
 
 La versión arcade de Mortal Kombat 4 tenía efectos que Gold perdió al llegar a Dreamcast. Siete de ellos han vuelto: el destello de las explosiones, los órganos, el ganador que sale despedido, la sangre en la cámara, el rayo de Raiden, el vapor de The Prison y el brillo del clon de hielo de Sub-Zero. Casi todo seguía en el disco, sin usarse.
 
-**Vienen activados** con **Online & Extra Fighters**. Para quitarlos, abre **Options → Arcade Effects**. [Más detalles, en inglés](arcade-effects.md)
+**Vienen activados** en ambos modos con mejoras. Para quitarlos, abre **Options → Arcade Effects**. [Más detalles, en inglés](arcade-effects.md)
 
 > [!WARNING]
 > Este video contiene luces intermitentes. El juego también, mientras los efectos están activados.
@@ -69,7 +60,7 @@ De arriba abajo: el arcade, Gold sin los efectos y Gold con ellos.
 
 ## Cómo jugar en línea entre dos personas
 
-**Usen la v1.1.8 o la v1.1.7 en ambos equipos** y dejen **Rollback** en `8`. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
+**Usen la misma versión y el mismo modo en ambos equipos**. Recomendamos **Play Native Enhanced Port**. Dejen **Rollback** en `8`. Elijan **Online** debajo de **Tournament**. Usen las flechas verticales para moverse y las horizontales para cambiar un valor. **Delete** (Supr) borra todo el campo. **Enter** confirma.
 
 ### Conexión directa
 
@@ -103,11 +94,11 @@ Para jugar en línea en [The Skull](arenas.md#import-the-skull-from-mk4-pc), cad
 
 Para elegir a **Human Smoke**, selecciona **Hidden**, suelta el botón y pulsa Arriba, Derecha, Derecha. Sobre Smoke, pulsa **Block + Run** a la vez (`Q + E`).
 
-Con **Online & Extra Fighters** activado, puedes elegir a **Meat** en cualquiera de los 25 retratos, en línea o sin conexión, sin ganar 20 combates en **Group**.
+En los dos modos con mejoras, puedes elegir a **Meat** en cualquiera de los 25 retratos, en línea o sin conexión, sin ganar 20 combates en **Group**.
 
 1. Coloca el cursor sobre el retrato del luchador que quieras usar.
 2. Mantén pulsado **Start** y toca **Low Punch** (`Enter` + `J` en el teclado o **Start/Menu** + el botón inferior del control). Suelta ambos y espera a que el retrato termine de girar.
-3. Repite hasta que aparezca **Meat**, después de los trajes habituales. En la versión **v1.1.8**, el primer giro en Smoke muestra el traje morado y el segundo, a Meat. Confirma con **Low Punch**. Un giro más te devuelve al traje inicial.
+3. Repite hasta ver **Meat** y confirma con **Low Punch**. Los tonos de Smoke son gris carbón, morado oscuro, plata y violeta. Si los dos eligen el mismo tono, el segundo jugador recibe la variante correspondiente.
 
 **En la versión en desarrollo**, los dos jugadores pueden girar el mismo retrato a la vez y elegir cualquiera de los [57 trajes originales](costumes.md#retail-fighters). Smoke pasa de gris oscuro a morado oscuro, plateado, violeta y, al cuarto giro, Meat. Si ambos eligen el mismo color, el jugador 2 recibe el otro tono de gris o de morado. Si eligen colores distintos, cada uno conserva el suyo. Para jugar en línea, usen la misma versión de desarrollo en ambos equipos.
 
@@ -121,6 +112,6 @@ Si la sangre está activada, la de Meat siempre es roja, incluso con **Cyborg Oi
 
 Muévete con las flechas o `WASD`. Confirma con `J` o la barra espaciadora y vuelve con `K`. La tarjeta de memoria virtual está en `game/saves/A1.bin`. Antes de repetir la instalación, respalda `game/options.txt` y los tres archivos de controles, porque se reemplazan.
 
-**¿Quieres pasar de la v1.1.3 al ZIP completo de Windows?** El actualizador de la v1.1.3 descarga el ZIP pequeño. Guarda la partida desde el juego y ciérralo. Descarga el ZIP completo, extráelo en una carpeta nueva y completa la instalación. Con el juego cerrado, copia las partidas de la VMU de `game/saves/` a la misma carpeta de la nueva instalación. Conserva la copia anterior y sus estados rápidos.
+Abre **OpenMKGold-Setup** y pulsa **Check for Updates** para buscar una actualización. **Auto Update Checks** viene desactivado. Si lo activas, el juego comprueba si hay una versión nueva al iniciarse, como máximo una vez al día. **Later** aplaza la actualización. **Install and play** instala la nueva versión en una carpeta aparte y copia tus opciones, controles y tarjetas VMU. A partir de entonces abre el juego desde la nueva carpeta.
 
-A partir de la v1.1.4, el actualizador conserva la variante instalada. **Auto Update Checks** viene desactivado. Para buscar [actualizaciones](updates.md), ejecuta `.\OpenMKGold.exe --check-updates` en PowerShell o `./OpenMKGold --check-updates` en Linux o macOS. **Install and play** crea otra instalación junto a la anterior y copia tus controles, opciones y partidas de la VMU.
+Los dos paquetes de Windows incluyen Python para el actualizador. En Linux y macOS, las comprobaciones opcionales requieren Python 3.10 o posterior. Antes de actualizar, guarda una copia de `game/saves`. Usa los estados rápidos solo con la versión que los creó. [Guía de actualizaciones](updates.md).

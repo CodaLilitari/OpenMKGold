@@ -69,7 +69,7 @@ def update(path, content):
 def revision(files):
     """Version the native simulation separately from the hybrid reference."""
     digest = hashlib.sha256(b"OpenMKGold C host v1\0")
-    for path in sorted(set(files)):
+    for path in sorted(set(files), key=lambda p: p.relative_to(ROOT).as_posix()):
         digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
         digest.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return digest.hexdigest()[:16]
@@ -90,10 +90,16 @@ def sdl_flags(sdl):
         raise ValueError("SDL3 development files not found. Set --sdl3 PREFIX or use --headless.") from exc
 
 
-def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None):
+def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None, *, link_flags=(), headless_driver=None):
     out = Path(out).resolve()
-    if out == ROOT or ROOT in out.parents:
-        raise ValueError("choose a build directory outside the checkout")
+    located = shutil.which(cc)
+    if not located:
+        raise ValueError(f"Compiler unavailable: {cc}")
+    cc = str(Path(located).resolve())
+    if sdl:
+        sdl = sdl.resolve()
+    if out == ROOT or ROOT in out.parents or any((d / ".git").exists() for d in (out, *out.parents)):
+        raise ValueError("choose a build directory outside any Git checkout")
     out.mkdir(parents=True, exist_ok=True)
     objects = out / "obj"
     objects.mkdir(exist_ok=True)
@@ -134,11 +140,16 @@ def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None):
         identity.append(ROOT / "native/enhancements-us-v1.006.csv")
     update(out / "native_revision.h",
            f"#define MKG_NATIVE_REVISION UINT64_C(0x{revision(identity)})\n")
+    if headless_driver is not None:
+        if not headless:
+            raise ValueError("A test driver requires a headless build")
+        sources[sources.index(ROOT / "engine/headless.c")] = Path(headless_driver).resolve(strict=True)
     sources.append(CHD / "unity.c")
     win = os.name == "nt"
-    result = out / ("OpenMKGold-native.exe" if win else "OpenMKGold-native")
+    binary = "OpenMKGold-native-test" if headless_driver is not None else "OpenMKGold-native"
+    result = out / (binary + (".exe" if win else ""))
     link = ["-Wl,-dead_strip"] if sys.platform == "darwin" else ["-Wl,--gc-sections"]
-    link += sdl_link
+    link += [*sdl_link, *link_flags]
     if win:
         link += ["-lws2_32"]
     elif sys.platform != "darwin":
@@ -146,7 +157,10 @@ def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None):
     compiler = subprocess.check_output([cc, "--version"], cwd=out)
     dependencies = {}
     def compile_one(src):
-        options = ["-w"] if src.parent == CHD else ["-Wall", "-Wextra", "-Werror"]
+        # Assertions in the disc codecs embed __FILE__. Keep the useful
+        # relative source name without publishing the local checkout path.
+        options = (["-w", f"-ffile-prefix-map={CHD}=libchdr"] if src.parent == CHD else
+                   ["-Wall", "-Wextra", "-Werror"])
         if src.parent == ROOT / "native":
             options += ["-include", str(out / "originals.h")]
         command = [cc, *common, *options, "-c", str(src)]

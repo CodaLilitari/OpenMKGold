@@ -1,6 +1,6 @@
 # Controls
 
-The default [controls](../play/controls.txt) let you use a keyboard or an SDL3 gamepad. After [graphical setup](play.md#one-time-setup), the active files are in `game/` inside the unpacked folder. In the separate [Python launcher](../tools/gold_launcher.py), choose **Offline controls** for solo play or local Versus. For Host and Join, each computer sends one local player's input. The launcher keeps the keyboard and gamepad together on that player's port.
+The default [controls](../play/controls.txt) support keyboards and SDL3 gamepads. After [graphical setup](play.md#one-time-setup), the active profiles are in the unpacked folder under `game/`. For online Host and Join each computer sends one local player's input. Both keyboard and gamepad can control that local player.
 
 **Playing from two PCs?** See [how to host or join](../README.md#play-online). At character select, Player 2 presses **Start** (`Enter`) for the second cursor. The extra local bindings are for two people sharing a PC.
 
@@ -26,15 +26,15 @@ The reference is MK Gold's **Configure Controller 1** menu and the Maple polling
 | **Start** | Start / Pause / 2P Join | `Enter` | Start / Menu |
 | Fast Forward | Runtime speed-up | `Tab` (hold) | — |
 
-Window hotkeys reserved by `kr_play`: `Esc` quit, `F5` save state, `F9` load state, `F11` fullscreen, `F12` screenshot.
+The [native player](../engine/player.c) reserves these hotkeys. `Esc` quit, `F5` save state, `F9` load state, `F11` fullscreen, `F12` screenshot.
 
 For [stage select](arenas.md) in enhanced play, hold **Start** and tap **Left** or **Right** when both players have joined. Release Start before selecting your fighter. In Practice use Left or Right on **Kombat Zone** without Start.
 
 To [change costumes](costumes.md), hold **Start** and tap **Low Punch** on the fighter. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Repeat to browse. Press Low Punch alone to confirm. [Dark purple Smoke](local-robots.md#smokes-costumes) takes one flip. The development build adds silver on the second flip and violet on the third.
 
-With **Online & Extra Fighters** enabled, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade. **Options → Arcade Effects** works the same way and turns the [arcade effects](arcade-effects.md) off or on.
+In either Enhanced mode, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade. **Options → Arcade Effects** works the same way and turns the [arcade effects](arcade-effects.md) off or on.
 
-To play as [Meat](meat.md) locally or online with **Online & Extra Fighters** enabled, use the same flip on any fighter. Keep flipping past the normal outfits until the red skull appears. Confirm with Low Punch alone. One more flip returns to the default costume.
+To play as [Meat](meat.md) locally or online in either Enhanced mode, use the same flip on any fighter. Keep flipping past the normal outfits until the red skull appears. Confirm with Low Punch alone. One more flip returns to the default costume.
 
 For [Human Smoke](local-robots.md#human-smoke) in local or online enhanced play, select Hidden and release Select. Tap Up, Right, Right to reach Smoke. Press **Block + Run** together (`Q` + `E`, `L` + `O`, or both shoulder buttons).
 
@@ -63,13 +63,15 @@ The installed player loads `controls.txt` through `options.txt`. To add a routin
 
 When running a development build without `options.txt`, pass `--bindings play/controls.txt` first, followed by either `--bindings play/controls-2p.txt` or `--bindings play/controls-2pads.txt`. This keeps the shoulder buttons, extra keyboard bindings and stick dead zone in both profiles.
 
-## Native Shinobi 1.43 Controller Library (`native/mkg_pad.c`)
+## How the player reads input
 
-`native/pad-us-v1.006.csv` and `native/mkg_pad.c` replace all five Shinobi 1.43 peripheral functions (`pdInitPeripheral` `0x8C043DE0`, `pdExecPeripheralServer` `0x8C0441D6`, `pdGetPeripheral` `0x8C044306`, `pdExitPeripheral` `0x8C044330`, `pdVibMxIsReady` `0x8C0444D4`) directly on `kr_maple_port_read`. Combined with native `gdFs` and native `bu*`, MK Gold runs with **0 GD-ROM drive calls, 0 Maple storage frames, and 0 Maple controller DMA frames**, while keeping all 24 `PDS_PERIPHERAL` slots in guest RAM so save states, dirty-page rewind, and 2P online rollback work identically.
+[controls.c](../engine/controls.c) reads SDL3 keyboard and gamepad input. [platform.c](../engine/platform.c) maintains the four controller reports and handles rumble requests. The player polls the devices at each game tick. A rollback uses the saved buttons and does not poll the devices again.
+
+The previous comparison build used the [Shinobi peripheral replacement](../native/mkg_pad.c). Its device traffic measurements apply to that build.
 
 ## Validating Custom Bindings
 
-Check any modified bindings file without rebuilding `kr_play`:
+From a recursive source checkout, check a modified profile with the toolkit.
 
 ```sh
 python3 -B katana-recomp/tools/bindings.py play/controls.txt

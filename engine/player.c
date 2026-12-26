@@ -12,6 +12,16 @@
 #include "kr_input.h"
 
 #include <SDL3/SDL_main.h>
+#ifdef _WIN32
+#include <wchar.h>
+#if __has_include(<locale.h>)
+#include <locale.h>
+#else
+/* Early Windows Full toolchains have _wsetlocale in wchar.h but omit
+ * locale.h. This is the UCRT category for character conversion only. */
+#define LC_CTYPE 2
+#endif
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -358,11 +368,28 @@ static void snapshots(void) {
     deadline = 0;
 }
 
+/* A double-click has no terminal on Windows. Give the player a way back
+ * into setup when a saved path or display setting no longer works. Never
+ * block a scripted run or the offline controller on a dialog. */
+static int interactive;
+
+static int startup_error(int code, const char *message) {
+    fprintf(stderr, "OpenMKGold: %s\n", message);
+    if (interactive) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenMKGold", message, window);
+    return code;
+}
+
 static int run(const char *program) {
-    if (!memory()) { fprintf(stderr, "Cannot open memory card folder: %s\n", SDL_GetError()); return 1; }
-    if (!mkg_load(opt.disc)) return 1;
+    if (!memory()) return startup_error(1, "Cannot open the memory card folder. Check the save path and folder permissions.");
+    if (!mkg_load(opt.disc))
+        return startup_error(1, "Could not read the US V1.006 disc. Open OpenMKGold-Setup and choose Verify Disc. "
+                                "For a GDI, keep its track files together.");
     if (opt.cdda) kr_disc_cdda(opt.cdda);
-    if (!setup()) { fprintf(stderr, "Player setup failed: %s\n", SDL_GetError()); return 1; }
+    if (!setup()) {
+        fprintf(stderr, "Player setup failed: %s\n", SDL_GetError());
+        return startup_error(1, "Cannot start the OpenGL 3.3 renderer. Check your graphics driver, "
+                                "then try 1x scale with anti-aliasing off in OpenMKGold-Setup.");
+    }
     if (!opt.session.agent) {
         script[0] = getenv("MKG_P1");
         script[1] = getenv("MKG_P2");
@@ -407,13 +434,28 @@ static int run(const char *program) {
 }
 
 int main(int argc, char **argv) {
-    if (!mkg_options_read(&opt, argc, argv)) return 2;
+#ifdef _WIN32
+    /* SDL passes UTF-8 paths. Match them in the bindings and VMU file APIs
+     * without changing decimal points in configuration or network text. */
+    _wsetlocale(LC_CTYPE, L".UTF8");
+#endif
+    if (argc == 3 && !strcmp(argv[1], "--verify-disc")) {
+        /* Setup and upgrades work without a display, audio device or network. */
+        if (!mkg_load(argv[2])) return 3;
+        puts("Verified Mortal Kombat Gold US V1.006 game data.");
+        return 0;
+    }
+    interactive = argc == 1;
+    if (!mkg_options_read(&opt, argc, argv))
+        return startup_error(2, "Check game/options.txt and open OpenMKGold-Setup to select the disc again.");
     if (!SDL_Init(opt.print ? 0 : SDL_INIT_VIDEO | (opt.session.agent ? 0 : SDL_INIT_GAMEPAD))) {
         fprintf(stderr, "Could not start SDL: %s\n", SDL_GetError());
-        return 1;
+        return startup_error(1, "Cannot initialize the display and input devices. Check your graphics driver.");
     }
     int status;
-    if (!mkg_controls_start(opt.bindings, opt.binding_count, opt.session.room.mode != 0)) status = 2;
+    if (!mkg_controls_start(opt.bindings, opt.binding_count, opt.session.room.mode != 0))
+        status = startup_error(2, "Check the bindings in game/options.txt and the selected controls file. "
+                                  "The original profiles are in the play folder.");
     else if (opt.print) { kr_input_print(stdout); status = 0; }
     else status = run(argv[0]);
     mkg_controls_close();

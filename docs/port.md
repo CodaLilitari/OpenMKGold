@@ -1,10 +1,13 @@
 # The port: the game's own code in C
 
-Started 22 December 2026. This page is for anyone who works on replacing the recompiled game with code of our own, the goal the [game plan](game-plan.md#true-port-beyond-recompilation) calls the true port. It covers how a routine is replaced, how it is checked, and what we know about the code that is still recompiled.
+The [native desktop player](native.md) builds entirely from C. It runs without a recompiled executable. This page covers the game functions in [port](../port) and the separate developer build used to compare their behavior against the original.
 
-The reference is Gold US V1.006 `1ST_READ.BIN`, SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`. Eurocom’s own code occupies 1,118,412 bytes across 4,884 routines. **The development branch has 4,270 routines in C, covering 854,464 bytes (76.4%).** Run `python3 -B tools/port coverage` to repeat the count.
+The reference is Gold US V1.006 `1ST_READ.BIN`, SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`. The original map covers 1,118,412 bytes across 4,884 candidate entries. Two reports answer different questions.
 
-The [port](../port) includes nearly the whole fight, from movement to weapons, effects, win poses and fatalities. It also covers the rounds, arenas, ladder, continues, Kombat Kodes, high scores and credits. The latest work covers character selection and part of the menu system. Other menus, saving and drawing still rely on recompiled code.
+- `python3 -B tools/port coverage` counts 4,691 individual `PORT` definitions covering 985,906 mapped bytes (88.15%). This measure excludes host services and table initialization.
+- `python3 -B tools/port native` accounts for the entire map. It includes 32 more named C entry points from [engine](../engine), 69 fragments or alignment entries, 37 writers of preinitialized tables and 55 internal platform entries superseded by native services. The last three groups need no individual dispatch. Use `--list` to see each classification and `--boot PATH` to check the startup tables.
+
+These are static counts. The [behavior comparisons](#how-it-is-checked) record the paths actually exercised.
 
 | Files in `port/` | What they do | Routines |
 | --- | --- | ---: |
@@ -31,16 +34,23 @@ The [port](../port) includes nearly the whole fight, from movement to weapons, e
 | `fatalities.c`, `finish_parts.c`, `scenes.c` | How a match ends: win poses, the first fatalities, and [what a scene is made of](#how-a-fatality-works) | 350 |
 | `second_fatalities.c`, `seconds1.c`–`seconds8.c` | The second fatalities, the fan and the spikes | 533 |
 | `last_foe.c`, `places.c` | The end of the last opponent, and the places for models that are read during a fight | 36 |
+| `tick.c`, `ticks.c`, `resources.c`, `controllers.c`, `configuration.c` | Scheduler, startup, resource requests and input | 28 |
+| `front.c`, `attract.c`, `button_repeat.c`, `start_buttons.c`, `intertitles.c` | Front end, demonstrations, titles and button repeat | 61 |
+| `options.c`, `pause.c`, `card_menu.c`, `practice_keys.c` | Options, pause, VMU screens and practice controls | 95 |
+| `selection.c`, `labels.c`, `outfits.c`, `teams.c`, `tournament.c`, `results.c`, `endurance.c`, `theatre.c` | Selection, labels, outfits, team and tournament play, results and theatre | 98 |
+| `draw_device.c`, `draw_input.c`, `draw_objects.c`, `draw_strips.c`, `draw_textures.c`, `draw_view.c`, `drawmath.c`, `rotations.c` | Scene submission, objects, strips, textures and transforms | 74 |
+| `arena_setup.c`, `stage_events.c`, `stage_objects.c`, `bursts.c`, `circles.c` | Arena events and objects, particle bursts and circular effects | 31 |
+| `fight_helpers.c`, `hit_displays.c`, `play_extra.c` | Fight helpers, hit feedback and additional animation controls | 34 |
 
 ## How a replacement fits in
 
-The game always stays playable, because routines are replaced one at a time inside it. A line like this in `port/` is one replacement:
+The player builds a registry from declarations such as this one in `port/`.
 
 ```c
 PORT(8c06b300, 24) { (void)c; list_append(AR1, AR0); }
 ```
 
-[`native/port-us-v1.006.csv`](../native/port-us-v1.006.csv) tells the recompiler to send every call of `0x8C06B300` there. The routine's work is an ordinary C function that the rest of the port calls directly. Both kinds of code work on the same memory, so each can call the other. The recompiled routine is still built, for [checking](#how-it-is-checked).
+For comparisons only, [`native/port-us-v1.006.csv`](../native/port-us-v1.006.csv) tells the recompiler to send every call of `0x8C06B300` there. The routine's work is an ordinary C function that the rest of the port calls directly. Both kinds of code work on the same memory, so each can call the other. The recompiled routine is still built, for [checking](#how-it-is-checked).
 
 `tools/build_gold.py --no-port` leaves the port out. To find out whether a fault comes from it, compare the two builds.
 
@@ -102,7 +112,7 @@ Each fighter has one process. What it does is a routine, and there are three lay
 | `0x8C322268` | The scripts' commands | 120 |
 | `0x8C3364F8` | Names of the characters, in the order of their numbers | 24 |
 
-The scripts themselves are written by long routines at start-up, one word at a time. Those are still recompiled.
+The original startup routines write the scripts one word at a time. The disc already contains those values. The native player uses the initialized data directly. [The verification tool](../tools/port/assets.py) checks the table writes against that data.
 
 ## How a fatality works
 
@@ -168,7 +178,13 @@ The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of
 - **Random numbers** for routines that only take numbers.
 - **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them, or with plausible ones. Each trial is then repeated with other values in some of the words that the original read: what another object has there, nothing, a bit more or less, or a number from the routine's own code. What leads to code that no comparison has reached stays, and the next change comes on top. So a routine finds its own way to its rare branches.
 - **Simulated moves** (`--moves 90`). In a fight, one of the two begins a move, now and then with a weapon in his hand. Then 90 frames of the game's logic run with random buttons. All states, all reactions and all routines that begin a script take their turn. The libraries hear nothing of it.
-- **Whole fatalities** (`--fatalities all`). Each of the 20 fighters on the original grid wins a match. From the same starting state, [the driver](../tools/port/finish.py) runs each finisher four ways. It uses the original routines, the port with exact timing, the port at normal play timing and the checker that compares individual calls. It compares gameplay memory, excluding scratch registers and unused stack space. At normal timing it reports a frame offset separately.
+- **Whole fatalities** (`--fatalities all`). Each of the 20 fighters on the original grid wins a match. From the same starting state, [the driver](../tools/port/finish.py) runs each finisher four ways. It uses the original routines, the port with exact timing, the port at normal play timing and the checker that compares individual calls. It reports the number of different words and the logic tick offset at the original stop frame. The checker itself must leave memory unchanged. Exact mode must keep the same tick count. Normal play timing allows a one-tick offset in either direction. The driver resumes each player to the same subsequent call to `GAME_TICK` (`8C088AE0`) and fails on any remaining difference in live memory.
+
+At a fixed video frame the interrupt can land partway through a draw. [The comparison](../tools/port/finish.py) still reports that sample. The logic-tick comparison excludes the existing arcade scratch registers and discarded stack space, then reports two categories separately.
+
+- The interrupt handler at `8C0465BA` has returned. Its saved stack pointer at `8C046720` and previous stack contents from `8C5995E0` up to `8C599708` (exclusive) are stale.
+- With deferred interrupts only, four measurements of rendering time can differ. The stores at `8C03B692` and `8C03B25E` record counter `TCNT0` at `8C5F2334` and `8C5F233C` respectively. The stores at `8C03BDD2` and `8C03BB92` record the elapsed counts at `8C5F2338` and `8C5F2340`. For the last one, `8C03BA84` loads base `8C5F22F4`, and the calculation at `8C03BB84`–`8C03BB92` subtracts the current counter from the sample at offset 72 and saves the result at offset 76. Exact mode still checks all four words.
+
 
 After each trial the memory is put back. Some make no sense where they are tried. One is given up if it crashes, hangs, uses an address that is no memory, reads what is left below the stack, writes through a null pointer, goes through something that is no list or spoils the lists of objects. While its pointers are plainly wrong, nothing is compared, because then it is chance which of two writes comes first.
 
@@ -178,9 +194,24 @@ At the end, `check` reports how much of the original code ran in a comparison an
 
 During synthetic trials, leaving a signal handler by a nonlocal jump could reset the host’s floating-point rounding mode. [The checker](../tools/port/check.c) now saves it with the guest context and restores it after each trial.
 
+### 26 December 2026 · Native scheduler and trial coverage
+
+After the scheduler moved to C, the old trial hooks always ran inside
+another comparison. A clean summary could include no simulated moves at all.
+[The checker](../tools/port/check.c) now starts trials before the outer
+step at `0x8C166B00`. It counts attempts and completions separately.
+A rejected trial unwinds only its own calls. The checker verifies that the
+saved game memory has been restored before continuing.
+
+On US V1.006, a synthetic sprite trial found that the two scratch references
+at `0x8C339750` and `0x8C339754` retain 24 bits of a **word** index
+before conversion to bytes. Masking the byte address instead lost two bank
+bits. [The C fixture](../tests/test_port.c) exercises both words without any
+game files. This discrepancy was seen on synthetic input.
+
 ### 26 December 2026 · 4,270 routines
 
-The [reviewed port](../port/mkg_port_revision.h) has revision `a13e4d34`. To repeat the comparison, run `python3 -B tools/port check 1ST_READ.BIN DISC --work FOLDER --jobs 1 --moves 90 --unseen --fatalities all` with your own disc and a work folder outside the checkout.
+The earlier comparison below used port revision `a13e4d34`. To repeat the comparison, run `python3 -B tools/port check 1ST_READ.BIN DISC --work FOLDER --jobs 1 --moves 90 --unseen --fatalities all` with your own disc and a work folder outside the checkout.
 
 | Check | Result |
 | --- | --- |
@@ -230,31 +261,20 @@ Without a disc, [`tests/test_port.sh`](../tests/test_port.sh) runs lists, proces
 
 ## Time and interrupts
 
+In the desktop build, [`mkg_step`](../engine/game.c) advances the clock at 60 ticks per second and polls controllers, memory cards and sound before running the scheduler. File reads complete through the C resource service. The interrupt budgets below are specific to the comparison build.
+
 The recompiled game counts virtual time and takes an interrupt between two instructions when one is due. A C routine takes none until it returns, at most a millisecond of virtual time later. That does not change the game, but a run then stops at another cycle than the recompiled one, and now and then a picture comes a frame earlier or later.
 
 With `MKG_PORT_EXACT=1` the recompiled routine receives the call whenever an interrupt is due within the cycle budget on its `PORT` line. [The startup tests](../tools/check_startup.py) use this option to compare runs at the same cycle. The runtime checks for interrupts at least every 6,350 cycles. **1,424 routines** have a budget below that threshold. The checker also compares longer calls that run without an interrupt.
 
-**A routine that waits for the disc stays recompiled in play.** The game counts frames and reads controllers in interrupts while a load is pending. Deferring them once left four fatalities 4 to 6 frames out. A budget of 4,000,000 cycles keeps the interruptible path active even with exact timing off. Of the **66 routines** marked this way, 64 can reach a long wait, including the eight game-start paths in [`menus.c`](../port/menus.c). The other two are the list walk at `0x8C06B680`, which can reach the entire drawing pass, and the sound routine at `0x8C12FD80`, where sound 0 stops 64 voices. Their C implementations still take part in call comparisons.
+**In the reference player, a routine that waits for the disc stays interruptible.** The game counts frames and reads controllers in interrupts while a load is pending. Deferring them once left four fatalities 4 to 6 frames out. A budget of 4,000,000 cycles keeps the interruptible path active even with exact timing off. Of the **66 routines** marked this way, 64 can reach a long wait, including the eight game-start paths in [`menus.c`](../port/menus.c). The other two are the list walk at `0x8C06B680`, which can reach the entire drawing pass, and the sound routine at `0x8C12FD80`, where sound 0 stops 64 voices. Their C implementations still take part in call comparisons.
 
 ## Online play
 
-Two sides of a match compare their whole memory. Two different ports leave different values in dead registers, which would look like a fault. So a room only takes players with the same port: `tools/port table` writes a number made from the sources into [`mkg_port_revision.h`](../port/mkg_port_revision.h), and [`mkg_roster.c`](../native/mkg_roster.c) adds it to the rules both sides must share. **From the first release with the port on, both players need the same version.**
+The native player combines the source fingerprint from [native_game.py](../tools/native_game.py) with the active rules in [session.c](../engine/session.c). Each peer must have the same simulation and mode. Optional resources such as The Skull are negotiated separately. Confirmed game states are compared periodically, including after a rollback. For a local comparison at every tick, use [the desktop tests](native.md#verify-the-player).
+
+The older reference player used the revision written by `tools/port table` in [mkg_port_revision.h](../port/mkg_port_revision.h). Its sessions and quick states are incompatible with the native player.
 
 ## What is left
 
-**552 routines, 239,756 bytes** remain outside the port and the 62 [enhancement hooks](../native/enhancements-us-v1.006.csv). Excluding the routines that only write tables, about 85% of the original code by size has a C implementation.
-
-| What | Where | Routines | Bytes |
-| --- | --- | ---: | ---: |
-| **Writing the scripts:** routines that run once at start-up and do nothing but write scripts and tables, one word at a time. They are data in the shape of code. | listed at `0x8C58F44C` | 37 | 111,296 |
-| **The remaining menus** | `0x8C152000`–`0x8C166B80` | 152 | 50,712 |
-| **Gold’s own layer** for memory, files, sound and the console | up to `0x8C066220` | 167 | 32,448 |
-| **The rest of the course of a game:** the tick that calls everything, the screens for a memory card, the process with which a player moves a choice (`0x8C094440`), and small helpers, some of which nothing calls | `0x8C088060`–`0x8C0989E0` | 66 | 19,902 |
-| **Drawing** | `0x8C166B80`–`0x8C16E760` | 45 | 14,636 |
-| **Single ones in the fight,** many of them the tails described below | everywhere else | 85 | 10,762 |
-
-- **361 routines (93,920 bytes) can follow from the bottom up.** Start with the port and the enhancement hooks, then repeatedly add routines whose direct calls are all covered. Another 125 routines (115,276 bytes) call through a pointer or into a library. The remaining 66 (30,560 bytes) depend on those calls or form a cycle. See [the call analysis](../tools/port/read.py) and `python3 -B tools/port list --help`.
-- **Continue the menus.** MK4 PC has matches for 106 of the 152 remaining menu routines.
-- **Drawing** goes together with the graphics library.
-- **The libraries come alongside:** sound, movies, graphics and system code ([true port 1](game-plan.md#true-port-1-finish-sdk-and-middleware-independence)).
-- **Some "routines" are none.** A few dozen of the 4,884 are only the tail of another one, cut off because some number in the data looks like its address. They go when the routine before them does, and are not ported.
+The remaining work is verification and cleanup of the C interfaces. In particular, the original map includes false entry points at the ends of routines. [native_report.py](../tools/port/native_report.py) documents their owners. A complete inventory cannot establish that every branch, timing edge or rare script call has been exercised. Keep the reference tools available for reproducing discrepancies. A native call to an unknown identifier stops in [game.c](../engine/game.c) and reports the recent caller history.

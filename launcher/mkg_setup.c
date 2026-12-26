@@ -1,18 +1,6 @@
-/* OpenMKGold: Original One-Time Asset Setup GUI & Seamless Game Launcher.
- *
- * Clean-room native SDL3 + OpenGL 3.3 Core binary (zero retail game data or
- * recompiled SH-4 code shipped).
- *
- * Behavior:
- *   - On first launch (when game/OpenMKGold-game is not yet built/staged) or
- *     when invoked with --setup, opens an MK Gold-styled native GUI where the
- *     player selects their own Mortal Kombat Gold (US V1.006 / Redump Rev 1)
- *     disc image (.chd / .gdi)
- *     (via native file picker or drag-and-drop), configures HD scale,
- *     MSAA, 16:9 widescreen, and enhanced Online Menu / Hidden Roster options,
- *     and runs the one-time asset extraction & local build automatically.
- *   - Subsequent launches skip setup. Release checks require an opt-in or
- *     --check-updates. Installing a release always requires confirmation.
+/* OpenMKGold native launcher. The portable folder holds the supplied player.
+ * A first run or --setup checks the player's own disc and saves their settings.
+ * Update checks are opt-in. Installation always asks for confirmation.
  *
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
@@ -46,8 +34,6 @@
 #endif
 
 #ifdef _WIN32
-#include <direct.h>
-#include <process.h>
 #include <windows.h>
 #else
 #include <sys/stat.h>
@@ -265,14 +251,17 @@ static char log_file[1200];
 
 static struct {
     char disc_path[2048];
-    char python_path[4096];
     SDL_AtomicInt dialog;
-    int scale;      /* 1, 2, 3 */
+    SDL_AtomicInt selected;
+    int scale;      /* 1 to 3 in setup, up to 8 in a saved options file */
     int msaa;       /* 0, 2, 4, 8 */
     int wide;       /* 1 = 16:9 */
-    int enhanced;   /* 1 = Online Menu + Hidden Roster */
+    int enhanced;   /* 1 = online menu and extra fighters */
+    int recomp;     /* 0 = prebuilt C player, 1 = optional local build */
     int auto_update;
-    int focus;      /* 0..9 */
+    int configured; /* Check Now needs a saved disc and player. */
+    int focus;
+    Uint64 setup_started;
     SDL_AtomicInt busy;
     SDL_AtomicInt done_ok;
     SDL_AtomicInt done_err;
@@ -299,11 +288,6 @@ static int file_exists(const char *p) {
     return SDL_GetPathInfo(p, &info) && info.type == SDL_PATHTYPE_FILE;
 }
 
-static int dir_exists(const char *p) {
-    SDL_PathInfo info;
-    return SDL_GetPathInfo(p, &info) && info.type == SDL_PATHTYPE_DIRECTORY;
-}
-
 /* Independent of disc setup. Closing --setup never rolls this choice back. */
 static void toggle_updates(SDL_Window *win) {
     bool ok = false;
@@ -320,16 +304,33 @@ static void toggle_updates(SDL_Window *win) {
         return;
     }
     set_status(-1, st.auto_update
-        ? "SAVED. CHECKS FOR NEWER RELEASES ONLY. NO REBUILD NEEDED."
-        : "CHECKS DISABLED. SAVED NOW - NO REBUILD NEEDED.");
+        ? "CHECKS ENABLED. YOU CHOOSE WHETHER TO INSTALL."
+        : "UPDATE CHECKS DISABLED. SETTING SAVED.");
 }
+
+static void setup_output(const char *line) {
+    SDL_LockMutex(st.mu);
+    SDL_strlcpy(st.last_log, line, sizeof st.last_log);
+    SDL_UnlockMutex(st.mu);
+}
+
+#include "setup_install.h"
 
 /* Drain the nonblocking stdout pipe while keeping the install window responsive.
  * The helper writes exactly one UTF-8 line (or nothing for a current release). */
-enum update_result { UPDATE_ERROR, UPDATE_OK, UPDATE_SKIPPED };
+enum update_result { UPDATE_ERROR, UPDATE_OK, UPDATE_SKIPPED, UPDATE_NO_PYTHON };
 static enum update_result update_helper(const char *version, bool manual, char *out, size_t capacity) {
     setup_python py;
-    if (!discover_python(&py, NULL, NULL)) return UPDATE_ERROR;
+    if (!version && !manual) {
+        SDL_PathInfo stamp;
+        SDL_Time now;
+        char path[1280];
+        SDL_snprintf(path, sizeof path, "%s/last-update-check", game_dir);
+        if (SDL_GetPathInfo(path, &stamp) && SDL_GetCurrentTime(&now) &&
+            now >= stamp.modify_time && now - stamp.modify_time < INT64_C(86400000000000))
+            return UPDATE_SKIPPED;
+    }
+    if (!discover_python(&py, NULL, NULL)) return UPDATE_NO_PYTHON;
     const char *python = py.exe;
     char tool[1200];
     snprintf(tool, sizeof tool, "%stools/update_gold.py", base_dir);
@@ -338,6 +339,10 @@ static enum update_result update_helper(const char *version, bool manual, char *
     SDL_Process *proc = SDL_CreateProcess(args, true);
     if (!proc) return UPDATE_ERROR;
     SDL_IOStream *pipe_out = SDL_GetProcessOutput(proc);
+    /* A progress window may own a second OpenGL context. Give the setup
+     * window its own context back after Later, failure or cancellation. */
+    SDL_GLContext previous = SDL_GL_GetCurrentContext();
+    SDL_Window *parent = previous ? SDL_GL_GetCurrentWindow() : NULL;
     SDL_Window *win = NULL;
     SDL_Renderer *renderer = NULL;
     Uint64 start = SDL_GetTicks();
@@ -372,7 +377,8 @@ static enum update_result update_helper(const char *version, bool manual, char *
                                       version ? "Installing OpenMKGold" : "Checking for releases after",
                                       version ? version : MKG_VERSION, (unsigned long)(elapsed / 1000));
             SDL_SetRenderDrawColor(renderer, 238, 222, 200, 255);
-            SDL_RenderDebugText(renderer, 14, 43, version ? "Keep this window open during the local build." :
+            SDL_RenderDebugText(renderer, 14, 43, version ? (st.recomp ? "Updating and rebuilding your recomp."
+                                                                              : "Verifying player and copying saves.") :
                                                           "Close to skip this check and play now.");
             SDL_RenderPresent(renderer);
         }
@@ -389,6 +395,8 @@ static enum update_result update_helper(const char *version, bool manual, char *
     SDL_DestroyProcess(proc);
     if (renderer) SDL_DestroyRenderer(renderer);
     if (win) SDL_DestroyWindow(win);
+    if (parent && SDL_GL_GetCurrentContext() != previous &&
+        !SDL_GL_MakeCurrent(parent, previous)) ok = false;
     while (used && isspace((unsigned char)out[used - 1])) used--;
     out[used] = 0;
     if (skipped) return UPDATE_SKIPPED;
@@ -412,44 +420,57 @@ static bool use_updated_player(const char *root) {
 #ifdef _WIN32
     if (!(isalpha((unsigned char)root[0]) && root[1] == ':' &&
           (root[2] == '\\' || root[2] == '/')) && strncmp(root, "\\\\", 2)) return false;
-    const char *name = "OpenMKGold-game.exe";
 #else
     if (root[0] != '/') return false;
-    const char *name = "OpenMKGold-game";
 #endif
     if (strlen(root) >= sizeof base_dir) return false;
     snprintf(folder, sizeof folder, "%s/game", root);
-    snprintf(exe, sizeof exe, "%s/%s", folder, name);
     snprintf(marker, sizeof marker, "%s/setup_complete.txt", folder);
-    if (!file_exists(exe) || !file_exists(marker)) return false;
+    char *settings = SDL_LoadFile(marker, NULL);
+    if (!settings) return false;
+    bool recomp, enhanced;
+    read_mode(settings, &recomp, &enhanced);
+    SDL_free(settings);
+    snprintf(exe, sizeof exe, "%s/%s", folder, player_name(recomp, enhanced));
+    if (!file_exists(exe)) return false;
+    st.recomp = recomp;
+    st.enhanced = enhanced;
     SDL_strlcpy(game_dir, folder, sizeof game_dir);
     SDL_strlcpy(game_exe, exe, sizeof game_exe);
     return true;
 }
 
-static void check_updates(bool manual) {
+static bool check_updates(bool manual) {
     const char *title = "OpenMKGold updates";
     char tag[48], root[sizeof base_dir], msg[1400];
     enum update_result result = update_helper(NULL, manual, tag, sizeof tag);
-    if (result == UPDATE_SKIPPED) return;
+    if (result == UPDATE_SKIPPED) return false;
+    if (result == UPDATE_NO_PYTHON) {
+        if (!manual) return false;
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, title,
+            "The optional updater needs Python 3.10 or newer.\n"
+            "Check the Windows package or install Python on Linux or macOS.\n"
+            "You can continue playing offline.", NULL);
+        return false;
+    }
     if (manual && result == UPDATE_OK && !strncmp(tag, "exists:", 7) && release_tag(tag + 7)) {
         snprintf(msg, sizeof msg, "The folder for OpenMKGold %s already exists.\n"
-                 "Check the neighboring folder before updating.\nStarting the current game.", tag + 7);
+                 "Check the neighboring folder before updating.\nYour current installation is unchanged.", tag + 7);
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title, msg, NULL);
-        return;
+        return false;
     }
     if (result != UPDATE_OK || (*tag && !release_tag(tag))) {
         if (manual) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, title,
-            "Could not check for updates. Starting the current game.", NULL);
-        return;
+            "Could not check for updates. Your current installation is unchanged.", NULL);
+        return false;
     }
     if (!*tag) {
         if (manual) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title,
-            "No newer release is available. Starting the current game.", NULL);
-        return;
+            "You have the latest stable release or a newer build.", NULL);
+        return false;
     }
     const SDL_MessageBoxButtonData buttons[] = {
-        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Play current"},
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Later"},
         {0, 1, "Install and play"}
     };
     snprintf(msg, sizeof msg,
@@ -458,48 +479,39 @@ static void check_updates(bool manual) {
         "standard control profiles and options.txt?\n"
         "Review custom paths before playing.\n"
         "Your current installation stays intact.\n\n"
-        "Keep your original disc image available.\nRebuilding locally can take several minutes.",
-        tag, MKG_VERSION);
+        "Keep your original disc image available.\n%s",
+        tag, MKG_VERSION, st.recomp ? "Your selected recomp will rebuild from your disc. Allow a few minutes."
+                                    : "Your native player will be ready after verification.");
     const SDL_MessageBoxData box = {SDL_MESSAGEBOX_INFORMATION, NULL, title, msg, 2, buttons, NULL};
     int choice = 0;
-    if (!SDL_ShowMessageBox(&box, &choice) || choice != 1) return;
+    if (!SDL_ShowMessageBox(&box, &choice) || choice != 1) return false;
     if (update_helper(tag, false, root, sizeof root) != UPDATE_OK || !use_updated_player(root)) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, title,
-            "Could not prepare the new player.\nCheck your disc, compiler and available space.\n"
-            "Starting the current game.", NULL);
-        return;
+            "Could not prepare the new player.\nCheck your disc, folder permissions and available space.\n"
+            "Your current installation is unchanged.", NULL);
+        return false;
     }
     snprintf(msg, sizeof msg, "Starting OpenMKGold %s.\nFor future launches, open OpenMKGold in\n\n%s",
              tag, root);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title, msg, NULL);
+    return true;
 }
 
 static void SDLCALL on_file_picked(void *user, const char *const *files, int filter) {
+    (void)user;
     (void)filter;
-    if (!files) set_status(0, "CANNOT OPEN FILE PICKER. CHECK YOUR DESKTOP SETTINGS.");
+    if (!files) set_status(0, "CANNOT OPEN FILE PICKER. TRY DRAGGING YOUR DISC HERE.");
     else if (files[0] && files[0][0]) {
-        const char *path = files[0], *ext = strrchr(path, '.');
-        const char *msg;
         SDL_LockMutex(st.mu);
         st.last_log[0] = 0;
-        if (strlen(path) >= (user ? sizeof st.python_path : sizeof st.disc_path)) {
-            msg = "PATH TOO LONG. TRY A SHORTER LOCATION.";
-        } else if (user) {
-            if (!python_filename(path)) msg = "SELECT THE PYTHON INTERPRETER, NOT A SCRIPT OR INSTALLER.";
-            else {
-                SDL_strlcpy(st.python_path, path, sizeof st.python_path);
-                SDL_strlcpy(st.last_log, path, sizeof st.last_log);
-                msg = "PYTHON SELECTED. CHECK TOOLS TO VERIFY OR DELETE TO RESET.";
-            }
-        } else if (!ext || (SDL_strcasecmp(ext, ".chd") && SDL_strcasecmp(ext, ".gdi"))) {
-            msg = "SELECT A .CHD OR .GDI DISC IMAGE.";
-        } else {
-            SDL_strlcpy(st.disc_path, path, sizeof st.disc_path);
-            msg = "DISC SELECTED. COMPLETE ONE-TIME SETUP WHEN READY.";
-        }
-        SDL_strlcpy(st.status, msg, sizeof st.status);
+        bool ok = select_path(files[0]);
+        SDL_strlcpy(st.status, ok ? "DISC SELECTED. CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS."
+                                  : "SELECT A .CHD OR .GDI DISC IMAGE WITH A SHORTER PATH.",
+                    sizeof st.status);
         SDL_UnlockMutex(st.mu);
-        SDL_SetAtomicInt(&st.done_err, 0);
+        SDL_SetAtomicInt(&st.progress, 0);
+        SDL_SetAtomicInt(&st.done_err, !ok);
+        if (ok) SDL_SetAtomicInt(&st.selected, 1);
     }
     SDL_SetAtomicInt(&st.dialog, 0);
 }
@@ -508,6 +520,11 @@ static void launch_game_and_exit(int argc, char **argv, int skip_setup_flag) {
     char *args[64];
     int n = 0;
     args[n++] = game_exe;
+    /* VMU cards use a common format. Quick states depend on the engine. */
+    if (st.recomp) {
+        args[n++] = "--states";
+        args[n++] = st.enhanced ? "states-recomp-enhanced" : "states-recomp-original";
+    }
     for (int i = 1; i < argc && n < 60; i++) {
         if (skip_setup_flag && strcmp(argv[i], "--setup") == 0) continue;
         if (strcmp(argv[i], "--check-updates") == 0) continue;
@@ -543,100 +560,8 @@ static void launch_game_and_exit(int argc, char **argv, int skip_setup_flag) {
 #endif
 }
 
-static void setup_output(const char *line) {
-    if (strstr(line, "Verified 1ST_READ.BIN")) SDL_SetAtomicInt(&st.progress, 50);
-    else if (strstr(line, "Compiling")) SDL_SetAtomicInt(&st.progress, 70);
-    else if (strstr(line, "Built:")) SDL_SetAtomicInt(&st.progress, 92);
-    SDL_LockMutex(st.mu);
-    SDL_strlcpy(st.last_log, line, sizeof st.last_log);
-    SDL_UnlockMutex(st.mu);
-}
-
-static bool write_marker(const char *disc) {
-    char tmp[1280];
-    SDL_snprintf(tmp, sizeof tmp, "%s.tmp", marker_file);
-    SDL_IOStream *f = SDL_IOFromFile(tmp, "wb");
-    if (!f) return false;
-    bool ok = SDL_IOprintf(f, "version=%s\ndisc=%s\nscale=%d\nmsaa=%d\nwide=%d\nenhanced=%d\n",
-                          MKG_VERSION, disc, st.scale, st.msaa, st.wide, st.enhanced) > 0;
-    if (SDL_CloseIO(f) && ok && SDL_RenamePath(tmp, marker_file)) return true;
-    SDL_RemovePath(tmp);
-    return false;
-}
-
-static const char *prepare_player(SDL_IOStream *log, bool check_only, char *version, size_t cap) {
-    char tool[1200], sdl_dir[1200], chosen[4096], disc[2048];
-    SDL_LockMutex(st.mu);
-    SDL_strlcpy(chosen, st.python_path, sizeof chosen);
-    SDL_strlcpy(disc, st.disc_path, sizeof disc);
-    SDL_UnlockMutex(st.mu);
-    SDL_snprintf(tool, sizeof tool, "%stools/build_gold.py", base_dir);
-    SDL_snprintf(sdl_dir, sizeof sdl_dir, "%ssdl3", base_dir);
-    if (!file_exists(tool)) return "BUILD SCRIPT MISSING. EXTRACT THE COMPLETE RELEASE AGAIN.";
-    set_status(5, "CHECKING PYTHON 3.10 OR NEWER...");
-    setup_python py;
-    if (!discover_python(&py, chosen, log)) {
-        if (py.too_old) return "PYTHON IS TOO OLD. CHOOSE PYTHON 3.10 OR NEWER.";
-        if (*chosen) return "CANNOT START SELECTED PYTHON. BROWSE AGAIN OR PRESS DELETE FOR AUTO.";
-        return "PYTHON 3.10+ NOT FOUND. USE BROWSE FOR PYTHON.";
-    }
-    SDL_strlcpy(version, py.version, cap);
-    set_status(12, "CHECKING THE C COMPILER...");
-    const char *check[] = {py.exe, "-I", "-B", "-u", "-X", "utf8", tool, "--check-tools", NULL};
-    int rc = setup_run(check, log, setup_output, NULL, 0, 45000);
-    if (rc) {
-        if (rc == 2) {
-#ifdef _WIN32
-            char marker[1200];
-            SDL_snprintf(marker, sizeof marker, "%sWINDOWS_FULL.txt", base_dir);
-            if (file_exists(marker))
-                return "BUNDLED COMPILER CHECK FAILED. OPEN SETUP LOG.";
-            return "INSTALL X64 MINGW-W64 GCC OR USE THE FULL WINDOWS ZIP.";
-#else
-            return "COMPILER CHECK FAILED. INSTALL GCC OR CLANG.";
-#endif
-        }
-        return "TOOL CHECK FAILED. OPEN SETUP LOG FOR THE EXACT ERROR.";
-    }
-    if (check_only) return NULL;
-
-    char scale[16], msaa[16];
-    SDL_snprintf(scale, sizeof scale, "%d", st.scale);
-    SDL_snprintf(msaa, sizeof msaa, "%d", st.msaa);
-    const char *args[24] = {py.exe, "-I", "-B", "-u", "-X", "utf8", tool, disc, "--out",
-                            game_dir, "--scale", scale, "--msaa", msaa};
-    int i = 14;
-    if (st.wide) args[i++] = "--wide";
-    if (!st.enhanced) args[i++] = "--no-enhancements";
-    if (dir_exists(sdl_dir)) { args[i++] = "--sdl"; args[i++] = sdl_dir; }
-#ifdef _WIN32
-    args[i++] = "--gui";
-#endif
-    args[i] = NULL;
-    set_status(25, "VERIFYING DISC AND BUILDING OPENMKGOLD...");
-    if (setup_run(args, log, setup_output, NULL, 0, 0))
-        return "SETUP FAILED. OPEN SETUP LOG FOR THE EXACT ERROR.";
-
-    char built[1200];
-#ifdef _WIN32
-    SDL_snprintf(built, sizeof built, "%s/OpenMKGold.exe", game_dir);
-#else
-    SDL_snprintf(built, sizeof built, "%s/OpenMKGold", game_dir);
-#endif
-    if (!file_exists(built) || !SDL_RenamePath(built, game_exe)) {
-        SDL_IOprintf(log, "Could not stage the new player: %s\n", SDL_GetError());
-        return "CANNOT SAVE PLAYER. CLOSE THE GAME AND CHECK FOLDER PERMISSIONS.";
-    }
-    if (!write_marker(disc)) {
-        SDL_IOprintf(log, "Cannot write setup_complete.txt: %s\n", SDL_GetError());
-        return "CANNOT SAVE SETUP SETTINGS. CHECK FOLDER PERMISSIONS.";
-    }
-    return NULL;
-}
-
 static int SDLCALL setup_worker(void *userdata) {
     bool check_only = userdata != NULL;
-    char result[128], version[32] = "";
     SDL_IOStream *log = SDL_CreateDirectory(game_dir) ? SDL_IOFromFile(log_file, "wb") : NULL;
     const char *failure = NULL;
     if (!log) {
@@ -644,8 +569,8 @@ static int SDLCALL setup_worker(void *userdata) {
         setup_output(SDL_GetError());
     } else {
         SDL_IOprintf(log, "OpenMKGold %s - %s\nLocal diagnostics may include personal paths.\n",
-                     MKG_VERSION, check_only ? "Check tools" : "One-time setup");
-        failure = prepare_player(log, check_only, version, sizeof version);
+                     MKG_VERSION, check_only ? "Verify disc" : "One-time setup");
+        failure = prepare_player(log, check_only);
         SDL_IOprintf(log, "\n%s\n", failure ? failure : "Complete.");
         if (!SDL_CloseIO(log) && !failure)
             failure = "CANNOT FINISH WRITING GAME/SETUP.LOG. CHECK DISK SPACE.";
@@ -654,9 +579,8 @@ static int SDLCALL setup_worker(void *userdata) {
         set_status(0, failure);
         SDL_SetAtomicInt(&st.done_err, 1);
     } else if (check_only) {
-        SDL_snprintf(result, sizeof result, "PYTHON %s AND C COMPILER READY.", version);
-        set_status(100, result);
-        setup_output("CHOOSE A DISC IMAGE AND COMPLETE SETUP WHEN READY.");
+        set_status(100, "US V1.006 DISC VERIFIED. READY TO PLAY.");
+        setup_output("CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS.");
     } else {
         set_status(100, "ONE-TIME SETUP COMPLETE! LAUNCHING OPENMKGOLD...");
         SDL_SetAtomicInt(&st.done_ok, 1);
@@ -673,10 +597,12 @@ static void start_setup(bool check_only) {
     SDL_UnlockMutex(st.mu);
     SDL_SetAtomicInt(&st.done_ok, 0);
     SDL_SetAtomicInt(&st.done_err, 0);
-    if (!check_only && !have_disc) {
+    if (!have_disc) {
         set_status(0, "CHOOSE YOUR US V1.006 DISC IMAGE FIRST.");
         return;
     }
+    st.setup_started = SDL_GetTicks();
+    SDL_SetAtomicInt(&st.progress, 0);
     SDL_SetAtomicInt(&st.busy, 1);
     SDL_Thread *th = SDL_CreateThread(setup_worker, "mkg-setup", check_only ? &st : NULL);
     if (th) SDL_DetachThread(th);
@@ -689,7 +615,7 @@ static void start_setup(bool check_only) {
 
 static void open_setup_log(void) {
     if (!file_exists(log_file)) {
-        set_status(0, "CHOOSE CHECK TOOLS OR START SETUP TO CREATE A LOG.");
+        set_status(0, "VERIFY YOUR DISC TO CREATE A SETUP LOG.");
         return;
     }
 #ifdef _WIN32
@@ -736,55 +662,135 @@ static bool init_paths(void) {
     return true;
 }
 
+/* Tab follows reading order. The D-pad can also move within the Play grid. */
+enum {
+    BROWSE, VERIFY, SCALE, AA, WIDE, UPDATES, LOG_BUTTON,
+    NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL,
+    CHECK_NOW
+};
+
+static int selected_button(void) {
+    return (st.enhanced ? NATIVE_ENHANCED : NATIVE_CLASSIC) + !!st.recomp;
+}
+
+static bool is_play(int id) {
+    return id >= NATIVE_ENHANCED && id <= RECOMP_ORIGINAL;
+}
+
+static void select_mode(int id) {
+    st.recomp = id == RECOMP_ENHANCED || id == RECOMP_ORIGINAL;
+    st.enhanced = id == NATIVE_ENHANCED || id == RECOMP_ENHANCED;
+}
+
+static void play_selection(void) {
+    if (is_play(st.focus)) select_mode(st.focus);
+    start_setup(false);
+}
+
 static void activate(SDL_Window *win, int direction) {
     static const SDL_DialogFileFilter disc_filter[] = {{"Dreamcast disc image (.chd, .gdi)", "chd;gdi"}};
-#ifdef _WIN32
-    static const SDL_DialogFileFilter python_filter[] = {{"Python interpreter (python.exe)", "exe"}};
-#else
-    static const SDL_DialogFileFilter python_filter[] = {{"Python interpreter (python3)", "*"}};
-#endif
     switch (st.focus) {
-    case 0:
-    case 1:
+    case BROWSE:
         SDL_SetAtomicInt(&st.dialog, 1);
-        SDL_ShowOpenFileDialog(on_file_picked, st.focus ? &st : NULL, win,
-                               st.focus ? python_filter : disc_filter, 1, NULL, false);
+        SDL_ShowOpenFileDialog(on_file_picked, NULL, win, disc_filter, 1, NULL, false);
         break;
-    case 2: start_setup(true); break;
-    case 3: st.scale = (st.scale + direction + 2) % 3 + 1; break;
-    case 4: {
+    case VERIFY: start_setup(true); break;
+    case SCALE: st.scale = st.scale > 3 ? 1 : (st.scale + direction + 2) % 3 + 1; break;
+    case AA: {
         static const int ms[] = {0, 2, 4, 8};
         int idx = st.msaa == 8 ? 3 : st.msaa == 4 ? 2 : st.msaa == 2 ? 1 : 0;
         st.msaa = ms[(idx + direction + 4) % 4];
         break;
     }
-    case 5: st.wide = !st.wide; break;
-    case 6: st.enhanced = !st.enhanced; break;
-    case 7: toggle_updates(win); break;
-    case 8: start_setup(false); break;
-    case 9: open_setup_log(); break;
+    case WIDE: st.wide = !st.wide; break;
+    case UPDATES: toggle_updates(win); break;
+    case LOG_BUTTON: open_setup_log(); break;
+    case NATIVE_ENHANCED: case NATIVE_CLASSIC:
+    case RECOMP_ENHANCED: case RECOMP_ORIGINAL: play_selection(); break;
+    case CHECK_NOW:
+        if (st.configured && check_updates(true)) {
+            set_status(100, "UPDATE READY. STARTING OPENMKGOLD...");
+            SDL_SetAtomicInt(&st.done_ok, 1);
+        }
+        break;
     }
+}
+
+static void move_focus(int direction) {
+    static const int order[] = {LOG_BUTTON, BROWSE, VERIFY, CHECK_NOW, SCALE, AA, WIDE, UPDATES,
+                                NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL};
+    const int count = (int)SDL_arraysize(order);
+    for (int i = 0; i < count; ++i) {
+        if (order[i] != st.focus) continue;
+        int next = (i + count + direction) % count;
+        if (order[next] == CHECK_NOW && !st.configured) next += direction;
+        st.focus = order[next];
+        return;
+    }
+}
+
+static void vertical(int direction) {
+    if (is_play(st.focus)) {
+        int next = st.focus + direction * 2;
+        st.focus = is_play(next) ? next : (direction < 0 ? UPDATES : LOG_BUTTON);
+    } else if (st.focus == UPDATES && direction > 0) st.focus = NATIVE_ENHANCED;
+    else move_focus(direction);
+}
+
+static void horizontal(SDL_Window *win, int direction) {
+    if (is_play(st.focus)) {
+        st.focus = NATIVE_ENHANCED + ((st.focus - NATIVE_ENHANCED) ^ 1);
+    } else if (st.focus >= SCALE && st.focus <= UPDATES) activate(win, direction);
+    else move_focus(direction);
 }
 
 static int hit_test(float x, float y) {
     if (x < 64 || x > 896) return -1;
+    if (y >= 120 && y < 164 && x >= 700) return LOG_BUTTON;
     if (y >= 176 && y < 220) {
-        if (x < 380) return 0;
-        if (x >= 392 && x < 688) return 1;
-        if (x >= 700) return 2;
-    } else if (y >= 232 && y < 437 && (int)(y - 232) % 41 < 36) {
-        return 3 + (int)(y - 232) / 41;
-    } else if (y >= 448 && y < 500) {
-        if (x < 638) return 8;
-        if (x >= 650) return 9;
+        if (st.configured) {
+            if (x < 360) return BROWSE;
+            if (x >= 372 && x < 580) return VERIFY;
+            if (x >= 592) return CHECK_NOW;
+        } else {
+            if (x < 474) return BROWSE;
+            if (x >= 486) return VERIFY;
+        }
+    } else if (y >= 232 && y < 396 && (int)(y - 232) % 41 < 36) {
+        return SCALE + (int)(y - 232) / 41;
+    } else if (y >= 404 && y < 502 && (int)(y - 404) % 52 < 46) {
+        int row = y < 456 ? NATIVE_ENHANCED : NATIVE_CLASSIC;
+        if (x < 474) return row;
+        if (x >= 486) return row + 1;
     }
     return -1;
 }
 
 int main(int argc, char **argv) {
-    int force_setup = 0;
+    /* For migration and scripted setup. The same worker handles the GUI. */
+    if (argc > 1 && !strcmp(argv[1], "--configure")) {
+        if (argc == 4) {
+            if (!strcmp(argv[3], "--classic")) st.enhanced = 0;
+            else if (!strcmp(argv[3], "--recomp-enhanced")) st.recomp = 1;
+            else if (!strcmp(argv[3], "--recomp-original")) { st.recomp = 1; st.enhanced = 0; }
+            else return 2;
+        } else if (argc != 3) return 2;
+        SDL_SetMainReady();
+        if (!SDL_Init(0) || !init_paths() || !select_path(argv[2])) return 2;
+        st.mu = SDL_CreateMutex();
+        if (!st.mu) return 2;
+        int rc = setup_worker(NULL);
+        if (rc) fprintf(stderr, "%s\n", st.status);
+        SDL_DestroyMutex(st.mu);
+        SDL_Quit();
+        return rc;
+    }
+    const char *program = argc && argv[0] ? tool_basename(argv[0]) : "";
+    int force_setup = !SDL_strcasecmp(program, "OpenMKGold-Setup.exe") ||
+                      !strcmp(program, "OpenMKGold-Setup");
     int manual_check = 0;
     int screenshot_only = 0;
+    int result = 0;
     const char *shot_path = NULL;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--setup") == 0) force_setup = 1;
@@ -799,6 +805,9 @@ int main(int argc, char **argv) {
     SDL_SetMainReady();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         fprintf(stderr, "OpenMKGold Setup: SDL_Init failed: %s\n", SDL_GetError());
+        if (!screenshot_only)
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenMKGold Setup",
+                                     "Cannot start the display. Check your video driver and try again.", NULL);
         return 1;
     }
 
@@ -809,14 +818,19 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* Subsequent launches: skip setup GUI and boot straight into Mortal Kombat Gold! */
-    if (!force_setup && file_exists(marker_file) && file_exists(game_exe)) {
+    bool ready = restore_setup();
+    st.configured = ready;
+    if (!force_setup && ready) {
         if (manual_check || st.auto_update) check_updates(manual_check);
         launch_game_and_exit(argc, argv, 1);
     }
 
     st.mu = SDL_CreateMutex();
-    SDL_strlcpy(st.status, "CHOOSE YOUR MORTAL KOMBAT GOLD DISC TO BEGIN",
+    if (!st.mu) { SDL_Quit(); return 1; }
+    if (ready) st.focus = selected_button();
+    SDL_strlcpy(st.status, ready ? "CHOOSE A PLAY BUTTON. OPENMKGOLD WILL REMEMBER YOUR CHOICE."
+                  : st.disc_path[0] ? "DISC OR PLAYER UNAVAILABLE. CHECK THE PATH AND SAVE AGAIN."
+                                    : "SELECT YOUR US V1.006 DISC TO BEGIN.",
                 sizeof st.status);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -826,44 +840,64 @@ int main(int argc, char **argv) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_Window *win = SDL_CreateWindow("OpenMKGold - One-Time Asset Setup", (int)VW, (int)VH,
-                                       SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    SDL_Window *win = SDL_CreateWindow("OpenMKGold - One-Time Disc Setup", (int)VW, (int)VH,
+                                       SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (screenshot_only ? SDL_WINDOW_HIDDEN : 0));
     SDL_GLContext gl = win ? SDL_GL_CreateContext(win) : NULL;
     if (!win || !gl || !init_renderer()) {
         fprintf(stderr, "OpenMKGold Setup: OpenGL 3.3 init failed: %s\n", SDL_GetError());
+        if (!screenshot_only)
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenMKGold Setup",
+                "The setup window needs OpenGL 3.3. Check your graphics driver, then try again.", win);
         SDL_Quit();
         return 1;
     }
     SDL_GL_SetSwapInterval(1);
 
+    /* A connected pad can navigate the complete setup after choosing the image. */
+    SDL_Gamepad *pad = NULL;
+    int pad_count = 0;
+    SDL_JoystickID *pads = SDL_GetGamepads(&pad_count);
+    for (int i = 0; pads && i < pad_count && !pad; ++i) pad = SDL_OpenGamepad(pads[i]);
+    SDL_free(pads);
     int running = 1;
     unsigned frames = 0;
     while (running) {
         SDL_Event e;
-        while (SDL_PollEvent(&e)) {
+        if (SDL_CompareAndSwapAtomicInt(&st.selected, 1, 0)) st.focus = selected_button();
+        while (running && SDL_PollEvent(&e)) {
+            if (screenshot_only) continue;
+            if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) pad = SDL_OpenGamepad(e.gdevice.which);
+            if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) {
+                SDL_CloseGamepad(pad);
+                pad = NULL;
+            }
             if (SDL_GetAtomicInt(&st.busy) || SDL_GetAtomicInt(&st.dialog) ||
                 SDL_GetAtomicInt(&st.done_ok)) continue;
             if (e.type == SDL_EVENT_QUIT) { running = 0; break; }
             if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) {
                 const char *files[] = {e.drop.data, NULL};
                 on_file_picked(NULL, files, 0);
+            } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+                switch (e.gbutton.button) {
+                case SDL_GAMEPAD_BUTTON_DPAD_UP: vertical(-1); break;
+                case SDL_GAMEPAD_BUTTON_DPAD_DOWN: vertical(1); break;
+                case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+                case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+                    horizontal(win, e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT ? -1 : 1);
+                    break;
+                case SDL_GAMEPAD_BUTTON_SOUTH: activate(win, 1); break;
+                case SDL_GAMEPAD_BUTTON_START: play_selection(); break;
+                case SDL_GAMEPAD_BUTTON_EAST: running = 0; break;
+                }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
                 SDL_Scancode sc = e.key.scancode;
                 if (sc == SDL_SCANCODE_ESCAPE) { running = 0; break; }
-                if (sc == SDL_SCANCODE_UP || (sc == SDL_SCANCODE_TAB && (e.key.mod & SDL_KMOD_SHIFT)))
-                    st.focus = (st.focus + 9) % 10;
-                else if (sc == SDL_SCANCODE_DOWN || sc == SDL_SCANCODE_TAB)
-                    st.focus = (st.focus + 1) % 10;
+                if (sc == SDL_SCANCODE_UP || sc == SDL_SCANCODE_DOWN)
+                    vertical(sc == SDL_SCANCODE_UP ? -1 : 1);
+                else if (sc == SDL_SCANCODE_TAB) move_focus((e.key.mod & SDL_KMOD_SHIFT) ? -1 : 1);
                 else if (e.key.repeat) continue;
-                else if (sc == SDL_SCANCODE_DELETE && st.focus == 1) {
-                    SDL_LockMutex(st.mu);
-                    st.python_path[0] = st.last_log[0] = 0;
-                    SDL_UnlockMutex(st.mu);
-                    SDL_SetAtomicInt(&st.done_err, 0);
-                    set_status(0, "AUTOMATIC PYTHON DETECTION RESTORED.");
-                } else if (sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT) {
-                    if (st.focus >= 3 && st.focus <= 7)
-                        activate(win, sc == SDL_SCANCODE_RIGHT ? 1 : -1);
+                else if (sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT) {
+                    horizontal(win, sc == SDL_SCANCODE_RIGHT ? 1 : -1);
                 } else if (sc == SDL_SCANCODE_RETURN || sc == SDL_SCANCODE_KP_ENTER ||
                            sc == SDL_SCANCODE_SPACE) activate(win, 1);
             } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT) {
@@ -894,51 +928,53 @@ int main(int argc, char **argv) {
         /* Top Banner */
         draw_rect(27.0f, 25.0f, 906.0f, 78.0f, 0x26080CFFu);
         draw_text_center(480.0f, 36.0f, FONT_TITLE, 0xFFDB76FFu, "MORTAL KOMBAT GOLD");
-        draw_text_center(480.0f, 77.0f, FONT_SMALL, 0xF0E6D2FFu, "OPENMKGOLD  /  ONE-TIME DISC SETUP");
+        draw_text_center(480.0f, 77.0f, FONT_SMALL, 0xF0E6D2FFu, "OPENMKGOLD " MKG_VERSION "  /  ONE-TIME DISC SETUP");
 
         /* Selected Disc Box */
-        draw_rect(64.0f, 120.0f, 832.0f, 44.0f, 0x1A121EFFu);
-        draw_frame(64.0f, 120.0f, 832.0f, 44.0f, 1.5f, 0x7A5E48FFu);
+        draw_rect(64.0f, 120.0f, 624.0f, 44.0f, 0x1A121EFFu);
+        draw_frame(64.0f, 120.0f, 624.0f, 44.0f, 1.5f, 0x7A5E48FFu);
         text_run(82, 135, 80, false, FONT_LABEL, 0xE0BE70FFu, "DISC:");
         char disc_disp[2048];
         SDL_LockMutex(st.mu);
         bool has_disc = st.disc_path[0] != 0;
-        SDL_strlcpy(disc_disp, has_disc ? st.disc_path : "DROP YOUR .CHD OR .GDI HERE",
+        SDL_strlcpy(disc_disp, has_disc ? tool_basename(st.disc_path) : "DROP YOUR .CHD OR .GDI HERE",
                     sizeof disc_disp);
         SDL_UnlockMutex(st.mu);
         if (strlen(disc_disp) > 64) {
             char trunc[72];
             snprintf(trunc, sizeof trunc, "...%s", disc_disp + strlen(disc_disp) - 61);
-            text_run(168, 136, 706, false, FONT_SMALL, 0xF4F0E8FFu, trunc);
+            text_run(168, 136, 502, false, FONT_SMALL, 0xF4F0E8FFu, trunc);
         } else {
-            text_run(168, 136, 706, false, FONT_SMALL, has_disc ? 0xB8F8B8FFu : 0xD9CDBCFFu, disc_disp);
+            text_run(168, 136, 502, false, FONT_SMALL, has_disc ? 0xB8F8B8FFu : 0xD9CDBCFFu, disc_disp);
         }
 
-        draw_btn(64, 176, 316, 44, "BROWSE DISC IMAGE", st.focus == 0, 0);
-        draw_btn(392, 176, 296, 44, "BROWSE FOR PYTHON", st.focus == 1, 0);
-        draw_btn(700, 176, 196, 44, "CHECK TOOLS", st.focus == 2, 0);
+        draw_btn(700, 120, 196, 44, "SETUP LOG", st.focus == LOG_BUTTON, 0);
+        if (st.configured) {
+            draw_btn(64, 176, 296, 44, "BROWSE DISC IMAGE", st.focus == 0, 0);
+            draw_btn(372, 176, 208, 44, "VERIFY DISC", st.focus == 1, 0);
+            draw_btn(592, 176, 304, 44, "CHECK FOR UPDATES", st.focus == CHECK_NOW, 0);
+        } else {
+            draw_btn(64, 176, 410, 44, "BROWSE DISC IMAGE", st.focus == 0, 0);
+            draw_btn(486, 176, 410, 44, "VERIFY DISC", st.focus == 1, 0);
+        }
 
         /* Setup Options */
         char opt_val[96];
-        snprintf(opt_val, sizeof opt_val, "< %dX (%s) >", st.scale,
-                 st.scale == 1 ? (st.wide ? "854X480" : "640X480")
-                 : st.scale == 2 ? (st.wide ? "1708X960" : "1280X960")
-                                 : (st.wide ? "2562X1440" : "1920X1440"));
+        snprintf(opt_val, sizeof opt_val, "< %dX (%dX%d) >", st.scale,
+                 (st.wide ? 854 : 640) * st.scale, 480 * st.scale);
         const char *msaa_lbl = st.msaa == 0 ? "< OFF >" : st.msaa == 2 ? "< 2X MSAA >"
                              : st.msaa == 4 ? "< 4X MSAA (RECOMMENDED) >" : "< 8X MSAA >";
-        const char *opt_labels[5] = {
-            "RESOLUTION SCALE", "ANTI-ALIASING", "16:9 WIDESCREEN", "ONLINE & EXTRA FIGHTERS",
-            "AUTO UPDATE CHECKS"
+        const char *opt_labels[4] = {
+            "RESOLUTION SCALE", "ANTI-ALIASING", "16:9 WIDESCREEN", "AUTO UPDATE CHECKS"
         };
-        const char *opt_vals[5] = {
+        const char *opt_vals[4] = {
             opt_val, msaa_lbl,
             st.wide ? "< ON (UNSTRETCHED 2D HUD) >" : "< OFF (CLASSIC 4:3) >",
-            st.enhanced ? "< ON (ENHANCED) >" : "< OFF (CLASSIC 1999) >",
             st.auto_update ? "< ON (ASK BEFORE INSTALLING) >" : "< OFF >"
         };
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
             float ry = 232.0f + (float)i * 41.0f;
-            int foc = (st.focus == i + 3);
+            int foc = (st.focus == i + 2);
             draw_rect(64.0f, ry, 832.0f, 36.0f, foc ? 0x3A1218FFu : 0x19121DFFu);
             draw_frame(64.0f, ry, 832.0f, 36.0f, foc ? 2.0f : 1.0f, foc ? 0xFF2828FFu : 0x564042FFu);
             text_run(82, ry + 11, 348, false, FONT_LABEL, 0xFFDA87FFu, opt_labels[i]);
@@ -948,15 +984,33 @@ int main(int argc, char **argv) {
         /* Primary Action Button or Progress Bar */
         if (SDL_GetAtomicInt(&st.busy)) {
             int pct = SDL_GetAtomicInt(&st.progress);
-            draw_rect(180.0f, 452.0f, 600.0f, 36.0f, 0x1A1018FFu);
-            draw_frame(180.0f, 452.0f, 600.0f, 36.0f, 2.0f, 0xFFD24CFFu);
-            draw_rect(184.0f, 456.0f, 592.0f * ((float)pct / 100.0f), 28.0f, 0xB81E1EFFu);
+            draw_rect(180.0f, 433.0f, 600.0f, 36.0f, 0x1A1018FFu);
+            draw_frame(180.0f, 433.0f, 600.0f, 36.0f, 2.0f, 0xFFD24CFFu);
             char pb[64];
-            snprintf(pb, sizeof pb, "SETTING UP OPENMKGOLD... %d%%", pct);
-            draw_text_center(480.0f, 463.0f, FONT_LABEL, 0xFFF4D0FFu, pb);
+            if (st.recomp && pct == 50) {
+                /* Local compilation has no reliable percentage. Keep a visible
+                 * heartbeat while the compiler is working on a large file. */
+                Uint64 ms = SDL_GetTicks() - st.setup_started;
+                int offset = (int)(ms % 4000) - 2000;
+                draw_rect(184.0f + (float)SDL_abs(offset) * 0.232f, 437.0f, 128.0f, 28.0f, 0x941A1AFFu);
+                snprintf(pb, sizeof pb, "BUILDING %s RECOMP   %02u:%02u",
+                         st.enhanced ? "ENHANCED" : "ORIGINAL",
+                         (unsigned)(ms / 60000), (unsigned)(ms / 1000 % 60));
+            } else {
+                draw_rect(184.0f, 437.0f, 592.0f * ((float)pct / 100.0f), 28.0f, 0xB81E1EFFu);
+                snprintf(pb, sizeof pb, "SETTING UP OPENMKGOLD... %d%%", pct);
+            }
+            draw_text_center(480.0f, 444.0f, FONT_LABEL, 0xFFF4D0FFu, pb);
         } else {
-            draw_btn(64, 448, 574, 52, "EXTRACT ASSETS & COMPLETE ONE-TIME SETUP", st.focus == 8, 1);
-            draw_btn(650, 448, 246, 52, "OPEN SETUP LOG", st.focus == 9, 0);
+            static const char *const play_labels[] = {
+                "PLAY NATIVE ENHANCED PORT", "PLAY ENHANCED RECOMP",
+                "PLAY NATIVE CLASSIC PORT", "PLAY ORIGINAL RECOMP"
+            };
+            for (int i = 0; i < 4; i++) {
+                int id = NATIVE_ENHANCED + i;
+                draw_btn(i % 2 ? 486 : 64, i / 2 ? 456 : 404, 410, 46,
+                         play_labels[i], st.focus == id, selected_button() == id);
+            }
         }
 
         /* Status & Log Strip */
@@ -974,45 +1028,52 @@ int main(int argc, char **argv) {
             draw_text_center(480.0f, 548.0f, FONT_FINE, 0xB0A6A0FFu, log_copy);
         } else {
             draw_text_center(480.0f, 548.0f, FONT_FINE, 0xC8BDAAFFu,
-                             "REQUIRES YOUR OWN US V1.006 DISC  /  NO GAME FILES INCLUDED");
+                             "NATIVE IS READY TO PLAY  /  RECOMP BUILDS FROM YOUR DISC ON FIRST USE");
         }
 
-        SDL_GL_SwapWindow(win);
         frames++;
 
         if (screenshot_only && frames >= 3 && shot_path) {
-            uint8_t *rgba = malloc((size_t)pw * (size_t)ph * 4u);
-            if (rgba) {
-                typedef void (APIENTRY *read_px_fn)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
-                read_px_fn rp = (read_px_fn)(void *)SDL_GL_GetProcAddress("glReadPixels");
-                if (rp) {
-                    gls.PixelStorei(GL_PACK_ALIGNMENT, 1);
-                    rp(0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-                    FILE *pf = fopen(shot_path, "wb");
-                    if (pf) {
-                        fprintf(pf, "P6\n%d %d\n255\n", pw, ph);
-                        for (int y = ph - 1; y >= 0; y--) {
-                            const uint8_t *row = rgba + (size_t)y * (size_t)pw * 4u;
-                            for (int x = 0; x < pw; x++) fwrite(row + x * 4, 1, 3, pf);
-                        }
-                        fclose(pf);
-                    }
+            typedef void (APIENTRY *read_px_fn)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
+            read_px_fn rp = (read_px_fn)(void *)SDL_GL_GetProcAddress("glReadPixels");
+            /* Pack RGB directly. The window can be scaled to a non-multiple of four. */
+            size_t row = pw > 0 ? (size_t)pw * 3 : 0;
+            uint8_t *rgb = row && ph > 0 ? SDL_calloc(ph, row) : NULL;
+            bool ok = false;
+            if (rgb && rp) {
+                gls.PixelStorei(GL_PACK_ALIGNMENT, 1);
+                rp(0, 0, pw, ph, GL_RGB, GL_UNSIGNED_BYTE, rgb);
+                SDL_IOStream *pf = SDL_IOFromFile(shot_path, "wb");
+                if (pf) {
+                    ok = SDL_IOprintf(pf, "P6\n%d %d\n255\n", pw, ph) > 0;
+                    for (int y = ph - 1; ok && y >= 0; y--)
+                        ok = SDL_WriteIO(pf, rgb + (size_t)y * row, row) == row;
+                    if (!SDL_CloseIO(pf)) ok = false;
                 }
-                free(rgba);
+            }
+            SDL_free(rgb);
+            if (!ok) {
+                fprintf(stderr, "Could not save the setup screenshot. %s\n", SDL_GetError());
+                result = 1;
             }
             running = 0;
         }
 
-        if (SDL_GetAtomicInt(&st.done_ok)) {
-            SDL_Delay(600);
+        SDL_GL_SwapWindow(win);
+        if (!SDL_GetAtomicInt(&st.busy) && SDL_GetAtomicInt(&st.done_ok)) {
+            SDL_Delay(400);
+            if (pad) SDL_CloseGamepad(pad);
+            SDL_GL_DestroyContext(gl);
             SDL_DestroyWindow(win);
             launch_game_and_exit(argc, argv, 1);
         }
         SDL_Delay(16);
     }
 
+    if (pad) SDL_CloseGamepad(pad);
     SDL_DestroyMutex(st.mu);
+    SDL_GL_DestroyContext(gl);
     SDL_DestroyWindow(win);
     SDL_Quit();
-    return 0;
+    return result;
 }

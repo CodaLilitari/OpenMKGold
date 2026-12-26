@@ -39,6 +39,7 @@ extern uint64_t mkg_port_went_on;                  /* port/mkg_port.h */
 #define PAGES       (RAM_BYTES / PAGE)
 #define REGISTERS   0x2F3000u                      /* the register page, in main memory */
 #define SCRATCH     0x8CE00000u                    /* where random input goes; memory is put back afterwards */
+#define STEP        0x8C166B00u                    /* outer call before the scheduler and drawing */
 #define FRAME       0x8C0664A0u                    /* called once a frame */
 #define GAME_TICK   0x8C088AE0u                    /* one frame of the game's logic, without drawing it */
 #define LIST_EACH   0x8C06B680u                    /* calls a routine for each in a list */
@@ -54,6 +55,7 @@ static unsigned depth, deepest = DEPTHS;
 static check_routine *in_ours;                     /* the one whose C is running, or 0 */
 static int checking;
 static unsigned long random_rounds, probe_frames, move_frames, compared, unmarked;
+static unsigned long object_tries, object_done, move_tries, move_done;
 static unsigned reported;
 
 /* ---- memory --------------------------------------------------------------------------------------- */
@@ -90,6 +92,19 @@ static void note_pages(void) {
         }
     }
     memset(kr_ram_pages, 0, PAGES);
+}
+
+/* A headless finisher resumes at the first safe point, after we may
+ * already have compared startup routines. Loading replaces all RAM at
+ * once, bypassing the per-store marks. Discard every old comparison
+ * image before the first call at the restored point. */
+int __real_kr_state_load(kr_ctx *, const uint8_t *, size_t);
+int __wrap_kr_state_load(kr_ctx *c, const uint8_t *data, size_t size) {
+    if (!__real_kr_state_load(c, data, size)) return 0;
+    for (unsigned i = 0; i <= DEPTHS; ++i)
+        memset(depths[i].stale, 1, PAGES);
+    memset(changed, 1, PAGES);
+    return 1;
 }
 
 /* Brings the copy for this depth up to date. */
@@ -157,6 +172,27 @@ static int simulating;                             /* a move is on trial, with t
 enum { FINDS_PLACES = 0x8C166D40 };                /* the code that finds where parts are, */
 static int finding_places;                         /* and that it is at work */
 static sigjmp_buf out;
+
+/* A rejected trial leaves by siglongjmp. It must never bypass kr_call's
+ * decrement of the open-call count, or the real game stops being able
+ * to resume at the outermost call. Dispatch game targets in the sorted
+ * checker table directly. Library calls are outside that table and keep
+ * the normal dispatch used by the corresponding original routines. */
+void __real_kr_call(kr_ctx *c, uint32_t target);
+void __wrap_kr_call(kr_ctx *c, uint32_t target) {
+    if (!check_on_trial || target < GAME_START || target >= GAME_END) {
+        __real_kr_call(c, target);
+        return;
+    }
+    uint32_t lo = 0, hi = check_count;
+    while (lo < hi) {
+        uint32_t mid = lo + (hi - lo) / 2;
+        if (check_table[mid].address < target) lo = mid + 1;
+        else hi = mid;
+    }
+    if (lo == check_count || check_table[lo].address != target) siglongjmp(out, 1);
+    check_enter(c, &check_table[lo]);
+}
 
 static void differs(check_routine *f, const char *what, uint32_t which, uint32_t theirs, uint32_t mine);
 static void run_original(kr_ctx *c, const check_routine *f, struct depth *d);
@@ -468,6 +504,10 @@ static void restore_game(kr_ctx *c) {
 
 static void put_game_back(kr_ctx *c) {
     restore_game(c);
+    if (memcmp(kr_ram, kept.ram, RAM_BYTES)) {
+        fprintf(stderr, "port check: trial leaked a change to the running game\n");
+        exit(1);
+    }
     kr_next_event = kept.event;
     free(kept.ram);
 }
@@ -912,11 +952,13 @@ static void try_out(kr_ctx *c, check_routine *f) {
         read_count = 0;
         memset(slots, 0, sizeof slots);
         noting_reads = 1;
+        object_tries++;
         f->tried++;
         if (TRY_IT(LONG_ENOUGH)) compare(c, f);
         else is_left();
         tried();
         noting_reads = 0;
+        if (f->compared > before) object_done++;
         if (!turn || (f->compared > before && fresh_count)) {
             steady = poke_count;
             first_read_count = read_count;
@@ -964,7 +1006,7 @@ static const struct { uint32_t list, bits, count; } move_lists[] = {
     {0xC9D7Cu, 1, 89}, {0xCBECBu, 2, 42}, {0xCA420u, 4, 44}, {0xC9DD5u, 8, 5}, {0xC762Cu, 32, 8}, {0xCABC6u, 0, 216}};
 #define DO_MOVE 0x8C0E5680u
 static struct { uint32_t routine, move; } moves[4096];
-static unsigned long move_count, next_move, moves_left;
+static unsigned long move_count, next_move;
 
 static void collect_moves(void) {
     for (unsigned i = 0; i < sizeof move_lists / sizeof move_lists[0]; i++)
@@ -981,6 +1023,8 @@ static void collect_moves(void) {
 /* A fighter begins a move, and the game goes on from there for a while. */
 static void try_a_move(kr_ctx *c, unsigned long number) {
     if (!move_count) collect_moves();
+    if (!move_count) return;
+    move_tries++;
     uint32_t side = (number / move_count + number) & 1u;
     uint32_t routine = moves[number % move_count].routine, move = moves[number % move_count].move;
     keep_game(c);
@@ -1018,9 +1062,9 @@ static void try_a_move(kr_ctx *c, unsigned long number) {
             c->r[4] = 0;
             kr_call(c, GAME_TICK);
         }
+        move_done++;
     } else {
         is_left();
-        moves_left++;
     }
     simulating = 0;
     tried();
@@ -1041,8 +1085,44 @@ static int makes_no_sense(void) {
                           memcmp(kr_ram + POOLS, kept.ram + POOLS, POOLS_END - POOLS));
 }
 
+/* A vblank can interrupt a polygon submission, even with the same game
+ * clock. The finisher test can resume both saves to the start of one
+ * named logic tick instead of comparing different portions of a scene. */
+static void save_tick(void) {
+    static int initialized;
+    static const char *path;
+    static unsigned target;
+    if (!initialized) {
+        const char *option = getenv("PORT_CHECK_TICK");
+        initialized = 1;
+        if (!option) return;
+        char *end;
+        unsigned long value = strtoul(option, &end, 10);
+        if (!value || value > UINT32_MAX || *end != ':' || !end[1]) {
+            fprintf(stderr, "Expected PORT_CHECK_TICK=NUMBER:FILE\n");
+            exit(2);
+        }
+        target = (unsigned)value;
+        path = end + 1;
+    }
+    if (!path) return;
+    uint32_t frame = word_at(kr_ram, 0x8C309A50u);
+    if (frame < target) return;
+    if (frame != target) {
+        fprintf(stderr, "Skipped logic tick %u (reached %u)\n", target, frame);
+        exit(1);
+    }
+    FILE *out = fopen(path, "wb");
+    if (!out || fwrite(kr_ram, 1, RAM_BYTES, out) != RAM_BYTES || fclose(out)) {
+        perror(path);
+        exit(1);
+    }
+    exit(0);
+}
+
 void check_enter(kr_ctx *c, check_routine *f) {
     static int started;
+    if (f->address == GAME_TICK && !in_ours && !trying && !check_on_trial && !preparing) save_tick();
     if (preparing) {
         if (f->leaves) c->r[0] = c->fr[0] = 0;
         else f->original(c);
@@ -1061,14 +1141,16 @@ void check_enter(kr_ctx *c, check_routine *f) {
         if (random_rounds) try_random(c);
     }
     if (!in_ours) f->calls++;
-    if (!depth && !in_ours && !trying && probe_frames && f->address == FRAME) {
-        static unsigned long frames;
-        if (++frames % probe_frames == 0) try_on_objects(c);
-    }
-    if (!depth && !in_ours && !trying && move_frames && f->address == GAME_TICK && word_at(kr_ram, 0x8C31631Cu) == 4 &&
-        word_at(kr_ram, 0x8C316304u) && word_at(kr_ram, 0x8C316308u)) {
-        static unsigned long frames;
-        if (++frames % 4 == 0) try_a_move(c, next_move++);
+    /* The scheduler is itself compared now. FRAME and GAME_TICK are nested
+     * inside its comparison, so there is no depth-zero point there to save
+     * and restore the entire game. Use the start of the outer step instead.
+     * Never enter a trial from a trial, or from either side of a comparison. */
+    if (f->address == STEP && !depth && !in_ours && !trying && !check_on_trial) {
+        static unsigned long frames, fights;
+        if (probe_frames && ++frames % probe_frames == 0) try_on_objects(c);
+        if (move_frames && word_at(kr_ram, 0x8C31631Cu) == 4 &&
+            word_at(kr_ram, 0x8C316304u) && word_at(kr_ram, 0x8C316308u) &&
+            ++fights % 4 == 0) try_a_move(c, next_move++);
     }
     if (trying && !depth && !in_ours && f->leaves) {           /* no library hears of it */
         c->r[0] = c->fr[0] = 0;
@@ -1106,7 +1188,8 @@ static void report(void) {
         fprintf(stderr, "\n");
     }
     fprintf(stderr, "port check unmarked: %lu\n", unmarked);
-    if (move_frames) fprintf(stderr, "port check moves: up to %lu of %lu, %lu left\n", next_move, move_count, moves_left);
+    if (probe_frames || move_frames)
+        fprintf(stderr, "port check trials: %lu %lu %lu %lu\n", object_tries, object_done, move_tries, move_done);
 }
 
 static unsigned long number(const char *name) {

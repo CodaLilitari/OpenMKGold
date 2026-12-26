@@ -72,6 +72,7 @@ static int parse(struct mkg_options *o, const char *a, const char *v, int file) 
     if (!strcmp(a, "--wide")) { o->wide = 1; return 1; }
     if (!strcmp(a, "--scale")) return value(v, 1, 8, &o->scale) * 2;
     if (o->session.agent) return 0;
+    if (!strcmp(a, "--enhanced")) { o->session.classic = 0; return 1; }
     if (!strcmp(a, "--classic")) { o->session.classic = 1; return 1; }
     if (!strcmp(a, "--fullscreen")) { o->fullscreen = 1; return 1; }
     if (!strcmp(a, "--wait-for-textures")) { o->wait = 1; return 1; }
@@ -128,6 +129,14 @@ static char *trim(char *s) {
 }
 
 static int defaults(struct mkg_options *o) {
+    /* Older updaters copy the previous options.txt over the new one.
+     * Classic mode used to be a build choice stored only in the marker. */
+    char *marker = SDL_LoadFile(installed("setup_complete.txt"), NULL);
+    if (marker) {
+        for (char *p = strtok(marker, "\r\n"); p; p = strtok(NULL, "\r\n"))
+            if (!strcmp(p, "enhanced=0")) o->session.classic = 1;
+        SDL_free(marker);
+    }
     char *text = SDL_LoadFile(installed("options.txt"), NULL);
     if (!text) return 1;
     for (char *line = strtok(text, "\n"); line; line = strtok(NULL, "\n")) {
@@ -205,6 +214,7 @@ int mkg_player_restart(const char *program, struct mkg_options *o, const kr_onli
     args[n++] = "--scale"; args[n++] = scale;
     args[n++] = "--msaa"; args[n++] = msaa;
     args[n++] = "--ramp"; args[n++] = ramp;
+    if (o->session.classic) args[n++] = "--classic";
     if (o->fullscreen) args[n++] = "--fullscreen";
     if (o->wide) args[n++] = "--wide";
     if (o->mute) args[n++] = "--mute";

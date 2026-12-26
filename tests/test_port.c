@@ -7,6 +7,7 @@
  */
 #include "../port/mkg_game.h"
 
+#include <fenv.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -29,6 +30,25 @@ void kr_call(kr_ctx *c, uint32_t target) {
 }
 void kr_trapa(kr_ctx *c, uint32_t code, uint32_t pc) { (void)c; (void)code; (void)pc; errors++; }
 
+void kr_ram_written(uint32_t offset, size_t bytes) {
+    offset &= 0xFFFFFFu;
+    if (bytes > sizeof memory - offset) abort();
+    if (!bytes) return;
+    for (size_t page = offset >> 12; page <= (offset + bytes - 1) >> 12; ++page)
+        kr_ram_pages[page] = 1;
+}
+
+/* The draw routines also link into this test. No logic fixture should
+ * flush a store queue or write to a device outside of main memory. */
+void kr_pref(kr_ctx *c, uint32_t address) {
+    (void)c; (void)address;
+    abort();
+}
+void kr_write32_slow(kr_ctx *c, uint32_t address, uint32_t value) {
+    (void)c; (void)address; (void)value;
+    abort();
+}
+
 #define CHECK(x) do { checks++; if (!(x)) { fprintf(stderr, "test_port.c:%d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
 /* Everything the port writes must be on a page it marked: that is what a rewind puts back. */
@@ -48,7 +68,7 @@ DECLARE(8c069800); DECLARE(8c068ee0); DECLARE(8c069140); DECLARE(8c06a6e0); DECL
 DECLARE(8c150da0); DECLARE(8c150fe0); DECLARE(8c151120); DECLARE(8c065dc0); DECLARE(8c065c60);
 DECLARE(8c151300); DECLARE(8c165ee0); DECLARE(8c166000); DECLARE(8c166060); DECLARE(8c165f80); DECLARE(8c0a5080);
 DECLARE(8c137380); DECLARE(8c1372c0); DECLARE(8c136e40); DECLARE(8c138ee0); DECLARE(8c139200); DECLARE(8c12f9e0);
-DECLARE(8c1660c0); DECLARE(8c166160);
+DECLARE(8c1660c0); DECLARE(8c166160); DECLARE(8c0bd4c0); DECLARE(8c169c80);
 DECLARE(8c135280); DECLARE(8c121280); DECLARE(8c122de0); DECLARE(8c122e40); DECLARE(8c1210e0); DECLARE(8c12a3a0); DECLARE(8c150a60);
 
 /* ---- lists --------------------------------------------------------------------------------------- */
@@ -569,7 +589,63 @@ static void hook_callers(void) {
     check_hook(&c, port_8c130000, 0x8C060A60u, 0x8C130022u);
 }
 
+/* In Raiden's second finisher the director hides one fighter and sleeps.
+ * 8C0BD572 writes the fighter to AR6. AR0 belongs to the previous process. */
+static void hide_dismembered_fighter(void) {
+    kr_ctx c = {0};
+    const ref fighter = REF(0x8C400000u), other = REF(0x8C410000u);
+    AR7 = REF(0x8C420000u);
+    SELF->step = 2;
+    SELF->local[13] = fighter;
+    AR0 = other;
+    AR6 = 0;
+    OBJECT(fighter)->flags = MIRRORED;
+    OBJECT(other)->flags = 0;
+    LEAVE = 0;
+    port_8c0bd4c0(&c);
+    CHECK(AR0 == other && AR6 == fighter);
+    CHECK(OBJECT(other)->flags == 0 && OBJECT(fighter)->flags == (MIRRORED | HIDDEN));
+    CHECK(R0 == (MIRRORED | HIDDEN) && AR2 == 5 && LEAVE);
+    CHECK(SELF->step == 3 && SELF->routine == 0x8C0BD4C0u);
+}
+
+/* The sprite scratch words keep the two bank bits of the arcade word
+ * pointer even though the 16 MiB backing store aliases the banks. */
+static void sprite_references(void) {
+    kr_ctx c = {0};
+    c.r[4] = 0x8C500000u;
+    R6 = 64;                                       /* skip the first draw */
+    AR0 = 0x12380140u;
+    PART(AR0)->particles = 0x128D9AC0u;
+    port_8c169c80(&c);                             /* outside the drawable part pool */
+    CHECK(REGISTER(0x8C339750u) == 0x8CE00500u);
+    CHECK(REGISTER(0x8C339754u) == 0x8E366B00u);
+    AR0 = 0x12B80140u;
+    PART(AR0)->particles = 0;
+    port_8c169c80(&c);
+    CHECK(REGISTER(0x8C339750u) == 0x8EE00500u);
+    CHECK(REGISTER(0x8C339754u) == 0x8E366B00u && !AR0);
+}
+
+/* The same two reference hashes as katana-recomp/tests/test_fsca.c. Run the
+ * actual native rotation code in both modes without the SH-4 runtime. */
+static uint32_t rotation_hash(int rounding) {
+    kr_ctx registers = {0};
+    int previous = fegetround();
+    CHECK(previous >= 0 && fesetround(rounding) == 0);
+    uint32_t hash = 0;
+    for (unsigned i = 0; i < 65536; ++i) {
+        registers.fpul = 0xBEEF0000u | i;
+        kr_fsca(&registers, 2);
+        hash = (hash * 65599u + registers.fr[2]) * 65599u + registers.fr[3];
+    }
+    CHECK(fesetround(previous) == 0);
+    return hash;
+}
+
 int main(void) {
+    CHECK(rotation_hash(FE_TONEAREST) == 0x8C289600u);
+    CHECK(rotation_hash(FE_TOWARDZERO) == 0x0DCE8200u);
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
     remember();
     port_edit(0x8C123FFCu, 8);                                          /* across the end of a page */
@@ -595,6 +671,12 @@ int main(void) {
     remember();
     hook_callers();
     only_marked_pages_changed();
-    printf("PASS %u checks of the port's lists, processes, memory blocks, objects, animations, fighters and blows\n", checks);
+    remember();
+    hide_dismembered_fighter();
+    only_marked_pages_changed();
+    remember();
+    sprite_references();
+    only_marked_pages_changed();
+    printf("PASS %u checks of the port's rotations, lists, processes, memory blocks, objects, animations, fighters, blows and sprite references\n", checks);
     return 0;
 }

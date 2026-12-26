@@ -1,10 +1,10 @@
 """Whole finishing moves for `check --fatalities`: each character on the selection screen beats somebody, and then both of his
 fatalities are played to the end by the original, by the port, and once more with every call compared.
 
-The port plays them twice. To the cycle, the memory has to be the same afterwards, but then a routine that may still be at work
-when an interrupt can come is the recompiled one, and that is every longer one (docs/port.md, "Time and interrupts"). As in play,
-all of them are C, and an interrupt waits for them. So the picture at the end may show the game at another place of the same
-work, and then the memory has to be the same a few pictures later. Now and then the game gains or loses a frame that way.
+The comparison executable is separate from the standalone C player. In exact mode, the original handles
+routines that could straddle an interrupt. With deferred interrupts, short calls finish before the interrupt.
+We report differences in the vblank saves and also compare the next common logic tick. The latter samples
+gameplay outside interrupt handlers and mid-scene drawing. See docs/port.md for the timing rules.
 
 No case shows them, and most of their code only runs in them. The fights are set up from the selection screen with a script of
 buttons. Two things are written into the game's memory: that it is the second round and the opponent has hardly any health
@@ -16,7 +16,8 @@ import hashlib
 import os
 import re
 import struct
-import subprocess
+
+from diagnostic import run_player
 
 GRID = ("cyrax mileena kitana kung-lao baraka", "sonya jax liu-kang cage sub-zero", "reiko jarek raiden tanya scorpion",
         "kai reptile shinnok fujin quan-chi")
@@ -50,9 +51,15 @@ def ram_of(state):
 
 
 class Memory:
-    def __init__(self, path):
-        self.state = bytearray(path.read_bytes())
-        self.at, self.size = ram_of(self.state)
+    def __init__(self, path, *, tick=None):
+        if tick is None:
+            self.state = bytearray(path.read_bytes())
+            self.at, self.size = ram_of(self.state)
+        else:
+            self.state = path.read_bytes()
+            self.at, self.size = 0, len(self.state)
+            if self.size != 16 << 20 or self.word(FRAMES_PASSED) != tick:
+                raise ValueError(f"Invalid memory from tick {tick} in {path.name}")
 
     def word(self, address):
         return struct.unpack_from("<I", self.state, self.at + (address & 0xFFFFFF))[0]
@@ -65,10 +72,20 @@ class Memory:
 
     def differs(self, other):
         """The words that are not the same, without the arcade's registers and what is thrown away below the two stacks."""
-        mine, theirs = (m.state[m.at:m.at + m.size] for m in (self, other))
+        if self.size != other.size:
+            raise ValueError("Different memory sizes")
         dead = 4 * self.word(SP) + 4 & 0xFFFFFF
-        return [o for o in range(0, self.size, 4) if mine[o:o + 4] != theirs[o:o + 4]
-                and o not in REGISTERS and o < self.size - 0x4000 and not dead <= o < dead + 0x1000]
+        words = []
+        for offset in range(0, self.size - 0x4000, 4096):
+            a = self.state[self.at + offset:self.at + offset + 4096]
+            b = other.state[other.at + offset:other.at + offset + 4096]
+            if a == b:
+                continue
+            for index in range(0, len(a), 4):
+                o = offset + index
+                if a[index:index + 4] != b[index:index + 4] and o not in REGISTERS and not dead <= o < dead + 0x1000:
+                    words.append(o)
+        return words
 
 
 class Player:
@@ -79,13 +96,21 @@ class Player:
         self.folder = work / "fatalities" / hashlib.sha256(runner.read_bytes()).hexdigest()[:16]
         self.folder.mkdir(parents=True, exist_ok=True)
 
-    def run(self, start, end, frame, script="", **settings):
+    def run(self, start, end, frame, script="", *, tick=None, **settings):
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("KR_", "PORT_CHECK", "MKG_"))}
+        # A screen transition can spend more than 20 video refreshes
+        # loading without advancing the scheduler (e.g. Sonya's second).
+        # Give it four seconds to reach the exact same target logic tick.
+        # The runner still fails if it skips the target or never reaches it.
         env.update({"KR_TIMEOUT": "3600", "KR_MAPLE_PORTS": "2", "KR_DISC": str(self.tracks), "MKG_PORT_EXACT": "1",
-                    "KR_STATE_SAVE": f"{frame}:{end}", "KR_STATE_STOP": str(frame + 2), **settings})
+                    "KR_STATE_STOP": str(frame + (2 if tick is None else 240)), **settings})
+        if tick is None:
+            env["KR_STATE_SAVE"] = f"{frame}:{end}"
+        else:
+            env["PORT_CHECK_TICK"] = f"{tick}:{end}"
         env.update({"KR_STATE_LOAD": str(start)} if start else {}, **({"KR_MAPLE_SCRIPT": script} if script else {}))
         end.unlink(missing_ok=True)
-        result = subprocess.run(self.command, capture_output=True, env=env)
+        result = run_player(self.command, env)
         log = result.stderr.decode("utf-8", "replace")
         if result.returncode or not end.is_file():
             # The thousands of per-routine counters at exit can hide the actual reason for the failure.
@@ -137,8 +162,66 @@ WAYS = {"original": {}, "port": {"PORT_CHECK": "play"}, "play": {"PORT_CHECK": "
         "check": {"PORT_CHECK": "check"}}
 
 
+def at_tick(words, deferred):
+    """Separate non-live interrupt scratch and the renderer's timer probes.
+
+    The handler at 8C0465BA saves R15 at 8C046720 and switches to a stack
+    ending at 8C599708. It has returned when GAME_TICK starts. The only
+    non-stack exceptions in deferred mode are the time samples of TCNT0
+    (FFD8000C). The stores at 8C03B692 and 8C03B25E save the start times.
+    8C03BDD2 and 8C03BB92 save the elapsed counts. Exact mode checks all four.
+    """
+    scratch = timers = 0
+    live = []
+    for word in words:
+        if word == 0x046720 or 0x5995E0 <= word < 0x599708:
+            scratch += 1
+        elif deferred and word in (0x5F2334, 0x5F2338, 0x5F233C, 0x5F2340):
+            timers += 1
+        else:
+            live.append(word)
+    return live, scratch, timers
+
+
+def compare_ends(player, paths, stop, label):
+    """Retain the vblank measurements. Check both modes at one logic tick."""
+    reference = Memory(paths["original"])
+    clock = reference.word(FRAMES_PASSED)
+    errors, counts, delta = [], {}, {}
+    for way in ("port", "check", "play"):
+        candidate = Memory(paths[way])
+        delta[way] = candidate.word(FRAMES_PASSED) - clock
+        diffs = reference.differs(candidate)
+        counts[way] = len(diffs)
+        if way == "check" and diffs:
+            errors.append(f"{label}: check changed {len(diffs)} words, first 0x{0x8C000000 + diffs[0]:08X}")
+        if abs(delta[way]) > (1 if way == "play" else 0):
+            errors.append(f"{label}: {way} tick offset {delta[way]:+d}")
+        del candidate
+    del reference
+    target = clock + max(0, delta["port"], delta["play"]) + 1
+
+    def resume(way):
+        path = paths[way].with_suffix(".ram")
+        try:
+            player.run(paths[way], path, stop, tick=target, **WAYS[way])
+            return Memory(path, tick=target)
+        finally:
+            path.unlink(missing_ok=True)
+
+    reference = resume("original")
+    summary = []
+    for way in ("port", "play"):
+        diffs = reference.differs(resume(way))
+        live, scratch, timers = at_tick(diffs, way == "play")
+        if live:
+            errors.append(f"{label}: {way} at tick {target}, {len(live)} words differ, first 0x{0x8C000000 + live[0]:08X}")
+        summary.append(f"{way} {counts[way]} at vblank ({delta[way]:+d}), {len(live)} live, {scratch} stack, {timers} timer")
+    return errors, delta["play"] != 0, f"tick {target}, " + ", ".join(summary)
+
+
 def play(player, name, state, frame, which, settings):
-    """One fatality, four times: (the log with every call compared, what is wrong, whether a frame was gained or lost in play)."""
+    """Play a fatality in all four modes and compare the resulting states."""
     memory = Memory(state)
     winner = memory.process(PROCESS_1)
     for offset, value in ((0x04, (winner + 0x88 & 0xFFFFFF) >> 2), (0x08, FATALITIES[which]), (0x10, 1), (0x84, 0), (0x204, FATALITIES[which])):
@@ -147,26 +230,17 @@ def play(player, name, state, frame, which, settings):
     start = state.with_name(f"{name}-{which}.state")
     start.write_bytes(memory.state)
     paths = {way: state.with_name(f"{name}-{which}-{way}.state") for way in WAYS}
-    logs = {way: player.run(start, paths[way], frame + FRAMES, **{**(settings if way == "check" else {}), **more}) for way, more in WAYS.items()}
-    ends = {way: Memory(path) for way, path in paths.items()}
-    differ = {way: ends["original"].differs(ends[way]) for way in ("port", "check", "play")}
-    shifted = ends["original"].word(FRAMES_PASSED) != ends["play"].word(FRAMES_PASSED)
-    for later in range(1, 9):
-        if shifted or not differ["play"]:
-            break
-        now = []
-        for way in ("original", "play"):
-            on = state.with_name(f"{name}-{which}-{way}-on.state")
-            player.run(paths[way], on, frame + FRAMES + later, **WAYS[way])
-            on.replace(paths[way])
-            now.append(Memory(paths[way]))
-        differ["play"] = now[0].differs(now[1])
-    for path in (start, *paths.values()):
-        path.unlink()
-    wrong = [f"{name}, {which} fatality: {len(words)} words of memory differ {what}, first 0x{0x8C000000 + words[0]:08X}"
-             for way, what in (("port", "with the port"), ("check", "after the check"), ("play", "with the port as in play"))
-             if (words := differ[way]) and not (way == "play" and shifted)]
-    return logs["check"], wrong, shifted
+    stop = frame + FRAMES
+    try:
+        for way, extra in WAYS.items():
+            options = {**(settings if way == "check" else {}), **extra}
+            log = player.run(start, paths[way], stop, **options)
+            if way == "check":
+                checked = log
+        return checked, *compare_ends(player, paths, stop, f"{name}, {which} fatality")
+    finally:
+        for path in (start, *paths.values()):
+            path.unlink(missing_ok=True)
 
 
 def play_all(runner, boot, tracks, work, names, settings, jobs=None):
@@ -175,10 +249,14 @@ def play_all(runner, boot, tracks, work, names, settings, jobs=None):
     selection = player.folder / "selection.state"
     if not selection.is_file():
         player.run(None, selection, SELECTION, TO_SELECTION)
-    with ThreadPoolExecutor(jobs or os.cpu_count() or 1) as pool:
+    with ThreadPoolExecutor(jobs or 1) as pool:
         ready = dict(zip(names, pool.map(lambda name: set_up(player, selection, name), names)))
         runs = [(name, which) for name in names for which in FATALITIES]
-        done = list(pool.map(lambda run: play(player, run[0], *ready[run[0]], run[1], settings), runs))
+        results = pool.map(lambda run: play(player, run[0], *ready[run[0]], run[1], settings), runs)
+        done = []
+        for (name, which), result in zip(runs, results):
+            done.append(result[:3])
+            print(f"Finisher {len(done)}/{len(runs)}: {name} {which}, {result[3]}", flush=True)
     return ({f"{name} {which}": log for (name, which), (log, *_) in zip(runs, done)},
             [line for _, wrong, _ in done for line in wrong], sum(shifted for *_, shifted in done))
 

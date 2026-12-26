@@ -59,10 +59,10 @@ def call(i, name, **args):
 
 
 class TestMCP(unittest.TestCase):
-    def run_server(self, messages):
+    def run_server(self, messages, child=CHILD):
         with tempfile.TemporaryDirectory() as d:
             fake = Path(d) / "mock disc.py"
-            fake.write_text(CHILD, encoding="utf8")
+            fake.write_text(child, encoding="utf8")
             lines = "".join(json.dumps(m) + "\n" for m in messages)
             run = subprocess.run(
                 [sys.executable, "-B", str(SERVER), "--game", sys.executable, "--disc", str(fake)],
@@ -74,6 +74,16 @@ class TestMCP(unittest.TestCase):
             self.assertEqual([r["id"] for r in result], [m["id"] for m in messages if "id" in m])
             self.assertTrue(all(r["jsonrpc"] == "2.0" for r in result))
             return {r["id"]: r.get("result", r.get("error")) for r in result}
+
+    def test_native_boot_starts_at_zero(self):
+        replies = self.run_server([
+            call(1, "start"), call(2, "stop"), call(3, "start", preset="title"),
+            call(4, "stop"), call(5, "start", preset="menu"),
+        ], child=CHILD.replace("frame, inputs = 1", "frame, inputs = 0"))
+        for i, frame in ((1, 1), (3, 2200), (5, 2550)):
+            state = json.loads(replies[i]["content"][0]["text"])
+            self.assertEqual(state["frame"], frame)
+            self.assertEqual(state["game"]["inputs"][0], [1, 0, 0])
 
     def test_session(self):
         replies = self.run_server([

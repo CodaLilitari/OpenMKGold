@@ -379,11 +379,13 @@ static void sprites(kr_ctx *c) {
         finish(out);
     }
 
-    uint32_t part = 0x8C000000u | (ADDRESS(AR0) & 0x00FFFFFFu);
+    /* Scratch keeps the low 24 bits of the word reference, including
+     * bank bits. Only the actual memory access wraps at 16 MiB. */
+    uint32_t part = 0x8C000000u | ADDRESS(AR0 & 0x00FFFFFFu);
     REGISTER(0x8C339750u) = part;
     AR0 = VIEW(struct part, AR0)->particles;
     if (!AR0) return;
-    REGISTER(0x8C339754u) = 0x8C000000u | (ADDRESS(AR0) & 0x00FFFFFFu);
+    REGISTER(0x8C339754u) = 0x8C000000u | ADDRESS(AR0 & 0x00FFFFFFu);
     if (part - 0x8C200000u > 0x200000u) return;
     struct vector origin = draw_origin;
     select_strip(c, v.strip, 0x8C169FFEu);

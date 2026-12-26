@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 
+from diagnostic import run_player
 import finish
 from program import ADDRESS_OF, BASE, FP, ROOT, Program
 from registers import Registers
@@ -336,10 +337,11 @@ def compile_all(cc, generated, wrapper, work, jobs=None):
             os.replace(f"{made}.part", made)
         return made
 
-    with ThreadPoolExecutor(jobs or os.cpu_count() or 1) as pool:
+    with ThreadPoolExecutor(jobs or 1) as pool:
         made = list(pool.map(one, sources))
     runner = work / "port_check"
-    subprocess.run([cc, "-o", runner, *made, "-Wl,--wrap=_Exit", "-lm", "-lpthread", "-ldl"], check=True)
+    subprocess.run([cc, "-o", runner, *made, "-Wl,--wrap=_Exit", "-Wl,--wrap=kr_call",
+                    "-Wl,--wrap=kr_state_load", "-lm", "-lpthread", "-ldl"], check=True)
     return runner
 
 
@@ -366,7 +368,7 @@ def run_cases(runner, boot, tracks, cases, settings, jobs=None):
             env["KR_LIBFLAC"] = os.environ["KR_LIBFLAC"]
         if script:
             env["KR_MAPLE_SCRIPT"] = script
-        result = subprocess.run([str(runner), str(boot), hex(BASE)], capture_output=True, env=env)
+        result = run_player([str(runner), str(boot), hex(BASE)], env)
         log = result.stderr.decode("utf-8", "replace")
         if result.returncode:
             whole = logs / f"{case}-failed.txt"
@@ -376,13 +378,13 @@ def run_cases(runner, boot, tracks, cases, settings, jobs=None):
         os.replace(kept.with_suffix(".part"), kept)
         return case, log
 
-    with ThreadPoolExecutor(jobs or os.cpu_count() or 1) as pool:
+    with ThreadPoolExecutor(jobs or 1) as pool:
         return dict(pool.map(one, cases))
 
 
 def add_up(logs):
     totals, notes, unmarked = {}, [], 0
-    for log in logs.values():
+    for case, log in logs.items():
         for line in log.splitlines():
             m = re.match(r"port check total: (\w{8}) (\S+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)$", line)
             if m:
@@ -392,8 +394,30 @@ def add_up(logs):
             elif line.startswith("port check unmarked:"):
                 unmarked += int(line.split()[-1])
             elif line.startswith("port check:"):
-                notes.append(line)
+                # Failure traces need their input case. Random summaries have a fixed
+                # machine-readable suffix consumed by the totals below.
+                notes.append(line if "random input" in line else f"{line} [{case}]")
     return totals, notes, unmarked
+
+
+def trial_counts(logs, probe, moves, only=""):
+    """Count actual trial starts and completions, never the scenario's starting index."""
+    counts = [0, 0, 0, 0]
+    for log in logs.values():
+        for line in log.splitlines():
+            if line.startswith("port check trials:"):
+                attempts, compared, started, completed = map(int, line.split()[3:])
+                for i, value in enumerate((attempts, compared, started, completed)):
+                    counts[i] += value
+    # A title-only run may never enter a fight. A focused run may select
+    # only a routine with no object inputs. The full suite must do both
+    # when asked, long before it starts the much slower finisher checks.
+    if not only and FIRST_MOVES.keys() <= logs.keys():
+        if 0 < probe <= 100 and not counts[1]:
+            raise RuntimeError("No object trial reached a comparison. Check the frame trigger.")
+        if moves and not counts[3]:
+            raise RuntimeError("No simulated move completed. Check the fight trigger.")
+    return tuple(counts)
 
 
 def what_ran(blocks, logs, routines):
@@ -426,7 +450,7 @@ def main(command, argv):
     parser.add_argument("--fatalities", default="", metavar="NAMES", help="play these characters' finishing moves too, whole; or all")
     parser.add_argument("--unseen", action="store_true", help="list what no comparison reached: blocks+instructions, jumps>")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
-    parser.add_argument("-j", "--jobs", type=int, help="maximum parallel compiles, game runs and finishing moves")
+    parser.add_argument("-j", "--jobs", type=int, default=1, help="maximum parallel compiles, game runs and finishing moves (default 1)")
     args = parser.parse_args(argv)
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs must be positive")
@@ -450,13 +474,17 @@ def main(command, argv):
     notes = [line for line in add_up(logs)[1] if "random input" not in line]
     played = run_cases(runner, args.boot, args.tracks, cases,
                        {**settings, "PORT_CHECK_PROBE": str(args.probe), "PORT_CHECK_MOVES": str(args.moves)}, args.jobs)
+    attempted, compared, started_moves, completed = trial_counts(played, args.probe, args.moves, args.only)
+    if args.probe or args.moves:
+        print(f"Object trials compared {compared:,} of {attempted:,} attempts. "
+              f"Simulated moves completed {completed:,} of {started_moves:,} attempts.", flush=True)
     other_ends = []
     if args.fatalities:
         whole, other_ends, shifted = finish.play_all(runner, args.boot, args.tracks, work, finish.names_of(args.fatalities), settings, args.jobs)
         played.update(whole)
         print(f"{len(whole)} fatalities played by the original and by the port: "
-              f"{'the same memory at the end of each' if not other_ends else 'NOT the same'}. "
-              f"With C all the time, as in play, {shifted} of them ended a frame earlier or later.", flush=True)
+              f"{'gameplay memory matched at the next common logic tick' if not other_ends else 'NOT the same'}. "
+              f"With deferred interrupts, {shifted} vblank saves had a logic tick offset.", flush=True)
     totals, more, unmarked = add_up(played)
     notes += other_ends + more
     if args.only:

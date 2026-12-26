@@ -2,20 +2,20 @@
 
 Written 16 December 2026, the day the project started. The generic work happens in [katana-recomp](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/roadmap.md); this page orders what *Mortal Kombat Gold* needs from it, and what is its own.
 
-Revised 18 December 2026 to state the destination Andrei set: **a true native port, not merely a recompilation**. Phases 0–4 record the initial plan and progress; the [true-port phases](#true-port-beyond-recompilation) follow them.
+The early phases record the original project plan. **As of 26 December the [native build](native.md) uses no recompiled game code.** The [port notes](port.md) explain how to check the function inventory, investigate a mismatch and distinguish source coverage from tested behavior. The goals below remain useful as a verification checklist.
 
 ## The direction
 
-**The destination is a true native port of Mortal Kombat Gold, not merely a static recompilation.** The goal for OpenMKGold is a standalone native program, written clean-room in C, that runs the game from the player's own disc assets with no recompiled SH-4 code and no model of the Dreamcast's hardware underneath it.
+**The primary build runs directly from the project’s C sources.** The player supplies a US V1.006 disc image for data. The native executable needs neither recompiled SH-4 code nor a Dreamcast CPU or device model.
 
-The project started, like [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition/blob/main/AGENTS.md#direction-a-port-not-an-emulation) and [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF/blob/main/AGENTS.md#direction-a-port-not-an-emulation), by recompiling Eurocom's game code to C ahead of time and replacing the libraries it calls (Sega's Shinobi, the graphics library, CRI's middleware) with native code. The first build that boots runs those libraries recompiled over katana-recomp's device models. That build is the reference, not the product.
+The project started, like [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition/blob/main/AGENTS.md#direction-a-port-not-an-emulation) and [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF/blob/main/AGENTS.md#direction-a-port-not-an-emulation), by recompiling Eurocom's game code to C ahead of time and replacing the libraries it calls (Sega's Shinobi, the graphics library, CRI's middleware) with native code. The first playable version ran the recompiled libraries over katana-recomp’s device models. That version became a reference for the native work.
 
-Static recompilation with [katana-recomp](https://github.com/CodaLilitari/katana-recomp) is the Phase 1–2 scaffolding. It gave the project a playable build quickly, and it stays on as the **deterministic baseline and living verification oracle**: every native replacement, library or game code, runs beside it and is shadow-verified against it before it takes over, the way native `gdFs` was ([files](files.md): 2,467,813 calls compared, 0 differences). Once the native port stands on its own, the recompiled executable is retired.
+[katana-recomp](https://github.com/CodaLilitari/katana-recomp) still supplies the reference build for [call-by-call comparisons](port.md#how-it-is-checked). For example, the [native file functions](files.md) matched 2,467,813 calls. On 26 December Andrei chose to keep **Enhanced Recomp** and **Original Recomp** as optional, separately built players alongside the two native modes. [Setup](play.md#choose-how-to-play) remembers the last successful selection.
 
 From the baseline, the port goes in two layers:
 
 1. **Libraries.** Finish replacing the Dreamcast SDK and CRI middleware natively (Phase 3), so no Dreamcast device model is needed.
-2. **Game code.** Reimplement Eurocom's own MK Gold game code (`0x8C05D6A0`–`0x8C16E76C`, [library boundary](library-boundary.md)) natively, subsystem by subsystem, until the recompiled SH-4 executable is no longer built or run.
+2. **Game code.** Replace Eurocom’s game routines in C. The [library boundary](library-boundary.md) and [map](port.md#the-map) use US V1.006 `1ST_READ.BIN` with SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`. The mapped range starts at `0x8C05D6A0` and ends just before `0x8C16E76C`.
 
 This follows the path [OpenMK4](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/game-plan.md) set for the PC game: keep the original running while its code is replaced piece by piece, then leave the original executable behind.
 
@@ -114,7 +114,7 @@ Added 18 December 2026. These phases carry OpenMKGold from the recompiled baseli
 
 ### True port 1: finish SDK and middleware independence
 
-Complete the remaining Phase 3 native replacements, each shadow-verified against the baseline and checked for 0 device traffic, as files, saves and controllers were:
+The original Phase 3 plan called for the following replacements. The standalone player now uses [native audio](../engine/audio.c), [movies](../engine/movie.c), [graphics](../engine/mkg_graphics.c) and [startup](../engine/game.c). The [verification notes](handoff.md#what-was-checked) record the paths tested.
 
 - **Sound:** Audio64 `ac*`/`am*` (native mixer `kr_mixer` directly under them) and Manatee `sd*` ([sound](sound.md)).
 - **Movies:** CRI Sofdec 1.28 `mwPly*`/`mwMng*`, with a native MPEG-1 video and stereo PCM decoder, retiring the YUV converter, Manatee, and the ADX/ADXF 5.52, SFA 5.55 and SJ 5.45 code Sofdec uses internally.
@@ -127,7 +127,7 @@ The C library / libgcc / heap block stays recompiled only while game code is rec
 
 ### True port 2: name and map Eurocom's game code
 
-**Status: under way** (Red, 22 December 2026). All 4,884 routines are in [the map](port.md#the-map), and 4,111 of them (76% of the bytes) have a twin in MK4 PC or the arcade program. Still open: names for the ones without, and the division into subsystems.
+Red mapped 4,884 candidate entries on 22 December 2026. Of these, 4,111 (76% of the bytes) have a twin in MK4 PC or the arcade program. [The map](port.md#the-map) and [the inventory](../tools/port/native_report.py) now distinguish callable routines from fragments, table initializers and platform services. Some routines still need descriptive names.
 
 - Extend the names across the game-code range (295 confirmed symbols in `symbols/mkg_us_v1.006.csv` before the map), and divide it into subsystems: startup and main loop, file and asset loading, formats, renderer and camera, fight state machine, combat script interpreter, animation, sound glue, menus and UI, movies, saves and options.
 - Cross-reference names and notes from OpenMK4 and mk4decomp where the MK4 engine is shared, matching by behaviour, strings, constants and call shape ([MK4 PC as a reference](#mk4-pc-as-a-reference)). Credit mk4decomp in `NOTICE`.
@@ -137,9 +137,9 @@ The C library / libgcc / heap block stays recompiled only while game code is rec
 
 ### True port 3: clean-room native game engine, subsystem by subsystem
 
-**In progress since 22 December 2026.** Red’s port now includes character selection from her menu draft, with corrections and further menu work by Coda. The development branch has 4,270 routines in C, covering 76.4% of the original bytes. They include the scheduler, objects, animations, vectors, camera, controls, combat, computer opponents, effects, win poses, fatalities and the flow from the ladder to the credits. See [how the port is checked](port.md#how-it-is-checked) and [what remains](port.md#what-is-left), including more menus, saving, console services and drawing.
+**26 December 2026.** Red’s earlier port and selection draft, with corrections and further menu work by Coda, reached 4,270 routines. The [C port](port.md) now contains 4,691 game routines plus 32 native entry points in the engine. The player includes the remaining menus, save support, platform services and drawing code. See [how the port is checked](port.md#how-it-is-checked) and [what remains](port.md#what-is-left).
 
-Reimplement each subsystem in native C11, in an order that lets each one be verified on its own. A suggested order, to be revised once true port 2 maps the code:
+The original plan grouped the clean-room C11 work into seven areas.
 
 1. **Formats and loaders:** archives, `GEO` models, textures, animation and script data, read from the player's own disc.
 2. **Renderer and camera:** the drawing the game does through Kamui and its direct polygon-FIFO writers, on the native renderer.
@@ -149,21 +149,21 @@ Reimplement each subsystem in native C11, in an order that lets each one be veri
 6. **Sound, movie and CD-DA glue,** calling the native libraries from true port 1.
 7. **Rollback-ready game state:** game state held in structures the native engine owns, so save states and rollback snapshot the game rather than the whole machine.
 
-Each subsystem runs beside the baseline and is shadow-verified against it on the 7 scripted reference cases, as native `gdFs` was call by call, before it replaces the recompiled version. Engine architecture learned by OpenMK4 carries over where the engine is shared; Gold's additions are confirmed on Gold's own binary and disc: six extra fighters, new arenas, a revised weapon system, and Dreamcast asset formats.
+The [reference cases](#phase-2-the-baseline) exercise part of each subsystem. The checker compares the C routines reached during play and in extra trials. OpenMK4 informed the engine architecture where the games share it. Gold’s own binary and disc establish the differences, including six extra fighters, new arenas, a revised weapon system and Dreamcast asset formats.
 
 **Exit:** every game subsystem runs natively, shadow-verified.
 
-### True port 4: retire the recompiled SH-4 executable
+### True port 4 — standalone native play
 
-- The native engine drives the whole game; `1ST_READ.BIN` is no longer recompiled, linked or run.
-- OpenMKGold builds and runs as a standalone native port on Windows, Linux and macOS, reading assets from the user's own US V1.006 disc through the setup GUI.
-- The baseline stays available as a test oracle for regression checks, but it is not part of the product.
+- Neither native mode recompiles, links or runs the original program. Both load the verified data portion of the boot file from disc.
+- Windows and Linux packages have been exercised locally. The [macOS build](../.github/workflows/release.yml) still needs a run on Apple silicon.
+- The reference tools remain available to developers. Players who choose a Recomp button build that mode separately, on their own machine.
 - The Phase 4 features (HD, MSAA, 16:9, texture packs, save states, rollback and lobbies) carry over to the native engine.
 
 **Exit:** a true native port with zero recompiled SH-4 code and no Dreamcast hardware model.
 
 ## Releases
 
-The [release packages](https://github.com/CodaLilitari/OpenMKGold/releases) provide the launcher and build tools. Players supply their own disc images. Setup generates the recompiled game code locally. The project keeps retail assets and generated game code out of the repository.
+The [release workflow](../.github/workflows/release.yml) assembles the C player, SDL3, the graphical setup and an opt-in update helper. Players supply a US V1.006 disc image. Setup verifies the data and saves the path to the image. Native play starts without a build. Only the two optional Recomp modes require a compiler.
 
-In [the final stage](#true-port-4-retire-the-recompiled-sh-4-executable), the native build will no longer need a recompiled executable. Andrei decides when to publish builds.
+The [published v1.1.x packages](https://github.com/CodaLilitari/OpenMKGold/releases) use the earlier local build system. Their updater can install a native release beside an existing copy. See [updates](updates.md) for details. Source changes here do not update a published package.

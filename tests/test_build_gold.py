@@ -201,6 +201,47 @@ class TestBuildGold(unittest.TestCase):
         args.headless = True
         self.assertNotIn("--define", build_gold.build_command(args, Path("boot"), Path("scratch")))
 
+    def test_setup_builds_only_the_requested_recomp_and_keeps_native(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / "Open MK Gold"
+            game = root / "game"
+            game.mkdir(parents=True)
+            (root / "sdl3").mkdir()
+            ext = ".exe" if os.name == "nt" else ""
+            (root / ("OpenMKGold" + ext)).touch()
+            (root / "VERSION.txt").write_text("v1.2.0")
+            native = game / ("OpenMKGold-game" + ext)
+            native.write_bytes(b"untouched player")
+            (game / "options.txt").write_bytes(b"untouched preferences")
+            disc = root / "user disc.chd"
+            disc.touch()
+
+            def compile_local(cmd, cwd, **kwargs):
+                self.assertEqual(cwd.parent, game)
+                self.assertEqual(cmd[cmd.index("-j") + 1], "1")
+                self.assertIn("MKG_NO_PORT", cmd)
+                self.assertNotIn(str(build_gold.PORT_CSV), cmd)
+                self.assertEqual(str(build_gold.ENH_CSV) in cmd, mode == "enhanced")
+                self.assertEqual(str(build_gold.ROSTER_C) in cmd, mode == "enhanced")
+                exe = cwd / ("kr_play" + ext)
+                exe.write_bytes(mode.encode())
+                return subprocess.CompletedProcess(cmd, 0, stdout=f"Built: {exe}")
+
+            with patch.object(build_gold, "ROOT", root), \
+                    patch.object(build_gold, "extract_boot", return_value=disc), \
+                    patch.object(build_gold, "check_compiler", return_value="cc"), \
+                    patch.object(build_gold, "expected_us_v1006_sha256", return_value=build_gold.sha256_file(disc)), \
+                    patch.object(build_gold.subprocess, "run", side_effect=compile_local), \
+                    redirect_stdout(io.StringIO()):
+                for mode in ("original", "enhanced"):
+                    self.assertEqual(build_gold.main([str(disc), "--setup-recomp", mode]), 0)
+            for mode in ("original", "enhanced"):
+                target = game / f"OpenMKGold-{mode.title()}-Recomp{ext}"
+                self.assertEqual(target.read_bytes(), mode.encode())
+            self.assertEqual(native.read_bytes(), b"untouched player")
+            self.assertEqual((game / "options.txt").read_bytes(), b"untouched preferences")
+            self.assertFalse(list(game.glob(".recomp-*")))
+
     def test_checkout_guard_blocks_repo_paths(self):
         self.assertTrue(build_gold.is_inside(build_gold.ROOT / "sub", build_gold.ROOT))
         with tempfile.TemporaryDirectory() as tmp:

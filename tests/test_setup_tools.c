@@ -1,11 +1,41 @@
 /* Launcher regression checks. No GUI, disc, installed Python or network needed.
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
 #define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <assert.h>
+#include <string.h>
+
+/* Only fixture processes use these callbacks. The production launcher still
+ * asks the person running it and has no scripted acceptance path. */
+static int questions, notices;
+static const char *local_version;
+static bool choose(const SDL_MessageBoxData *box, int *answer) {
+    assert(local_version && strstr(box->message, local_version));
+    assert(box->numbuttons == 2 && box->buttons[0].buttonID == 0);
+    assert(box->buttons[0].flags & SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT);
+    assert(box->buttons[0].flags & SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT);
+    assert(!strcmp(box->buttons[0].text, "Later"));
+    assert(!strcmp(box->buttons[1].text, "Install and play"));
+    *answer = questions++ ? 1 : 0;
+    return true;
+}
+static bool notice(SDL_MessageBoxFlags flags, const char *title, const char *message, SDL_Window *parent) {
+    (void)title;
+    (void)parent;
+    assert(flags == SDL_MESSAGEBOX_INFORMATION && questions == 2);
+    assert(local_version && strstr(message, local_version) && strstr(message, "Starting OpenMKGold"));
+    ++notices;
+    return true;
+}
+#define SDL_ShowMessageBox choose
+#define SDL_ShowSimpleMessageBox notice
 #define main launcher_main
 #include "../launcher/mkg_setup.c"
 #undef main
-#include <assert.h>
 
 static int lines;
 static void count_line(const char *s) {
@@ -14,7 +44,38 @@ static void count_line(const char *s) {
 }
 
 int main(int argc, char **argv) {
-    if (argc > 1) {
+    if (argc == 3 && !strcmp(argv[1], "--test-local-update")) {
+        /* tools/check_native_update.py supplies a local byte stream. Test the
+         * real interpreter discovery and the launcher's process handoff. */
+        SDL_SetMainReady();
+        assert(SDL_Init(SDL_INIT_VIDEO) && file_exists(".fixture") && init_paths());
+        local_version = argv[2];
+        char reply[1024] = {0};
+        assert(release_tag(argv[2]) && !st.auto_update);
+        assert(update_helper(NULL, false, reply, sizeof reply) == UPDATE_OK && !reply[0]);
+        char original[sizeof game_dir];
+        SDL_strlcpy(original, game_dir, sizeof original);
+        assert(!check_updates(true) && questions == 1 && !notices && !st.auto_update);
+        assert(!strcmp(game_dir, original));
+        st.mu = SDL_CreateMutex();
+        assert(st.mu);
+        toggle_updates(NULL);
+        assert(st.auto_update);
+        assert(check_updates(false) && questions == 2 && notices == 1);
+        assert(update_helper(NULL, false, reply, sizeof reply) == UPDATE_SKIPPED);
+        assert(file_exists(game_exe) && SDL_strstr(game_dir, argv[2]));
+        const char *expected = SDL_getenv("MKG_EXPECT_MODE");
+        if (expected && strcmp(expected, "native")) {
+            assert(!strcmp(mode_id(), expected));
+            assert(!strcmp(tool_basename(game_exe), player_name(true, st.enhanced)));
+        } else assert(!st.recomp && !strcmp(tool_basename(game_exe), PLAYER_NAME));
+        SDL_DestroyMutex(st.mu);
+        SDL_Quit();
+        return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "--verify-disc"))
+        return !strcmp(tool_basename(argv[2]), "Good Disc.GDI") ? 0 : 3;
+    if (argc > 1 && strcmp(argv[1], "--test-root")) {
         /* Act as a Python launcher, including a too-old interpreter. */
         if (!strcmp(argv[1], "-I")) {
             printf("MKG %s\n%s\n", SDL_getenv("MKG_TEST_VERSION"), argv[0]);
@@ -32,14 +93,64 @@ int main(int argc, char **argv) {
     assert(SDL_Init(0));
     st.mu = SDL_CreateMutex();
     assert(st.mu);
+    /* First run, then reopening setup with a working installation. */
     assert(hit_test(65, 185) == 0 && hit_test(550, 185) == 1);
-    assert(hit_test(695, 185) == -1 && hit_test(701, 185) == 2);
-    assert(hit_test(300, 415) == 7 && hit_test(100, 460) == 8 && hit_test(740, 460) == 9);
+    assert(hit_test(480, 185) == -1 && hit_test(741, 185) == 1);
+    assert(hit_test(716, 131) == LOG_BUTTON && hit_test(300, 365) == UPDATES);
+    assert(hit_test(300, 415) == NATIVE_ENHANCED && hit_test(740, 415) == RECOMP_ENHANCED);
+    assert(hit_test(100, 460) == NATIVE_CLASSIC && hit_test(740, 460) == RECOMP_ORIGINAL);
+    assert(hit_test(480, 415) == -1 && hit_test(300, 452) == -1);
+    assert(selected_button() == NATIVE_ENHANCED);
+    assert(hit_test(150, 226) == -1 && hit_test(70, 268) == -1);
+    st.focus = 1;
+    move_focus(1);
+    assert(st.focus == 2);
+    move_focus(-1);
+    assert(st.focus == 1);
+    st.configured = 1;
+    assert(hit_test(365, 185) == -1 && hit_test(490, 185) == 1 && hit_test(750, 185) == CHECK_NOW);
+    move_focus(1);
+    assert(st.focus == CHECK_NOW);
+    move_focus(1);
+    assert(st.focus == 2);
+    activate(NULL, 1);
+    assert(st.scale == 3);
+    activate(NULL, -1);
+    assert(st.scale == 2);
+    st.focus = 3;
+    activate(NULL, -1);
+    assert(st.msaa == 2);
+    st.focus = 4;
+    activate(NULL, 1);
+    assert(!st.wide);
+    st.focus = UPDATES;
+    vertical(1);
+    assert(st.focus == NATIVE_ENHANCED);
+    horizontal(NULL, 1);
+    assert(st.focus == RECOMP_ENHANCED);
+    vertical(1);
+    assert(st.focus == RECOMP_ORIGINAL);
+    for (int i = NATIVE_ENHANCED; i <= RECOMP_ORIGINAL; ++i) {
+        select_mode(i);
+        assert(selected_button() == i);
+        char marker[128];
+        SDL_snprintf(marker, sizeof marker, "enhanced=%d\nmode=%s\n", st.enhanced, mode_id());
+        bool recomp, enhanced;
+        read_mode(marker, &recomp, &enhanced);
+        assert(recomp == st.recomp && enhanced == st.enhanced);
+    }
+    horizontal(NULL, -1);
+    assert(st.focus == NATIVE_CLASSIC);
+    select_mode(st.focus);
+    assert(!st.enhanced && !st.recomp);
     const char *bad[] = {"installer.exe", NULL}, *disc[] = {"My Disc.GDI", NULL};
     on_file_picked(&st, bad, 0);
-    assert(!st.python_path[0]);
+    assert(!st.disc_path[0] && SDL_GetAtomicInt(&st.done_err));
     on_file_picked(NULL, disc, 0);
-    assert(!strcmp(st.disc_path, disc[0]));
+    assert(!strcmp(tool_basename(st.disc_path), disc[0]) && !SDL_GetAtomicInt(&st.done_err));
+    assert(!disc_name("aaa.chd\n--unsafe") && !disc_name("x.gdi.exe"));
+    assert(release_tag("v1.2.0") && !release_tag("v1.2.0-preview"));
+    assert(!release_tag("v1..1") && !release_tag("2.0.0"));
     assert(!python_filename("python3.py"));
 #ifdef _WIN32
     assert(python_filename("C:\\Program Files\\Python\\python.exe"));
@@ -63,6 +174,88 @@ int main(int argc, char **argv) {
     assert(SDL_CloseIO(log));
     assert(lines == 3 && !strncmp(bytes, "first diagnostic", 16));
     assert(strlen(bytes) > 9020 && strstr(bytes + 9000, "last diagnostic"));
+    if (argc == 3 && !strcmp(argv[1], "--test-root")) {
+        /* Run from a fresh fixture folder. This executable doubles as the
+         * staged player, so the entire install path runs without a disc. */
+        assert(!strcmp(argv[2], "fixture") && file_exists(".fixture"));
+        assert(init_paths());
+        assert(!file_exists(game_exe) && !file_exists(update_file));
+        st.focus = UPDATES;
+        activate(NULL, 1);
+        assert(st.auto_update && file_exists(update_file));
+        activate(NULL, 1);
+        assert(!st.auto_update && !file_exists(update_file));
+        assert(select_path("Good Disc.GDI"));
+        st.focus = 1;
+        activate(NULL, 1);
+        Uint64 until = SDL_GetTicks() + 15000;
+        while (SDL_GetAtomicInt(&st.busy) && SDL_GetTicks() < until) SDL_Delay(5);
+        assert(!SDL_GetAtomicInt(&st.busy) && !SDL_GetAtomicInt(&st.done_ok));
+        assert(!SDL_GetAtomicInt(&st.done_err) && SDL_GetAtomicInt(&st.progress) == 100);
+        assert(!file_exists(game_exe) && !file_exists(marker_file));
+        st.focus = NATIVE_CLASSIC;
+        activate(NULL, 1);
+        until = SDL_GetTicks() + 15000;
+        while (SDL_GetAtomicInt(&st.busy) && SDL_GetTicks() < until) SDL_Delay(5);
+        assert(!SDL_GetAtomicInt(&st.busy) && SDL_GetAtomicInt(&st.done_ok));
+        assert(!SDL_GetAtomicInt(&st.done_err) && file_exists(game_exe));
+        st.enhanced = st.wide = 1;
+        st.msaa = 8;
+        st.disc_path[0] = 0;
+        assert(restore_setup() && !st.enhanced && !st.wide && st.msaa == 2);
+        assert(!strcmp(tool_basename(st.disc_path), "Good Disc.GDI"));
+#ifdef _WIN32
+        assert(SDL_RemovePath("game/SDL3.dll") && !restore_setup());
+        assert(setup_worker(NULL) == 0 && restore_setup());
+#endif
+        const char *custom = "# mine\n--mute\n--bindings other.txt\n--wide\n--classic\n--scale 6\n";
+        assert(SDL_SaveFile("game/options.txt", custom, strlen(custom)));
+        assert(SDL_SaveFile("game/controls.txt", "custom", 6));
+        assert(SDL_SaveFile("game/saves/A1.bin", "keep", 4));
+        assert(restore_setup() && st.wide && !st.enhanced && st.scale == 6);
+        assert(select_path("Wrong.chd"));
+        assert(setup_worker(NULL) == 1 && SDL_GetAtomicInt(&st.done_err));
+        assert(restore_setup() && !strcmp(tool_basename(st.disc_path), "Good Disc.GDI"));
+        char *text = game_text("options.txt");
+        assert(text && !strcmp(text, custom));
+        SDL_free(text);
+        st.wide = 0;
+        st.enhanced = 1;
+        st.scale = 3;
+        assert(!setup_worker(NULL));
+        assert(restore_setup() && !st.wide && st.enhanced && st.scale == 3);
+        text = game_text("options.txt");
+        assert(text && strstr(text, "# mine\n--mute\n--bindings other.txt\n"));
+        assert(!strstr(text, "--wide") && !strstr(text, "--classic") && !strstr(text, "--scale 6"));
+        SDL_free(text);
+        text = game_text("controls.txt");
+        assert(text && !strcmp(text, "custom"));
+        SDL_free(text);
+        text = game_text("saves/A1.bin");
+        assert(text && !strcmp(text, "keep"));
+        SDL_free(text);
+        assert(SDL_SaveFile("game/last-update-check", "", 0));
+        assert(update_helper(NULL, false, bytes, sizeof bytes) == UPDATE_SKIPPED);
+        assert(!use_updated_player("relative/path"));
+        assert(use_updated_player(base_dir));
+        /* The cached builds are stand-ins. This tests every launch choice,
+         * including repeated switches, without invoking a compiler. */
+        assert(SDL_CopyFile(game_exe, "game/" ORIGINAL_PLAYER));
+        assert(SDL_CopyFile(game_exe, "game/" ENHANCED_PLAYER));
+        for (int id = RECOMP_ORIGINAL; id >= NATIVE_ENHANCED; --id) {
+            select_mode(id);
+            assert(setup_worker(NULL) == 0);
+            select_mode(id == RECOMP_ENHANCED ? NATIVE_CLASSIC : RECOMP_ENHANCED);
+            assert(restore_setup() && selected_button() == id);
+            assert(!strcmp(tool_basename(game_exe), player_name(st.recomp, st.enhanced)));
+            assert(use_updated_player(base_dir) && selected_button() == id);
+            text = game_text("options.txt");
+            assert(text && !!strstr(text, "--classic") == !st.enhanced);
+            SDL_free(text);
+        }
+        assert(SDL_RemovePath("game/" ORIGINAL_PLAYER) && SDL_RemovePath("game/" ENHANCED_PLAYER));
+        assert(SDL_RemovePath("Good Disc.GDI") && !restore_setup());
+    }
     SDL_DestroyMutex(st.mu);
     SDL_Quit();
     return 0;

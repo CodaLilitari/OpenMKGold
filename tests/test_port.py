@@ -8,11 +8,13 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "port"))
 
 import check  # noqa: E402
+import finish  # noqa: E402
 import program  # noqa: E402
 import read  # noqa: E402
 import registers  # noqa: E402
@@ -144,6 +146,51 @@ def uses_first(starts):
     return [PUSH_PR, load(3, starts[0]), call(3), NOP, load(1, R0), fetch(0, 1), POP_PR, RTS, NOP]
 
 
+class TestFinish(unittest.TestCase):
+    def test_tick_compare_keeps_gameplay_and_adjacent_words(self):
+        live = [finish.HEALTH_2 & 0xFFFFFF, 0x04671C, 0x046724, 0x5995DC, 0x599708, 0x5F2330, 0x5F2344]
+        stack = [0x046720, 0x5995E0, 0x599704]
+        probes = [0x5F2334, 0x5F2338, 0x5F233C, 0x5F2340]
+        words = live + stack + probes
+        self.assertEqual(finish.at_tick(words, False), (live + probes, 3, 0))
+        self.assertEqual(finish.at_tick(words, True), (live, 3, 4))
+
+    def test_compare_ends_samples_after_latest_tick_and_rejects_live_drift(self):
+        calls = []
+        ticks = dict(original=52, port=52, play=53, check=52)
+
+        class Fixture:
+            def __init__(self, path, *, tick=None):
+                self.name = path.stem
+                self.tick = tick
+
+            def word(self, address):
+                return ticks[self.name]
+
+            def differs(self, other):
+                if self.tick is None:
+                    return [] if other.name == "check" else [0x5995E0]
+                if other.name == "play":
+                    return [0x5F233C, finish.HEALTH_2 & 0xFFFFFF]
+                return [0x5995E0]
+
+        class Player:
+            def run(self, source, sink, stop, *, tick, **kwargs):
+                calls.append((source.stem, tick))
+
+        with tempfile.TemporaryDirectory() as root, patch.object(finish, "Memory", Fixture):
+            paths = {name: Path(root) / (name + ".state") for name in ticks}
+            errors, shifted, report = finish.compare_ends(Player(), paths, 500, "case")
+            self.assertEqual(calls, [("original", 54), ("port", 54), ("play", 54)])
+            self.assertTrue(shifted)
+            self.assertEqual(errors, ["case: play at tick 54, 1 words differ, first 0x8C31624C"])
+            self.assertIn("port 1 at vblank (+0), 0 live, 1 stack", report)
+            ticks.update(port=53, play=50)
+            errors = finish.compare_ends(Player(), paths, 500, "case")[0]
+            self.assertIn("case: port tick offset +1", errors)
+            self.assertIn("case: play tick offset -2", errors)
+
+
 class TestTools(unittest.TestCase):
     def test_events(self):
         p, (first, second) = made_up(COUNT_UP, uses_first)
@@ -213,6 +260,25 @@ class TestTools(unittest.TestCase):
         totals, notes, unmarked = check.add_up({"a": log, "b": log})
         self.assertEqual(totals[0x8C06B300], check.Total("lists.c", 20, 16, 2, 0, 0, 24))
         self.assertEqual((totals[0x8C06B4E0].wrong, len(notes), unmarked), (2, 2, 0))
+        self.assertEqual(notes, [f"{log.splitlines()[1]} [{case}]" for case in ("a", "b")])
+        random = "port check: 8c06b4e0 lists.c: 100 calls with random input, 0 differences"
+        self.assertEqual(check.add_up({"title": random})[1], [random])
+
+    def test_object_and_move_trials_are_measured_from_actual_runs(self):
+        # The first move index can be nonzero before any move starts.
+        cases = dict.fromkeys(check.FIRST_MOVES, "port check moves: up to 280 of 0, 0 left\n")
+        with self.assertRaisesRegex(RuntimeError, "object"):
+            check.trial_counts(cases, 100, 90)
+        cases["versus"] = "port check trials: 20 19 2 0\n"
+        with self.assertRaisesRegex(RuntimeError, "move"):
+            check.trial_counts(cases, 100, 90)
+        cases["arcade"] = "port check trials: 80 60 5 4\n"
+        self.assertEqual(check.trial_counts(cases, 100, 90), (100, 79, 7, 4))
+        # Deliberately narrow runs can stop before a fight or select no objects.
+        for reports, interval, length, only in (({"title": ""}, 100, 90, ""),
+                                               (dict.fromkeys(cases, ""), 0, 0, ""),
+                                               (dict.fromkeys(cases, ""), 100, 90, "8c070000")):
+            self.assertEqual(check.trial_counts(reports, interval, length, only), (0, 0, 0, 0))
 
     def test_check_knows_which_code_it_has_compared(self):
         code = """#include "funcs.h"

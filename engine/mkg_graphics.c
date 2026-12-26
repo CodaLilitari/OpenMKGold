@@ -242,9 +242,17 @@ int mkg_graphics_call(kr_ctx *c, uint32_t address) {
         if (c->r[6] != MATERIAL_SIZE / 8 - 1) mkg_error("unexpected material size", arg);
         memcpy(port_edit(arg, MATERIAL_SIZE), port_view(c->r[5]), MATERIAL_SIZE);
         break;
-    case 0x8C1756D8u:
-        kr_setf(c, 0, powf(kr_f(c, 4), kr_f(c, 5)));
+    case 0x8C1756D8u: {
+        /* The fog setup at 8C05F5E6 asks for 2^0 through 2^8. Some
+         * Windows math libraries return one ULP below the exact power
+         * under FE_TOWARDZERO. The table is part of the rollback state. */
+        float base = kr_f(c, 4), power = kr_f(c, 5);
+        if (base == 2.0f && power >= 0.0f && power <= 8.0f && power == (float)(unsigned)power)
+            kr_setf(c, 0, (float)(1u << (unsigned)power));
+        else
+            kr_setf(c, 0, powf(base, power));
         break;
+    }
     case 0x8C02DC2Cu: create_page(arg, c->r[5], c->r[6], c->r[7]); break;
     case 0x8C02DE7Au: upload_page(arg, c->r[5]); break;
     case 0x8C02F400u: build_material(arg); break;

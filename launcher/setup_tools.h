@@ -64,7 +64,11 @@ static int setup_run(const char *const *argv, SDL_IOStream *log, setup_line_fn o
         }
         size_t n = SDL_ReadIO(pipe_out, buf, sizeof buf);
         if (!n) {
-            if (SDL_GetIOStatus(pipe_out) == SDL_IO_STATUS_ERROR) { ok = false; break; }
+            if (SDL_GetIOStatus(pipe_out) == SDL_IO_STATUS_ERROR) {
+                if (log) SDL_IOprintf(log, "Cannot read tool output. %s\n", SDL_GetError());
+                ok = false;
+                break;
+            }
             if (done) break;
             done = SDL_WaitProcess(child, false, &code);
             if (!done) SDL_Delay(12);
@@ -87,6 +91,10 @@ static int setup_run(const char *const *argv, SDL_IOStream *log, setup_line_fn o
     }
     if (on_line && len) { line[len] = 0; on_line(line); }
     if (!done) SDL_KillProcess(child, true);
+    if (log && (!ok || code != 0))
+        SDL_IOprintf(log, "Tool %s after %llu ms (exit code %d, 0x%08x).\n",
+                     ok ? "failed" : "stopped", (unsigned long long)(SDL_GetTicks() - start),
+                     code, (unsigned)code);
     SDL_DestroyProcess(child);
     return ok ? code : -1;
 }

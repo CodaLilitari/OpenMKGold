@@ -1,55 +1,55 @@
 # Updating OpenMKGold
 
-**[Download the latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Choose your package and set up the game](play.md#one-time-setup)
+[Latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [One-time disc setup](play.md#one-time-setup) · [Changelog](../CHANGELOG.md)
 
-Use the **top-level launcher** in your unpacked release for updates. It can check for new versions starting with v1.1.0. Automatic checks are off by default and you approve each download. The player inside `game/`, the Python desktop launcher and MCP sessions do not run the updater.
-
-## Matching versions for online play
-
-Released v1.1.7 and v1.1.8 players can play each other. The [new costumes](costumes.md) and [C port](port.md#online-play) are in development. To test them online, both players need the same development build with **Online & Extra Fighters** enabled. When the first release with these changes arrives, update both machines before hosting.
-
-## Moving to v1.1.8
-
-**Windows users who want the bundled compiler** should [download the Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip) and [install it in a fresh folder](#coming-from-v100). Updaters from v1.1.0 through v1.1.3 look for the smaller Windows package, which still requires a local x64 MinGW-w64 GCC installation.
-
-From v1.1.4 onward the updater keeps your current choice. Full downloads Full, and Smaller downloads Smaller. Keep `WINDOWS_FULL.txt` with the full installation. To switch packages, follow the manual steps below. Both include Python. **Browse for Python** changes the interpreter for the current setup session only.
-
-For a regular upgrade, [check for updates](#check-for-updates) from your current launcher. If setup never finished, use the manual steps instead.
-
-**On Linux, versions up to v1.1.7 may not open at all**, so they cannot update themselves. [Install v1.1.8 by hand](#coming-from-v100). It runs on Ubuntu 22.04 and newer.
-
-Use v1.1.7 or v1.1.8 on **both PCs** before playing online, so both players see the [arcade effects](arcade-effects.md). If either of you has v1.1.5 or older, you also need to update for the [roster and stage rules](online.md#extra-fighters). Since v1.1.6, the updater also copies your optional [Skull import](arenas.md#import-the-skull-from-mk4-pc). When installing manually, import it again from your own MK4 PC copy. Keep quick states with the player that created them. [Rollback data](online.md#rollback-in-v112) changed in v1.1.2. Standard VMU saves still work. If you once saved Gold's settings with **Jump Pack** off, loading them turns the arcade effects off, because [their switch took its place](arcade-effects.md#turning-them-off).
-
-## Coming from v1.0.0
-
-The v1.0.0 launcher predates update checks. You can also use these steps to install a new version manually.
-
-1. [Download your platform package](https://github.com/CodaLilitari/OpenMKGold/releases/latest) and unpack it into a **new, writable folder outside Git**. Keep the old installation. Unpacking over it can leave the old player in use.
-2. Open the new folder's launcher and [complete one-time setup](play.md#one-time-setup) with your US V1.006 CHD or GDI image. Windows Full includes both setup tools. For the other packages, check [the prerequisites](play.md#choose-your-package).
-3. Close both games and back up both `game/saves` folders. To carry over progress, copy your old VMU files, such as `A1.bin`, into the new `game/saves` folder.
-4. Open the new launcher and check your progress. Review custom controls and paths before copying settings. Quick states can depend on the build that created them.
+**Keep your existing folder and back up `game/saves`.** The native updater installs the next version in a new folder beside the old one. You can also move your VMUs by hand. No update needs you to send your disc or saves anywhere.
 
 ## Check for updates
 
-In the setup window, select **Auto Update Checks** with the mouse or keyboard to turn it on or off. The launcher saves this preference immediately. If you reopened setup just to change this setting, close the window without starting another build.
+1. Open **OpenMKGold-Setup.exe** on Windows or **OpenMKGold-Setup** on Linux or macOS. If the installation has no saved disc yet, [complete setup](play.md) first.
+2. Press **Check for Updates** for a single check. This works even when automatic checks are off.
+3. To have the launcher check on startup, switch **Auto Update Checks** to **On**. The preference takes effect immediately. You can close the window without changing your game settings. Switch it off here whenever you like.
 
-[![Setup with Auto Update Checks set to On and confirmation required before installing](screenshots/setup-updates.png)](screenshots/setup-updates.png)
+![Native setup with Check for Updates and the opt-in enabled](screenshots/setup-updates.png)
 
-**On (ask before installing)** means the launcher checks for a new version and asks before downloading it. Leave this off to check manually. Choosing **Extract Assets & Complete One-Time Setup** starts another build and [replaces the standard settings files](play.md#reopen-the-setup-window).
+This Windows preview screenshot comes from the launcher's `--setup-shot` option after disc verification, with the opt-in file present. A new installation defaults to **Off**.
 
-To reopen setup or check once, run the appropriate command from the unpacked folder.
+The Windows downloads include an isolated Python runtime. Linux and macOS use Python 3.10 or newer for optional checks. If Python is unavailable, you can still set up and play, or install a newer download manually.
 
-| Action | Windows PowerShell | Linux or macOS |
-| --- | --- | --- |
-| Open setup | `.\OpenMKGold.exe --setup` | `./OpenMKGold --setup` |
-| Check once after setup | `.\OpenMKGold.exe --check-updates` | `./OpenMKGold --check-updates` |
-
-With automatic checks enabled, the launcher checks GitHub on startup and waits 24 hours after a successful check before checking again. A manual check bypasses that delay. The checks contact the public GitHub Releases API. Your disc path, settings and saves stay local. If an automatic check fails, the current player still starts.
+The launcher checks GitHub's [latest stable OpenMKGold release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) at most once every 24 hours on launch, including after a failed automatic check. Closing the check window skips that check. A manual check bypasses the delay. It sends no disc, settings or VMU files. A preview such as `v1.2.0-preview` can upgrade to `v1.2.0` when the stable release exists. It will ignore older stable versions.
 
 ## Install a newer release
 
-1. Choose **Play current** to skip the update or **Install and play** to download the newer stable package for your platform.
-2. Keep the disc image available and allow space for a second installation. Leave the window open while the [updater](../tools/update_gold.py) checks the download size and SHA-256 against GitHub's release metadata. It unpacks the new version beside the old folder and rebuilds the player from your disc.
-3. **Use the new folder's launcher for future sessions.** The updater copies the three standard control profiles, `options.txt`, the update preference and VMU files in `game/saves/*.bin`. Quick states, custom texture packs and files stored elsewhere stay in their original locations. Check any relative paths in the copied settings.
+1. Select **Later** to skip the offer or **Install and play** to accept it. Automatic checks never authorize an installation on their own.
+2. Keep the image in place and leave enough room for both installations. The [updater](../tools/update_gold.py) checks the release tag, platform, download size and SHA-256 digest from GitHub, then prepares the new folder. The new launcher's disc check runs before settings and saves are moved across.
+3. After a successful update, use **OpenMKGold in the new folder** for future launches. If you want a shortcut, point it to the new top-level launcher.
 
-The two installations now keep separate saves. To go back, open the original folder's launcher. If the target folder already exists, the updater leaves it alone. Check that folder before trying again. If compilation fails, look for `game/last-update-build.log` in the old installation. The log may contain local paths.
+| Carried into the new folder | Stays with the previous installation |
+| --- | --- |
+| Selected disc **path**, Classic or Enhanced mode, `options.txt`, the three built-in controls profiles including your changes, update preference | The original image, any separately located GDI tracks, custom paths and extra profile files |
+| Regular `*.bin` VMUs under `game/saves` and your optional `game/skull.bin` import | Quick states, manual snapshots, screenshots and texture packs |
+
+**Your last Play choice carries over.** If you selected a native mode, the update needs no compiler. If you selected a recomp, the new release builds just that mode from your disc with the new tools. Allow a few minutes. If the build fails, your previous installation still works. To update without a compiler, switch to a native mode in Setup before starting the update.
+
+The old folder and its files stay where they were. The two installations have **separate saves**. Review paths you added to `options.txt`. A relative path may need its files copied into the new folder. Absolute paths still refer to the same place. Avoid sharing one writable card between running games. The updater skips symbolic links when copying individual player files.
+
+If the target folder already exists, the updater leaves it alone. Check it before you retry. If verification fails, confirm the disc path and that you have write access to the parent directory. For a failed setup, look for `game/last-update-setup.log` in the old installation. Remove personal paths before sharing an error. Never post full logs, disc images or saves.
+
+## Moving from a v1.1.x installation
+
+A v1.1.8 updater can install the native archive. Its original dialog and prerequisites still apply to the update **check**. The compatibility helper in the new download sends the disc path to the new launcher. For this first migration, it selects Native Enhanced or Native Classic according to your old settings. Use **OpenMKGold-Setup** in the new folder for future changes.
+
+Starting with v1.1.4 an update keeps the Windows package variant. Earlier Windows updaters select the smaller ZIP. To switch variants or move from an installation that will no longer launch, use the manual steps below. Both native Windows packages play the same game and include an updater.
+
+## Coming from v1.0.0
+
+The same manual process works when automatic updating is unavailable.
+
+1. Download the [current package](https://github.com/CodaLilitari/OpenMKGold/releases/latest) for your computer. Extract it to a **new writable folder outside Git**.
+2. Start the new launcher, select your own US V1.006 CHD or GDI and [complete setup](play.md). Close both games.
+3. Back up both `game/saves` folders. Copy your previous VMUs, such as `A1.bin`, to the new folder's `game/saves`. Keep quick states with the build that wrote them.
+4. Open the new launcher, confirm your progress and review your controls. Keep your original installation until you are satisfied.
+
+## Matching versions for online play
+
+Use the same release on both computers. Pick **Play Native Enhanced Port** on both, or **Play Enhanced Recomp** on both. The native game has a separate simulation identifier. A peer on the old v1.1.x implementation will need to update before joining. See [online play](online.md) for direct connections, relay rooms and troubleshooting.

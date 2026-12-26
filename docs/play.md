@@ -1,63 +1,73 @@
 # Playing OpenMKGold
 
-**[Download the latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Controls](controls.md) · [Host or join a match](../README.md#play-online) · [Updates and save transfers](updates.md)
+[Latest downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Controls](controls.md) · [Play online](online.md) · [Updates](updates.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Français](README.fr.md)
 
 ## One-time setup
 
-You need your own Dreamcast **Mortal Kombat Gold** US V1.006 disc image (Redump Rev 1, `T-9701N`) in CHD or GDI format. The graphical launcher checks the SHA-256 of `1ST_READ.BIN` against the [supported build](../tools/build_gold.py) and compiles the player automatically. This takes several minutes the first time. No Dreamcast BIOS is required.
+You need your own **Mortal Kombat Gold** US V1.006 Dreamcast image (Redump Rev 1, `T-9701N`). Both native modes run without Python, a compiler or a Dreamcast BIOS. Keep your CHD or the GDI and its original track files available.
 
-[![Windows setup with Check Tools, Browse for Python and Open Setup Log](screenshots/setup-gui.png)](screenshots/setup-gui.png)
-
-You can check your tools before choosing a disc. Setup also runs the checks automatically when you click **Extract Assets & Complete One-Time Setup**.
+If your setup window mentions **Check Tools** or **Extract Assets**, use the [earlier setup guide](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md). Those downloads build a player locally. The instructions below apply to packages with **Verify Disc** and four **Play** buttons.
 
 ### Choose your package
 
-Under **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), choose the package for your computer. The **Source code** archives omit the launcher executable. The platform packages include SDL3 and Katana. All require an OpenGL 3.3 graphics driver.
+Expand **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest). Download the file with the suffix below. GitHub's source archives are for developers.
 
-**Windows Full** is the recommended choice. It includes a private [Python 3.14.11 runtime](https://www.python.org/downloads/release/python-31411/) and the [LLVM-MinGW C compiler and linker](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215). Keep the `python`, `sdl3` and `toolchain` folders beside `OpenMKGold.exe`. Setup uses these tools offline, without changing your system Python or PATH. The smaller ZIP omits only the compiler bundle and its package marker. Both build the same game and support the same features.
-
-| Platform | v1.1.8 download | What to install before opening the launcher |
+| Computer | File suffix | Launcher |
 | --- | --- | --- |
-| Windows x64 **Full** | [Download Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64-full.zip) | Both Python and the C compiler are included. |
-| Windows x64 **Smaller** | [Download Smaller ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-windows-x64.zip) | Python is included. Install x64 MinGW-w64 GCC and put its `bin` folder on `PATH`. |
-| Linux x64 | [Download linux-x64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-linux-x64.tar.gz) | A system with glibc 2.35 or newer, such as Ubuntu 22.04. Python 3.10+ (`python3`) and the development tools for GCC or Clang. The launcher uses `cc` by default. |
-| Apple silicon Mac | [Download macos-arm64.tar.gz](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.1.8/openmkgold-v1.1.8-macos-arm64.tar.gz) | Python 3.10+ (`python3`) and Xcode Command Line Tools, which provide Clang. |
+| Windows x64 | `windows-x64.zip` | `OpenMKGold.exe` |
+| Windows x64 with compiler | `windows-x64-full.zip` | `OpenMKGold.exe` |
+| Linux x64 | `linux-x64.tar.gz` | `OpenMKGold` |
+| Apple silicon Mac | `macos-arm64.tar.gz` | `OpenMKGold` |
+
+Choose the smaller Windows ZIP for native play. For the two recomp choices, Windows Full includes the compiler. Both ZIPs contain the same native player, launcher and private Python runtime. Linux and macOS use Python 3.10 or newer for optional updates. See [updates](updates.md) if you already have an installation.
 
 ### Set up and play
 
-1. **Extract the whole package** to a fresh, writable folder outside Git. Keep the `sdl3` directory beside the launcher. If you are upgrading, keep the old folder until you have [transferred your saves](updates.md#coming-from-v100).
-2. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux or macOS. Choose the launcher at the top of the unpacked folder. On Linux and macOS you can also run `./OpenMKGold` from that folder.
-3. Select **Check Tools**. A successful check shows the Python version and confirms the compiler is ready. If a check fails, see the troubleshooting steps below.
-4. Click **Browse Disc Image** and choose your image, or drag the file onto the window. For GDI, choose the `.gdi` file and keep all its tracks in their original locations.
-5. Choose **Resolution Scale**, **Anti-Aliasing** and **16:9 Widescreen**, or leave the defaults. Keep **Online & Extra Fighters** on for the expanded roster and online menu. Turn it off for the classic 1999 menu and roster. [Auto Update Checks](updates.md#check-for-updates) starts off.
-6. Click **Extract Assets & Complete One-Time Setup** and leave the window open. The launcher builds the player under `game/` and starts the game.
+1. Extract **all** files to a new folder you can write to. Leave the subfolders together. Keep your own disc image outside the release folder so you can reuse it for the next version.
+2. Open the launcher. Click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. If there are multiple track files, choose the `.gdi` descriptor.
+3. **Verify Disc** checks the image without installing the player or changing your preferences. Each Play button also checks the image.
+4. Pick **Resolution Scale**, **Anti-Aliasing** and **16:9 Widescreen**. The defaults are 2×, 4× MSAA and widescreen.
+5. **Auto Update Checks** starts off. You can change this at any time. The preference saves immediately. An update always requires your approval.
+6. Click **Play Native Enhanced Port** to save your choices and start immediately, or pick another mode below. Opening **OpenMKGold** again starts the last mode you successfully set up.
 
-You can use **Up** and **Down** to move between controls, **Left** and **Right** to change options, and **Enter** or **Space** to activate the selected control.
+![One-Time Disc Setup on first launch](screenshots/setup-gui.png)
 
-**On later launches**, start the same top-level launcher. It opens the game directly. Keep the original disc image available at the same path.
+The screenshot shows the Windows native preview on a fresh launch, captured by the launcher's `--setup-shot` option at 960×600. The setup window uses your disc's filename. The full path stays in the installation.
+
+Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays. **Escape** or the right face button closes setup.
+
+### Choose how to play
+
+The left column runs the native C port. The right column builds a separate player from the program on your own disc. The top row includes online play, extra fighters and the expanded options. The bottom row keeps the original menus and game rules.
+
+| Button | What runs | First use |
+| --- | --- | --- |
+| **Play Native Enhanced Port** | Native C with the additions. This is the default. | Verify the disc and play. |
+| **Play Native Classic Port** | Native C with the original roster and menus. | Verify the disc and play. |
+| **Play Enhanced Recomp** | Locally recompiled game with the additions. | Verify and build once. |
+| **Play Original Recomp** | Locally recompiled game without the additional menus or fighters. | Verify and build once. |
+
+**Recomp only.** Allow a few minutes per build. Windows Full includes all the tools. The smaller ZIP needs x64 MinGW-w64 GCC available on PATH for these two choices. Linux needs Python 3.10+ and GCC or Clang. On macOS use Python 3.10+ and the Command Line Tools for Xcode. The builds stay in this installation. If a build fails, you can pick either native mode immediately. Open **Setup Log** for the cause.
+
+The modes share regular VMU saves and controls. Saving configuration in Enhanced mode can also save the hidden fighter unlocks on the card. Each recomp has its own quick-state folder. Resume a quick state using the same mode and release that saved it. For [online play](online.md), both players should choose the same Enhanced button and version.
 
 ### Reopen the setup window
 
-Run `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` on Linux or macOS from the extracted package folder.
-
-- **To change automatic updates**, toggle [Auto Update Checks](updates.md#check-for-updates) and close the window. This preference is saved immediately.
-- **To change the disc or rebuild**, back up custom settings first. When you complete setup again, the [build tool](../tools/build_gold.py) rewrites `game/options.txt`, `game/controls.txt`, `game/controls-2p.txt` and `game/controls-2pads.txt`. Reapply any customizations afterward.
+Open **OpenMKGold-Setup.exe** on Windows or **OpenMKGold-Setup** on Linux or macOS. The regular launcher also accepts `--setup`. If you move the disc, the regular launcher will ask for it again. Changing settings keeps your VMUs, modified control profiles and unrelated options. [Check for Updates](updates.md#check-for-updates) appears once you have a working setup.
 
 ### If setup stops
 
-- **The disc does not verify.** Check the region and revision. A different release of the game can have a similar filename. For GDI, make sure none of the referenced track files moved.
-- **Python is missing, too old, or opens the Microsoft Store.** On Windows, unpack the entire v1.1.8 ZIP into a fresh folder. If the bundled runtime is unavailable, the launcher checks for Python on `PATH`, the `py` launcher, registered installations and common locations. If needed, install [Python 3.10 or newer](https://www.python.org/downloads/). Use **Browse for Python** to select the installed `python.exe` on Windows or `python3` on Linux or macOS. Then click **Check Tools**. This selection lasts for this setup session. To restore automatic detection, focus **Browse for Python** and press **Delete**.
-- **On Linux, the launcher does not open.** If a terminal says that `GLIBC_2.43` was not found, you have v1.1.7 or older. Those versions only start on very new systems. [Download the latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) into a new folder.
-- **Compiler check failed.** For Windows Full, check that `WINDOWS_FULL.txt` and `toolchain` are beside the launcher. Re-extract the entire ZIP in a new folder if any files are missing. For the smaller ZIP, switch to Full or install the 64-bit MinGW-w64 GCC toolchain. Its `bin` folder should come before any 32-bit compiler on `PATH`. Reopen the launcher after changing it. On Linux install GCC or Clang with the system development tools. On macOS install Xcode Command Line Tools. Run **Check Tools** again.
-- **Setup stopped or shows a syntax error.** Click **Open Setup Log** before retrying. The latest check or setup replaces `game/setup.log` with tool details and the full build output. If the button fails, open that file in a text editor. [Report the first error](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) with your operating system, release and tool versions. Remove private paths and omit the full log and game files.
-- **Antivirus alert or a comment offering a fix.** Keep flagged files quarantined and include the detection name and affected filename in your report. Use [official releases](https://github.com/CodaLilitari/OpenMKGold/releases/latest). Never paste scripts or commands from unsolicited replies into a terminal or disable protection to run them.
-- **Windows reports a missing `libiconv-2.dll` before the disc picker opens.** This affects the old v1.0.0 archive ([issue #4](https://github.com/CodaLilitari/OpenMKGold/issues/4)). Unpack the [latest Windows package](https://github.com/CodaLilitari/OpenMKGold/releases/latest) into a new folder and use its launcher. Keep the old folder for your saves.
+- **Wrong or unreadable disc** — verify the [US revision](disc-notes.md) and make sure all tracks are accessible. A GDI needs the filenames listed inside it. Selecting a track or an extracted boot file will not work.
+- **Missing player or SDL3** — extract the complete download again to a fresh writable folder. Keep `sdl3` in place. Never use an unsolicited script or disable antivirus.
+- **Window or display error** — use a graphics driver with OpenGL 3.3 support. If setup opens, try 1× scale with anti-aliasing off.
+- **Cannot write the settings** — close any running copy of the game and check write access and free space. An unsuccessful disc check leaves the previous player in place.
+- **Need help?** Choose **Setup Log**. Each attempt replaces `game/setup.log`. In a [setup report](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml), give the download filename, OS and the first relevant error with personal paths removed. Keep your image, extracted data, full logs and saves private.
 
 ## While playing
 
-- The [controls guide](controls.md) covers keyboard and gamepad settings. Use **F11** for full screen, **F12** to save a screenshot (`katana-frame-NNN.ppm`) and **Esc** to quit.
+- The [controls guide](controls.md) covers keyboard and gamepad settings. Use **F11** for full screen, **F12** to save a screenshot (`OpenMKGold-NNN.ppm`) and **Esc** to quit.
 - The [enhanced roster](screenshots/enhanced/roster.png) adds a fifth row to character select. See the [fighter guide](local-robots.md) for character options and ladder portraits. Select **Online** below **Tournament** to open [Online Kombat](online.md).
-- **[Meat](meat.md)** is the last costume on each visible fighter with **Online & Extra Fighters** enabled, locally or online. Flip the portrait with Start + Low Punch, release both and wait. Repeat until you see the red skull, then confirm with Low Punch alone. The original 20-win Group unlock also works.
+- **[Meat](meat.md)** is the last costume on each visible fighter in both Enhanced modes, locally or online. Flip the portrait with Start + Low Punch, release both and wait. Repeat until you see the red skull, then confirm with Low Punch alone. The original 20-win Group unlock also works.
 - Use **Options → Blood** to change [cyborg blood](local-robots.md#cyborg-blood). For online play, Player 1 sets this for both sides after connecting and before starting Arcade.
 - Enhanced play has the [arcade's effects](arcade-effects.md) on by default, such as the flash when a fighter explodes. It blinks quickly. **Options → Arcade Effects** turns them off. For online play, Player 1 sets this for both sides after connecting.
 - In enhanced local and online play, to switch [Smoke's costume](local-robots.md#smokes-costumes), hold Start and tap Low Punch, release both, then confirm after the portrait flips.
@@ -65,44 +75,21 @@ Run `.\OpenMKGold.exe --setup` in Windows PowerShell or `./OpenMKGold --setup` o
 
 ## Developer setup
 
-The packaged launcher above handles compilation automatically. For development, the [source checkout instructions](../README.md#developer-setup) use a recursive clone with the Katana submodule. Install SDL3 development files separately and keep build output outside Git. The [native setup launcher](../launcher/mkg_setup.c) and the [Python desktop launcher](../tools/gold_launcher.py) are separate programs.
-
 ### Build from source
 
-Use your US V1.006 image with [the local builder](../tools/build_gold.py) or the Python desktop launcher.
-
-```sh
-# Check the local Python and compiler without reading the disc
-python3 -B tools/build_gold.py --check-tools
-
-# Start the Python desktop launcher
-python3 -B tools/gold_launcher.py
-
-# Build directly with 16:9 widescreen and 4x anti-aliasing
-python3 -B tools/build_gold.py "/path/to/Mortal Kombat Gold (USA).chd" --out /tmp/openmkgold-dist --scale 2 --msaa 4 --wide
-```
-
-The builder extracts `1ST_READ.BIN`, verifies its SHA-256 (`0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`) and builds OpenMKGold with native files, VMU saves and controller support. It copies the solo, keyboard versus gamepad and two-gamepad profiles and writes `options.txt` beside the executable.
+Use the [native build and testing guide](native.md). The two native choices in the release do not invoke the compiler.
 
 ### Windows setup
 
-Install Python 3.10 or newer and x64 MinGW-w64 GCC. Put `python` and `gcc` on `PATH`. For a build from source, unpack the [SDL3 3.4.22 MinGW development archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-mingw.tar.gz). Point `--sdl` to the directory containing `x86_64-w64-mingw32`. The [release workflow](../.github/workflows/release.yml) bundles this SDK in the Windows package.
-
-Start PowerShell at the repository root and replace the example paths with yours.
-
-```powershell
-git submodule update --init --recursive
-python -B tools/build_gold.py "D:\Discs\Mortal Kombat Gold (USA).chd" --out "D:\Games\OpenMKGold" --windows --cc gcc --sdl "D:\SDKs\SDL3-3.4.22"
-& "D:\Games\OpenMKGold\OpenMKGold.exe"
-```
+The native Windows package contains SDL3. Run the top-level launcher for normal play. The executable in `game/` reads the settings saved beside it. Paths containing spaces work when quoted in a shell.
 
 ### Running directly from a CHD or GDI image
 
-The player uses [Katana's SDL3 and OpenGL front end](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/play.md). The [file library](files.md), [VMU saves](saves.md), [controllers](controls.md) and [audio mixer](sound.md) run natively. For two-player rollback settings, see the [online guide](online.md).
+A source build accepts a CHD or GDI as its first argument. From the repository root, with a player built in a sibling folder, you could run the following.
 
 ```sh
-/tmp/openmkgold-dist/OpenMKGold "/path/to/Mortal Kombat Gold (USA).chd" \
-    --bindings play/controls.txt --memory /tmp/openmkgold-saves --scale 2 --msaa 4 --wide
+../mkg-player/OpenMKGold-native "/path/to/Mortal Kombat Gold (USA).chd" \
+    --bindings play/controls.txt --memory ../mkg-saves --scale 2 --msaa 4 --wide
 ```
 
 - **Resolution.** The default `--scale 2` renders at 1280×960 in 4:3 or 1708×960 with `--wide`. At `--scale 3` those sizes become 1920×1440 and 2562×1440.
@@ -110,7 +97,7 @@ The player uses [Katana's SDL3 and OpenGL front end](https://github.com/CodaLili
 - **Widescreen.** The `--wide` option expands the 3D view to 854×480 before scaling. The HUD, menus and movies retain their original proportions.
 - **VMU saves.** Use `--memory FOLDER` to store `A1.bin` there. The [native backup library](saves.md) writes `MKGOLD___SYS` in five blocks.
 - **Controls.** From the player folder use `--bindings controls-2p.txt` for keyboard versus gamepad or `--bindings controls-2pads.txt` for two gamepads.
-- **Save states.** The quick state is `states/quick.state`. Use `--save-state N:FILE` or `--load-state FILE` for a named file.
+- **Save states.** The quick state is `states/quick-native.state`. Use `--save-state N:FILE` or `--load-state FILE` for a named file.
 - **Classic mode.** Use `--classic` to restore the original menu and roster in an enhanced build.
 
 ### Texture packs
@@ -118,16 +105,18 @@ The player uses [Katana's SDL3 and OpenGL front end](https://github.com/CodaLili
 Dump textures as the game draws them. The accompanying `textures.tsv` records format, wrapping, alpha and filtering metadata.
 
 ```sh
-OpenMKGold "Mortal Kombat Gold (USA).chd" --dump-textures /tmp/mkg-dump
+../mkg-player/OpenMKGold-native "Mortal Kombat Gold (USA).chd" --dump-textures ../mkg-dump
 ```
 
 Keep the 16-digit hexadecimal digest suffix on each replacement PNG and launch with `--textures`.
 
 ```sh
-OpenMKGold "Mortal Kombat Gold (USA).chd" --textures /tmp/mkg-pack
+../mkg-player/OpenMKGold-native "Mortal Kombat Gold (USA).chd" --textures ../mkg-pack
 ```
 
-## Measured verification (Linux, GCC, Mesa OpenGL 4.6 llvmpipe under Xvfb)
+## Earlier reference build measurements
+
+The following figures belong to the former hybrid player on Linux with GCC, Mesa OpenGL 4.6 llvmpipe and Xvfb. See [native testing](native.md) for the current checks.
 
 Verified on MK Gold US V1.006 (`Mortal Kombat Gold (USA).chd`) with native `gdFs` + native `bu*`:
 

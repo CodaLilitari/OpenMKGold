@@ -967,8 +967,10 @@ PORT(8c0bd4c0, 900000) {
         if (!LEAVE) process_sleep(3, IN_PIECES, 2);
         return;
     case 2:
-        AR0 = SELF->local[FIRST];
-        OBJECT(AR0)->flags = R0 = OBJECT(AR0)->flags | HIDDEN;
+        /* 8C0BD572 leaves the fighter in AR6 across the yield. The next
+         * process can still see the previous value of AR0. */
+        AR6 = SELF->local[FIRST];
+        OBJECT(AR6)->flags = R0 = OBJECT(AR6)->flags | HIDDEN;
         process_sleep(5, IN_PIECES, 3);
         return;
     case 3:

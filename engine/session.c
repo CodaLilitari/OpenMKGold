@@ -75,14 +75,18 @@ int mkg_restart(kr_online_launch_req *req) {
 int mkg_replaying(void) { return replay; }
 int mkg_ahead(void) { return net && kr_net_ahead(net, mkg_frame_number()) > 1.0; }
 
-static int poll(unsigned ms) {
-    if (ms && options.pump && !options.pump()) return 0;
-    if (kr_net_poll(net, ms) && !kr_net_desync(net)) return 1;
+static int connection_error(void) {
     fprintf(stderr, "OpenMKGold online: %s\n", kr_net_status(net));
     if (kr_net_desync(net))
         fprintf(stderr, "Different game states at frame %llu\n", (unsigned long long)kr_net_desync(net));
     error = 1;
     return 0;
+}
+
+static int poll(unsigned ms) {
+    if (ms && options.pump && !options.pump()) return 0;
+    if (kr_net_poll(net, ms) && !kr_net_desync(net)) return 1;
+    return connection_error();
 }
 
 int mkg_connect(const struct mkg_session *settings) {
@@ -232,10 +236,19 @@ int mkg_session_frame(kr_ctx *game, const uint32_t held[4], const int plugged[4]
 int mkg_session_end(kr_ctx *game) {
     if (net) {
         if (!error && !pending && !options.pump) {
-            /* A bounded scripted test ends at the same tick on each side.
-             * Wait for the real remote buttons before reporting its result. */
-            while (known() < mkg_frame_number()) if (!poll(2)) break;
-            if (!confirm(game)) error = 1;
+            /* A timed run samples F + delay at tick F. Receiving F alone
+             * can leave the other side several ticks short when we close.
+             * The last readings and the peer's goodbye can arrive in one
+             * poll. Accept that only with every input and no desync. */
+            uint64_t last = (uint64_t)mkg_frame_number() + kr_net_delay(net);
+            while (known() < last) {
+                int active = kr_net_poll(net, 2);
+                if (kr_net_desync(net) || (!active && known() < last)) {
+                    connection_error();
+                    break;
+                }
+            }
+            if (!error && !confirm(game)) error = 1;
         }
         fprintf(stderr, "OpenMKGold online: %u confirmed, %u rollbacks, %u replayed, %lu unmarked\n",
                 confirmed, corrections, repeated, kr_state_unmarked());

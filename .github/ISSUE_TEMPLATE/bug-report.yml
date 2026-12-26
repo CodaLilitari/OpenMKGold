@@ -23,18 +23,18 @@ body:
     id: release
     attributes:
       label: OpenMKGold version and downloaded filename
-      placeholder: v1.1.4, openmkgold-v1.1.4-windows-x64-full.zip
+      placeholder: v1.2.0-preview, openmkgold-v1.2.0-preview-windows-x64.zip
   - type: input
     id: tools
     attributes:
-      label: Python version, compiler name and version if known
-      description: In v1.1.4, choose **Check Tools** to test Python and the compiler without a disc image.
-      placeholder: Windows Full, Python 3.14.11, LLVM-MinGW Clang
+      label: What does the setup window show?
+      description: Tell us which Play button you used. Mention compiler versions only for a Recomp choice, a developer build or an older download with Check Tools.
+      placeholder: Windows x64, Verify Disc passed, error after Play Native Enhanced Port
   - type: input
     id: diagnostic
     attributes:
       label: First error or warning line
-      description: In v1.1.4, choose **Open Setup Log** to view `game/setup.log` on your computer. Copy only the first relevant line and remove private details.
+      description: Choose **Setup Log** to view `game/setup.log` on your computer. Copy only the first relevant line and remove private details.
   - type: input
     id: detection
     attributes:

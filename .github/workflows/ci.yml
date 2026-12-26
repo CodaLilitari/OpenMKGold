@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, coda/native-game]
   pull_request:
     branches: [main]
 
@@ -13,7 +13,7 @@ jobs:
   test-linux:
     name: Linux x64 (tests + setup GUI, Ubuntu ${{ matrix.ubuntu }})
     runs-on: ubuntu-latest
-    # The release is built on the older system, and players have compilers of both ages.
+    # Cover the release baseline as well as a recent C compiler.
     strategy:
       fail-fast: false
       matrix:
@@ -64,11 +64,18 @@ jobs:
       - name: Run OpenMKGold & katana-recomp tests
         run: |
           python3 -B -m unittest discover -s tests
+          python3 -B tools/port native
           bash tests/test_roster.sh
           bash tests/test_online.sh
           bash tests/test_port.sh
           python3 -B -m unittest discover -s katana-recomp/tests
           python3 -B katana-recomp/tools/test_runtime.py --cc gcc
+
+      - name: Build both C players without a disc or generated code
+        run: |
+          python3 -B tools/native_game.py --cc gcc --out /tmp/native-desktop --sdl3 /tmp/sdl3-install
+          LD_LIBRARY_PATH=/tmp/sdl3-install/lib /tmp/native-desktop/OpenMKGold-native --print-bindings
+          python3 -B tools/native_game.py --cc gcc --out /tmp/native-classic --classic-only --headless
 
       - name: Build native One-Time Setup GUI
         run: |
@@ -82,15 +89,19 @@ jobs:
           export PKG_CONFIG_PATH="/tmp/sdl3-install/lib/pkgconfig"
           gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
             tests/test_setup_tools.c $(pkg-config --libs sdl3) -lm -o /tmp/test_setup_tools
-          LD_LIBRARY_PATH=/tmp/sdl3-install/lib timeout 30 /tmp/test_setup_tools
+          LD_LIBRARY_PATH=/tmp/sdl3-install/lib python3 -B tools/test_native_setup.py /tmp/test_setup_tools
 
   test-windows:
-    name: Windows x64 (setup GUI)
+    name: Windows x64 (native player and setup)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
 
       - uses: msys2/setup-msys2@v2
         with:
@@ -113,11 +124,22 @@ jobs:
           /tmp/test_python.exe
           gcc -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
             tests/test_setup_tools.c $(pkg-config --libs sdl3) -o /tmp/test_setup_tools.exe
-          /tmp/test_setup_tools.exe
+          cp /tmp/test_setup_tools.exe "$(cygpath -u "$RUNNER_TEMP")/test_setup_tools.exe"
+          echo "MKG_SDL3=$(cygpath -m /ucrt64)" >> "$GITHUB_ENV"
           CC=gcc bash tests/test_port.sh
 
+      - name: Check the launcher and native player in the UCRT64 environment
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $prefix = $env:MKG_SDL3
+          $env:Path = "$prefix/bin;" + $env:Path
+          python -B tools/test_native_setup.py "$env:RUNNER_TEMP/test_setup_tools.exe" --dll "$prefix/bin/SDL3.dll"
+          python -B tools/native_game.py --out "$env:RUNNER_TEMP/player" --cc "$prefix/bin/gcc.exe" --sdl3 $prefix
+          & "$env:RUNNER_TEMP/player/OpenMKGold-native.exe" --print-bindings
+
   test-macos:
-    name: macOS arm64 (setup GUI)
+    name: macOS arm64 (native player and setup)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -136,5 +158,7 @@ jobs:
           ls -lh /tmp/OpenMKGold
           clang -std=c11 -O2 -Wall -Wextra -Werror $(pkg-config --cflags sdl3) \
             tests/test_setup_tools.c $(pkg-config --libs sdl3) -lm -o /tmp/test_setup_tools
-          python3 -c 'import subprocess; subprocess.run(["/tmp/test_setup_tools"], check=True, timeout=30)'
+          python3 -B tools/test_native_setup.py /tmp/test_setup_tools
+          python3 -B tools/native_game.py --out /tmp/player --cc clang --sdl3 "$(brew --prefix sdl3)"
+          /tmp/player/OpenMKGold-native --print-bindings
           CC=clang bash tests/test_port.sh

@@ -4,10 +4,14 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 
 ## Unreleased
 
+- **Play Native Enhanced Port** is the default. Choose your own US V1.006 image, adjust the display and press that button to start. Both native modes use the included C player. **Play Native Classic Port** keeps the original roster and menus.
+- **Choose an engine in OpenMKGold-Setup.** The other two buttons, **Play Enhanced Recomp** and **Play Original Recomp**, build separate players locally from your disc. Windows Full includes a compiler. The normal launcher remembers your last successful choice. Modes share VMU cards and controls.
+- **Optional updates** check once a day on launch or on request. New versions go in a separate folder after you approve them. Updating in a native mode requires no local build. Updating a recomp rebuilds only that choice.
+- **Match release and engine for online play.** Both players should choose the same Enhanced button. Keep quick states with their original mode and release. You can bring VMU saves forward from an older installation.
 - **Choose either color in a mirror match.** Both players can flip the same portrait together. If you pick the same fighter in different outfits, both choices stick in one-on-one play. This fixes cases like Raiden’s third outfit being replaced by the second.
 - **Smoke has two more colors.** Flip through charcoal, dark purple, silver and violet, then Meat. If both players choose the same color, P2 gets the other shade of gray or purple. Either player can also pick Cyber Sub-Zero’s ice blue or Human Smoke’s silver gloves and leggings. See [all 57 retail outfits and the new colors](docs/costumes.md).
-- **More of the game runs in C.** [4,270 of 4,884 routines](docs/port.md) now cover character selection, the title screen, most of the fighting, all fatalities and much of what happens between matches. The development build also keeps enhanced fighter art, labels and effects working through the new code.
-- **Online, both players will need the same version** from the next release on.
+- **Native online matches.** Two fixes to fog depth and rotation math keep Windows and Linux players in sync when the camera turns. The [native player](docs/native.md) runs the game from C, including [4,691 game routines](docs/port.md) and the startup and platform services they use.
+- **Raiden’s second fatality.** The native scene now hides the defeated fighter using the same object state as the original game.
 
 ## v1.1.8
 

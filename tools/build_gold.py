@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""One-command local builder for OpenMKGold (Mortal Kombat Gold, Dreamcast US V1.006).
+"""Optional US V1.006 recomp players and the developer reference build.
+
+For the native port, use the packaged player or tools/native_game.py. Setup
+calls this file as tools/recomp_gold.py only when the player chooses a
+recomp. Nothing here is needed to install or start either native mode.
 
 Given a user's own Mortal Kombat Gold (US V1.006, T-9701N) disc image
 in CHD or GDI format, this tool:
@@ -20,6 +24,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -208,7 +213,19 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
         cmd.append("--build-only")
     else:
         cmd.extend(["--name", "OpenMKGold", "--disc-name", "Mortal Kombat Gold (US V1.006)"])
-        if args.sdl:
+        if getattr(args, "setup_recomp", None):
+            # Share the SDL headers and the exact runtime the launcher ships.
+            # Keep paths relocatable for subsequent launches.
+            sdl = ROOT / "sdl3"
+            cmd.append("--sdl-cflags=" + shlex.join(["-I", str(sdl / "include")]))
+            if sys.platform == "win32":
+                libs = [str(sdl / "lib/libSDL3.dll.a")]
+            elif sys.platform == "darwin":
+                libs = [str(sdl / "libSDL3.0.dylib"), "-Wl,-rpath,@executable_path/../sdl3"]
+            else:
+                libs = [str(sdl / "libSDL3.so.0"), "-Wl,-rpath,$ORIGIN/../sdl3"]
+            cmd.append("--sdl-libs=" + shlex.join(libs))
+        elif args.sdl:
             cmd.extend(["--sdl", str(args.sdl)])
         if gui:
             cmd.append("--gui")
@@ -270,6 +287,51 @@ def find_built_binary(output_text: str, headless: bool) -> Path:
     raise RuntimeError(f"could not locate built binary in tool output:\n{output_text[-1500:]}")
 
 
+def package_recomp(args):
+    """Build exactly one local player. Never overwrite settings or a native player."""
+    game = ROOT / "game"
+    if (not output_allowed(game) or game.resolve() != game or not game.is_dir() or
+            not (ROOT / "VERSION.txt").is_file() or not args.disc or not args.disc.is_file()):
+        print("Use an unpacked release, a real disc and a writable game folder outside Git.", file=sys.stderr)
+        return 1
+    original = args.setup_recomp == "original"
+    name = "OpenMKGold-Original-Recomp" if original else "OpenMKGold-Enhanced-Recomp"
+    print(f"Checking the compiler for {name}.", flush=True)
+    dest = game / (name + (".exe" if os.name == "nt" else ""))
+    args.gui = sys.platform == "win32"
+    args.no_port = True
+    args.no_enhancements = original
+    args.jobs = 1
+    args.discard_intermediates = True
+    try:
+        args.cc = check_compiler(args)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    # Build in a private scratch folder on the same volume. Keep only the
+    # finished executable. Inputs and partial builds go away even on failure.
+    try:
+        with tempfile.TemporaryDirectory(prefix=".recomp-", dir=game) as tmp:
+            scratch = Path(tmp)
+            boot = extract_boot(args.disc.resolve(), scratch / "boot")
+            if sha256_file(boot) != expected_us_v1006_sha256():
+                raise ValueError("Recomp requires the original US V1.006 program.")
+            print(f"Building {name} from your verified disc. This can take several minutes.", flush=True)
+            cmd = build_command(args, boot, scratch)
+            run = subprocess.run(cmd, cwd=scratch, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, errors="replace", timeout=1800)
+            print(run.stdout, flush=True)
+            run.check_returncode()
+            built = find_built_binary(run.stdout, False).resolve(strict=True)
+            if not built.is_relative_to(scratch.resolve()) or not built.stat().st_size:
+                raise ValueError("Missing recomp build output")
+            os.replace(built, dest)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"Cannot prepare {name}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -326,7 +388,14 @@ def main(argv=None) -> int:
     parser.add_argument("--fighter-module", type=Path, metavar="FILE.c",
                         help="replace the two built-in offline robots with one trusted local C module")
     parser.add_argument("--keep-build", action="store_true", help="keep generated C and object files in out/build")
+    parser.add_argument("--setup-recomp", choices=("enhanced", "original"),
+                        help="build a local recomp player in an unpacked release")
     args = parser.parse_args(argv)
+    if args.setup_recomp:
+        if (args.headless or args.boot or args.out or args.windows or args.fighter_module or
+                args.no_native_files or args.no_native_saves or args.no_native_pad or args.check_tools):
+            parser.error("--setup-recomp takes a disc image and a mode")
+        return package_recomp(args)
     if not args.check_tools and args.out is None:
         parser.error("--out is required for a build")
     args.discard_intermediates = not args.keep_build
