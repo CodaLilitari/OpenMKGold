@@ -23,6 +23,8 @@ Mortal Kombat 4 was an arcade game first, and some of what the cabinet showed ne
 
 **To see an explosion**, enter the Kombat Kode `050-050`, Explosive Kombat, in a two-player match: both players press Block five times on the versus screen. Then win a round.
 
+[Compare steam in The Prison in Classic and Enhanced](screenshots/comparison/README.md#the-prison). The shots show the same frame of a match entered with Kode `303-303`.
+
 ## Turning them off
 
 > [!WARNING]

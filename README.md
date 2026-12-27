@@ -52,6 +52,15 @@ Want the older engine? **Play Enhanced Recomp** includes the additions, while **
 | Arcade effects | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
 | Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
 
+### Classic and Enhanced side by side
+
+| Native Classic | Native Enhanced |
+| --- | --- |
+| [![The original four rows of fighters](docs/screenshots/comparison/roster-classic.png)](docs/screenshots/comparison/roster-classic.png) | [![The fifth row and Kombat Zone selector](docs/screenshots/comparison/roster-enhanced.png)](docs/screenshots/comparison/roster-enhanced.png) |
+| [![Scorpion’s spear draws red blood from Cyrax](docs/screenshots/comparison/oil-classic.png)](docs/screenshots/comparison/oil-classic.png) | [![The same hit sprays black cyborg oil](docs/screenshots/comparison/oil-enhanced.png)](docs/screenshots/comparison/oil-enhanced.png) |
+
+[Compare all six scenes](docs/screenshots/comparison/README.md), including Cyrax’s chest launcher, steam in The Prison, the main menu and Options. Each pair uses the same disc, inputs, render number and display settings. Only the game mode changes.
+
 ## Arcade effects
 
 The arcade's Mortal Kombat 4 had effects that Gold lost on its way to the Dreamcast. Seven of them are back: the explosion flash, the organs, the winner blown off his feet, blood on the lens, Raiden's lightning, steam in The Prison and the glitter on Sub-Zero's ice clone. Nearly all of it was still on the disc, unused.

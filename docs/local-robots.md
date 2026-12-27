@@ -136,6 +136,8 @@ The separate plates follow the MK3 sprite sequences for [Smoke](https://www.mort
 | Freeze bomb | Teleport uppercut |
 | ![The bomb bursts below a frozen Smoke](screenshots/enhanced/freeze-bomb.png) | ![Cyber Sub-Zero breaks the ice with an uppercut on The Skull](screenshots/enhanced/ice-uppercut.png) |
 
+[Compare Cyrax’s launcher in Classic and Enhanced](screenshots/comparison/README.md#cyrax-fires-his-net) or [see the same spear hit with red blood and oil](screenshots/comparison/README.md#scorpion-catches-cyrax).
+
 | Sektor’s missile | Cyrax’s net |
 | --- | --- |
 | ![Sektor fires from the open chest plates](screenshots/enhanced/sektor-missile.png) | ![Cyrax launches his green net through the open armor](screenshots/enhanced/cyrax-net.png) |

@@ -25,6 +25,8 @@ Si ves **Check Tools**, tienes una [versión anterior](https://github.com/CodaLi
 
 ## ¿Qué cambia respecto al juego de Dreamcast?
 
+[Compara Classic y Enhanced en seis pares de capturas](screenshots/comparison/README.md). A la izquierda verás Classic y a la derecha Enhanced. Las dos versiones usan el mismo disco y los mismos ajustes de vídeo.
+
 Elige **Play Native Enhanced Port** o **Play Enhanced Recomp** para jugar en línea y ampliar la selección de personajes. Los 20 retratos originales siguen en su sitio. La quinta fila reúne a **Smoke, Goro, Noob Saibot, Sektor y Cyber Sub-Zero**. También puedes elegir a [Human Smoke](local-robots.md#human-smoke) y usar el aspecto de Meat en cualquier casilla. Desactiva la opción para volver al modo clásico, con el menú, la selección y las animaciones originales.
 
 ## Efectos del arcade

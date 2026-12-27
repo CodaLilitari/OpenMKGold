@@ -38,7 +38,7 @@ Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to cha
 
 ### Choose how to play
 
-The left column runs the native C port. The right column builds a separate player from the program on your own disc. The top row includes online play, extra fighters and the expanded options. The bottom row keeps the original menus and game rules.
+The left column runs the native C port. The right column builds a separate player from the program on your own disc. The top row includes online play, extra fighters and the expanded options. The bottom row keeps the original menus and game rules. [Compare the roster, menus and in-game effects side by side](screenshots/comparison/README.md).
 
 | Button | What runs | First use |
 | --- | --- | --- |

@@ -28,6 +28,8 @@ Se aparecer **Check Tools**, você está usando uma [versão anterior](https://g
 
 ## O que mudou em relação ao jogo de Dreamcast?
 
+[Compare os modos Classic e Enhanced em seis pares de capturas de tela](screenshots/comparison/README.md). O modo Classic aparece à esquerda e o Enhanced à direita. Usamos o mesmo disco e as mesmas configurações de vídeo.
+
 Escolha **Play Native Enhanced Port** ou **Play Enhanced Recomp** para jogar online e ter acesso a mais lutadores. Os 20 retratos originais continuam no mesmo lugar. A quinta fileira reúne **Smoke, Goro, Noob Saibot, Sektor e Cyber Sub-Zero**. Você também pode escolher o [Human Smoke](local-robots.md#human-smoke) e usar o visual do Meat com qualquer lutador. Desative a opção para voltar ao modo clássico, com o menu, a tela de seleção e as animações originais.
 
 ## Efeitos do arcade

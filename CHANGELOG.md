@@ -5,6 +5,7 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 ## Unreleased
 
 - **Play Native Enhanced Port** is the default. Choose your own US V1.006 image, adjust the display and press that button to start. Both native modes use the included C player. **Play Native Classic Port** keeps the original roster and menus.
+- **[See Classic and Enhanced side by side](docs/screenshots/comparison/README.md).** Six matched pairs show the roster, the main menu, Options, Cyrax’s net launcher, cyborg oil and steam in The Prison.
 - **Choose an engine in OpenMKGold-Setup.** The other two buttons, **Play Enhanced Recomp** and **Play Original Recomp**, build separate players locally from your disc. Windows Full includes a compiler. The normal launcher remembers your last successful choice. Modes share VMU cards and controls.
 - **Optional updates** check once a day on launch or on request. New versions go in a separate folder after you approve them. Updating in a native mode requires no local build. Updating a recomp rebuilds only that choice.
 - **Match release and engine for online play.** Both players should choose the same Enhanced button. Keep quick states with their original mode and release. You can bring VMU saves forward from an older installation.

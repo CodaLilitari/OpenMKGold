@@ -25,6 +25,8 @@ Si vous voyez **Check Tools**, vous utilisez une [version antérieure](https://g
 
 ## Quelles améliorations par rapport à la version Dreamcast ?
 
+[Comparez les modes Classic et Enhanced sur six paires de captures d’écran](screenshots/comparison/README.md). Le mode Classic est à gauche et le mode Enhanced à droite. Les deux utilisent le même disque et les mêmes réglages vidéo.
+
 Choisissez **Play Native Enhanced Port** ou **Play Enhanced Recomp** pour jouer en ligne et accéder à la sélection étendue. Les 20 portraits d’origine restent à leur place. La cinquième rangée réunit **Smoke, Goro, Noob Saibot, Sektor et Cyber Sub-Zero**. Vous pouvez aussi choisir [Human Smoke](local-robots.md#human-smoke) et donner l’apparence de Meat à chaque combattant. Désactivez cette option pour retrouver le menu, la grille et les animations d’origine en mode classique.
 
 ## Effets de la borne d’arcade
