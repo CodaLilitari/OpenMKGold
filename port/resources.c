@@ -73,7 +73,7 @@ static void load_file(kr_ctx *c, uint32_t name, uint32_t dest, uint32_t from) {
     port_call_at(c, 0x8C060F00u, from);
 }
 
-PORT(8c0617e0, 4000000) {
+PORT(8c0617e0, 32000000) {
     spend(ROUTINE);
     uint32_t key = c->r[4], owner = 0x8C000000u | (ADDRESS(key) & 0xFFFFFFu);
     struct resource *model = EDIT(struct resource, key);

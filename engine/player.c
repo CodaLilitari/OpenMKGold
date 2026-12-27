@@ -4,10 +4,12 @@
  */
 #ifndef MKG_HEADLESS
 #include "player.h"
+#include "hd_assets.h"
 #include "controls.h"
 #include "mkg_gl.h"
 #include "kr/kr_disc.h"
 #include "kr/kr_mixer.h"
+#include "kr_hifi.h"
 #include "kr_gl.h"
 #include "kr_input.h"
 
@@ -184,22 +186,30 @@ void mkg_render(kr_ctx *c, const kr_scene *scene, const kr_raster_state *state) 
             opt.shots[i].taken = mkg_picture(opt.shots[i].path);
 }
 
-void mkg_audio_output(const int16_t *stereo, unsigned count) {
-    if (!audio || mkg_replaying() || !count) return;
+static void queue_audio(const int16_t *stereo, unsigned count, void *user) {
+    (void)user;
+    if (!audio) return;
+    int rate = opt.hd_sound ? KR_HIFI_RATE : KR_MIXER_RATE;
     /* The device and the display have different clocks. Nudge the host
      * stream, never the simulation, and discard a backlog after a stall. */
     int queued = SDL_GetAudioStreamQueued(audio) / 4;
-    if (queued > (int)KR_MIXER_RATE / 4) SDL_ClearAudioStream(audio);
-    if (queued < (int)KR_MIXER_RATE / 40) SDL_SetAudioStreamFrequencyRatio(audio, 0.995f);
-    else if (queued > (int)KR_MIXER_RATE / 14) SDL_SetAudioStreamFrequencyRatio(audio, 1.005f);
+    if (queued > rate / 4) SDL_ClearAudioStream(audio);
+    if (queued < rate / 40) SDL_SetAudioStreamFrequencyRatio(audio, 0.995f);
+    else if (queued > rate / 14) SDL_SetAudioStreamFrequencyRatio(audio, 1.005f);
     else SDL_SetAudioStreamFrequencyRatio(audio, 1.0f);
     if (!SDL_PutAudioStreamData(audio, stereo, (int)count * 4)) {
         fprintf(stderr, "OpenMKGold: audio output stopped: %s\n", SDL_GetError());
         SDL_DestroyAudioStream(audio);
         audio = NULL;
-    } else if (!playing && queued + (int)count >= (int)KR_MIXER_RATE / 30) {
+    } else if (!playing && queued + (int)count >= rate / 30) {
         playing = SDL_ResumeAudioStreamDevice(audio);
     }
+}
+
+void mkg_audio_output(const int16_t *stereo, unsigned count) {
+    if (!audio || mkg_replaying() || !count) return;
+    if (opt.hd_sound) kr_hifi_output(stereo, count, queue_audio, NULL);
+    else queue_audio(stereo, count, NULL);
 }
 
 /* Only the explicitly selected offline agent can issue commands. */
@@ -270,6 +280,7 @@ static int read_players(uint32_t held[4], int plugged[4]) {
 /* A network frame must never get stuck inside a media callback where it
  * cannot be checkpointed or rewound. Both peers omit the same movies. */
 int mkg_movie_headless(void) { return kr_overlay_is_online(); }
+int mkg_movie_refined(void) { return opt.refined; }
 int mkg_movie_present(const uint32_t *argb, unsigned width, unsigned height,
                       const int16_t *stereo, unsigned samples) {
     if (kr_overlay_is_online() || quit || (opt.limit && mkg_frame_number() >= opt.limit)) return 0;
@@ -293,13 +304,15 @@ static void *procedure(const char *name) {
 
 static void sound_init(void) {
     if (opt.mute) return;
-    SDL_AudioSpec desired = {.format = SDL_AUDIO_S16, .channels = 2, .freq = KR_MIXER_RATE};
+    SDL_AudioSpec desired = {.format = SDL_AUDIO_S16, .channels = 2, .freq = opt.hd_sound ? KR_HIFI_RATE : KR_MIXER_RATE};
     if (SDL_InitSubSystem(SDL_INIT_AUDIO))
         audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &desired, NULL, NULL);
+    if (audio && opt.hd_sound == KR_HIFI_AUTO && opt.sound_pack) kr_hifi_start(opt.sound_pack);
+    else if (audio && opt.hd_sound) kr_hifi_installed(opt.hd_sound);
     if (!audio) fprintf(stderr, "OpenMKGold: no sound output: %s\n", SDL_GetError());
 }
 
-static int setup(void) {
+static int setup_display(void) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
@@ -318,10 +331,8 @@ static int setup(void) {
     if (!gl) return 0;
     SDL_GL_SetSwapInterval(opt.vsync && !opt.fast);
     kr_gl_configure(opt.msaa, opt.wide);
-    if (!kr_gl_init(procedure, opt.scale) || !mkg_textures_start(&opt)) return 0;
-    sound_init();
-    kr_mixer_set_ramp(opt.ramp);
-    return 1;
+    kr_gl_refine(opt.refined);
+    return kr_gl_init(procedure, opt.scale);
 }
 
 static int waiting(void) {
@@ -361,7 +372,10 @@ static void snapshots(void) {
     char path[PATH_BYTES];
     int n = snprintf(path, sizeof path, "%s/quick-native.state", opt.states);
     int ok = n > 0 && n < PATH_BYTES && SDL_CreateDirectory(opt.states) && mkg_snapshot(&game, path, quick > 0);
-    if (ok && quick < 0 && audio) SDL_ClearAudioStream(audio);
+    if (ok && quick < 0 && audio) {
+        SDL_ClearAudioStream(audio);
+        if (opt.hd_sound) kr_hifi_clear();
+    }
     SDL_SetWindowTitle(window, !ok ? "OpenMKGold  |  State unavailable" :
                               quick > 0 ? "OpenMKGold  |  State saved" : "OpenMKGold  |  State loaded");
     quick = 0;
@@ -385,11 +399,16 @@ static int run(const char *program) {
         return startup_error(1, "Could not read the US V1.006 disc. Open OpenMKGold-Setup and choose Verify Disc. "
                                 "For a GDI, keep its track files together.");
     if (opt.cdda) kr_disc_cdda(opt.cdda);
-    if (!setup()) {
+    if (!setup_display()) {
         fprintf(stderr, "Player setup failed: %s\n", SDL_GetError());
         return startup_error(1, "Cannot start the OpenGL 3.3 renderer. Check your graphics driver, "
                                 "then try 1x scale with anti-aliasing off in OpenMKGold-Setup.");
     }
+    if (!mkg_textures_start(&opt))
+        return startup_error(1, "Cannot open the texture folder. Check --textures or --dump-textures "
+                                "and the folder permissions.");
+    sound_init();
+    kr_mixer_set_ramp(opt.ramp);
     if (!opt.session.agent) {
         script[0] = getenv("MKG_P1");
         script[1] = getenv("MKG_P2");
@@ -439,6 +458,10 @@ int main(int argc, char **argv) {
      * without changing decimal points in configuration or network text. */
     _wsetlocale(LC_CTYPE, L".UTF8");
 #endif
+    if (argc == 4 && !strcmp(argv[1], "--build-hd")) {
+        if (!mkg_load(argv[2])) return 3;
+        return mkg_build_hd(argv[3]);
+    }
     if (argc == 3 && !strcmp(argv[1], "--verify-disc")) {
         /* Setup and upgrades work without a display, audio device or network. */
         if (!mkg_load(argv[2])) return 3;
@@ -460,6 +483,7 @@ int main(int argc, char **argv) {
     else status = run(argv[0]);
     mkg_controls_close();
     if (audio) SDL_DestroyAudioStream(audio);
+    if (opt.hd_sound) kr_hifi_stop();
     if (gl) SDL_GL_DestroyContext(gl);
     if (window) SDL_DestroyWindow(window);
     SDL_Quit();

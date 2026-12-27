@@ -122,7 +122,7 @@ def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None, *, link_fl
     else:
         cflags, sdl_link = sdl_flags(sdl)
         common += ["-DKR_GL_SCENE_ONLY", *cflags]
-        sources += [RUNTIME / "play" / (f + ".c") for f in ("kr_gl", "kr_input", "kr_sprite", "kr_texpack")]
+        sources += [RUNTIME / "play" / (f + ".c") for f in ("kr_gl", "kr_hifi", "kr_input", "kr_sprite", "kr_texpack")]
     if enhanced:
         common += ["-DMKG_ENHANCED"]
         sources += [ROOT / "native" / f for f in ("mkg_menu_online.c", "mkg_roster.c")]

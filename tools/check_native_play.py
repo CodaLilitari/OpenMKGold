@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the desktop C player with a user's own US V1.006 disc.
 
+The presentation case uses a dummy sound device and the actual renderer.
 No game files are supplied. Run with a display, or SDL_VIDEODRIVER=offscreen
 on Linux with a software GL driver. All game output is temporary. Optional
 two-player tests use only the IPv4 loopback interface.
@@ -14,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -121,6 +123,70 @@ def offline(command, work):
     print(f"Offline trace SHA-256 {trace_digest(original)}", flush=True)
     print(f"Passed title, reload ({len(resumed)} states and image), {count} texture keys and replacement",
           flush=True)
+
+
+def missing_pack(command, work):
+    """A stale saved path must not strand a user at a renderer error."""
+    source = command[0]
+    temp = work / "missing-pack"
+    temp.mkdir()
+    player = temp / source.name
+    shutil.copy2(source, player)
+    for lib in ("SDL3.dll", "libSDL3.so.0", "libSDL3.0.dylib"):
+        if (source.parent / lib).is_file():
+            shutil.copy2(source.parent / lib, temp / lib)
+    options = temp / "options.txt"
+    saved = b"--refined\n--textures hd-v1/textures\n--sound-pack hd-v1/sounds\n"
+    options.write_bytes(saved)
+    args = [player, *(a for a in command[1:] if a != "--no-config"), "--scale", "1", "--frames", "120"]
+
+    def start(*extra):
+        return subprocess.run([*args, *extra], cwd=temp, env=environment(), timeout=90,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+    result = start()
+    require(result.returncode == 0 and b"Using disc textures" in result.stdout,
+            f"Missing saved pack did not fall back to the disc: {result.stdout[-800:]!r}")
+    result = start("--textures", "missing")
+    require(result.returncode == 1 and b"Cannot open the texture folder" in result.stdout,
+            f"Wrong error for missing explicit pack: {result.stdout[-800:]!r}")
+    require(options.read_bytes() == saved, "Player overwrote saved options")
+    print("Passed missing saved pack and explicit texture error", flush=True)
+
+
+def presentation(command, work):
+    """Compare the same menu visit with both presentation switches and their overrides."""
+    def play(name, *options):
+        hashes = work / (name + ".hashes")
+        capture = work / (name + ".ppm")
+        env = environment(MKG_P1="2200:8,2212:0,2550:4,2562:0", KR_STATE_HASHES=str(hashes))
+        result = subprocess.run([*command, "--scale", "1", "--frames", "3400",
+                                 "--shot", f"1129={capture}", *options],
+                                cwd=work, env=env, timeout=300, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+        require(result.returncode == 0, f"{name} failed\n{result.stdout[-1600:]}")
+        w, h, rgb = ppm_size_and_pixels(capture)
+        require((w, h) == (640, 480) and min(rgb) < max(rgb), "Expected a 1x menu frame")
+        trace = hashes.read_bytes().splitlines()
+        require(trace and trace[-1].startswith(b"3400 "), "Incomplete presentation trace")
+        counts = re.search(r"HD recordings loaded (\d+), built-in reconstructions (\d+)", result.stdout)
+        if name == "original":
+            require(not counts and "HD output at " not in result.stdout, "Sound override did not reset")
+        else:
+            require(counts and "HD output at 48000 Hz" in result.stdout, "No HD playback")
+            loaded, built = map(int, counts.groups())
+            require(loaded + built > 0, "No reconstructed effects")
+            if name == "filter":
+                require(not loaded, "Filter-only mode used a local pack")
+        return trace, rgb
+
+    original, base = play("original", "--hd-sound", "--original-sound")
+    filtered, plain = play("filter", "--refined", "--original-picture", "--hd-sound", "--filter-sound")
+    packed, refined = play("auto", "--filter-sound", "--hd-sound", "--refined")
+    require(original == filtered == packed, "Picture or sound settings changed the game state")
+    require(plain == base and refined != base, "Picture toggle did not change only the refined image")
+    print(f"Passed original, filter-only and automatic sound with {len(original)} matching states "
+          f"and original/refined pictures. Trace SHA-256 {trace_digest(original)}", flush=True)
 
 
 # Each peer feeds the local controller. Online matches omit the opening movies.
@@ -241,7 +307,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("player", type=Path, help="desktop OpenMKGold-native or game/OpenMKGold-game")
     parser.add_argument("disc", type=Path)
-    parser.add_argument("--case", choices=("offline", "cards", "direct", "relay", "all"), default="offline")
+    parser.add_argument("--case", choices=("offline", "presentation", "cards", "direct", "relay", "all"), default="offline")
     opts = parser.parse_args()
     try:
         command = [opts.player.resolve(strict=True), "--disc", opts.disc.resolve(strict=True),
@@ -252,6 +318,9 @@ def main():
                     "Select a temporary folder outside Git")
             if opts.case in ("offline", "all"):
                 offline(command, tmp)
+            if opts.case in ("presentation", "all"):
+                missing_pack(command, tmp)
+                presentation(command, tmp)
             if opts.case in ("cards", "all"):
                 cards(command, tmp)
             direct = online(command, tmp) if opts.case in ("direct", "all") else None

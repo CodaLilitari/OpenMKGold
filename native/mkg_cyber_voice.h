@@ -49,6 +49,8 @@ static void mkg_robot_mix(int32_t *sum, unsigned count, void *user) {
      * simultaneous selection waits for the first name to finish. */
     for (unsigned k = 0; k < 3; ++k) {
         mkg_robot_cursor *v = k ? &robot_audio.player[k-1] : &robot_audio.announcer;
+        unsigned current = 14;
+        const int32_t *wave = NULL;
         for (unsigned i = 0; i < count && v->gain; ++i) {
             unsigned n = v->clip < 14 ? robot_length[v->clip] : 0;
             if (v->frame >= 4u * n || v->gain > 32768u) {
@@ -57,9 +59,18 @@ static void mkg_robot_mix(int32_t *sum, unsigned count, void *user) {
             }
             unsigned j = v->frame / 4u;
             const int16_t *s = robot_wave[v->clip];
-            int x = s[j], next = j + 1u < n ? s[j+1] : 0;
-            x += (next - x) * (int)(v->frame % 4u) / 4;
-            x = x * (int)v->gain / 32768;
+            if (current != v->clip) {
+                current = v->clip;  /* a pending name can start inside this block */
+                wave = kr_mixer_detail_pcm(s, n);
+            }
+            int x;
+            if (wave) x = wave[v->frame];
+            else {
+                x = s[j];
+                int next = j + 1u < n ? s[j+1] : 0;
+                x += (next - x) * (int)(v->frame % 4u) / 4;
+            }
+            x = (int)((int64_t)x * v->gain / 32768);
             sum[2*i] += x;
             sum[2*i+1] += x;
             if (++v->frame == 4u * n) {

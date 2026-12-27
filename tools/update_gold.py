@@ -12,6 +12,7 @@ import platform
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import tarfile
@@ -167,6 +168,60 @@ def unpack(archive, dest, *, full=False):
                 member(m.name, m.size, None if m.isdir() else partial(tar.extractfile, m), m.mode)
 
 
+def carry_sound_pack(old, new):
+    """Keep only canonical local 48 kHz recordings, without following links."""
+    def regular(path, check):
+        info = path.lstat()
+        attrs = getattr(info, "st_file_attributes", 0)
+        return check(info.st_mode) and not (attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+    source = old / "sounds-hd"
+    target = new / "sounds-hd"
+    if not os.path.lexists(source) or not regular(source, stat.S_ISDIR):
+        return
+    if os.path.lexists(target):
+        raise ValueError("Unexpected sound directory in the new package")
+    remaining = 256 * 1024 * 1024
+    for path in source.iterdir():
+        if not re.fullmatch(r"[0-9a-f]{64}\.wav", path.name) or not regular(path, stat.S_ISREG):
+            continue
+        size = path.stat().st_size
+        if not 46 <= size <= 2 * 1024 * 1024 or size % 2:
+            continue
+        with path.open("rb") as f:
+            data = f.read(size + 1)
+        header = struct.pack("<4sI8sIHHIIHH4sI", b"RIFF", size - 8, b"WAVEfmt ", 16,
+                             1, 1, 48000, 96000, 2, 16, b"data", size - 44)
+        if len(data) != size or data[:44] != header:
+            continue
+        remaining -= size
+        if remaining < 0:
+            raise ValueError("Local sound pack exceeds the 256 MiB update limit")
+        target.mkdir(exist_ok=True)
+        with (target / path.name).open("xb") as f:
+            f.write(data)
+
+
+def uses_disc_packs(game):
+    """Rebuild managed packs from the disc only when an active option uses them."""
+    options = game / "options.txt"
+    if options.is_symlink() or not options.is_file():
+        return False
+    paths = {b"--textures": b"hd-v1/textures", b"--sound-pack": b"hd-v1/sounds"}
+    active = set()
+    for raw in options.read_bytes().splitlines():
+        fields = raw.split(maxsplit=1)
+        if not fields:
+            continue
+        if fields[0] in (b"--original-sound", b"--filter-sound", b"--hd-sound"):
+            active.discard(b"--sound-pack")
+        if len(fields) == 2 and fields[0] in paths:
+            active.discard(fields[0])
+            if fields[1].strip() == paths[fields[0]]:
+                active.add(fields[0])
+    return bool(active)
+
+
 def configure(root, dest, tag):
     """Prepare only the new sibling directory. The old player stays usable."""
     old, new = root / "game", dest / "game"
@@ -196,9 +251,14 @@ def configure(root, dest, tag):
             break
     if not recomp and b"enhanced=0" in marker:
         cmd.append("--classic")
+    disc_packs = uses_disc_packs(old)
+    if disc_packs:
+        cmd.append("--hd-packs")
     with (dest / "update-setup.log").open("xb") as log:
         subprocess.run(cmd, cwd=dest, stdout=log, stderr=subprocess.STDOUT, check=True,
-                       timeout=2200 if recomp else 165)
+                       timeout=(2200 if recomp else 165) + (630 if disc_packs else 0))
+    if disc_packs and not (new / "hd-v1/complete.txt").is_file():
+        raise ValueError("The enabled disc packs were not rebuilt")
     status = new / "setup_complete.txt"
     completed = status.read_bytes().splitlines() if status.is_file() else []
     if (not (new / PLAYER).is_file() or not (new / "saves").is_dir() or
@@ -211,6 +271,7 @@ def configure(root, dest, tag):
         source = old / name
         if source.is_file() and not source.is_symlink():
             shutil.copyfile(source, new / name)
+    carry_sound_pack(old, new)
     if not (old / "saves").is_symlink():
         for save in (old / "saves").glob("*.bin"):
             if save.is_file() and not save.is_symlink():

@@ -43,6 +43,7 @@ void kr_overlay_register_net_features(uint64_t revision, uint8_t (*cb)(void)) {
 }
 uint8_t kr_overlay_net_features(void) { return shared; }
 int kr_mixer_active(void) { return mixer; }
+const int32_t *kr_mixer_detail_pcm(const int16_t *s, unsigned n) { (void)s; (void)n; return NULL; }
 void kr_mixer_set_preclip(kr_mixer_preclip cb, void *user) { assert(cb && !user); }
 int kr_disc_find(const char *name, uint32_t *lba, uint32_t *size) {
     (void)lba; (void)size;

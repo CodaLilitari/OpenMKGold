@@ -155,6 +155,87 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(finish.at_tick(words, False), (live + probes, 3, 0))
         self.assertEqual(finish.at_tick(words, True), (live, 3, 4))
 
+    def test_state_blocks_include_refresh_clock_and_reject_truncation(self):
+        def block(name, data):
+            return struct.pack("<B", len(name)) + name + struct.pack("<BQ", 1, len(data)) + data
+
+        start = bytes(16) + block(b"ram", bytes(12))
+        state = start + block(b"vblank-in", struct.pack("<Q", 29026377951))
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "test.state"
+            path.write_bytes(state)
+            self.assertEqual(finish.Memory(path).next_vblank(), 29026377951)
+            for bad in (start, state[:-1], start + block(b"vblank-in", bytes(4))):
+                path.write_bytes(bad)
+                with self.assertRaises(ValueError):
+                    finish.Memory(path).next_vblank()
+
+    def test_compare_ends_uses_same_refresh_and_limits_catch_up(self):
+        # Same save index, but the earlier snapshot precedes a game tick.
+        # Exact mode must also preserve the initial tick and the aligned cycle.
+        saves = dict(original=(120, 52), port=(120, 52), check=(120, 52),
+                     play=(119, 50), **{"play.next": (120, 52)})
+        advances = []
+        skew = {}
+
+        class Fixture:
+            def __init__(self, path, *, tick=None):
+                self.name = path.stem
+
+            def next_vblank(self):
+                return saves[self.name][0] * finish.FRAME_CYCLES
+
+            def counter(self, block):
+                assert block == b"clock"
+                return self.next_vblank() - 100 + skew.get(self.name, 0)
+
+            def word(self, address):
+                return saves[self.name][1]
+
+            def differs(self, other):
+                return []
+
+        class Player:
+            def run(self, source, sink, stop, *, tick=None, **kwargs):
+                if tick is None:
+                    advances.append((source.stem, stop, kwargs))
+
+        with tempfile.TemporaryDirectory() as root, patch.object(finish, "Memory", Fixture):
+            paths = {name: Path(root) / (name + ".state") for name in finish.WAYS}
+
+            def run():
+                return finish.compare_ends(Player(), paths, 500, "case")
+
+            errors, shifted, report = run()
+            self.assertEqual(errors, [])
+            self.assertFalse(shifted)
+            self.assertIn("initial tick offset -2", report)
+            self.assertEqual(advances, [("play", 501, finish.WAYS["play"])])
+            saves["play.next"] = (120, 50)
+            self.assertIn("case: play tick offset -2", run()[0])
+            saves["play.next"] = (121, 52)
+            self.assertIn("vblank deadlines differ", run()[0][0])
+            saves.update(play=(121, 54), **{"original.next": (121, 54)})
+            errors, _, report = run()
+            self.assertFalse(errors)
+            self.assertIn("tick 55", report)
+            self.assertEqual(advances[-1], ("original", 501, finish.WAYS["original"]))
+            saves.update(play=(120, 52), port=(121, 52), **{"original.next": (121, 52)})
+            self.assertFalse(run()[0])
+            self.assertEqual(advances[-1], ("original", 501, finish.WAYS["original"]))
+            skew["port"] = 1
+            self.assertIn("cycle count differs", run()[0][0])
+            skew.clear()
+            saves.update(port=(119, 51), **{"port.next": (120, 52)})
+            self.assertIn("initial tick offset -1", run()[0][0])
+            saves["port.next"] = (120, 53)
+            saves["port"] = (119, 52)
+            self.assertIn("case: port tick offset +1", run()[0])
+            advances.clear()
+            saves.update(play=(118, 52), port=(118, 52), check=(119, 52))
+            self.assertEqual(sum("vblank deadlines differ" in e for e in run()[0]), 3)
+            self.assertFalse(advances)
+
     def test_compare_ends_samples_after_latest_tick_and_rejects_live_drift(self):
         calls = []
         ticks = dict(original=52, port=52, play=53, check=52)
@@ -163,6 +244,9 @@ class TestFinish(unittest.TestCase):
             def __init__(self, path, *, tick=None):
                 self.name = path.stem
                 self.tick = tick
+
+            def next_vblank(self):
+                return 100 * finish.FRAME_CYCLES
 
             def word(self, address):
                 return ticks[self.name]
@@ -263,6 +347,23 @@ class TestTools(unittest.TestCase):
         self.assertEqual(notes, [f"{log.splitlines()[1]} [{case}]" for case in ("a", "b")])
         random = "port check: 8c06b4e0 lists.c: 100 calls with random input, 0 differences"
         self.assertEqual(check.add_up({"title": random})[1], [random])
+
+    def test_comparison_rejects_a_shortened_control_script(self):
+        # The same virtual cycle limit can be reached by waiting in a
+        # device loop instead of running the remaining game steps.
+        log = ("katana-recomp: cycle target at virtual cycle 24000004020 (frame 7200)\n"
+               "katana-recomp: yuv_textures=710 ta_blocks=500 render_requests=6325\n"
+               "katana-recomp: ta polygons=32 sprites=0 modifiers=0 textured=10 vertices=24 strips=8\n"
+               "katana-recomp: watch 8c060a60 hits=433\n"
+               "Maple frame 100 sampled script entry 1 (0x0008)\n"
+               "port check game: 5600 1234567890abcdef\n")
+        with patch.dict(check.check_startup.CASES, {"combat": (24000000000, "100:0008")}):
+            check.verify_game("combat", log, log)
+            for old, new, reason in (("5600", "3300", "steps"), ("1234567890", "2234567890", "state"),
+                                     ("6325", "3200", "render_requests"), ("0x0008", "0x0000", "controller"),
+                                     ("port check game:", "ignored:", "missing")):
+                with self.subTest(reason=reason), self.assertRaisesRegex(RuntimeError, reason):
+                    check.verify_game("combat", log, log.replace(old, new))
 
     def test_object_and_move_trials_are_measured_from_actual_runs(self):
         # The first move index can be nonzero before any move starts.

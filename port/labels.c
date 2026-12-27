@@ -46,10 +46,13 @@ PORT(8c061ba0, 24) {
 static uint32_t digits(uint32_t out, unsigned value) {
     spend(ROUTINE);
     while (value) {
-        unsigned next = value / 10;
+        /* Gold truncates the single-precision quotient. For large values
+         * rounding can move it by more than one, so the byte below comes
+         * from the original value and the rounded quotient together. */
+        uint32_t next = (uint32_t)((float)value * 0.1f);
         spend(ROUTINE);
         --out;
-        letter(out) = (uint8_t)('0' + value % 10);
+        letter(out) = (uint8_t)('0' + (value - next * 10u));
         value = next;
         if (value) spend(27);
     }

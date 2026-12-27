@@ -8,7 +8,7 @@
 
 1. Open **OpenMKGold-Setup.exe** on Windows or **OpenMKGold-Setup** on Linux or macOS. If the installation has no saved disc yet, [complete setup](play.md) first.
 2. Press **Check for Updates** for a single check. This works even when automatic checks are off.
-3. To have the launcher check on startup, switch **Auto Update Checks** to **On**. The preference takes effect immediately. You can close the window without changing your game settings. Switch it off here whenever you like.
+3. To have the launcher check on startup, set **Updates** to **On (Ask)**. The preference takes effect immediately. You can close the window without changing your game settings. Switch it off here whenever you like.
 
 ![Native setup with Check for Updates and the opt-in enabled](screenshots/setup-updates.png)
 
@@ -27,7 +27,10 @@ The launcher checks GitHub's [latest stable OpenMKGold release](https://github.c
 | Carried into the new folder | Stays with the previous installation |
 | --- | --- |
 | Selected disc **path**, Classic or Enhanced mode, `options.txt`, the three built-in controls profiles including your changes, update preference | The original image, any separately located GDI tracks, custom paths and extra profile files |
-| Regular `*.bin` VMUs under `game/saves` and your optional `game/skull.bin` import | Quick states, manual snapshots, screenshots and texture packs |
+| Regular `*.bin` VMUs under `game/saves` and your optional `game/skull.bin` import | Quick states, manual snapshots, screenshots and custom texture packs |
+| Compatible recordings in [`game/sounds-hd`](sound.md#local-sound-packs) and your Picture and HD Sound preferences | Sound pack build logs, nonstandard or linked files and original sound banks |
+
+If **Picture → HD Pack** or **HD Sound → Disc Pack** was active, the new Setup verifies your original disc and rebuilds both [HD packs](hd-packs.md). It restores your picture and sound choices independently. Allow an extra **210 MB** in the new folder. With both disabled, you can rebuild later in Setup.
 
 **Your last Play choice carries over.** If you selected a native mode, the update needs no compiler. If you selected a recomp, the new release builds just that mode from your disc with the new tools. Allow a few minutes. If the build fails, your previous installation still works. To update without a compiler, switch to a native mode in Setup before starting the update.
 

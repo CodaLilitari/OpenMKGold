@@ -268,6 +268,10 @@ static void object_change_meshes(void) {
     R1 = head;
 }
 
+/* Each recursive walk below uses the list at the start of the part.
+ * Read the previous link before visiting, as list_each does. The list
+ * gives the offset in words, even when it is not the usual four. */
+
 /* The highest number among a part and those below it, or `highest` if that is more. */
 static uint32_t highest_number(ref part, uint32_t highest) {
     spend(ROUTINE);
@@ -275,8 +279,11 @@ static uint32_t highest_number(ref part, uint32_t highest) {
     if ((int32_t)p->number > (int32_t)highest) highest = p->number;
     if (p->children.last) {
         spend(ROUTINE);
-        for (ref child = p->children.last; child; child = VIEW(struct part, child)->siblings.previous) {
+        const uint32_t link = p->children.link;
+        for (ref child = p->children.last; child;) {
+            const ref previous = VIEW(struct link, child + link)->previous;
             highest = highest_number(child, highest);
+            child = previous;
             spend(32);
         }
     }
@@ -289,8 +296,11 @@ static void write_numbers(ref part, ref table) {
     if ((int32_t)p->number > 0) *EDIT(ref, table + p->number) = part;
     if (p->children.last) {
         spend(ROUTINE);
-        for (ref child = p->children.last; child; child = VIEW(struct part, child)->siblings.previous) {
+        const uint32_t link = p->children.link;
+        for (ref child = p->children.last; child;) {
+            const ref previous = VIEW(struct link, child + link)->previous;
             write_numbers(child, table);
+            child = previous;
             spend(32);
         }
     }
@@ -306,8 +316,11 @@ static int part_find(ref part, uint32_t number, ref *found) {
     }
     if (p->children.last) {
         spend(ROUTINE);
-        for (ref child = p->children.last; child; child = VIEW(struct part, child)->siblings.previous) {
+        const uint32_t link = p->children.link;
+        for (ref child = p->children.last; child;) {
+            const ref previous = VIEW(struct link, child + link)->previous;
             if (part_find(child, number, found)) return 1;
+            child = previous;
             spend(32);
         }
     }

@@ -10,6 +10,12 @@ The **Native Enhanced Port** and **Native Classic Port** buttons launch the same
 
 Scripts can name functions by their original identifiers. The build makes a sorted table from the declarations in our C sources. An unknown call prints its identifier and recent callers and stops. There is no fallback. The `f_...` names in the enhanced hooks are preprocessor aliases for the C functions that those hooks wrap. The native player and the separate [reference tools](port.md) have different purposes. The latter can still generate a local comparison program.
 
+## Offline disc packs
+
+[HD Packs in Setup](hd-packs.md) and `--configure DISC --hd-packs` call the same prebuilt player. For a standalone build run `OpenMKGold-native --build-hd DISC NEW_DIRECTORY`. The directory must be new. This operation is stricter than ordinary native play. It checks the complete US boot file and both asset groups before writing the first output. The portable package checks the [manifest](../recipes/hd-v1.json) against the compiled catalog at build time.
+
+The renderer and sound mixer accept `--textures DIR` and `--sound-pack DIR` in both engines. Setup saves `--refined`, `--textures hd-v1/textures` and `--sound-pack hd-v1/sounds` under `game/options.txt`. Output is local to each machine. The original disc remains necessary at runtime.
+
 ## The two optional recomp modes
 
 [Setup](play.md#choose-how-to-play) also exposes **Enhanced Recomp** and **Original Recomp**. Only selecting one of these modes runs the local build helper. Both use the shared file, controller and VMU libraries and skip the `port/` overrides. Only Enhanced Recomp adds the roster and online hooks.
@@ -66,7 +72,7 @@ Only use `--run` with your own trusted build. It unpacks through the actual upda
 
 ## Test setup and update migration
 
-The launcher and updater share `OpenMKGold --configure PATH [--classic | --recomp-enhanced | --recomp-original]`. On Windows the entry point is `OpenMKGold.exe`. It verifies the selected image through the staged native player before committing settings. The GUI also exposes verification alone. Reopening setup preserves extra options and control profiles.
+The launcher and updater share `OpenMKGold --configure PATH [--classic | --recomp-enhanced | --recomp-original] [--hd-packs]`. On Windows the entry point is `OpenMKGold.exe`. It verifies the selected image through the staged native player before committing settings. The GUI also exposes verification alone. Reopening setup preserves extra options and control profiles.
 
 For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
 
@@ -91,6 +97,7 @@ python3 -B tools/port native --boot BOOT
 Replace `DISC` with the path to the US disc image. Only the last check needs `BOOT`, a local copy of that disc's `1ST_READ.BIN`. Omit `--boot BOOT` to check just the source inventory. For a Windows package, point the first two commands at `game/OpenMKGold-game.exe` after setup.
 
 - **Desktop play.** The offline test compares a 2× title picture and every state after a reload. A solid-color replacement must change the picture without changing gameplay. The direct and relay cases run two local players with eight frames of rollback, checking all 6,000 confirmed ticks. These are loopback tests.
+- **Picture and sound.** Run `--case presentation` to repeat one menu visit three times with a dummy sound device. [The checker](../tools/check_native_play.py) compares every recorded state, checks original and refined frames, and requires 48 kHz output and reconstructed samples on both HD paths. Filter Only must bypass local WAVs. Use [the pack checker](sound.md#local-sound-packs) for the complete inventory.
 - **Memory cards.** Use `--case cards` to test just the shared saves. Classic saves to a fresh, temporary card. Enhanced loads that file and erases it. A second card checks the other direction. The test checks the Classic file and full card against the [reference hashes](../data/saves-us-v1.006.json), verifies that loading leaves each card unchanged and counts the free blocks after erasing.
 - **Selection.** The costume checker drives both cursors through the roster. The optional `--fights` cases also check the models selected at match time.
 - **Finishers.** The [test driver](../tests/native_finisher.c) sets up the end of a round, waits for a real knockout, then directs the winner to the selected finisher. It checks the resulting game phases, rendering and audio. It does not enter the controller combination or judge the picture by eye.

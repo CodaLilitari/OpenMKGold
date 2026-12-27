@@ -8,6 +8,7 @@ SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 """
 import argparse
 import hashlib
+import wave
 import importlib.util
 import io
 import json
@@ -57,7 +58,7 @@ def bridge_test(driver, package, current, helper, metadata, update, recomp):
     env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     env["MKG_EXPECT_MODE"] = "recomp-" + recomp if recomp else "native"
     subprocess.run([exe, "--test-local-update", metadata["tag_name"]], cwd=current, env=env,
-                   timeout=2350 if recomp else 240, check=True)
+                   timeout=3000 if recomp else 840, check=True)
     requests = (current / "calls.txt").read_text(encoding="utf-8").splitlines()
     expected = [update.API] * 3 + [f"{update.DOWNLOAD}/{metadata['tag_name']}/{package.name}"]
     require(requests == expected, "Unexpected requests from the launcher's helper")
@@ -90,7 +91,7 @@ sys.exit(client.main())
 """
 
 
-def exercise(package, disc, work, helper, classic=False, card=None, bridge=None, recomp=None):
+def exercise(package, disc, work, helper, classic=False, card=None, bridge=None, recomp=None, hd_packs=False):
     spec = importlib.util.spec_from_file_location("updater_test", helper)
     update = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(update)
@@ -118,8 +119,21 @@ def exercise(package, disc, work, helper, classic=False, card=None, bridge=None,
     (old / "setup_complete.txt").write_text(
         f"version=v1.1.8\nenhanced={int(not classic)}\n{marker}", encoding="ascii")
     (old / "disc.txt").write_text(str(disc) + "\n", encoding="utf-8")
+    # Older published updaters predate local packs. Exercise file carry
+    # and the saved picture/sound choices with the current helper.
+    output_settings = ""
+    if helper.resolve() == Path(__file__).resolve().with_name("update_gold.py"):
+        pack = old / "sounds-hd"
+        pack.mkdir()
+        with wave.open(str(pack / ("a" * 64 + ".wav")), "wb") as wav:
+            wav.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+            wav.writeframes(bytes(960))
+        output_settings = "--refined\n" + ("--filter-sound\n" if classic else "--hd-sound\n")
+    if hd_packs:
+        output_settings = "--refined\n--textures hd-v1/textures\n--sound-pack hd-v1/sounds\n"
     (old / "options.txt").write_text(
-        "# Previous preferences\n--scale 1\n--msaa 2\n--bindings controls.txt\n--memory saves\n--mute\n",
+        "# Previous preferences\n--scale 1\n--msaa 2\n--bindings controls.txt\n--memory saves\n--mute\n"
+        + output_settings,
         encoding="ascii")
     for controls in ("controls.txt", "controls-2p.txt", "controls-2pads.txt"):
         data = (Path(__file__).resolve().parents[1] / "play" / controls).read_bytes()
@@ -159,6 +173,13 @@ def exercise(package, disc, work, helper, classic=False, card=None, bridge=None,
     require((dest / "auto-update.txt").exists(), "Missing opt-in")
     require((new / "last-update-check").exists(), "Missing check timestamp")
     require(not (new / "states/quick-native.state").exists(), "Copied an incompatible state")
+    if hd_packs:
+        root = new / "hd-v1"
+        require((root / "complete.txt").is_file() and len(list((root / "textures").glob("*.png"))) == 164
+                and len(list((root / "sounds").glob("*.wav"))) == 812,
+                "Missing disc packs in the upgraded installation")
+    else:
+        require(not (new / "hd-v1").exists(), "Built HD packs without an opt-in")
     for f, expected in before.items():
         require(digest(f) == expected, "Old installation modified")
         if f.name not in (update.PLAYER, "setup_complete.txt", "quick-native.state", "disc.txt"):
@@ -201,12 +222,14 @@ def main():
     p.add_argument("--updater", type=Path, default=Path(__file__).with_name("update_gold.py"))
     p.add_argument("--bridge", type=Path, help="also use a local build of tests/test_setup_tools.c")
     p.add_argument("--card", type=Path)
+    p.add_argument("--hd-packs", action="store_true", help="rebuild enabled HD packs from original inputs")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--classic", action="store_true")
     mode.add_argument("--recomp", choices=("original", "enhanced"), help="exercise a local recomp rebuild")
     args = p.parse_args()
     try:
-        exercise(args.package, args.disc, args.work, args.updater, args.classic, args.card, args.bridge, args.recomp)
+        exercise(args.package, args.disc, args.work, args.updater, args.classic, args.card, args.bridge,
+                 args.recomp, args.hd_packs)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         p.exit(1, f"{exc}\n")
 

@@ -80,7 +80,7 @@ These two frames show [loopback play](../../online.md#measured-verification-on-m
 | --- | --- |
 | [![One-time setup with update checks off](../setup-gui.png)](../setup-gui.png) | [![Automatic checks on with confirmation before installation](../setup-updates.png)](../setup-updates.png) |
 
-The launcher's `--setup-shot` option captured both 960 by 600 frames before disc selection. Update checks were off in the first capture. The second used the saved `auto-update.txt` preference beside the launcher. Both PPM captures were converted to PNG and checked pixel for pixel.
+The launcher's `--setup-shot` option captured these 960 by 600 frames in the Windows native preview. The first shows a fresh installation before disc selection. The second shows a verified disc with Refined picture, HD Sound and automatic checks enabled. Both PPM captures were converted to PNG and checked pixel for pixel.
 
 
 ## Smoke and Options in v1.1.1

@@ -17,6 +17,10 @@ Utilisez votre propre image CHD ou GDI de **Mortal Kombat Gold** sur Dreamcast, 
 4. Réglez l’affichage et choisissez **Play Native Enhanced Port** pour enregistrer vos réglages et jouer avec les améliorations. **Play Native Classic Port** conserve les menus et les personnages d’origine. Ces deux modes fonctionnent sans compilateur.
 5. Gardez l’image à son emplacement. **OpenMKGold** lance directement le dernier mode choisi. Ouvrez **OpenMKGold-Setup** pour changer de mode. En cas d’erreur, cliquez sur **Setup Log**.
 
+**Packs HD facultatifs.** Sélectionnez votre disque, puis **Build HD Packs → Extract and Build HD Packs**. Prévoyez 210 Mo. Le programme vérifie les fichiers d’origine et crée sur votre ordinateur 164 planches de textures en résolution double et 812 enregistrements à 48 kHz. Aucune connexion ni aucun compilateur ne sont nécessaires. Réglez séparément **Picture → HD Pack** et **HD Sound → Disc Pack**. Appuyez sur **Play** pour enregistrer. **Refined** améliore les vidéos pendant la lecture sans en créer de copies. [Guide illustré](hd-packs.md)
+
+Dans **OpenMKGold-Setup**, **Picture → Refined** adoucit les contours du texte et des effets. **HD Sound → On (48 kHz)** améliore le rééchantillonnage des voix et des bruitages et envoie le mixage stéréo à 48 kHz. Ces options fonctionnent dans les quatre modes, sans téléchargement. Choisissez **Original** et **Off** pour rétablir les réglages par défaut. Cliquez sur un bouton **Play** pour enregistrer vos choix. Avec un [pack audio local](sound.md#local-sound-packs), choisissez **Local Pack** pour l’utiliser ou **Filter Only** pour écouter le filtre seul.
+
 **Play Enhanced Recomp** propose les améliorations. **Play Original Recomp** garde les règles d’origine. Chaque mode Recomp est compilé sur votre ordinateur à partir de votre disque lors de sa première utilisation. Sous Windows, utilisez le paquet Full ou GCC MinGW-w64 pour x64. Sous Linux et macOS, installez Python 3.10 ou une version plus récente et un compilateur C. Les modes partagent les sauvegardes VMU. Chargez chaque sauvegarde rapide avec le mode et la version qui l’ont créée.
 
 ![Configuration initiale du jeu natif](screenshots/setup-gui.png)
@@ -114,6 +118,6 @@ Si le sang est activé, celui de Meat reste rouge, même avec **Cyborg Oil**.
 
 Utilisez les flèches ou le stick gauche pour vous déplacer, **J** ou **Espace** pour valider et **K** pour revenir en arrière. Personnalisez les [commandes](controls.md) dans `game/controls.txt`. Les sauvegardes VMU se trouvent dans `game/saves/`. Elles sont désactivées en ligne.
 
-Ouvrez **OpenMKGold-Setup** et cliquez sur **Check for Updates** pour vérifier les mises à jour. **Auto Update Checks** est désactivé par défaut. Si vous l’activez, le jeu vérifie les mises à jour au lancement, au maximum une fois par jour. **Later** reporte la mise à jour. **Install and play** crée un dossier distinct et y copie vos options, commandes et cartes VMU. Pour les parties suivantes, lancez le jeu depuis ce nouveau dossier.
+Ouvrez **OpenMKGold-Setup** et cliquez sur **Check for Updates** pour vérifier les mises à jour. **Updates** est désactivé par défaut. Si vous l’activez, le jeu vérifie les mises à jour au lancement, au maximum une fois par jour. **Later** reporte la mise à jour. **Install and play** crée un dossier distinct et y copie vos options, commandes et cartes VMU. Pour les parties suivantes, lancez le jeu depuis ce nouveau dossier.
 
 Les deux versions Windows incluent Python pour les mises à jour. Sous Linux et macOS, cette fonction facultative nécessite Python 3.10 ou plus récent. Avant la mise à jour, faites une copie de `game/saves`. Les sauvegardes rapides restent liées à leur version du jeu. [Guide des mises à jour](updates.md).

@@ -2,7 +2,7 @@
 
 Each row shows **the same moment from two runs** of the native Windows player. Only the game mode changed. Both runs used the same US V1.006 disc, controllers, resolution, widescreen setting and anti-aliasing. Select a picture to inspect it at full size.
 
-In [One-Time Disc Setup](../../play.md#choose-how-to-play), pick **Play Native Classic Port** for the left column or **Play Native Enhanced Port** for the right. Both can use [custom texture packs](../../play.md#texture-packs) separately. The shots here use the standard disc textures.
+In [One-Time Disc Setup](../../play.md#choose-how-to-play), pick **Play Native Classic Port** for the left column or **Play Native Enhanced Port** for the right. Both can use [custom texture packs](../../play.md#texture-packs) separately. The Classic and Enhanced pairs use the standard disc textures.
 
 ## Character select
 
@@ -46,12 +46,32 @@ In [One-Time Disc Setup](../../play.md#choose-how-to-play), pick **Play Native C
 | [![The highlighted Blood row is an on/off switch. Jump Pack appears above it.](options-classic.png)](options-classic.png) | [![Blood offers cyborg oil, red or no blood. The row above switches Arcade Effects on or off.](options-enhanced.png)](options-enhanced.png) |
 | The highlighted Blood row is an on/off switch. Jump Pack appears above it. | Blood offers cyborg oil, red or no blood. The row above switches Arcade Effects on or off. |
 
+## Original vs Refined picture
+
+These next two pairs show **Native Enhanced** on both sides. In [Setup](../../play.md#picture-and-sound), change **Picture** and press the same Play button. Open each image at full size to see the differences at 1708 × 960.
+
+| Original | Refined |
+| --- | --- |
+| [![Square steps in the steam above the floor grate](prison-original.png)](prison-original.png) | [![Smoother mist across the fan, the grate and Baraka](prison-refined.png)](prison-refined.png) |
+| [![Main menu with original lettering](menu-original.png)](menu-original.png) | [![Smoother diagonals in the menu letters](menu-refined.png)](menu-refined.png) |
+
+The [renderer](../../../katana-recomp/runtime/play/kr_gl.c) blends adjacent pixels within the relevant part of a texture, so a nearby letter or sprite cannot bleed into the edge. It also smooths partially covered letters with MSAA and adjusts local contrast at the final size. Changing Picture leaves the roster and rules alone.
+
+## Original vs HD Pack
+
+Both columns run Native Enhanced at 1708 × 960. Choose **Build HD Packs** in [One-Time Disc Setup](../../hd-packs.md) to make the right column from your own disc. Compare the outlines of Cyrax’s armor, the fan blades and the dragon emblems. Open each image at full size. To isolate the change from the 2× texture sheets, compare the right column here with **Refined** above.
+
+| Original | HD Pack |
+| --- | --- |
+| [![Cyrax and Baraka in The Prison with the standard textures](prison-original.png)](prison-original.png) | [![The same frame with Refined picture and the locally built texture sheets](prison-hd.png)](prison-hd.png) |
+| [![Main menu with the standard textures](menu-original.png)](menu-original.png) | [![Main menu with the locally built HD Pack](menu-hd.png)](menu-hd.png) |
+
 ## Capture notes
 
-The [native player](../../../engine/player.c) wrote whole frames with `--shot`. Each PNG preserves the RGB values of the matching PPM. No save edits, texture replacements, added overlays or image processing were used. The game ran offline with a fresh memory card per run and the default options of each mode.
+The [native player](../../../engine/player.c) wrote whole frames with `--shot`. Each PNG preserves the RGB values of the matching PPM. All effects come from the player. Each run started offline with a fresh memory card. No saves were edited and no external image filters were used. Only the HD Pack column uses replacement textures.
 
-- **Build** · OpenMKGold native Windows x64, port revision `36366585`, native revision `e7f786c7d9d4ebba`. Player SHA-256 `4ef04b31561439bec9ff51648e4302cfb3bc176bed9f8e344b0ad4ca6cdfd7d5`.
-- **Display** · `--wide --scale 1 --msaa 4` (854 × 480). Use `--scale 2` for 1708 × 960. Menu art stays centered in its original proportions.
+- **Build** · OpenMKGold native Windows x64, port revision `51b9ed18`, native revision `231d5495e2b6545f`. Player SHA-256 `880b943a9088b681fd06470333eb5b66fab5a2623db17f19d08c3dead0d0c6c3`.
+- **Display** · `--wide --scale 1 --msaa 4` (854 × 480). The Original and Refined pairs use `--enhanced --wide --scale 2 --msaa 4` at 1708 × 960. Repeat the Steam script for render 3110 and the Net script for render 1129, adding `--refined` on the second pass. For the HD Pack column, add `--textures game/hd-v1/textures --wait-for-textures` to the Refined pass. Use the full path if running outside the installation folder. Menu art stays centered in its original proportions.
 - **Timing** · Controller scripts use input ticks. The capture numbers below count completed renders, which start later. Use the same numbers in each mode.
 
 | Scene | Render | How to reach it |

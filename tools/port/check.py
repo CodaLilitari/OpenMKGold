@@ -200,12 +200,16 @@ def mark_blocks(out, work):
     write_if_changed(work / "blocks.json", json.dumps({**known, "written": sorted(written)}))
 
 
-# The display initializer also mounts the drive. Its call crosses from game
-# code to the file service without another game wrapper in between. Replaying
-# it as a new invocation reinitializes the same drive twice. Record its
-# arguments, return value, timing and memory writes exactly like a call out
-# from a menu or a fighter, then replay those effects on the comparison RAM.
-SERVICES = {0x8C042AAA: 0x0F}  # file service initialization, r4 through r7
+# draw_device.c and draw_textures.c call device services directly. Only
+# the live pass may initialize the display or drive, or upload a texture.
+# Record each call and replay its result, timing and RAM changes on the
+# comparison copy. Bits 0..3 mark the argument registers r4..r7.
+SERVICES = {
+    0x8C046114: 0, 0x8C04613E: 0,
+    0x8C02B14C: 1, 0x8C02B1DC: 0x0F, 0x8C02BFA6: 1,
+    0x8C16E910: 0, 0x8C042AAA: 0x0F,
+    0x8C02DE7A: 0x0F,  # texture upload, including the source and destination
+}
 
 
 def checked_entries(program):
@@ -341,7 +345,9 @@ def compile_all(cc, generated, wrapper, work, jobs=None):
         made = list(pool.map(one, sources))
     runner = work / "port_check"
     subprocess.run([cc, "-o", runner, *made, "-Wl,--wrap=_Exit", "-Wl,--wrap=kr_call",
-                    "-Wl,--wrap=kr_state_load", "-lm", "-lpthread", "-ldl"], check=True)
+                    "-Wl,--wrap=kr_event", "-Wl,--wrap=kr_event_at", "-Wl,--wrap=kr_trace_hit",
+                    "-Wl,--wrap=kr_ta_write", "-Wl,--wrap=kr_write32_slow", "-Wl,--wrap=kr_state_load",
+                    "-lm", "-lpthread", "-ldl"], check=True)
     return runner
 
 
@@ -398,6 +404,24 @@ def add_up(logs):
                 # machine-readable suffix consumed by the totals below.
                 notes.append(line if "random input" in line else f"{line} [{case}]")
     return totals, notes, unmarked
+
+
+def verify_game(case, control, checked):
+    """Ensure the comparison actually played the same game as the uninstrumented calls."""
+    def results(log):
+        try:
+            summary = check_startup.summarize(case, *check_startup.CASES[case], 0, log)
+        except ValueError as exc:
+            raise RuntimeError(f"{case}: {exc}") from exc
+        match = re.search(r"^port check game: (\d+) ([0-9a-f]{16})$", log, re.MULTILINE)
+        if not match:
+            raise RuntimeError(f"{case}: missing final game state")
+        return {**summary, "steps": int(match[1]), "state": match[2]}
+
+    expected, actual = results(control), results(checked)
+    errors = [f"{key} {value} instead of {expected[key]}" for key, value in actual.items() if expected[key] != value]
+    if errors:
+        raise RuntimeError(f"{case}: checking changed the game: " + ", ".join(errors))
 
 
 def trial_counts(logs, probe, moves, only=""):
@@ -467,13 +491,21 @@ def main(command, argv):
     print(f"Built {runner} in {time.time() - started:.0f} s", flush=True)
 
     cases = [c for c in args.cases.split(",") if c]
-    settings = {"PORT_CHECK": "check", "PORT_CHECK_ONLY": args.only}
+    # Same executable, disc, controller script and libraries. Run the control
+    # without replacements or synthetic trials. A cycle limit alone does not
+    # tell us whether the game made progress or was stuck waiting for events.
+    controls = run_cases(runner, args.boot, args.tracks, cases, {"PORT_CHECK_VERIFY": "1"}, args.jobs)
+    settings = {"PORT_CHECK": "check", "PORT_CHECK_ONLY": args.only, "PORT_CHECK_VERIFY": "1"}
     logs = run_cases(runner, args.boot, args.tracks, cases[:1], {**settings, "PORT_CHECK_RANDOM": str(args.random)}, args.jobs) \
         if args.random else {}
     random_notes = [line for line in add_up(logs)[1] if "random input" in line]
     notes = [line for line in add_up(logs)[1] if "random input" not in line]
     played = run_cases(runner, args.boot, args.tracks, cases,
                        {**settings, "PORT_CHECK_PROBE": str(args.probe), "PORT_CHECK_MOVES": str(args.moves)}, args.jobs)
+    for runs in (logs, played):
+        for case, log in runs.items():
+            verify_game(case, controls[case], log)
+    print(f"Control runs matched on inputs, rendering, scheduler steps and final state ({len(played)} total).", flush=True)
     attempted, compared, started_moves, completed = trial_counts(played, args.probe, args.moves, args.only)
     if args.probe or args.moves:
         print(f"Object trials compared {compared:,} of {attempted:,} attempts. "

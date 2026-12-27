@@ -70,7 +70,15 @@ static bool select_path(const char *path) {
     return true;
 }
 
-/* Options can be edited by hand. Reopening setup changes only the four
+static bool option_path(const char *arg, const char *path) {
+    size_t n = strcspn(arg, " \t\r\n");
+    if (n != strlen(path) || memcmp(arg, path, n)) return false;
+    arg += n;
+    arg += strspn(arg, " \t");
+    return !*arg || *arg == '\r' || *arg == '\n';
+}
+
+/* Options can be edited by hand. Reopening setup changes only the
  * settings that it shows. Leave other lines, including custom paths, alone. */
 static int display_option(const char *line, bool read) {
     line += strspn(line, " \t");
@@ -85,6 +93,20 @@ static int display_option(const char *line, bool read) {
         if (read && (n == 0 || n == 2 || n == 4 || n == 8)) st.msaa = n;
     } else if (len == 6 && !strncmp(line, "--wide", len)) {
         if (read) st.wide = 1;
+    } else if (len == 9 && !strncmp(line, "--refined", len)) {
+        if (read) st.refined = 1;
+    } else if (len == 18 && !strncmp(line, "--original-picture", len)) {
+        if (read) st.refined = 0;
+    } else if (len == 10 && !strncmp(line, "--textures", len) && option_path(arg, MKG_HD_ART)) {
+        if (read) st.hd_art = true;
+    } else if (len == 12 && !strncmp(line, "--sound-pack", len) && option_path(arg, MKG_HD_SOUND)) {
+        if (read) st.hd_sound = SOUND_DISC;
+    } else if (len == 10 && !strncmp(line, "--hd-sound", len)) {
+        if (read) st.hd_sound = SOUND_AUTO;
+    } else if (len == 14 && !strncmp(line, "--filter-sound", len)) {
+        if (read) st.hd_sound = SOUND_FILTER;
+    } else if (len == 16 && !strncmp(line, "--original-sound", len)) {
+        if (read) st.hd_sound = SOUND_OFF;
     } else if (len == 9 && !strncmp(line, "--classic", len)) {
         if (read) st.enhanced = 0;
     } else if (len == 10 && !strncmp(line, "--enhanced", len)) {
@@ -97,6 +119,67 @@ static char *game_text(const char *name) {
     char path[1280];
     SDL_snprintf(path, sizeof path, "%s/%s", game_dir, name);
     return SDL_LoadFile(path, NULL);
+}
+
+/* Keep the independent local sound option available alongside the disc pack.
+ * The player validates each recording as it is actually needed. */
+static SDL_EnumerationResult SDLCALL find_sound_file(void *user, const char *dir, const char *name) {
+    if (strlen(name) != 68 || strspn(name, "0123456789abcdef") != 64 || strcmp(name + 64, ".wav"))
+        return SDL_ENUM_CONTINUE;
+    char path[1280];
+    int n = SDL_snprintf(path, sizeof path, "%s%s", dir, name);
+    SDL_PathInfo info;
+    if (n < 0 || (size_t)n >= sizeof path || !SDL_GetPathInfo(path, &info) ||
+        info.type != SDL_PATHTYPE_FILE || info.size < 46 || info.size > 2 * 1024 * 1024 ||
+        (info.size & 1u)) return SDL_ENUM_CONTINUE;
+    *(bool *)user = true;
+    return SDL_ENUM_SUCCESS;
+}
+
+static bool has_sound_pack(void) {
+    char path[1280];
+    bool found = false;
+    SDL_snprintf(path, sizeof path, "%s/sounds-hd", game_dir);
+    SDL_EnumerateDirectory(path, find_sound_file, &found);
+    return found;
+}
+
+/* A fast completeness check when opening Setup. The player also validates
+ * individual files as it loads them and falls back to the disc on errors. */
+typedef struct {
+    const char *suffix;
+    unsigned count;
+} pack_count;
+
+static SDL_EnumerationResult SDLCALL count_outputs(void *user, const char *dir, const char *name) {
+    pack_count *files = user;
+    const char *dot = strrchr(name, '.');
+    if (!dot || strcmp(dot, files->suffix)) return SDL_ENUM_CONTINUE;
+    char path[1280];
+    SDL_PathInfo info;
+    int n = SDL_snprintf(path, sizeof path, "%s%s", dir, name);
+    if (n > 0 && (size_t)n < sizeof path && SDL_GetPathInfo(path, &info) &&
+        info.type == SDL_PATHTYPE_FILE && info.size >= 46) ++files->count;
+    return SDL_ENUM_CONTINUE;
+}
+
+static bool have_disc_packs(void) {
+    char *stamp = game_text(MKG_HD_DIR "/complete.txt");
+    bool ready = stamp && !strcmp(stamp, MKG_HD_STAMP);
+    SDL_free(stamp);
+    if (!ready) return false;
+    char path[1280];
+    pack_count art = {".png", 0}, sounds = {".wav", 0};
+    SDL_snprintf(path, sizeof path, "%s/" MKG_HD_ART, game_dir);
+    if (!SDL_EnumerateDirectory(path, count_outputs, &art) || art.count != HD_IMAGE_COUNT) return false;
+    SDL_snprintf(path, sizeof path, "%s/" MKG_HD_SOUND, game_dir);
+    return SDL_EnumerateDirectory(path, count_outputs, &sounds) && sounds.count == HD_SOUND_COUNT;
+}
+
+static void enable_disc_packs(void) {
+    st.hd_art = true;
+    st.refined = 1;
+    st.hd_sound = SOUND_DISC;
 }
 
 static bool restore_setup(void) {
@@ -117,6 +200,8 @@ static bool restore_setup(void) {
     if (text) {
         st.wide = 0;
         st.msaa = 0;
+        st.refined = st.hd_sound = 0;
+        st.hd_art = false;
         const char *p = text;
         while (*p) {
             display_option(p, true);
@@ -146,7 +231,7 @@ static bool options_text(char **out) {
     const char *p = prev ? prev :
         "# OpenMKGold player settings. Command-line arguments take precedence.\n"
         "--bindings controls.txt\n--memory saves\n--states states\n";
-    size_t size = strlen(p) + 128;
+    size_t size = strlen(p) + 256;
     char *result = SDL_malloc(size);
     if (!result) { SDL_free(prev); return false; }
     size_t used = 0;
@@ -160,8 +245,12 @@ static bool options_text(char **out) {
         p += len;
         if (*p) ++p;
     }
-    SDL_snprintf(result + used, size - used, "--scale %d\n--msaa %d\n%s%s",
-                 st.scale, st.msaa, st.wide ? "--wide\n" : "", st.enhanced ? "" : "--classic\n");
+    SDL_snprintf(result + used, size - used, "--scale %d\n--msaa %d\n%s%s%s%s%s",
+                 st.scale, st.msaa, st.wide ? "--wide\n" : "", st.enhanced ? "" : "--classic\n",
+                 st.refined ? "--refined\n" : "",
+                 st.hd_art ? "--textures " MKG_HD_ART "\n" : "",
+                 st.hd_sound == SOUND_DISC ? "--sound-pack " MKG_HD_SOUND "\n" :
+                 st.hd_sound == SOUND_FILTER ? "--filter-sound\n" : st.hd_sound ? "--hd-sound\n" : "");
     SDL_free(prev);
     *out = result;
     return true;
@@ -228,7 +317,9 @@ static const char *prepare_recomp(const char *disc, SDL_IOStream *log) {
     SDL_snprintf(tool, sizeof tool, "%stools/recomp_gold.py", base_dir);
     const char *args[] = {py.exe, "-I", "-B", "-u", tool, disc,
                           "--setup-recomp", st.enhanced ? "enhanced" : "original", NULL};
+    SDL_SetAtomicInt(&st.compiling, 1);
     int rc = setup_run(args, log, setup_output, NULL, 0, 1950000);
+    SDL_SetAtomicInt(&st.compiling, 0);
     if (rc == 2) {
 #ifdef _WIN32
         return "FOR RECOMP USE WINDOWS FULL OR X64 MINGW GCC. NATIVE NEEDS NEITHER.";
@@ -275,13 +366,30 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only) {
 #else
     if (chmod(player->temp, 0755) != 0) goto cleanup;
 #endif
-    set_status(35, "CHECKING MORTAL KOMBAT GOLD US V1.006...");
-    const char *args[] = {player->temp, "--verify-disc", disc, NULL};
-    int rc = setup_run(args, log, setup_output, NULL, 0, 120000);
-    if (rc != 0) {
-        failure = rc == 3 ? "WRONG OR UNREADABLE DISC. USE MORTAL KOMBAT GOLD US V1.006."
-                          : "CANNOT START DISC CHECK. OPEN SETUP LOG FOR DETAILS.";
-        goto cleanup;
+    /* The native builder performs the full disc check itself. Only build
+     * on an explicit request or when restoring an enabled managed pack. */
+    bool wants_hd = check_only ? st.hd_page : st.hd_art || st.hd_sound == SOUND_DISC;
+    if (wants_hd && !have_disc_packs()) {
+        char output[1280];
+        SDL_snprintf(output, sizeof output, "%s/" MKG_HD_DIR, game_dir);
+        const char *build[] = {player->temp, "--build-hd", disc, output, NULL};
+        set_status(4, "CHECKING YOUR DISC FOR HD PACKS...");
+        int rc = setup_run(build, log, pack_progress, NULL, 0, 600000);
+        if (rc || !have_disc_packs()) {
+            failure = rc == 3 ? "HD PACKS NEED AN UNMODIFIED US V1.006 DISC."
+                    : rc == 4 ? "INCOMPLETE PACK. MOVE GAME/" MKG_HD_DIR " ASIDE AND RETRY."
+                              : "CANNOT BUILD HD PACKS. CHECK FREE SPACE AND THE SETUP LOG.";
+            goto cleanup;
+        }
+    } else {
+        set_status(35, "CHECKING MORTAL KOMBAT GOLD US V1.006...");
+        const char *args[] = {player->temp, "--verify-disc", disc, NULL};
+        int rc = setup_run(args, log, setup_output, NULL, 0, 120000);
+        if (rc != 0) {
+            failure = rc == 3 ? "WRONG OR UNREADABLE DISC. USE MORTAL KOMBAT GOLD US V1.006."
+                              : "CANNOT START DISC CHECK. OPEN SETUP LOG FOR DETAILS.";
+            goto cleanup;
+        }
     }
     if (check_only) { failure = NULL; goto cleanup; }
     if (st.recomp) {

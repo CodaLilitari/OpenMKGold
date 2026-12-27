@@ -5,7 +5,7 @@
 #include "mkg_game.h"
 
 /* Versus has its own entry for the normal model reader. */
-PORT(8c0ec620, 4000000) { spend(ROUTINE); model_read(c); }
+PORT(8c0ec620, 32000000) { spend(ROUTINE); model_read(c); }
 
 /* Like arena_read in rounds.c, but keep R0 and name each of the two
  * destinations, including the one for the foreground. */

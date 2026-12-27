@@ -42,6 +42,8 @@
 #endif
 
 #include "setup_tools.h"
+#define MKG_LAUNCHER_ONLY
+#include "../engine/hd_assets.h"
 
 /* ---- Minimal OpenGL 3.3 Core loader (no external GL link dependency) ------------------------------ */
 
@@ -243,6 +245,7 @@ static void draw_text_center(float cx, float y, int size, uint32_t rgba, const c
 /* ---- Setup State & Background Extraction/Build Worker --------------------------------------------- */
 
 static char base_dir[1024];
+enum { SOUND_OFF, SOUND_AUTO, SOUND_FILTER, SOUND_DISC };
 static char game_dir[1100];
 static char game_exe[1200];
 static char marker_file[1200];
@@ -256,6 +259,14 @@ static struct {
     int scale;      /* 1 to 3 in setup, up to 8 in a saved options file */
     int msaa;       /* 0, 2, 4, 8 */
     int wide;       /* 1 = 16:9 */
+    int refined;    /* presentation filters */
+    int hd_sound;   /* host-only sound reconstruction */
+    bool sound_pack;    /* optional private sounds-hd folder */
+    bool hd_page;
+    bool hd_ready;
+    bool hd_art;
+    SDL_AtomicInt hd_done;
+    SDL_AtomicInt compiling;
     int enhanced;   /* 1 = online menu and extra fighters */
     int recomp;     /* 0 = prebuilt C player, 1 = optional local build */
     int auto_update;
@@ -312,6 +323,18 @@ static void setup_output(const char *line) {
     SDL_LockMutex(st.mu);
     SDL_strlcpy(st.last_log, line, sizeof st.last_log);
     SDL_UnlockMutex(st.mu);
+}
+
+/* The recipe runner prints short, machine-readable milestones. Other
+ * diagnostics stay in the local log, including any absolute paths. */
+static void pack_progress(const char *line) {
+    if (strncmp(line, "HD ", 3)) return;
+    const char *message = line + 3;
+    size_t digits = strspn(message, "0123456789");
+    if (!digits || digits > 3 || message[digits] != ' ') return;
+    int pct = SDL_atoi(message);
+    if (pct > 100) return;
+    set_status(5 + pct * 9 / 10, message + digits + 1);
 }
 
 #include "setup_install.h"
@@ -505,7 +528,8 @@ static void SDLCALL on_file_picked(void *user, const char *const *files, int fil
         SDL_LockMutex(st.mu);
         st.last_log[0] = 0;
         bool ok = select_path(files[0]);
-        SDL_strlcpy(st.status, ok ? "DISC SELECTED. CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS."
+        SDL_strlcpy(st.status, ok ? (st.hd_page ? "DISC SELECTED. READY TO CHECK YOUR ORIGINAL FILES."
+                                                : "DISC SELECTED. CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS.")
                                   : "SELECT A .CHD OR .GDI DISC IMAGE WITH A SHORTER PATH.",
                     sizeof st.status);
         SDL_UnlockMutex(st.mu);
@@ -569,7 +593,7 @@ static int SDLCALL setup_worker(void *userdata) {
         setup_output(SDL_GetError());
     } else {
         SDL_IOprintf(log, "OpenMKGold %s - %s\nLocal diagnostics may include personal paths.\n",
-                     MKG_VERSION, check_only ? "Verify disc" : "One-time setup");
+                     MKG_VERSION, st.hd_page ? "HD packs" : check_only ? "Verify disc" : "One-time setup");
         failure = prepare_player(log, check_only);
         SDL_IOprintf(log, "\n%s\n", failure ? failure : "Complete.");
         if (!SDL_CloseIO(log) && !failure)
@@ -578,6 +602,10 @@ static int SDLCALL setup_worker(void *userdata) {
     if (failure) {
         set_status(0, failure);
         SDL_SetAtomicInt(&st.done_err, 1);
+    } else if (check_only && st.hd_page) {
+        set_status(100, "HD PACKS READY. CHOOSE PLAY TO SAVE YOUR SETTINGS.");
+        setup_output("CHANGE PICTURE AND HD SOUND SEPARATELY AT ANY TIME IN SETUP.");
+        SDL_SetAtomicInt(&st.hd_done, 1);
     } else if (check_only) {
         set_status(100, "US V1.006 DISC VERIFIED. READY TO PLAY.");
         setup_output("CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS.");
@@ -664,10 +692,30 @@ static bool init_paths(void) {
 
 /* Tab follows reading order. The D-pad can also move within the Play grid. */
 enum {
-    BROWSE, VERIFY, SCALE, AA, WIDE, UPDATES, LOG_BUTTON,
+    BROWSE, VERIFY, SCALE, AA, WIDE, PICTURE, HD_SOUND, UPDATES, PACKS, LOG_BUTTON,
     NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL,
-    CHECK_NOW
+    CHECK_NOW, BUILD_PACKS, BACK
 };
+
+/* Context help shares the idle footer. Verification and build messages
+ * take priority, and changing focus never changes saved settings. */
+static const char *setup_hint(int focus) {
+    if (st.hd_page) return "ALLOW 210 MB OF FREE SPACE. YOUR DISC STAYS UNCHANGED. NO DOWNLOADS.";
+    switch (focus) {
+    case PACKS: return "BUILD 2X TEXTURES AND 48 KHZ SOUND OFFLINE FROM YOUR OWN DISC.";
+    case UPDATES: return "CHECK ONCE A DAY. YOU DECIDE WHETHER TO INSTALL AN UPDATE.";
+    case AA: return "TRY 4X MSAA FOR SMOOTHER EDGES. LOWER IT IF PLAY SLOWS DOWN.";
+    case WIDE: return "16:9 WIDENS THE ARENA AND KEEPS THE SHAPE OF THE HUD.";
+    case PICTURE: return st.hd_ready ? "HD PACK ADDS 2X TEXTURES TO REFINED GRAPHICS AND MOVIES."
+                                   : "REFINED SMOOTHS TEXT, EFFECTS AND MOVIES. SEE HD PACKS FOR TEXTURES.";
+    case HD_SOUND:
+        if (st.hd_sound == SOUND_DISC) return "DISC PACK USES YOUR EXTRACTED RECORDINGS. ALL AUDIO PLAYS AT 48 KHZ.";
+        if (st.sound_pack) return "LOCAL PACK USES YOUR FILES. FILTER ONLY SKIPS THEM. BOTH PLAY AT 48 KHZ.";
+        if (st.hd_ready) return "DISC PACK USES LOCAL FILES. FILTER ONLY PROCESSES SOUND AT PLAY TIME.";
+        return "ENABLE 48 KHZ STEREO FOR VOICES, EFFECTS, MUSIC AND MOVIES.";
+    default: return "NATIVE IS READY TO PLAY  /  RECOMP BUILDS FROM YOUR DISC ON FIRST USE";
+    }
+}
 
 static int selected_button(void) {
     return (st.enhanced ? NATIVE_ENHANCED : NATIVE_CLASSIC) + !!st.recomp;
@@ -687,6 +735,60 @@ static void play_selection(void) {
     start_setup(false);
 }
 
+static void packs_page(bool show) {
+    st.hd_page = show;
+    st.focus = show ? (*st.disc_path ? BUILD_PACKS : BROWSE) : PACKS;
+    SDL_SetAtomicInt(&st.done_err, 0);
+    st.last_log[0] = 0;
+    if (show) {
+        set_status(0, st.hd_ready ? "HD PACKS INSTALLED. USE BOTH OR SET THEM INDIVIDUALLY IN SETUP."
+                       : *st.disc_path ? "YOUR ORIGINAL DISC WILL BE CHECKED BEFORE EXTRACTION."
+                                       : "SELECT YOUR US V1.006 DISC TO BUILD BOTH PACKS.");
+    } else {
+        set_status(0, *st.disc_path ? "CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS."
+                                    : "SELECT YOUR US V1.006 DISC TO BEGIN.");
+    }
+}
+
+static bool leave_page(void) {
+    if (!st.hd_page) return false;
+    packs_page(false);
+    return true;
+}
+
+/* Enable both on a successful explicit build. The player and settings
+ * are committed only when the player chooses a Play button. */
+static void finish_packs(void) {
+    st.hd_ready = true;
+    enable_disc_packs();
+    st.hd_page = false;
+    st.focus = selected_button();
+}
+
+/* If the installed files went missing, present usable choices. Do not
+ * rewrite settings or silently select a different local recording pack. */
+static bool missing_packs(void) {
+    if (st.hd_ready || (!st.hd_art && st.hd_sound != SOUND_DISC)) return false;
+    st.hd_art = false;
+    if (st.hd_sound == SOUND_DISC) st.hd_sound = st.sound_pack ? SOUND_FILTER : SOUND_AUTO;
+    return true;
+}
+
+static void change_sound(int direction) {
+    int choices[4] = {SOUND_OFF};
+    int n = 1;
+    if (st.hd_ready) choices[n++] = SOUND_DISC;
+    if (st.sound_pack || !st.hd_ready) choices[n++] = SOUND_AUTO;
+    if (st.hd_ready || st.sound_pack) choices[n++] = SOUND_FILTER;
+    for (int i = 0; i < n; ++i) {
+        if (st.hd_sound == choices[i]) {
+            st.hd_sound = choices[(i + n + direction) % n];
+            return;
+        }
+    }
+    st.hd_sound = SOUND_OFF;
+}
+
 static void activate(SDL_Window *win, int direction) {
     static const SDL_DialogFileFilter disc_filter[] = {{"Dreamcast disc image (.chd, .gdi)", "chd;gdi"}};
     switch (st.focus) {
@@ -703,6 +805,17 @@ static void activate(SDL_Window *win, int direction) {
         break;
     }
     case WIDE: st.wide = !st.wide; break;
+    case PICTURE: {
+        int n = st.hd_ready ? 3 : 2;
+        int next = ((st.hd_art ? 2 : st.refined) + direction + n) % n;
+        st.refined = next != 0;
+        st.hd_art = next == 2;
+        break;
+    }
+    case HD_SOUND: change_sound(direction); break;
+    case PACKS: packs_page(true); break;
+    case BUILD_PACKS: start_setup(true); break;
+    case BACK: packs_page(false); break;
     case UPDATES: toggle_updates(win); break;
     case LOG_BUTTON: open_setup_log(); break;
     case NATIVE_ENHANCED: case NATIVE_CLASSIC:
@@ -717,9 +830,13 @@ static void activate(SDL_Window *win, int direction) {
 }
 
 static void move_focus(int direction) {
-    static const int order[] = {LOG_BUTTON, BROWSE, VERIFY, CHECK_NOW, SCALE, AA, WIDE, UPDATES,
-                                NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL};
-    const int count = (int)SDL_arraysize(order);
+    static const int primary[] = {
+        LOG_BUTTON, BROWSE, VERIFY, CHECK_NOW, SCALE, AA, WIDE, PICTURE, HD_SOUND, UPDATES, PACKS,
+        NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL
+    };
+    static const int packs[] = {LOG_BUTTON, BROWSE, BACK, BUILD_PACKS};
+    const int *order = st.hd_page ? packs : primary;
+    const int count = st.hd_page ? (int)SDL_arraysize(packs) : (int)SDL_arraysize(primary);
     for (int i = 0; i < count; ++i) {
         if (order[i] != st.focus) continue;
         int next = (i + count + direction) % count;
@@ -732,8 +849,10 @@ static void move_focus(int direction) {
 static void vertical(int direction) {
     if (is_play(st.focus)) {
         int next = st.focus + direction * 2;
-        st.focus = is_play(next) ? next : (direction < 0 ? UPDATES : LOG_BUTTON);
+        st.focus = is_play(next) ? next : (direction > 0 ? LOG_BUTTON :
+                   st.focus == RECOMP_ENHANCED ? PACKS : UPDATES);
     } else if (st.focus == UPDATES && direction > 0) st.focus = NATIVE_ENHANCED;
+    else if (st.focus == PACKS && direction > 0) st.focus = RECOMP_ENHANCED;
     else move_focus(direction);
 }
 
@@ -744,9 +863,77 @@ static void horizontal(SDL_Window *win, int direction) {
     else move_focus(direction);
 }
 
+static void draw_choice(int id, float x, float y, float w, const char *label, const char *value) {
+    bool focus = st.focus == id;
+    float split = w > 500 ? 364.0f : 198.0f;
+    draw_rect(x, y, w, 36.0f, focus ? 0x3A1218FFu : 0x19121DFFu);
+    draw_frame(x, y, w, 36.0f, focus ? 2.0f : 1.0f, focus ? 0xFF2828FFu : 0x564042FFu);
+    text_run(x + 18, y + 11, split - 24, false, FONT_LABEL, 0xFFDA87FFu, label);
+    text_run(x + (w + split) * 0.5f, y + 11, w - split - 20, true, FONT_LABEL,
+             focus ? 0xFFFFFFFFu : 0xEEEAE6FFu, value);
+}
+
+static void draw_packs(void) {
+    draw_btn(64, 176, 410, 44, "BROWSE DISC IMAGE", st.focus == BROWSE, 0);
+    draw_btn(486, 176, 410, 44, "BACK TO SETUP", st.focus == BACK, 0);
+    draw_rect(64, 236, 832, 172, 0x1A101AFFu);
+    draw_frame(64, 236, 832, 172, 1.5f, 0x805534FFu);
+    draw_rect(87, 261, 130, 1, 0xB88A46FFu);
+    draw_rect(743, 261, 130, 1, 0xB88A46FFu);
+    draw_text_center(480, 254, FONT_LABEL, 0xFFDB76FFu,
+                     st.hd_ready ? "HD PACKS INSTALLED" : "FROM YOUR ORIGINAL DISC");
+    static const char *const heading[] = {"2X TEXTURES", "48 KHZ SOUND", "MOVIES"};
+    static const char *const description[] = {
+        "164 SHEETS FOR FIGHTERS, ARENAS AND MENUS",
+        "812 RECORDINGS FOR VOICES AND EFFECTS",
+        "SCALED DURING PLAY WITH REFINED PICTURE"
+    };
+    for (int i = 0; i < 3; i++) {
+        float y = 293 + 40.0f * i;
+        if (i) draw_rect(88, y - 14, 784, 1, 0x432B2CFFu);
+        text_run(94, y, 209, false, FONT_LABEL, 0xFFDA87FFu, heading[i]);
+        text_run(322, y + 1, 550, false, FONT_SMALL, 0xF5EEE3FFu, description[i]);
+    }
+}
+
+static void draw_options(void) {
+    if (st.configured) {
+        draw_btn(64, 176, 296, 44, "BROWSE DISC IMAGE", st.focus == BROWSE, 0);
+        draw_btn(372, 176, 208, 44, "VERIFY DISC", st.focus == VERIFY, 0);
+        draw_btn(592, 176, 304, 44, "CHECK FOR UPDATES", st.focus == CHECK_NOW, 0);
+    } else {
+        draw_btn(64, 176, 410, 44, "BROWSE DISC IMAGE", st.focus == BROWSE, 0);
+        draw_btn(486, 176, 410, 44, "VERIFY DISC", st.focus == VERIFY, 0);
+    }
+
+    /* Setup Options */
+    char opt_val[96];
+    snprintf(opt_val, sizeof opt_val, "< %dX (%dX%d) >", st.scale,
+             (st.wide ? 854 : 640) * st.scale, 480 * st.scale);
+    const char *msaa_lbl = st.msaa == 0 ? "< OFF >" : st.msaa == 2 ? "< 2X MSAA >"
+                         : st.msaa == 4 ? "< 4X MSAA >" : "< 8X MSAA >";
+    draw_choice(SCALE, 64, 232, 832, "RESOLUTION SCALE", opt_val);
+    draw_choice(AA, 64, 273, 410, "ANTI-ALIASING", msaa_lbl);
+    draw_choice(WIDE, 486, 273, 410, "SCREEN", st.wide ? "< 16:9 WIDE >" : "< 4:3 CLASSIC >");
+    draw_choice(PICTURE, 64, 314, 410, "PICTURE",
+                st.hd_art ? "< HD PACK >" : st.refined ? "< REFINED >" : "< ORIGINAL >");
+    draw_choice(HD_SOUND, 486, 314, 410, "HD SOUND",
+                !st.hd_sound ? "< OFF >" : st.hd_sound == SOUND_DISC ? "< DISC PACK >" :
+                st.hd_sound == SOUND_FILTER ? "< FILTER ONLY >" :
+                st.sound_pack ? "< LOCAL PACK >" : "< ON (48 KHZ) >");
+    draw_choice(UPDATES, 64, 355, 410, "UPDATES", st.auto_update ? "< ON (ASK) >" : "< OFF >");
+    draw_btn(486, 355, 410, 36, st.hd_ready ? "HD PACKS  /  READY" : "BUILD HD PACKS",
+             st.focus == PACKS, 0);
+}
+
 static int hit_test(float x, float y) {
     if (x < 64 || x > 896) return -1;
     if (y >= 120 && y < 164 && x >= 700) return LOG_BUTTON;
+    if (st.hd_page) {
+        if (y >= 176 && y < 220) return x < 474 ? BROWSE : x >= 486 ? BACK : -1;
+        if (y >= 429 && y < 483 && x >= 180 && x < 780) return BUILD_PACKS;
+        return -1;
+    }
     if (y >= 176 && y < 220) {
         if (st.configured) {
             if (x < 360) return BROWSE;
@@ -757,7 +944,11 @@ static int hit_test(float x, float y) {
             if (x >= 486) return VERIFY;
         }
     } else if (y >= 232 && y < 396 && (int)(y - 232) % 41 < 36) {
-        return SCALE + (int)(y - 232) / 41;
+        int row = (int)(y - 232) / 41;
+        if (row == 0) return SCALE;
+        if (row == 3) return x < 474 ? UPDATES : x >= 486 ? PACKS : -1;
+        int id = row == 1 ? AA : PICTURE;
+        return x < 474 ? id : x >= 486 ? id + 1 : -1;
     } else if (y >= 404 && y < 502 && (int)(y - 404) % 52 < 46) {
         int row = y < 456 ? NATIVE_ENHANCED : NATIVE_CLASSIC;
         if (x < 474) return row;
@@ -769,14 +960,26 @@ static int hit_test(float x, float y) {
 int main(int argc, char **argv) {
     /* For migration and scripted setup. The same worker handles the GUI. */
     if (argc > 1 && !strcmp(argv[1], "--configure")) {
-        if (argc == 4) {
-            if (!strcmp(argv[3], "--classic")) st.enhanced = 0;
-            else if (!strcmp(argv[3], "--recomp-enhanced")) st.recomp = 1;
-            else if (!strcmp(argv[3], "--recomp-original")) { st.recomp = 1; st.enhanced = 0; }
-            else return 2;
-        } else if (argc != 3) return 2;
+        if (argc < 3 || argc > 5) return 2;
         SDL_SetMainReady();
-        if (!SDL_Init(0) || !init_paths() || !select_path(argv[2])) return 2;
+        if (!SDL_Init(0) || !init_paths()) return 2;
+        restore_setup();
+        if (!select_path(argv[2])) return 2;
+        bool mode_set = false, packs = false;
+        select_mode(NATIVE_ENHANCED);
+        for (int i = 3; i < argc; i++) {
+            if (!packs && !strcmp(argv[i], "--hd-packs")) {
+                packs = true;
+                enable_disc_packs();
+            } else {
+                if (mode_set) return 2;
+                if (!strcmp(argv[i], "--classic")) select_mode(NATIVE_CLASSIC);
+                else if (!strcmp(argv[i], "--recomp-enhanced")) select_mode(RECOMP_ENHANCED);
+                else if (!strcmp(argv[i], "--recomp-original")) select_mode(RECOMP_ORIGINAL);
+                else return 2;
+                mode_set = true;
+            }
+        }
         st.mu = SDL_CreateMutex();
         if (!st.mu) return 2;
         int rc = setup_worker(NULL);
@@ -795,7 +998,9 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--setup") == 0) force_setup = 1;
         else if (strcmp(argv[i], "--check-updates") == 0) manual_check = 1;
-        else if (strcmp(argv[i], "--setup-shot") == 0 && i + 1 < argc) {
+        else if ((!strcmp(argv[i], "--setup-shot") || !strcmp(argv[i], "--setup-hd-shot")) &&
+                 i + 1 < argc) {
+            st.hd_page = !strcmp(argv[i], "--setup-hd-shot");
             force_setup = 1;
             screenshot_only = 1;
             shot_path = argv[++i];
@@ -825,6 +1030,8 @@ int main(int argc, char **argv) {
         launch_game_and_exit(argc, argv, 1);
     }
 
+    st.sound_pack = has_sound_pack();
+    st.hd_ready = have_disc_packs();
     st.mu = SDL_CreateMutex();
     if (!st.mu) { SDL_Quit(); return 1; }
     if (ready) st.focus = selected_button();
@@ -833,6 +1040,9 @@ int main(int argc, char **argv) {
                                     : "SELECT YOUR US V1.006 DISC TO BEGIN.",
                 sizeof st.status);
 
+    if (missing_packs() && ready)
+        set_status(0, "HD PACKS INCOMPLETE. CHOOSE BUILD HD PACKS OR PLAY WITHOUT THEM.");
+    if (st.hd_page) packs_page(true);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
@@ -863,7 +1073,10 @@ int main(int argc, char **argv) {
     unsigned frames = 0;
     while (running) {
         SDL_Event e;
-        if (SDL_CompareAndSwapAtomicInt(&st.selected, 1, 0)) st.focus = selected_button();
+        if (!SDL_GetAtomicInt(&st.busy) && SDL_CompareAndSwapAtomicInt(&st.hd_done, 1, 0))
+            finish_packs();
+        if (SDL_CompareAndSwapAtomicInt(&st.selected, 1, 0))
+            st.focus = st.hd_page ? BUILD_PACKS : selected_button();
         while (running && SDL_PollEvent(&e)) {
             if (screenshot_only) continue;
             if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) pad = SDL_OpenGamepad(e.gdevice.which);
@@ -872,7 +1085,7 @@ int main(int argc, char **argv) {
                 pad = NULL;
             }
             if (SDL_GetAtomicInt(&st.busy) || SDL_GetAtomicInt(&st.dialog) ||
-                SDL_GetAtomicInt(&st.done_ok)) continue;
+                SDL_GetAtomicInt(&st.hd_done) || SDL_GetAtomicInt(&st.done_ok)) continue;
             if (e.type == SDL_EVENT_QUIT) { running = 0; break; }
             if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) {
                 const char *files[] = {e.drop.data, NULL};
@@ -886,12 +1099,15 @@ int main(int argc, char **argv) {
                     horizontal(win, e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT ? -1 : 1);
                     break;
                 case SDL_GAMEPAD_BUTTON_SOUTH: activate(win, 1); break;
-                case SDL_GAMEPAD_BUTTON_START: play_selection(); break;
-                case SDL_GAMEPAD_BUTTON_EAST: running = 0; break;
+                case SDL_GAMEPAD_BUTTON_START:
+                    if (st.hd_page) start_setup(true);
+                    else play_selection();
+                    break;
+                case SDL_GAMEPAD_BUTTON_EAST: running = leave_page(); break;
                 }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
                 SDL_Scancode sc = e.key.scancode;
-                if (sc == SDL_SCANCODE_ESCAPE) { running = 0; break; }
+                if (sc == SDL_SCANCODE_ESCAPE) { running = leave_page(); break; }
                 if (sc == SDL_SCANCODE_UP || sc == SDL_SCANCODE_DOWN)
                     vertical(sc == SDL_SCANCODE_UP ? -1 : 1);
                 else if (sc == SDL_SCANCODE_TAB) move_focus((e.key.mod & SDL_KMOD_SHIFT) ? -1 : 1);
@@ -928,7 +1144,9 @@ int main(int argc, char **argv) {
         /* Top Banner */
         draw_rect(27.0f, 25.0f, 906.0f, 78.0f, 0x26080CFFu);
         draw_text_center(480.0f, 36.0f, FONT_TITLE, 0xFFDB76FFu, "MORTAL KOMBAT GOLD");
-        draw_text_center(480.0f, 77.0f, FONT_SMALL, 0xF0E6D2FFu, "OPENMKGOLD " MKG_VERSION "  /  ONE-TIME DISC SETUP");
+        draw_text_center(480.0f, 77.0f, FONT_SMALL, 0xF0E6D2FFu,
+                         st.hd_page ? "OPENMKGOLD " MKG_VERSION "  /  OPTIONAL HD PACKS"
+                                    : "OPENMKGOLD " MKG_VERSION "  /  ONE-TIME DISC SETUP");
 
         /* Selected Disc Box */
         draw_rect(64.0f, 120.0f, 624.0f, 44.0f, 0x1A121EFFu);
@@ -949,37 +1167,8 @@ int main(int argc, char **argv) {
         }
 
         draw_btn(700, 120, 196, 44, "SETUP LOG", st.focus == LOG_BUTTON, 0);
-        if (st.configured) {
-            draw_btn(64, 176, 296, 44, "BROWSE DISC IMAGE", st.focus == 0, 0);
-            draw_btn(372, 176, 208, 44, "VERIFY DISC", st.focus == 1, 0);
-            draw_btn(592, 176, 304, 44, "CHECK FOR UPDATES", st.focus == CHECK_NOW, 0);
-        } else {
-            draw_btn(64, 176, 410, 44, "BROWSE DISC IMAGE", st.focus == 0, 0);
-            draw_btn(486, 176, 410, 44, "VERIFY DISC", st.focus == 1, 0);
-        }
-
-        /* Setup Options */
-        char opt_val[96];
-        snprintf(opt_val, sizeof opt_val, "< %dX (%dX%d) >", st.scale,
-                 (st.wide ? 854 : 640) * st.scale, 480 * st.scale);
-        const char *msaa_lbl = st.msaa == 0 ? "< OFF >" : st.msaa == 2 ? "< 2X MSAA >"
-                             : st.msaa == 4 ? "< 4X MSAA (RECOMMENDED) >" : "< 8X MSAA >";
-        const char *opt_labels[4] = {
-            "RESOLUTION SCALE", "ANTI-ALIASING", "16:9 WIDESCREEN", "AUTO UPDATE CHECKS"
-        };
-        const char *opt_vals[4] = {
-            opt_val, msaa_lbl,
-            st.wide ? "< ON (UNSTRETCHED 2D HUD) >" : "< OFF (CLASSIC 4:3) >",
-            st.auto_update ? "< ON (ASK BEFORE INSTALLING) >" : "< OFF >"
-        };
-        for (int i = 0; i < 4; i++) {
-            float ry = 232.0f + (float)i * 41.0f;
-            int foc = (st.focus == i + 2);
-            draw_rect(64.0f, ry, 832.0f, 36.0f, foc ? 0x3A1218FFu : 0x19121DFFu);
-            draw_frame(64.0f, ry, 832.0f, 36.0f, foc ? 2.0f : 1.0f, foc ? 0xFF2828FFu : 0x564042FFu);
-            text_run(82, ry + 11, 348, false, FONT_LABEL, 0xFFDA87FFu, opt_labels[i]);
-            text_run(656, ry + 11, 428, true, FONT_LABEL, foc ? 0xFFFFFFFFu : 0xEEEAE6FFu, opt_vals[i]);
-        }
+        if (st.hd_page) draw_packs();
+        else draw_options();
 
         /* Primary Action Button or Progress Bar */
         if (SDL_GetAtomicInt(&st.busy)) {
@@ -987,7 +1176,7 @@ int main(int argc, char **argv) {
             draw_rect(180.0f, 433.0f, 600.0f, 36.0f, 0x1A1018FFu);
             draw_frame(180.0f, 433.0f, 600.0f, 36.0f, 2.0f, 0xFFD24CFFu);
             char pb[64];
-            if (st.recomp && pct == 50) {
+            if (SDL_GetAtomicInt(&st.compiling)) {
                 /* Local compilation has no reliable percentage. Keep a visible
                  * heartbeat while the compiler is working on a large file. */
                 Uint64 ms = SDL_GetTicks() - st.setup_started;
@@ -998,9 +1187,12 @@ int main(int argc, char **argv) {
                          (unsigned)(ms / 60000), (unsigned)(ms / 1000 % 60));
             } else {
                 draw_rect(184.0f, 437.0f, 592.0f * ((float)pct / 100.0f), 28.0f, 0xB81E1EFFu);
-                snprintf(pb, sizeof pb, "SETTING UP OPENMKGOLD... %d%%", pct);
+                snprintf(pb, sizeof pb, "%s  %d%%", st.hd_page ? "PREPARING HD PACKS" : "SETTING UP OPENMKGOLD", pct);
             }
             draw_text_center(480.0f, 444.0f, FONT_LABEL, 0xFFF4D0FFu, pb);
+        } else if (st.hd_page) {
+            draw_btn(180, 429, 600, 54, st.hd_ready ? "USE BOTH HD PACKS" : "EXTRACT AND BUILD HD PACKS",
+                     st.focus == BUILD_PACKS, 1);
         } else {
             static const char *const play_labels[] = {
                 "PLAY NATIVE ENHANCED PORT", "PLAY ENHANCED RECOMP",
@@ -1027,8 +1219,7 @@ int main(int argc, char **argv) {
             if (strlen(log_copy) > 84) log_copy[84] = 0;
             draw_text_center(480.0f, 548.0f, FONT_FINE, 0xB0A6A0FFu, log_copy);
         } else {
-            draw_text_center(480.0f, 548.0f, FONT_FINE, 0xC8BDAAFFu,
-                             "NATIVE IS READY TO PLAY  /  RECOMP BUILDS FROM YOUR DISC ON FIRST USE");
+            draw_text_center(480.0f, 548.0f, FONT_FINE, 0xC8BDAAFFu, setup_hint(st.focus));
         }
 
         frames++;

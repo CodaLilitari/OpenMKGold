@@ -66,6 +66,12 @@ The shortcut works on all 25 online portraits. Both players keep their chosen fi
 | --- | --- |
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
 
+### Native connection check, 27 December 2026
+
+Your picture and sound preferences can differ from your opponent's. The Windows x64 host ran Native Enhanced with [HD Pack picture and Disc Pack sound](hd-packs.md). The Linux x64 guest ran Native Enhanced with original picture and sound. They used the same native revision `231d5495e2b6545f` and the [two-player inputs](../tools/check_native_play.py) with input delay 1 and rollback 8. The host used 33 replacement textures and 34 local recordings during the run. No replacement failed to load.
+
+The players agreed on all 6,000 confirmed ticks. Both reported zero unmarked writes. The SHA-256 of the confirmed lines joined by LF was `e460ff2fb19db78a0c4b33bef299509816dee77e356116040f20035f4ca83a35`. The same-platform Windows and Linux tests returned this hash for direct and relay play too. The cross-platform test connected local endpoints through a pipe between Windows and WSL. It does not measure latency over the internet.
+
 ### Native connection check, 26 December 2026
 
 A Windows x64 host and Linux x64 guest ran the same Native Enhanced revision (`e5f3d4756de9f299`). Both used the [two-player test inputs](../tools/check_native_play.py), input delay 1 and rollback 8. Both desktop players rendered the match. Local loopback endpoints exchanged packets through a pipe between Windows and WSL on one machine.

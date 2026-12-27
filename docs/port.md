@@ -178,7 +178,7 @@ The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of
 - **Random numbers** for routines that only take numbers.
 - **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them, or with plausible ones. Each trial is then repeated with other values in some of the words that the original read: what another object has there, nothing, a bit more or less, or a number from the routine's own code. What leads to code that no comparison has reached stays, and the next change comes on top. So a routine finds its own way to its rare branches.
 - **Simulated moves** (`--moves 90`). In a fight, one of the two begins a move, now and then with a weapon in his hand. Then 90 frames of the game's logic run with random buttons. All states, all reactions and all routines that begin a script take their turn. The libraries hear nothing of it.
-- **Whole fatalities** (`--fatalities all`). Each of the 20 fighters on the original grid wins a match. From the same starting state, [the driver](../tools/port/finish.py) runs each finisher four ways. It uses the original routines, the port with exact timing, the port at normal play timing and the checker that compares individual calls. It reports the number of different words and the logic tick offset at the original stop frame. The checker itself must leave memory unchanged. Exact mode must keep the same tick count. Normal play timing allows a one-tick offset in either direction. The driver resumes each player to the same subsequent call to `GAME_TICK` (`8C088AE0`) and fails on any remaining difference in live memory.
+- **Whole fatalities** (`--fatalities all`). Each of the 20 fighters on the original grid wins a match. From the same starting state, [the driver](../tools/port/finish.py) runs each finisher four ways. It uses the original routines, the port with exact timing, the port at normal play timing and the checker that compares individual calls. It compares the hardware `vblank-in` deadlines in the [snapshots](../katana-recomp/runtime/src/kr_dev.c) before counting different words and the logic tick offset. If the port and original land one refresh apart, it advances the earlier save by one safe point and reports the initial tick offset. Unequal deadlines after that fail the check. The individual-call checker must match the original without this adjustment. The checker itself must leave memory unchanged. Exact mode must keep the same tick count. Normal play timing allows a one-tick offset in either direction. The driver resumes each player to the same subsequent call to `GAME_TICK` (`8C088AE0`) and fails on any remaining difference in live memory.
 
 At a fixed video frame the interrupt can land partway through a draw. [The comparison](../tools/port/finish.py) still reports that sample. The logic-tick comparison excludes the existing arcade scratch registers and discarded stack space, then reports two categories separately.
 
@@ -193,6 +193,108 @@ At the end, `check` reports how much of the original code ran in a comparison an
 **Menu work after v1.1.8.** Red’s [selection draft](https://github.com/CodaLilitari/OpenMKGold/commit/ed7c5a4929f86b56e8aaf3ec221d497b24e0d283) initially gave 2,402 differences and 2,910 timing mismatches. The review removed the overlapping restore sequence at `0x8C154328` and corrected the rightward step, the resumed blink and the order of word-offset calculations on mirrored memory. All 74 retained routines then matched in 537,966 calls. The next comparison covered 28 new routines and the existing menu cleanup routine in 371,178 calls. Both checks reported zero state, timing or unmarked-write differences.
 
 During synthetic trials, leaving a signal handler by a nonlocal jump could reset the host’s floating-point rounding mode. [The checker](../tools/port/check.c) now saves it with the guest context and restores it after each trial.
+
+### 27 December 2026 · A control run for every scenario
+
+[The checker](../tools/port/check.py) first plays each script with comparison
+and trials disabled. It repeats the script with them enabled and checks the
+controller samples, cycle limit, menu visits, graphics counters, scheduler
+steps and final game-state hash. A difference fails the run even if the
+individual calls that returned all matched.
+
+This caught an early exit from gameplay in the combat script. Both runs
+reached 7,200 vertical blanks, but a trial consumed a pending event and
+the checker ran only 3,300 of the control's 5,600 scheduler steps. A trial
+now stops before delivering an event. Display initialization runs once.
+The comparison replays its results on the RAM copy. Store-queue transfers
+to RAM still build the sprite headers there. Only the live pass submits
+graphics to the device. The final hash uses the real saved interrupt
+address if the cycle limit lands inside a comparison.
+
+A synthetic formatter call exposed another difference. At `0x8C061C20`
+Gold multiplies by `0.1f` and truncates the single-precision result to
+obtain the next quotient. For large arguments this can leave a remainder
+outside 0–9. [The formatter](../port/labels.c) preserves the resulting
+byte. [The fixture](../tests/test_port.c) checks the same input with both
+rounding modes, along with zero and a normal negative number.
+
+In the initials screen, `0x8C064A80` now calls `0x8C067F00` directly for
+each character. [Using the intermediate call](../port/attract.c) through
+`0x8C0658E0` cost 24 extra cycles per initial, 72 per three-letter entry.
+The same trials measured a disc wait of 22,598,694 cycles at `0x8C0617E0`.
+The five affected [load](../port/resources.c) and [caller](../port/fatalities.c)
+bounds now allow 32 million cycles. Both the old and new limits are at or
+above [PORT_WAITS](../port/mkg_port.h). The checker still compares the
+observed cycles exactly when both calls return.
+
+For port revision `51b9ed18`, run the following with a verified US V1.006
+image, its boot file and a work directory outside Git.
+
+```sh
+python3 -B tools/port check BOOT DISC --work ../gold-reference --cc gcc --jobs 1 --random 20000 --probe 100 --moves 90 --unseen
+```
+
+The two runs of each of the seven scripts agreed. The combat script ran
+5,600 scheduler steps in each pass, ending at `08de62ec37e39ba5`.
+The checker compared 103,832,139 calls across 4,594 of the 4,691 C routines.
+It found zero state differences, cycle differences or unmarked writes.
+174,124 calls were interrupted before comparison. It completed 232,894
+of 252,638 object trials and 1,477 of 1,557 move attempts. These are
+synthetic trials, counted separately from the seven gameplay scenarios.
+
+### Model lists and finisher timing
+
+A saved Arcade trial reached `0x8C06A280` with a part list whose link
+offset was zero. [The list walker](../port/lists.c) takes that offset
+from the list, in words. [The recursive model lookup](../port/objects.c)
+had used four, the usual location of the sibling link, and could walk the
+wrong chain. The number lookup, highest-number scan and table writer now
+read the offset and remember the next link before descending. A replay of
+the lookup at scheduler step 3,600 returned zero in AR0 and R0 in 128
+cycles in both implementations. [The test](../tests/test_port.c) uses a
+made-up tree and checks both offsets. The original tree failure was
+reproduced with synthetic inputs. We have not seen it in a regular fight.
+
+A separate check of Liu Kang’s first fatality exposed a timing difference
+in the comparison harness. [Saving](../katana-recomp/runtime/src/kr_state.c)
+waits until the outer call can resume. Two refreshes can pass before the
+next save opportunity. At save 8,596 the original and deferred runs had
+`vblank-in` deadlines of 29,026,377,951 and 29,023,044,618 cycles. Their
+game ticks were 6,364 and 6,362. Resuming the earlier save once reached
+the same deadline and tick 6,364. [The driver](../tools/port/finish.py)
+allows that single alignment and applies the same one-tick limit for
+deferred interrupts.
+
+For Tanya’s second fatality the original and exact runs reached tick 6,412
+at save 8,640. A trace of `0x8C088AE0` found identical cycle counts at all
+1,570 shared calls. The port missed one save opportunity after save 7,656.
+Advancing the original by one save matched both the next refresh deadline
+and the snapshot clock (29,169,715,829 cycles). In exact mode the driver
+requires the original tick offset to be zero **before and after** alignment
+and the clocks to match after alignment. [Tests](../tests/test_port.py)
+cover a one-cycle error, alignment in both directions, a missed deadline
+and changes to live memory. The desktop player has its own 60 Hz loop.
+
+To repeat the check for port revision `5e0e3b09`, include both finishers
+for all 20 regular fighters.
+
+```sh
+python3 -B tools/port check BOOT DISC --work ../gold-reference --cc gcc --jobs 1 --random 20000 --probe 100 --moves 90 --unseen --fatalities all
+```
+
+All seven control runs matched for inputs, rendering, scheduler steps and
+final state. In all 40 finishers the gameplay memory matched at the next
+common logic tick. Three comparisons needed one extra save point (Sonya’s
+first, Liu Kang’s first and Tanya’s second). With deferred interrupts,
+18 of the 40 saves differed by one game tick at the refresh boundary.
+
+The checker compared 447,476,104 calls across 4,616 of the 4,691 C routines
+and found no differences in state or cycles and no unmarked writes.
+Interrupts prevented comparison of a further 1,010,044 calls. The run
+covered 308,641 of 341,484 original instructions (90.4%) and took 5,784
+of 8,419 conditional jumps (68.7%). Of the synthetic trials, 236,300 of
+256,993 object attempts reached comparison and 1,469 of 1,557 simulated
+moves completed. The other attempts do not count as passes.
 
 ### 26 December 2026 · Native scheduler and trial coverage
 
@@ -267,7 +369,7 @@ The recompiled game counts virtual time and takes an interrupt between two instr
 
 With `MKG_PORT_EXACT=1` the recompiled routine receives the call whenever an interrupt is due within the cycle budget on its `PORT` line. [The startup tests](../tools/check_startup.py) use this option to compare runs at the same cycle. The runtime checks for interrupts at least every 6,350 cycles. **1,424 routines** have a budget below that threshold. The checker also compares longer calls that run without an interrupt.
 
-**In the reference player, a routine that waits for the disc stays interruptible.** The game counts frames and reads controllers in interrupts while a load is pending. Deferring them once left four fatalities 4 to 6 frames out. A budget of 4,000,000 cycles keeps the interruptible path active even with exact timing off. Of the **66 routines** marked this way, 64 can reach a long wait, including the eight game-start paths in [`menus.c`](../port/menus.c). The other two are the list walk at `0x8C06B680`, which can reach the entire drawing pass, and the sound routine at `0x8C12FD80`, where sound 0 stops 64 voices. Their C implementations still take part in call comparisons.
+**In the reference player, a routine that waits for the disc stays interruptible.** The game counts frames and reads controllers in interrupts while a load is pending. Deferring them once left four fatalities 4 to 6 frames out. A budget of **at least 4,000,000 cycles** keeps the interruptible path active even with exact timing off. The model load through `0x8C0617E0` and its four callers have a 32,000,000-cycle limit to accommodate a cold disc wait. A limit controls the overrun diagnostic. It does not add time to a call. Of the **66 routines** marked this way, 64 can reach a long wait, including the eight game-start paths in [`menus.c`](../port/menus.c). The other two are the list walk at `0x8C06B680`, which can reach the entire drawing pass, and the sound routine at `0x8C12FD80`, where sound 0 stops 64 voices. Their C implementations still take part in call comparisons.
 
 ## Online play
 

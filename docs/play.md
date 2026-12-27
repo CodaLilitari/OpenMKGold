@@ -26,15 +26,33 @@ Choose the smaller Windows ZIP for native play. For the two recomp choices, Wind
 1. Extract **all** files to a new folder you can write to. Leave the subfolders together. Keep your own disc image outside the release folder so you can reuse it for the next version.
 2. Open the launcher. Click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. If there are multiple track files, choose the `.gdi` descriptor.
 3. **Verify Disc** checks the image without installing the player or changing your preferences. Each Play button also checks the image.
-4. Pick **Resolution Scale**, **Anti-Aliasing** and **16:9 Widescreen**. The defaults are 2×, 4× MSAA and widescreen.
-5. **Auto Update Checks** starts off. You can change this at any time. The preference saves immediately. An update always requires your approval.
-6. Click **Play Native Enhanced Port** to save your choices and start immediately, or pick another mode below. Opening **OpenMKGold** again starts the last mode you successfully set up.
+4. Optionally, choose **Build HD Packs → Extract and Build HD Packs** to make [2× textures and 48 kHz sound](hd-packs.md) locally. Allow 210 MB of space. You can do this later too.
+5. Choose **Resolution Scale**, **Anti-Aliasing** and **Screen**. Defaults are 2×, 4× MSAA and 16:9 Wide. [Picture and sound](#picture-and-sound) are independent.
+6. Automatic checks under **Updates** start off. You can change this at any time. The preference saves immediately. An update always requires your approval.
+7. Click **Play Native Enhanced Port** to save your choices and start immediately, or pick another mode below. Opening **OpenMKGold** again starts the last mode you successfully set up.
 
 ![One-Time Disc Setup on first launch](screenshots/setup-gui.png)
 
 The screenshot shows the Windows native preview on a fresh launch, captured by the launcher's `--setup-shot` option at 960×600. The setup window uses your disc's filename. The full path stays in the installation.
 
-Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays. **Escape** or the right face button closes setup.
+Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays on the main page. On the HD Packs page it starts the build. **Escape** or the right face button goes back or closes Setup.
+
+### Picture and sound
+
+Open **OpenMKGold-Setup**, make your changes and use any **Play** button to save them. The same settings work in all four modes. You can leave the gameplay rules on Classic and still use either option.
+
+| Setting | What to try |
+| --- | --- |
+| **Picture → Refined** | Smooths enlarged effects, movie frames and the edges of small letters. It also keeps more detail when the game draws at a higher resolution than your window. The Prison’s steam is a good place to compare. Pick **Original** for the previous picture. |
+| **HD Sound → On (48 kHz)** | Listen to a menu voice and the first few hits of a fight. The player uses a higher-quality filter for low-rate effects and speech, softens loud peaks and sends the whole stereo mix to the audio device at 48 kHz. Music and movies keep their original recordings. Pick **Off** for the original sound. With a [local sound pack](sound.md#local-sound-packs), choose **Local Pack** or **Filter Only** instead of On. |
+| **Picture → HD Pack** | Combines Refined with the locally built [texture pack](hd-packs.md). |
+| **HD Sound → Disc Pack** | Plays all 812 locally prepared recordings and filters the stereo mix at 48 kHz. **Filter Only** skips the recordings. |
+
+Original picture and sound are the defaults. Refined and the live audio filter work without installing packs. If the picture slows down, try a lower **Resolution Scale** before changing anti-aliasing. Your opponent can use different picture and sound settings.
+
+For a private set of reconstructed effects, see [Local sound packs](sound.md#local-sound-packs). The built-in filter works on its own.
+
+Compare [Original and Refined picture](screenshots/comparison/README.md#original-vs-refined-picture) or [Original and HD Pack](screenshots/comparison/README.md#original-vs-hd-pack) at the same resolution in Native Enhanced. Look at the steam above the grate in The Prison and the edges of the menu letters.
 
 ### Choose how to play
 

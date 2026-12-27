@@ -173,7 +173,7 @@ static inline void game_error(void) {
  * play an interrupt waits those few microseconds until the C routine is done.
  *
  * Some routines wait for the disc, and the game needs its interrupts meanwhile: that is when it reads the controllers.
- * They say 4000000, more than a frame, and are left to the recompiled code in play as well. So are two that other
+ * Their bounds are at least 4000000, more than a frame, and are left to the recompiled code in play as well. So are two that other
  * recompiled code calls for much longer work than usual: the one that walks a list, and the one that plays a sound. */
 enum { PORT_WAITS = 4000000 };
 extern int mkg_port_exact;

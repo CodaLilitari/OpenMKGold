@@ -73,7 +73,7 @@ void model_read(kr_ctx *c) {
     c->r[4] = AR0;
     port_call(c, 0x8C0617E0u);
 }
-PORT(8c0ec600, 4000000) { model_read(c); }
+PORT(8c0ec600, 32000000) { model_read(c); }
 PORT(8c0ec640, 4000000) { spend(ROUTINE); model_read(c); }
 PORT(8c0ec660, 4000000) { spend(ROUTINE); model_read(c); }
 void model_read_and_tell(kr_ctx *c) {
@@ -91,7 +91,7 @@ void model_read_into(kr_ctx *c) {
     port_call(c, 0x8C0EC620u);                     /* it is read; an enhancement stands here */
     if (!LEAVE) R1 = r1;
 }
-PORT(8c132ca0, 4000000) { model_read_into(c); }
+PORT(8c132ca0, 32000000) { model_read_into(c); }
 static void models_read(kr_ctx *c, const uint32_t *models, unsigned count) {
     spend(ROUTINE);
     for (unsigned i = 0; i < count; i++) {

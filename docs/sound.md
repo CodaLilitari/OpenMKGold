@@ -1,4 +1,44 @@
-# Sound on the baseline (US V1.006)
+# Sound in OpenMKGold
+
+## HD Sound
+
+In **OpenMKGold-Setup**, select **HD Sound → On (48 kHz)** and press a **Play** button. With [HD packs installed](hd-packs.md), choose **Disc Pack** to use 812 recordings built from your own disc or **Filter Only** for real-time filtering. With a separate [local pack](#local-sound-packs), you can also choose **Local Pack**. All three choices play at 48 kHz. Choose **Off** and press **Play** to restore the original path. Try the announcer on character select, a cyborg net and the first few hits of a round at the same volume.
+
+| Source | What changes with HD Sound |
+| --- | --- |
+| Menus, announcer, fighters and effects | The built-in filter reconstructs the samples between the original ones with a windowed sinc. The game retains the pitch, start, release and loop timing. |
+| Extra cyborg cues | The filter runs on the completed lines assembled from your disc. |
+| Disc music and movies | Both stereo channels pass through the same 44.1 to 48 kHz converter. The music, movie tracks and track selection stay as recorded. |
+
+When a new bank replaces the menu sounds, the mixer keeps the last 3.6 ms of a released sound for its fade. This avoids playing a piece of the incoming bank during the transition. [The bank swap test](../katana-recomp/tests/test_hifi.c) checks the fade with and without the filter.
+
+Reconstructed voices have extra headroom until the game applies their volume. The mixer softens loud overlaps. A second guard at the final output catches peaks between samples, including in movies. Both use the same gain for left and right to preserve the stereo balance. Playback has about **1.45 ms** of extra filter delay (64 input frames), separate from the device’s buffer. Your hardware or OS can resample the stream again. A higher output rate alone cannot restore details missing from the source.
+
+To override the saved preference for a single player run, use `--hd-sound` (prefer `sounds-hd`), `--sound-pack DIR` (choose a specific folder), `--filter-sound` (built-in only) or `--original-sound`. The [native audio code](../engine/audio.c), [native player](../engine/player.c), [recomp player](../katana-recomp/runtime/play/kr_play.c), [mixer](../katana-recomp/runtime/src/kr_mixer.c) and [output filter](../katana-recomp/runtime/play/kr_hifi.c) show the two paths. The mixer clock remains 44,100 frames per second. The conversion uses the exact ratio 160/147, shared across channels and blocks. `katana-recomp/tests/test_hifi.c` exercises that ratio with synthetic signals.
+
+## Disc Pack
+
+Choose **Build HD Packs → Extract and Build HD Packs**. The standard [recipe](hd-packs.md) prepares the recordings offline using a 160-tap windowed-sinc filter. It uses no external model. The game reads the generated WAV files from `game/hd-v1/sounds` and falls back to its live filter when a recording is missing. The original disc still supplies the game data, music and movies.
+
+## Local sound packs
+
+The [optional high-frequency recipe](../tools/hd_sound/README.md) uses your verified banks and a separate local FlashSR installation. It blends an estimate of high frequencies above the original band with the original signal. This is an experiment for users with a suitable Python environment. Setup never downloads or runs the model.
+
+**Most players can skip this.** If you already have a private 48 kHz recording pack for your copy, place its individual WAV files directly in `game/sounds-hd/` beside the player and reopen Setup. In **HD Sound**, select **Local Pack** to hear the new recordings or **Filter Only** to compare them with the built-in filter. The player uses the filter for missing or unusable files. Switching HD Sound off bypasses both. No recording is sent to another player.
+
+![HD Sound set to Local Pack in One-Time Disc Setup](screenshots/setup-sound.png)
+
+This 960 × 600 picture comes from the Windows preview's `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
+
+For authors, use **mono PCM16 little-endian at 48,000 Hz**, with a 44-byte RIFF/WAVE header and no extra chunks. One filename is the 64 lowercase hex digits of the SHA-256 of the original compressed sample, followed by `.wav`. For cues built by [the speech assembler](../native/mkg_robot_speech.h), hash the finished little-endian PCM16 bytes instead. Keep the original duration rounded to the nearest output frame. The game derives playback length from the original, so padding a file changes its effective pitch. The player accepts up to 2 MiB per file. The [updater](../tools/update_gold.py) carries matching, regular files up to 256 MiB in total.
+
+To check your disc without extracting anything, run `python tools/check_sound_pack.py GAME.chd` from a source checkout or an extracted package. On Windows the package includes `python/python.exe`. Use `--list` to see the keys and exact WAV durations. To check an existing pack add `--pack PATH_TO_SOUNDS_HD` and optionally `--complete` to require all 798 distinct bank recordings and all 14 extra cues. The [inspector](../tools/check_sound_pack.py) checks structure and length, not how a recording sounds. The keys for ROBOT/0 through ROBOT/13 follow the order of the speech assembler.
+
+An inventory of the US V1.006 disc counts 25 `.KAT` banks, 1,496 entries and 798 unique compressed recordings. The 1,477 entries at 11,025 Hz, 18 at 22,050 Hz and one at 31,250 Hz are all mono Yamaha ADPCM. The additional 14 cue keys cover four arranged announcer lines and ten decoded fighting sounds. The disc music and movie streams are separate. Keep sound packs private. The project and the downloads contain no extracted audio.
+
+## Earlier reference build
+
+The following measurements describe the baseline with the original sound path. The addresses are for US V1.006, `1ST_READ.BIN` SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`.
 
 Mortal Kombat Gold uses **three distinct audio layers** during a run, all now working on the katana-recomp baseline (`katana-recomp` [`4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799)) with zero runtime warnings and verified stereo output via `KR_AUDIO`:
 

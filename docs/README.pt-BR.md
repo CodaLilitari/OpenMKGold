@@ -20,6 +20,10 @@ Na seção **Assets** da [versão mais recente](https://github.com/CodaLilitari/
 3. Ajuste as opções de vídeo e selecione **Play Native Enhanced Port** para salvar e jogar com as melhorias. **Play Native Classic Port** mantém os menus e lutadores originais. Os dois modos funcionam sem compilador.
 4. Mantenha a imagem no mesmo lugar. **OpenMKGold** inicia direto no último modo escolhido. Para trocar de modo, abra **OpenMKGold-Setup**. Em caso de erro, clique em **Setup Log**.
 
+**Pacotes HD opcionais.** Selecione o disco e escolha **Build HD Packs → Extract and Build HD Packs**. Reserve 210 MB. O programa verifica os arquivos originais e cria no seu computador 164 folhas de texturas com o dobro da resolução e 812 gravações a 48 kHz. Não precisa de internet nem de compilador. Ajuste **Picture → HD Pack** e **HD Sound → Disc Pack** separadamente. Clique em **Play** para salvar. **Refined** melhora os vídeos durante a reprodução sem criar cópias. [Guia ilustrado](hd-packs.md)
+
+Em **OpenMKGold-Setup**, **Picture → Refined** suaviza as bordas do texto e dos efeitos. **HD Sound → On (48 kHz)** melhora a reamostragem de vozes e efeitos e reproduz a mixagem estéreo a 48 kHz. As duas opções funcionam nos quatro modos sem downloads. Escolha **Original** e **Off** para voltar aos padrões. Use um dos botões **Play** para salvar. Se tiver um [pacote de áudio local](sound.md#local-sound-packs), escolha **Local Pack** para usá-lo ou **Filter Only** para ouvir apenas o filtro.
+
 **Play Enhanced Recomp** inclui as melhorias. **Play Original Recomp** mantém as regras originais. Cada modo Recomp é compilado no computador a partir do seu disco na primeira vez que você o escolhe. No Windows, use o pacote Full ou o GCC do MinGW-w64 para x64. No Linux e no macOS, você precisa do Python 3.10 ou mais recente e de um compilador C. Os modos compartilham os saves de VMU. Carregue um estado rápido com a mesma versão e o mesmo modo em que foi salvo.
 
 ![Configuração inicial do jogo nativo](screenshots/setup-gui.png)
@@ -119,6 +123,6 @@ Use **WASD** ou as setas para se mover, **J** ou **Espaço** para confirmar, **Q
 
 Os [dados da VMU](saves.md) ficam em `game/saves`. No modo offline, **F5** salva o estado e **F9** o restaura.
 
-Abra **OpenMKGold-Setup** e clique em **Check for Updates** para procurar uma atualização. **Auto Update Checks** vem desativado. Quando você ativa essa opção, o jogo verifica se há atualizações ao iniciar, no máximo uma vez por dia. **Later** adia a atualização. **Install and play** instala a nova versão em uma pasta separada e copia suas opções, controles e cartões VMU. Passe a abrir o jogo pela nova pasta.
+Abra **OpenMKGold-Setup** e clique em **Check for Updates** para procurar uma atualização. **Updates** vem desativado. Quando você ativa essa opção, o jogo verifica se há atualizações ao iniciar, no máximo uma vez por dia. **Later** adia a atualização. **Install and play** instala a nova versão em uma pasta separada e copia suas opções, controles e cartões VMU. Passe a abrir o jogo pela nova pasta.
 
 Os dois pacotes do Windows incluem Python para o atualizador. No Linux e no macOS, essa função opcional precisa do Python 3.10 ou mais recente. Faça uma cópia de `game/saves` antes de atualizar. Use os salvamentos rápidos apenas com a versão que os criou. [Guia de atualizações](updates.md).

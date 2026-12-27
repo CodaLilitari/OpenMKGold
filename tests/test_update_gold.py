@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+import wave
 import zipfile
 
 from tools import update_gold as u
@@ -220,6 +221,28 @@ class Updates(unittest.TestCase):
         self.info["assets"].insert(0, dict(self.asset, name=self.stem + "-full.zip"))
         self.assert_installs()
 
+    def test_rebuild_disc_packs_then_restore_individual_choices(self):
+        stale = self.game / "hd-v1/textures"
+        stale.mkdir(parents=True)
+        (stale / "old.png").write_bytes(b"old")
+        self.assert_installs(disc_packs=True)
+        self.assertTrue((self.dest / "game/hd-v1/complete.txt").is_file())
+        self.assertFalse((self.dest / "game/hd-v1/textures/old.png").exists())
+        self.assertEqual((stale / "old.png").read_bytes(), b"old")
+
+    def test_no_rebuild_for_disabled_or_custom_packs(self):
+        options = self.game / "options.txt"
+        for value, expected in (
+            (b"  --textures\thd-v1/textures  \r\n", True),
+            (b"--sound-pack hd-v1/sounds\n", True),
+            (b"--sound-pack hd-v1/sounds\n--original-sound\n", False),
+            (b"--textures hd-v1/textures\n--textures mine\n", False),
+            (b"# --textures hd-v1/textures\n--sound-pack sounds-hd\n", False),
+            (b"--filter-sound\n--textures hd-v1/textures-b\n", False),
+        ):
+            options.write_bytes(value)
+            self.assertEqual(u.uses_disc_packs(self.game), expected)
+
     def test_missing_disc_aborts_before_configure(self):
         self.disc.unlink()
         with patch.object(u.subprocess, "run") as run, self.assertRaises(ValueError):
@@ -248,6 +271,38 @@ class Updates(unittest.TestCase):
                 u.check(self.old)
             self.assertEqual(u.check(self.old), "")
         self.assertEqual(u.check(self.old, force=True), "v1.10.0")
+
+    def test_carry_only_private_mono_sound_files(self):
+        source = self.game / "sounds-hd"
+        source.mkdir()
+        sample = io.BytesIO()
+        with wave.open(sample, "wb") as w:
+            w.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+            w.writeframes(b"\x02\x01" * 22)
+        audio = sample.getvalue()
+        filename = "a" * 64 + ".wav"
+        (source / filename).write_bytes(audio)
+        (source / ("b" * 64 + ".wav")).write_bytes(audio[:-2])
+        (source / ("c" * 64 + ".wav")).write_bytes(b"bad" * 16)
+        (source / ("d" * 64 + ".wav")).mkdir()
+        (source / "unlisted.wav").write_bytes(audio)
+        (source / "manifest.json").write_bytes(b"private working file")
+        (source / "play.exe").write_bytes(b"never run")
+        self.assert_installs()
+        target = self.dest / "game/sounds-hd"
+        self.assertEqual(list(target.iterdir()), [target / filename])
+        self.assertEqual((target / filename).read_bytes(), audio)
+        self.assertEqual((source / filename).read_bytes(), audio)
+
+    def test_sound_pack_has_no_link_traversal(self):
+        other = self.parent / "unrelated"
+        other.mkdir()
+        try:
+            (self.game / "sounds-hd").symlink_to(other, target_is_directory=True)
+        except OSError:
+            self.skipTest("Directory links unavailable")
+        with patch.object(Path, "iterdir", side_effect=AssertionError("followed link")):
+            u.carry_sound_pack(self.game, self.dest / "game")
 
     def test_enhanced_install_and_quick_states(self):
         (self.game / "setup_complete.txt").write_bytes(b"version=v1.9.0\nenhanced=1\n")
@@ -280,9 +335,12 @@ class Updates(unittest.TestCase):
         self.assertFalse(self.dest.exists())
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
 
-    def assert_installs(self, classic=True, recomp=None, omit_recomp=False):
+    def assert_installs(self, classic=True, recomp=None, omit_recomp=False, disc_packs=False):
         (self.old / "auto-update.txt").touch()
-        (self.game / "options.txt").write_bytes(b"--wide\n--bindings controls-2pads.txt\n")
+        options = b"--wide\n--bindings controls-2pads.txt\n"
+        if disc_packs:
+            options += b"--refined\n--textures hd-v1/textures\n--filter-sound\n"
+        (self.game / "options.txt").write_bytes(options)
         (self.game / "controls-2p.txt").write_bytes(b"2p")
         (self.game / "controls-2pads.txt").write_bytes(b"two controllers")
 
@@ -292,11 +350,17 @@ class Updates(unittest.TestCase):
                 expected.append("--recomp-" + recomp)
             elif classic:
                 expected.append("--classic")
+            if disc_packs:
+                expected.append("--hd-packs")
+                self.assertGreater(kwargs["timeout"], 600)
             self.assertEqual(argv, expected)
             self.assertEqual(kwargs["cwd"], self.dest)
             self.assertTrue(kwargs["check"])
             game = self.dest / "game"
             (game / "saves").mkdir(parents=True)
+            if disc_packs:
+                (game / "hd-v1").mkdir()
+                (game / "hd-v1/complete.txt").write_bytes(b"rebuilt")
             (game / u.PLAYER).write_bytes(b"new player")
             (game / "disc.txt").write_text(str(self.disc), encoding="utf-8")
             marker = b"version=v1.10.0\nnative=1\n"

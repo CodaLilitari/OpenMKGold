@@ -8,6 +8,7 @@ SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import platform
@@ -20,14 +21,16 @@ from urllib.parse import quote, unquote
 import zipfile
 
 if __package__:
-    from . import native_game as native
+    from . import hd_recipes, native_game as native
 else:
+    import hd_recipes
     import native_game as native
 
 ROOT = native.ROOT
 KIT = native.KIT
 PROFILES = ("controls.txt", "controls-2p.txt", "controls-2pads.txt")
-HELPERS = ("update_gold.py", "mkg_mcp.py", "lobby_server.py", "import_skull.py", "skull_pc.py")
+HELPERS = ("update_gold.py", "mkg_mcp.py", "lobby_server.py", "import_skull.py", "skull_pc.py",
+           "check_sound_pack.py", "hd_recipes.py")
 NOTICES = ("LICENSE", "LICENSE-ADDENDUM.md", "NOTICE")
 TAG = re.compile(r"v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(-preview)?")
 
@@ -169,7 +172,13 @@ def quickstart(tag, full):
    change your settings, open OpenMKGold-Setup.
    If the disc moves, select it again. Save data lives in game/saves.
 
-Auto Update Checks starts off. Turn it on in setup or choose Check for Updates.
+Optional HD packs (offline, allow 210 MB of free space)
+After selecting your disc, choose Build HD Packs > Extract and Build HD Packs.
+Setup checks the original files and makes 2x textures and 48 kHz sound locally.
+Choose Play to save. In Setup, Picture and HD Sound can be changed separately.
+Refined also improves movies during playback. See docs/hd-packs.md.
+
+Automatic checks under Updates start off. Turn it on in Setup or choose Check for Updates.
 You approve each installation. It goes in a new folder beside this one.
 {note}
 {extra}
@@ -229,7 +238,7 @@ def stage_developer_files(root, compiler):
     copy_files(native.RUNTIME, runtime, (
         *(p.relative_to(native.RUNTIME) for p in native.RUNTIME.rglob("*.h")),
         *(f"src/{unit}.c" for unit in native.LIBS),
-        *(f"play/{unit}.c" for unit in ("kr_gl", "kr_input", "kr_net", "kr_sprite", "kr_texpack", "kr_overlay")),
+        *(f"play/{unit}.c" for unit in ("kr_gl", "kr_hifi", "kr_input", "kr_net", "kr_sprite", "kr_texpack", "kr_overlay")),
         "lib/kr_backup.c"))
     copy_files(native.CHD, dev / "katana-recomp/third_party/libchdr",
                [p.relative_to(native.CHD) for p in native.CHD.rglob("*")
@@ -243,6 +252,7 @@ def stage_developer_files(root, compiler):
 
 
 def stage(args):
+    hd_recipes.catalog(json.loads(hd_recipes.RECIPE.read_text(encoding="utf-8")))
     name = package_name(args.version, bool(args.compiler))
     root = external(args.dest) / name
     work = external(args.work)
@@ -307,10 +317,14 @@ def stage(args):
             copy(f, root / "katana-recomp/third_party/libchdr" / f.relative_to(native.CHD))
     copy_files(ROOT / "play", root / "play", PROFILES)
     copy_files(ROOT / "tools", root / "tools", HELPERS)
+    copy(hd_recipes.RECIPE, root / "recipes" / hd_recipes.RECIPE.name)
+    copy_files(ROOT / "tools/hd_sound", root / "tools/hd_sound",
+               ("README.md", "cues.c", "inventory.py", "upscale.py"))
     copy(ROOT / "tools/upgrade_native.py", root / "tools/build_gold.py")
     copy_files(ROOT / "docs", root / "docs", [f.name for f in (ROOT / "docs").glob("*.md")])
     # Screenshots of the graphical launcher document the controls. No game art.
-    copy_files(ROOT / "docs/screenshots", root / "docs/screenshots", ("setup-gui.png", "setup-updates.png"))
+    copy_files(ROOT / "docs/screenshots", root / "docs/screenshots",
+               ("setup-gui.png", "setup-updates.png", "setup-sound.png", "setup-hd.png", "setup-ready.png"))
     if args.compiler:
         stage_developer_files(root, args.compiler)
     (root / "VERSION.txt").write_text(args.version + "\n", encoding="ascii")

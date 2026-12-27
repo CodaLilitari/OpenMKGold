@@ -72,6 +72,11 @@ static int parse(struct mkg_options *o, const char *a, const char *v, int file) 
     if (!strcmp(a, "--wide")) { o->wide = 1; return 1; }
     if (!strcmp(a, "--scale")) return value(v, 1, 8, &o->scale) * 2;
     if (o->session.agent) return 0;
+    if (!strcmp(a, "--hd-sound")) { o->hd_sound = KR_HIFI_AUTO; o->sound_pack = NULL; return 1; }
+    if (!strcmp(a, "--filter-sound")) { o->hd_sound = KR_HIFI_FILTER; return 1; }
+    if (!strcmp(a, "--original-sound")) { o->hd_sound = KR_HIFI_OFF; return 1; }
+    if (!strcmp(a, "--refined")) { o->refined = 1; return 1; }
+    if (!strcmp(a, "--original-picture")) { o->refined = 0; return 1; }
     if (!strcmp(a, "--enhanced")) { o->session.classic = 0; return 1; }
     if (!strcmp(a, "--classic")) { o->session.classic = 1; return 1; }
     if (!strcmp(a, "--fullscreen")) { o->fullscreen = 1; return 1; }
@@ -95,6 +100,7 @@ static int parse(struct mkg_options *o, const char *a, const char *v, int file) 
     else if (!strcmp(a, "--states")) path = &o->states;
     else if (!strcmp(a, "--memory")) path = &o->cards;
     else if (!strcmp(a, "--textures")) path = &o->textures;
+    else if (!strcmp(a, "--sound-pack")) { o->hd_sound = KR_HIFI_AUTO; path = &o->sound_pack; }
     else if (!strcmp(a, "--dump-textures")) path = &o->dump;
     else if (!strcmp(a, "--cdda")) path = &o->cdda;
     if (path) {
@@ -150,6 +156,13 @@ static int defaults(struct mkg_options *o) {
             return 0;
         }
     }
+    /* A pack can move independently of the installation. Keep saved settings
+     * intact and let an explicit --textures argument below override them. */
+    SDL_PathInfo info;
+    if (o->textures && (!SDL_GetPathInfo(o->textures, &info) || info.type != SDL_PATHTYPE_DIRECTORY)) {
+        fprintf(stderr, "Saved texture folder unavailable: %s. Using disc textures.\n", o->textures);
+        o->textures = NULL;
+    }
     /* Absolute paths in settings refer to the text for the life of the player. */
     return 1;
 }
@@ -175,6 +188,7 @@ int mkg_options_read(struct mkg_options *o, int argc, char **argv) {
         int n = parse(o, argv[i], i + 1 < argc ? argv[i+1] : NULL, 0);
         if (!n) {
             fprintf(stderr, "Usage: %s [DISC] [--classic] [--scale 1..8] [--wide] [--msaa 0|2|4|8]\n"
+                            "    [--hd-sound | --sound-pack DIR | --filter-sound | --original-sound] [--refined | --original-picture]\n"
                             "  [--bindings FILE] [--memory DIR] [--states DIR] [--textures DIR]\n"
                             "  [--host [ADDRESS:]PORT | --join ADDRESS | --relay SERVER --room CODE [--relay-host]]\n"
                             "  [--input-delay N] [--rollback N] [--frames N] [--shot N=FILE.ppm]\n"
@@ -217,6 +231,10 @@ int mkg_player_restart(const char *program, struct mkg_options *o, const kr_onli
     if (o->session.classic) args[n++] = "--classic";
     if (o->fullscreen) args[n++] = "--fullscreen";
     if (o->wide) args[n++] = "--wide";
+    if (o->hd_sound == KR_HIFI_AUTO && o->sound_pack) {
+        args[n++] = "--sound-pack"; args[n++] = o->sound_pack;
+    } else if (o->hd_sound) args[n++] = o->hd_sound == KR_HIFI_FILTER ? "--filter-sound" : "--hd-sound";
+    if (o->refined) args[n++] = "--refined";
     if (o->mute) args[n++] = "--mute";
     if (o->wait) args[n++] = "--wait-for-textures";
     if (!o->vsync) args[n++] = "--no-vsync";

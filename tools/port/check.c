@@ -22,6 +22,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "check.h"
+#include "kr/kr_state.h"
 
 #include <fenv.h>
 #include <setjmp.h>
@@ -55,6 +56,9 @@ static unsigned depth, deepest = DEPTHS;
 static check_routine *in_ours;                     /* the one whose C is running, or 0 */
 static int checking;
 static unsigned long random_rounds, probe_frames, move_frames, compared, unmarked;
+static unsigned long game_steps;
+static kr_ctx *game_context;
+static uint32_t saved_spc;
 static unsigned long object_tries, object_done, move_tries, move_done;
 static unsigned reported;
 
@@ -172,6 +176,59 @@ static int simulating;                             /* a move is on trial, with t
 enum { FINDS_PLACES = 0x8C166D40 };                /* the code that finds where parts are, */
 static int finding_places;                         /* and that it is at work */
 static sigjmp_buf out;
+
+/* Unmasking interrupts can bring kr_next_event forward even while a
+ * synthetic call has disabled the clock. Running that event would advance
+ * display, timer and input state outside our RAM copy. Leave the trial
+ * before it consumes an event the real game is waiting for. */
+static int trial_event(void) {
+    if (check_on_trial) siglongjmp(out, 1);
+    if (!trying) return 0;
+    kr_next_event = UINT64_MAX;                    /* preparing the trial */
+    return 1;
+}
+void __real_kr_event(kr_ctx *);
+void __wrap_kr_event(kr_ctx *c) {
+    if (!trial_event()) __real_kr_event(c);
+}
+void __real_kr_event_at(kr_ctx *, uint32_t);
+void __wrap_kr_event_at(kr_ctx *c, uint32_t pc) {
+    if (!trial_event()) __real_kr_event_at(c, pc);
+}
+
+/* Store queues also write normal RAM. Let kr_pref deliver those writes to
+ * the comparison copy, including the sprite headers. Only submissions to
+ * the live graphics processor must happen once. */
+void __real_kr_ta_write(kr_ctx *, uint32_t, const uint32_t [8]);
+void __wrap_kr_ta_write(kr_ctx *c, uint32_t address, const uint32_t data[8]) {
+    if (!in_ours && !trying) __real_kr_ta_write(c, address, data);
+}
+
+/* The queue destinations live outside the copied CPU and RAM. Remember
+ * the live value the first time a comparison or trial changes each one. */
+static uint32_t queue_control[2];
+static unsigned queues_changed;
+void __real_kr_write32_slow(kr_ctx *, uint32_t, uint32_t);
+void __wrap_kr_write32_slow(kr_ctx *c, uint32_t address, uint32_t value) {
+    if ((in_ours || trying) && (address == 0xFF000038u || address == 0xFF00003Cu)) {
+        unsigned q = (address >> 2) & 1u;
+        if (!(queues_changed & (1u << q))) queue_control[q] = kr_read32(c, address);
+        queues_changed |= 1u << q;
+    }
+    __real_kr_write32_slow(c, address, value);
+}
+static void restore_queues(kr_ctx *c) {
+    for (unsigned q = 0; q < 2; ++q)
+        if (queues_changed & (1u << q)) __real_kr_write32_slow(c, 0xFF000038u + q * 4, queue_control[q]);
+    queues_changed = 0;
+}
+
+/* The reference runner counts actual menu calls, independently of the
+ * number of speculative calls to the same routines. */
+void __real_kr_trace_hit(uint32_t, const kr_ctx *);
+void __wrap_kr_trace_hit(uint32_t address, const kr_ctx *c) {
+    if (!trying && !in_ours) __real_kr_trace_hit(address, c);
+}
 
 /* A rejected trial leaves by siglongjmp. It must never bypass kr_call's
  * decrement of the open-call count, or the real game stops being able
@@ -328,6 +385,7 @@ static void note_entry(const check_routine *f, const struct entry *e) {
 static void leave_after(unsigned milliseconds);
 enum { LONG_ENOUGH = 50 };                         /* milliseconds for a trial of one routine */
 static volatile sig_atomic_t overdue;
+static volatile sig_atomic_t trial_signal;
 
 /* Where a null pointer leads. Only the shade and the drawing routine of a motion are written there: a few missiles have
  * no motions, and the game (0x8C067B40) forgets that. */
@@ -349,6 +407,7 @@ static void compare(kr_ctx *c, check_routine *f) {
 
     int outside = comparing;
     comparing = 1;
+    if (c == game_context && c->spc != NO_INTERRUPT && !trying) saved_spc = c->spc;
     c->spc = NO_INTERRUPT;
     run_original(c, f, d);
     comparing = outside;
@@ -378,6 +437,7 @@ static void compare(kr_ctx *c, check_routine *f) {
     kr_next_event = event;
     kr_ram = real;
     in_ours = 0;
+    if (!trying && queues_changed) restore_queues(c);
     if (overdue) siglongjmp(out, 1);
     memcpy(d->ours, kr_ram_pages, PAGES);
     memset(kr_ram_pages, 0, PAGES);
@@ -437,6 +497,7 @@ static void leave_it(int number) {
         overdue = 1;                               /* the original has used up the time: ours gets as much again */
         leave_after(LONG_ENOUGH);
     } else {
+        trial_signal = number;
         siglongjmp(out, 1);
     }
 }
@@ -452,7 +513,9 @@ static void be_ready_to_leave(void) {
 }
 static void is_left(void) {
     if (in_ours) {                                 /* the original came back */
-        differs(in_ours, "comes back", 0, 1, 0);
+        const char *what = trial_signal == SIGSEGV ? "returns without a memory fault"
+                         : trial_signal == SIGALRM ? "returns before timeout" : "returns from trial";
+        differs(in_ours, what, 0, 1, 0);
         note_entry(in_ours, &ours_began);
     }
     forget_seen(0);
@@ -469,7 +532,7 @@ static void leave_after(unsigned milliseconds) {
     (be_ready_to_leave(), real_ram = kr_ram, !sigsetjmp(out, 1) && (check_on_trial = 1, leave_after(milliseconds), 1))
 static void tried(void) {
     leave_after(0);
-    check_on_trial = overdue = finding_places = 0;
+    check_on_trial = overdue = trial_signal = finding_places = 0;
 }
 
 static struct { uint8_t *ram; kr_ctx context; uint64_t cycles, event; int rounding; } kept;
@@ -488,6 +551,7 @@ static void keep_game(const kr_ctx *c) {
 }
 
 static void restore_game(kr_ctx *c) {
+    if (queues_changed) restore_queues(c);
     note_pages();
     for (unsigned p = 0; p < PAGES; p++) {
         if (!changed[p]) continue;
@@ -500,6 +564,7 @@ static void restore_game(kr_ctx *c) {
      * restored SH-4 context still says to round towards zero. Start each trial like the real game. */
     if (fegetround() != kept.rounding) fesetround(kept.rounding);
     kr_cycles = kept.cycles;
+    kr_next_event = UINT64_MAX;
 }
 
 static void put_game_back(kr_ctx *c) {
@@ -1141,6 +1206,10 @@ void check_enter(kr_ctx *c, check_routine *f) {
         if (random_rounds) try_random(c);
     }
     if (!in_ours) f->calls++;
+    if (!in_ours && !trying && !depth && !check_on_trial) {
+        game_context = c;                         /* headless runner's live CPU */
+        if (f->address == STEP) game_steps++;
+    }
     /* The scheduler is itself compared now. FRAME and GAME_TICK are nested
      * inside its comparison, so there is no depth-zero point there to save
      * and restore the entire game. Use the start of the outer step instead.
@@ -1221,6 +1290,14 @@ void __real__Exit(int status) __attribute__((noreturn));
 void __wrap__Exit(int status) __attribute__((noreturn));
 void __wrap__Exit(int status) {
     if (check_on_trial) siglongjmp(out, 1);
+    if (status == 0 && game_context && getenv("PORT_CHECK_VERIFY")) {
+        /* A cycle limit may stop us inside run_original, before compare
+         * restores the most recent real interrupt address. */
+        kr_ctx last = *game_context;
+        if (last.spc == NO_INTERRUPT) last.spc = saved_spc;
+        fprintf(stderr, "port check game: %lu %016llx\n", game_steps,
+                (unsigned long long)kr_state_hash(&last, KR_STATE_GAME));
+    }
     report();
     fflush(stderr);
     __real__Exit(status);

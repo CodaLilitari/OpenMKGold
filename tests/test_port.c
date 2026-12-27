@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "../port/mkg_game.h"
+#include "../engine/hd_sample.h"
 
 #include <fenv.h>
 #include <stdio.h>
@@ -60,6 +61,7 @@ static void only_marked_pages_changed(void) {
 }
 
 #define DECLARE(address) void port_##address(kr_ctx *c)
+DECLARE(8c061ca0);
 DECLARE(8c06b1e0); DECLARE(8c06b300); DECLARE(8c06b3e0); DECLARE(8c06b4e0); DECLARE(8c06b680);
 DECLARE(8c087e40); DECLARE(8c088280); DECLARE(8c088440); DECLARE(8c088880); DECLARE(8c0884a0); DECLARE(8c088560);
 DECLARE(8c065ba0); DECLARE(8c065b20); DECLARE(8c065b60); DECLARE(8c0889c0); DECLARE(8c088380);
@@ -254,6 +256,27 @@ static void objects(void) {
     CHECK(part_with(object, 1) == root && PART(part_with(object, 3))->position.x == 2.0f);
     CHECK(PART(part_with(object, 3))->siblings.list == part_with(object, 5));
     CHECK(!part_with(object, 4) && FLAGS & ZERO);
+
+    /* The recursive lookup uses the link offset in each list. With the
+     * first word as the link and no child below it, the walk ends there,
+     * even though the usual sibling link still points at another part. */
+    const struct list children = PART(root)->children;
+    const ref head_part = children.last;
+    const ref neighbor = PART(head_part)->siblings.previous;
+    const ref below = PART(head_part)->children.last;
+    CHECK(neighbor && children.link == offsetof(struct part, siblings) / 4);
+    const uint32_t wanted = PART(neighbor)->number;
+    CHECK(object_find_part(object, wanted) == neighbor && (FLAGS & CARRY) && !(FLAGS & ZERO));
+    PART(root)->children.link = 0;
+    PART(head_part)->children.last = 0;
+    const uint64_t started = kr_cycles;
+    CHECK(!object_find_part(object, wanted) && !AR0 && !R0 && !(FLAGS & CARRY) && (FLAGS & ZERO));
+    CHECK(kr_cycles - started == 128);
+    PART(head_part)->children.last = below;
+    PART(root)->children = children;
+    const ref nested = part_with(object, 3);
+    CHECK(object_find_part(object, 3) == nested);
+
     CHECK(object_add_motions(object) && spare_in(MOTIONS) == 4 && MOTION(PART(root)->motion)->shade == 0x1234);
 
     list_append(SHOWN, object);
@@ -609,6 +632,26 @@ static void hide_dismembered_fighter(void) {
     CHECK(SELF->step == 3 && SELF->routine == 0x8C0BD4C0u);
 }
 
+static void decimal_labels(void) {
+    kr_ctx c = {0};
+    int previous = fegetround();
+    CHECK(previous >= 0 && fesetround(FE_TOWARDZERO) == 0);
+    port_8c061ca0(&c);
+    CHECK(!memcmp(port_view(c.r[0]), "0", 2));
+    c.r[4] = (uint32_t)-123456;
+    port_8c061ca0(&c);
+    CHECK(!memcmp(port_view(c.r[0]), "-123456", 8));
+    /* A large synthetic argument exposed that Gold takes the quotient in
+     * single precision. The last byte can be outside the ASCII digits. */
+    c.r[4] = 0x8CE00180u;
+    port_8c061ca0(&c);
+    CHECK(!memcmp(port_view(c.r[0]), "-193147648\xB0", 12));
+    CHECK(fesetround(FE_TONEAREST) == 0);
+    port_8c061ca0(&c);
+    CHECK(!memcmp(port_view(c.r[0]), "-193147664\x10", 12));
+    CHECK(fesetround(previous) == 0);
+}
+
 /* The sprite scratch words keep the two bank bits of the arcade word
  * pointer even though the 16 MiB backing store aliases the banks. */
 static void sprite_references(void) {
@@ -643,7 +686,27 @@ static uint32_t rotation_hash(int rounding) {
     return hash;
 }
 
+/* The Prison draws steam with additive blending. The strip of padding
+ * between it and a blue effect must not borrow blue even at zero alpha.
+ * The one opaque pixel must also survive a maximum alpha-test threshold. */
+static void hd_samples(void) {
+    const uint32_t hd_edge[] = {0xff1830ffu, 0, 0x00080808u};
+    const uint32_t hd_white = 0xffffffffu;
+    const uint32_t hd_ramp[] = {0xff202020u, 0xffe0e0e0u};
+    for (int dx = -1; dx <= 1; dx += 2)
+        for (int dy = -1; dy <= 1; dy += 2) {
+            for (int x = 0; x < 3; ++x)
+                CHECK(hd_sample(hd_edge, 3, 1, x, 0, dx, dy) == hd_edge[x]);
+            CHECK(hd_sample(&hd_white, 1, 1, 0, 0, dx, dy) == hd_white);
+        }
+    unsigned a = hd_sample(hd_ramp, 2, 1, 0, 0, 1, -1) & 255u;
+    unsigned b = hd_sample(hd_ramp, 2, 1, 1, 0, -1, 1) & 255u;
+    CHECK(32 < a && a < b && b < 224);
+    CHECK(a + b == 256);
+}
+
 int main(void) {
+    hd_samples();
     CHECK(rotation_hash(FE_TONEAREST) == 0x8C289600u);
     CHECK(rotation_hash(FE_TOWARDZERO) == 0x0DCE8200u);
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
@@ -675,8 +738,11 @@ int main(void) {
     hide_dismembered_fighter();
     only_marked_pages_changed();
     remember();
+    decimal_labels();
+    only_marked_pages_changed();
+    remember();
     sprite_references();
     only_marked_pages_changed();
-    printf("PASS %u checks of the port's rotations, lists, processes, memory blocks, objects, animations, fighters, blows and sprite references\n", checks);
+    printf("PASS %u checks of the port's rotations, lists, processes, memory blocks, objects, animations, fighters, blows, decimal labels, sprite references and HD samples\n", checks);
     return 0;
 }

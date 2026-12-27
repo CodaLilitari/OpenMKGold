@@ -17,6 +17,10 @@ Para jugar necesitas tu propia imagen CHD o GDI de **Mortal Kombat Gold** para D
 4. Elige la resolución y pulsa **Play Native Enhanced Port** para guardar la configuración y jugar con las mejoras. **Play Native Classic Port** conserva los menús y personajes originales. Ninguna de estas opciones necesita un compilador.
 5. Deja la imagen en su ubicación. **OpenMKGold** inicia directamente el último modo elegido. Abre **OpenMKGold-Setup** para cambiarlo. Si hay un error, pulsa **Setup Log**.
 
+**Paquetes HD opcionales.** Selecciona tu disco y pulsa **Build HD Packs → Extract and Build HD Packs**. Reserva 210 MB. El programa comprueba los archivos originales y prepara en tu equipo 164 hojas de texturas al doble de resolución y 812 grabaciones a 48 kHz. No necesitas conexión ni un compilador. Elige **Picture → HD Pack** y **HD Sound → Disc Pack** por separado. Pulsa **Play** para guardar. **Refined** mejora los vídeos durante la reproducción sin crear copias. [Guía ilustrada](hd-packs.md)
+
+En **OpenMKGold-Setup**, **Picture → Refined** suaviza los bordes del texto y los efectos. **HD Sound → On (48 kHz)** mejora el remuestreo de voces y efectos y reproduce la mezcla estéreo a 48 kHz. Ambas opciones funcionan en los cuatro modos sin descargas. Elige **Original** y **Off** para volver a los ajustes predeterminados. Pulsa un botón **Play** para guardar los cambios. Si tienes un [paquete de audio local](sound.md#local-sound-packs), elige **Local Pack** para usarlo o **Filter Only** para escuchar solo el filtro.
+
 **Play Enhanced Recomp** incluye las mejoras. **Play Original Recomp** usa las reglas originales. La primera vez que eliges cada uno, se compila en tu equipo a partir de tu disco. En Windows, usa el paquete Full o instala GCC de MinGW-w64 para x64. En Linux y macOS necesitas Python 3.10 o posterior y un compilador de C. Las partidas normales se comparten entre los modos. Usa el mismo modo y versión para cargar un estado rápido.
 
 ![Configuración inicial del juego nativo](screenshots/setup-gui.png)
@@ -114,6 +118,6 @@ Si la sangre está activada, la de Meat siempre es roja, incluso con **Cyborg Oi
 
 Muévete con las flechas o `WASD`. Confirma con `J` o la barra espaciadora y vuelve con `K`. La tarjeta de memoria virtual está en `game/saves/A1.bin`. Antes de repetir la instalación, respalda `game/options.txt` y los tres archivos de controles, porque se reemplazan.
 
-Abre **OpenMKGold-Setup** y pulsa **Check for Updates** para buscar una actualización. **Auto Update Checks** viene desactivado. Si lo activas, el juego comprueba si hay una versión nueva al iniciarse, como máximo una vez al día. **Later** aplaza la actualización. **Install and play** instala la nueva versión en una carpeta aparte y copia tus opciones, controles y tarjetas VMU. A partir de entonces abre el juego desde la nueva carpeta.
+Abre **OpenMKGold-Setup** y pulsa **Check for Updates** para buscar una actualización. **Updates** viene desactivado. Si lo activas, el juego comprueba si hay una versión nueva al iniciarse, como máximo una vez al día. **Later** aplaza la actualización. **Install and play** instala la nueva versión en una carpeta aparte y copia tus opciones, controles y tarjetas VMU. A partir de entonces abre el juego desde la nueva carpeta.
 
 Los dos paquetes de Windows incluyen Python para el actualizador. En Linux y macOS, las comprobaciones opcionales requieren Python 3.10 o posterior. Antes de actualizar, guarda una copia de `game/saves`. Usa los estados rápidos solo con la versión que los creó. [Guía de actualizaciones](updates.md).

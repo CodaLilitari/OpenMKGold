@@ -683,7 +683,9 @@ static void start_initials(kr_ctx *c) {
         if (RC != 2) spend(168);
         R0 = *VIEW(uint32_t, AR5);
         ++AR5;
-        object_find_kind(c, R0);
+        /* 8C064A80 calls 8C067F00 directly on each initial. Going
+         * through 8C0658E0 here would charge three extra calls. */
+        find_kind(c);
         if (LEAVE) return;
         *EDIT(ref, AR4 + IR0) = AR0;
         ++IR0;

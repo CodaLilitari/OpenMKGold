@@ -28,6 +28,11 @@ void mkg_audio_output(const int16_t *stereo, unsigned count);
 void mkg_sound_frame(void);
 void mkg_sound_skip(void);
 int mkg_movie_headless(void);
+#ifdef MKG_HEADLESS
+static inline int mkg_movie_refined(void) { return 0; }
+#else
+int mkg_movie_refined(void);
+#endif
 int mkg_movie_present(const uint32_t *argb, unsigned width, unsigned height,
                       const int16_t *stereo, unsigned samples);
 unsigned mkg_frame_number(void);

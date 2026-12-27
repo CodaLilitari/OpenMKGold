@@ -669,17 +669,26 @@ static const struct image *next_picture(struct video *v) {
     }
 }
 
-/* The host displays opaque ARGB. Use the studio-range BT.601 matrix
- * with each Cb/Cr sample shared by the corresponding 2x2 luma group. */
-static void convert(const struct image *image, uint32_t *pixels) {
+/* In MPEG-1 each colour sample lies at the centre of a 2x2 luma group.
+ * For a luma centre the nearest colour centre on each axis has weight
+ * 3/4, its neighbour 1/4. Extend the first and last sample at the edges.
+ * Keep four fractional bits through the studio-range BT.601 conversion. */
+static int chroma(const uint8_t *c, int uv, int dx, int dy) {
+    return 9 * c[uv] + 3 * (c[uv + dx] + c[uv + dy]) + c[uv + dy + dx] - 16 * 128;
+}
+
+static void convert(const struct image *image, uint32_t *pixels, int refined) {
     for (int y = 0; y < HEIGHT; ++y) {
+        int dy = !y || y == HEIGHT - 1 ? 0 : (y & 1) ? WIDTH / 2 : -WIDTH / 2;
         for (int x = 0; x < WIDTH; ++x) {
             int uv = y / 2 * (WIDTH / 2) + x / 2;
-            int u = image->cb[uv] - 128, v = image->cr[uv] - 128;
-            int luma = 298 * (image->y[y * WIDTH + x] - 16) + 128;
-            uint32_t r = byte((luma + 409 * v) >> 8);
-            uint32_t g = byte((luma - 100 * u - 208 * v) >> 8);
-            uint32_t b = byte((luma + 516 * u) >> 8);
+            int dx = !x || x == WIDTH - 1 ? 0 : (x & 1) ? 1 : -1;
+            int u = refined ? chroma(image->cb, uv, dx, dy) : 16 * (image->cb[uv] - 128);
+            int v = refined ? chroma(image->cr, uv, dx, dy) : 16 * (image->cr[uv] - 128);
+            int luma = 16 * (298 * (image->y[y * WIDTH + x] - 16) + 128);
+            uint32_t r = byte((luma + 409 * v) >> 12);
+            uint32_t g = byte((luma - 100 * u - 208 * v) >> 12);
+            uint32_t b = byte((luma + 516 * u) >> 12);
             *pixels++ = 0xFF000000u | r << 16 | g << 8 | b;
         }
     }
@@ -704,7 +713,7 @@ static int present(struct screen *screen, struct soundtrack *audio, int can_skip
             if (!(i & 1)) {
                 const struct image *picture = next_picture(&screen->video);
                 if (!picture) break;
-                convert(picture, screen->pixels);
+                convert(picture, screen->pixels, mkg_movie_refined());
             }
             if (!audio_tick(audio, screen->stereo, audio->samples - i * SAMPLES)) break;
         }

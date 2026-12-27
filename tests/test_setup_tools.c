@@ -73,6 +73,36 @@ int main(int argc, char **argv) {
         SDL_Quit();
         return 0;
     }
+    if (argc == 3 && !strcmp(argv[1], "--test-hd-install")) {
+        /* Optional integration check in a fresh, explicitly marked fixture.
+         * Use the same button, worker, staged native player and completion
+         * logic as Setup. Never launch the game or install a release. */
+        SDL_SetMainReady();
+        assert(SDL_Init(0) && init_paths() && file_exists(".fixture"));
+        assert(!file_exists(marker_file) && !have_disc_packs());
+        st.mu = SDL_CreateMutex();
+        assert(st.mu);
+        st.focus = PACKS;
+        activate(NULL, 1);
+        const char *picked[] = {argv[2], NULL};
+        on_file_picked(NULL, picked, 0);
+        assert(SDL_GetAtomicInt(&st.selected));
+        st.focus = hit_test(240, 450);
+        assert(st.focus == BUILD_PACKS && st.hd_page);
+        activate(NULL, 1);
+        while (SDL_GetAtomicInt(&st.busy)) SDL_Delay(20);
+        assert(!SDL_GetAtomicInt(&st.done_err) && SDL_GetAtomicInt(&st.hd_done));
+        assert(have_disc_packs() && !file_exists(marker_file));
+        finish_packs();
+        assert(st.hd_art && st.hd_sound == SOUND_DISC && st.focus == NATIVE_ENHANCED);
+        assert(!setup_worker(NULL));
+        st.hd_sound = SOUND_OFF;
+        st.hd_art = false;
+        assert(restore_setup() && st.refined && st.hd_art && st.hd_sound == SOUND_DISC);
+        SDL_DestroyMutex(st.mu);
+        SDL_Quit();
+        return 0;
+    }
     if (argc == 3 && !strcmp(argv[1], "--verify-disc"))
         return !strcmp(tool_basename(argv[2]), "Good Disc.GDI") ? 0 : 3;
     if (argc > 1 && strcmp(argv[1], "--test-root")) {
@@ -123,6 +153,83 @@ int main(int argc, char **argv) {
     st.focus = 4;
     activate(NULL, 1);
     assert(!st.wide);
+    assert(hit_test(205, 288) == AA && hit_test(780, 288) == WIDE);
+    assert(hit_test(175, 330) == PICTURE && hit_test(704, 330) == HD_SOUND);
+    assert(hit_test(480, 330) == -1 && hit_test(480, 288) == -1);
+    assert(!st.hd_sound && !st.refined);
+    move_focus(1);
+    assert(st.focus == PICTURE);
+    horizontal(NULL, 1);
+    assert(st.refined && !st.hd_sound);
+    move_focus(1);
+    assert(st.focus == HD_SOUND);
+    horizontal(NULL, -1);
+    assert(st.hd_sound == SOUND_AUTO && st.refined);
+    assert(strstr(setup_hint(HD_SOUND), "48 KHZ") && !strstr(setup_hint(HD_SOUND), "LOCAL PACK"));
+    assert(strstr(setup_hint(PICTURE), "REFINED") && strstr(setup_hint(AA), "4X MSAA"));
+    st.sound_pack = true;
+    assert(strstr(setup_hint(HD_SOUND), "LOCAL PACK") && strstr(setup_hint(HD_SOUND), "FILTER ONLY"));
+    horizontal(NULL, 1);
+    assert(st.hd_sound == SOUND_FILTER);
+    horizontal(NULL, 1);
+    assert(st.hd_sound == SOUND_OFF);
+    horizontal(NULL, -1);
+    assert(st.hd_sound == SOUND_FILTER);
+    st.sound_pack = false;
+    assert(display_option("--original-sound", true) && !st.hd_sound);
+    assert(display_option("--original-picture", true) && !st.refined);
+    move_focus(1);
+    assert(st.focus == UPDATES);
+    move_focus(1);
+    assert(st.focus == PACKS && hit_test(614, 370) == PACKS);
+    assert(hit_test(480, 367) == -1 && hit_test(651, 393) == -1);
+    activate(NULL, 1);
+    assert(st.hd_page && st.focus == BROWSE && hit_test(590, 188) == BACK);
+    assert(hit_test(240, 450) == BUILD_PACKS && hit_test(249, 379) == -1);
+    move_focus(-1);
+    assert(st.focus == LOG_BUTTON);
+    move_focus(-1);
+    assert(st.focus == BUILD_PACKS);
+    activate(NULL, 1);
+    assert(!SDL_GetAtomicInt(&st.busy) && !st.hd_ready);
+    assert(leave_page() && !st.hd_page && st.focus == PACKS && !leave_page());
+    pack_progress("HD 48 BUILDING 2X TEXTURES");
+    assert(SDL_GetAtomicInt(&st.progress) == 48 && !strcmp(st.status, "BUILDING 2X TEXTURES"));
+    pack_progress("HD 199 EXTRA");
+    assert(SDL_GetAtomicInt(&st.progress) == 48);
+    finish_packs();
+    assert(st.hd_ready && st.hd_art && st.hd_sound == SOUND_DISC && st.refined);
+    st.focus = PICTURE;
+    horizontal(NULL, 1);
+    assert(!st.hd_art && !st.refined && st.hd_sound == SOUND_DISC);
+    horizontal(NULL, -1);
+    assert(st.hd_art && st.refined);
+    st.focus = HD_SOUND;
+    horizontal(NULL, 1);
+    assert(st.hd_sound == SOUND_FILTER && st.hd_art);
+    horizontal(NULL, 1);
+    assert(st.hd_sound == SOUND_OFF);
+    st.sound_pack = true;
+    horizontal(NULL, 1);
+    assert(st.hd_sound == SOUND_DISC);
+    horizontal(NULL, 1);
+    assert(st.hd_sound == SOUND_AUTO);
+    assert(!display_option("--textures my-folder", true));
+    assert(!display_option("--textures hd-v1/textures-more", true));
+    assert(!display_option("--sound-pack another-folder", true));
+    assert(display_option("--sound-pack\thd-v1/sounds \r\n--wide", true));
+    assert(st.hd_sound == SOUND_DISC);
+    assert(!missing_packs());
+    st.hd_ready = false;
+    assert(missing_packs() && st.hd_sound == SOUND_FILTER && !st.hd_art && st.refined);
+    assert(!missing_packs());
+    st.sound_pack = false;
+    st.hd_sound = SOUND_DISC;
+    assert(missing_packs() && st.hd_sound == SOUND_AUTO && !st.hd_art);
+    st.hd_art = true;
+    st.hd_sound = SOUND_OFF;
+    assert(missing_packs() && !st.hd_sound && !st.hd_art);
+    st.refined = st.hd_sound = 0;
     st.focus = UPDATES;
     vertical(1);
     assert(st.focus == NATIVE_ENHANCED);
@@ -219,14 +326,43 @@ int main(int argc, char **argv) {
         char *text = game_text("options.txt");
         assert(text && !strcmp(text, custom));
         SDL_free(text);
+        st.hd_sound = st.refined = 1;
         st.wide = 0;
         st.enhanced = 1;
         st.scale = 3;
         assert(!setup_worker(NULL));
+        st.refined = st.hd_sound = 0;
         assert(restore_setup() && !st.wide && st.enhanced && st.scale == 3);
+        assert(st.refined && st.hd_sound);
         text = game_text("options.txt");
         assert(text && strstr(text, "# mine\n--mute\n--bindings other.txt\n"));
         assert(!strstr(text, "--wide") && !strstr(text, "--classic") && !strstr(text, "--scale 6"));
+        assert(strstr(text, "--refined\n") && strstr(text, "--hd-sound\n"));
+        const char *clip = "game/sounds-hd/"
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.wav";
+        assert(SDL_CreateDirectory("game/sounds-hd") && !has_sound_pack());
+        assert(SDL_SaveFile("game/sounds-hd/test.wav", "bad", 3) && !has_sound_pack());
+        assert(SDL_SaveFile(clip, "short", 5) && !has_sound_pack());
+        const uint8_t local[46] = {
+            'R','I','F','F', 38,0,0,0, 'W','A','V','E','f','m','t',' ',
+            16,0,0,0, 1,0,1,0, 0x80,0xbb,0,0, 0,0x77,1,0,
+            2,0,16,0,'d','a','t','a', 2,0,0,0, 0,0
+        };
+        assert(SDL_SaveFile(clip, local, sizeof local) && has_sound_pack());
+        assert(SDL_RemovePath(clip) && !has_sound_pack());
+        st.hd_sound = SOUND_FILTER;
+        assert(!setup_worker(NULL));
+        st.hd_sound = SOUND_OFF;
+        assert(restore_setup() && st.hd_sound == SOUND_FILTER);
+        char *filter = game_text("options.txt");
+        assert(filter && strstr(filter, "--filter-sound\n") && !strstr(filter, "--hd-sound"));
+        SDL_free(filter);
+        st.refined = st.hd_sound = 0;
+        char *original;
+        assert(options_text(&original));
+        assert(!strstr(original, "--refined") && !strstr(original, "--hd-sound") &&
+               !strstr(original, "--filter-sound"));
+        SDL_free(original);
         SDL_free(text);
         text = game_text("controls.txt");
         assert(text && !strcmp(text, "custom"));

@@ -37,29 +37,40 @@ STANDS, DIZZY = 0x8C0E5B40, 0x8C0FA680
 REGISTERS, SP = range(0x2F3000, 0x2F3200), 0x8C2F30CC
 
 
-def ram_of(state):
-    """Where main memory is in a saved state."""
+def block_of(state, block):
+    """Offset and size of a named block in a Katana snapshot."""
     at = 16
     while at < len(state):
         length = state[at]
         name, size = state[at + 1:at + 1 + length], struct.unpack_from("<Q", state, at + 2 + length)[0]
         at += 10 + length
-        if name == b"ram":
+        if at + size > len(state):
+            raise ValueError(f"Truncated {name!r} block in the saved state")
+        if name == block:
             return at, size
         at += size
-    raise ValueError("no main memory in the saved state")
+    raise ValueError(f"Missing {block!r} in the saved state")
 
 
 class Memory:
     def __init__(self, path, *, tick=None):
         if tick is None:
             self.state = bytearray(path.read_bytes())
-            self.at, self.size = ram_of(self.state)
+            self.at, self.size = block_of(self.state, b"ram")
         else:
             self.state = path.read_bytes()
             self.at, self.size = 0, len(self.state)
             if self.size != 16 << 20 or self.word(FRAMES_PASSED) != tick:
                 raise ValueError(f"Invalid memory from tick {tick} in {path.name}")
+
+    def counter(self, block):
+        at, size = block_of(self.state, block)
+        if size != 8:
+            raise ValueError(f"Expected a 64-bit {block!r} counter")
+        return struct.unpack_from("<Q", self.state, at)[0]
+
+    def next_vblank(self):
+        return self.counter(b"vblank-in")
 
     def word(self, address):
         return struct.unpack_from("<I", self.state, self.at + (address & 0xFFFFFF))[0]
@@ -183,23 +194,60 @@ def at_tick(words, deferred):
     return live, scratch, timers
 
 
+# kr/kr.h defines KR_FRAME_CYCLES from KR_CPU_HZ. The next vblank-in
+# deadline advances by this much even if there was no safe point to save.
+FRAME_CYCLES = 200_000_000 // 60
+
+
+def next_save(player, source, stop, way):
+    path = source.with_suffix(".next.state")
+    try:
+        player.run(source, path, stop + 1, **WAYS[way])
+        return Memory(path)
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def compare_ends(player, paths, stop, label):
     """Retain the vblank measurements. Check both modes at one logic tick."""
     reference = Memory(paths["original"])
-    clock = reference.word(FRAMES_PASSED)
+    latest = reference.word(FRAMES_PASSED)
+    alignment = ""
     errors, counts, delta = [], {}, {}
-    for way in ("port", "check", "play"):
+    for way in ("check", "port", "play"):
         candidate = Memory(paths[way])
-        delta[way] = candidate.word(FRAMES_PASSED) - clock
-        diffs = reference.differs(candidate)
+        baseline = reference
+        gap = candidate.next_vblank() - reference.next_vblank()
+        # A long nested call can span two refreshes before the next
+        # resumable instruction. Align one missed save, never a missed
+        # game tick in exact mode. The checker must match without help.
+        if way != "check" and abs(gap) == FRAME_CYCLES:
+            raw = candidate.word(FRAMES_PASSED) - reference.word(FRAMES_PASSED)
+            earlier = way if gap < 0 else "original"
+            if gap < 0:
+                candidate = next_save(player, paths[way], stop, way)
+            else:
+                baseline = next_save(player, paths["original"], stop, "original")
+            if way == "port":
+                if raw:
+                    errors.append(f"{label}: port initial tick offset {raw:+d}")
+                if candidate.counter(b"clock") != baseline.counter(b"clock"):
+                    errors.append(f"{label}: port cycle count differs after aligning the refresh")
+            alignment += f", {way} advanced {earlier} one save point (initial tick offset {raw:+d})"
+        if candidate.next_vblank() != baseline.next_vblank():
+            remaining = candidate.next_vblank() - baseline.next_vblank()
+            errors.append(f"{label}: {way} vblank deadlines differ by {remaining} cycles")
+        latest = max(latest, baseline.word(FRAMES_PASSED), candidate.word(FRAMES_PASSED))
+        delta[way] = candidate.word(FRAMES_PASSED) - baseline.word(FRAMES_PASSED)
+        diffs = baseline.differs(candidate)
         counts[way] = len(diffs)
         if way == "check" and diffs:
             errors.append(f"{label}: check changed {len(diffs)} words, first 0x{0x8C000000 + diffs[0]:08X}")
         if abs(delta[way]) > (1 if way == "play" else 0):
             errors.append(f"{label}: {way} tick offset {delta[way]:+d}")
-        del candidate
+        del candidate, baseline
     del reference
-    target = clock + max(0, delta["port"], delta["play"]) + 1
+    target = latest + 1
 
     def resume(way):
         path = paths[way].with_suffix(".ram")
@@ -217,7 +265,7 @@ def compare_ends(player, paths, stop, label):
         if live:
             errors.append(f"{label}: {way} at tick {target}, {len(live)} words differ, first 0x{0x8C000000 + live[0]:08X}")
         summary.append(f"{way} {counts[way]} at vblank ({delta[way]:+d}), {len(live)} live, {scratch} stack, {timers} timer")
-    return errors, delta["play"] != 0, f"tick {target}, " + ", ".join(summary)
+    return errors, delta["play"] != 0, f"tick {target}, " + ", ".join(summary) + alignment
 
 
 def play(player, name, state, frame, which, settings):

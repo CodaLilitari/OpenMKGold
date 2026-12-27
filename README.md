@@ -20,7 +20,8 @@ Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own **US V1.006
 1. On the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), open **Assets**. Download the package for your computer. The source archives are for developers.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
-4. Choose your display settings, then click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
+4. **Optional HD packs.** Choose **Build HD Packs → Extract and Build HD Packs**. Allow 210 MB of free space. Setup checks your original files and builds the [2× texture and 48 kHz sound packs](docs/hd-packs.md) offline. Both Windows downloads can do this.
+5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
 | System | Native package to choose |
 | --- | --- |
@@ -33,7 +34,7 @@ Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own **US V1.006
 
 **Next time**, open **OpenMKGold** to go straight into the last mode you chose. Open **OpenMKGold-Setup** to switch modes, change settings, choose a moved image or **Check for Updates**. [Automatic update checks](docs/updates.md#check-for-updates) start off. You approve each installation.
 
-**If setup stops**, use **Open Setup Log**. Read the first relevant error in `game/setup.log`. Each new verification replaces it. [Setup help](docs/play.md#one-time-setup) covers the supported image and how to keep personal details private.
+**If setup stops**, use **Setup Log**. Read the first relevant error in `game/setup.log`. Each new verification replaces it. [Setup help](docs/play.md#one-time-setup) covers the supported image and how to keep personal details private.
 
 [Controls](docs/controls.md) · [Online play](docs/online.md) · [Extra fighters](docs/local-robots.md) · [MCP tools](docs/agent.md) · [Developer setup](#developer-setup)
 
@@ -50,16 +51,19 @@ Want the older engine? **Play Enhanced Recomp** includes the additions, while **
 | Costumes and blood | Meat unlocks through Group mode | The [Meat costume](docs/meat.md) is also a portrait flip away. Choose cyborg oil, red blood or no blood in **Options → Blood**. |
 | Arenas | Standard stage rotation and Kombat Kodes | [Pick a Kombat Zone](docs/arenas.md) before a versus match or in Practice. **Auto** keeps the usual selection. |
 | Arcade effects | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
+| Picture and sound | Original console output | [Build HD Packs](docs/hd-packs.md) for 2× textures and 812 sound recordings, or try [Refined picture and HD Sound](docs/play.md#picture-and-sound) without extracting anything. Enlarged movies get smoother scaling in both engines. |
 | Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
 
 ### Classic and Enhanced side by side
 
 | Native Classic | Native Enhanced |
 | --- | --- |
-| [![The original four rows of fighters](docs/screenshots/comparison/roster-classic.png)](docs/screenshots/comparison/roster-classic.png) | [![The fifth row and Kombat Zone selector](docs/screenshots/comparison/roster-enhanced.png)](docs/screenshots/comparison/roster-enhanced.png) |
-| [![Scorpion’s spear draws red blood from Cyrax](docs/screenshots/comparison/oil-classic.png)](docs/screenshots/comparison/oil-classic.png) | [![The same hit sprays black cyborg oil](docs/screenshots/comparison/oil-enhanced.png)](docs/screenshots/comparison/oil-enhanced.png) |
+| ![The original four rows of fighters](docs/screenshots/comparison/roster-classic.png) | ![The fifth row and Kombat Zone selector](docs/screenshots/comparison/roster-enhanced.png) |
+| ![Scorpion’s spear draws red blood from Cyrax](docs/screenshots/comparison/oil-classic.png) | ![The same hit sprays black cyborg oil](docs/screenshots/comparison/oil-enhanced.png) |
 
 [Compare all six scenes](docs/screenshots/comparison/README.md), including Cyrax’s chest launcher, steam in The Prison, the main menu and Options. Each pair uses the same disc, inputs, render number and display settings. Only the game mode changes.
+
+Compare [Original and Refined picture](docs/screenshots/comparison/README.md#original-vs-refined-picture) or [Original and HD Pack](docs/screenshots/comparison/README.md#original-vs-hd-pack) at the same resolution in Native Enhanced. Look at the steam above the grate in The Prison and the edges of the menu letters.
 
 ## Arcade effects
 
@@ -77,6 +81,10 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 ## What's new in this release?
 
 **Native build, after v1.1.8** — The native player now ships ready to use. The first launch checks the data on your disc. Setup offers both native modes and two optional recompiled modes, remembers your choice and can install updates beside the current version. For the new mirror colors, see [costumes](#costumes).
+
+**Optional HD packs.** [One-Time Disc Setup](docs/hd-packs.md) builds the files from your original US disc. Select **Picture → HD Pack** for 2× textures and improved movie scaling, **HD Sound → Disc Pack** for 48 kHz recordings, or either one alone. These options work in all four modes and can differ between online players. New installs use the original picture and sound until you opt in.
+
+[![HD packs page in the native preview](docs/screenshots/setup-hd.png)](docs/hd-packs.md)
 
 ### Earlier releases
 

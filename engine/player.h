@@ -6,15 +6,17 @@
 #define OPENMKGOLD_PLAYER_H
 #ifndef MKG_HEADLESS
 #include "session.h"
+#include "kr_hifi.h"
 #include <SDL3/SDL.h>
 
 enum { MAX_SHOTS = 96, MAX_BINDINGS = 8, PATH_BYTES = 4096 };
 struct mkg_options {
     struct mkg_session session;
     const char *disc, *bindings[MAX_BINDINGS], *cards, *states, *load, *save;
-    const char *textures, *dump, *cdda;
+    const char *textures, *dump, *cdda, *sound_pack;
     unsigned binding_count, scale, msaa, ramp, limit, save_at;
-    int fullscreen, wide, mute, vsync, fast, print, wait, hidden;
+    enum kr_hifi_mode hd_sound;
+    int fullscreen, wide, refined, mute, vsync, fast, print, wait, hidden;
     struct { unsigned at; const char *path; int taken; } shots[MAX_SHOTS];
     unsigned shot_count;
 };

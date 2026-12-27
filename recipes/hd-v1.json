@@ -1,0 +1,35 @@
+{
+  "id": "hd-v1",
+  "game": "Mortal Kombat Gold US V1.006",
+  "disc": {
+    "boot_sha256": "0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a",
+    "images": {
+      "extension": ".IMG",
+      "count": 149,
+      "sha256": "2d6860f53efefe4c2ee7afeb36a07839d6e5ab3df297f4b1c96823ea1db67ffc"
+    },
+    "banks": {
+      "extension": ".KAT",
+      "count": 25,
+      "sha256": "aa978fad16c7d9ed6cdaf7d93c79ced1a1e246c656aa293d5df3bcb50bd8e1e2"
+    }
+  },
+  "reference_pack_sha256": "87beed1b3f0b3d6a7e14ecfa0d2ea09f0fc98aba1dfe005c482178c4018af4fb",
+  "textures": {
+    "recipe": "ARGB1555 to RGBA8, bounded cubic interpolation with diagonal weighting and one-bit coverage",
+    "scale": 2,
+    "count": 164,
+    "names_sha256": "b9030ece1b1c717b699adae7a104887f1a07673e330c104e80040e79862fbd5b"
+  },
+  "sounds": {
+    "recipe": "ADPCM and 14 assembled speech cues to mono PCM16, 160-tap windowed sinc with peak protection",
+    "sample_rate": 48000,
+    "frames": 41782968,
+    "count": 812,
+    "names_sha256": "b1f110900326b5c4df592ea065f90727501fe3c5ec7e6eb285cc4dcaa12ea4a4"
+  },
+  "movies": {
+    "recipe": "Scale on playback with Refined picture, keep original frames and audio on disc",
+    "stored_files": 0
+  }
+}

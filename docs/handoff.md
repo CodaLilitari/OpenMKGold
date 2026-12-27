@@ -2,7 +2,7 @@
 
 Andrei started OpenMKGold on 16 December 2026. Read [AGENTS.md](../AGENTS.md) before contributing, and [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. The plan is in [game-plan.md](game-plan.md).
 
-## Native player and one-time setup, 26 December
+## Native player and one-time setup, 27 December
 
 Use [One-Time Disc Setup](play.md#one-time-setup) in a native package. The
 launcher starts the native C player by default and remembers the last
@@ -47,8 +47,42 @@ separately. Keep all game data and generated reference code outside Git.
 
 ### What was checked
 
-The package tests below refer to local preview builds before the final
-sprite-reference change. The source branch is ahead of those binaries.
+These checks used local preview builds and a US V1.006 disc. The controls
+are in [One-Time Disc Setup](play.md#picture-and-sound). See the
+[capture notes](screenshots/comparison/README.md#capture-notes) to
+reproduce the Classic and Enhanced screenshots.
+
+- The Windows [Setup](../launcher/mkg_setup.c) test built [both packs](hd-packs.md)
+  from a CHD. A [local update](../tools/check_native_update.py) with `--hd-packs`
+  rebuilt them from a GDI. All 164 PNGs, 812 WAVs and the completion marker
+  matched byte for byte. A Linux x64 update from CHD produced the same 977 files.
+  The packaged [independent check](../tools/hd_recipes.py)
+  verified the source groups and output inventory. A failed Setup attempt
+  left an existing installation and its packs unchanged.
+  For `--exact`, sort the 977 relative paths with forward slashes. For each
+  file append its lowercase SHA-256, two spaces, the relative path and LF
+  to an ASCII manifest. The SHA-256 of that manifest was
+  `87beed1b3f0b3d6a7e14ecfa0d2ea09f0fc98aba1dfe005c482178c4018af4fb`.
+- The [disc check](../engine/hd_assets.c) refused three private GDI test
+  copies before creating output. Each had one changed byte in the program,
+  an image container or a sound bank. All three still passed the ordinary
+  native data check. The pack recipe requires the entire original set.
+- [The renderer tests](../katana-recomp/tools/test_play.py) passed on Mesa.
+  The Windows native runs with the HD Pack reported 22 texture replacements,
+  zero unreadable files and zero unsupported draws in each menu, net and
+  Prison capture. Moving the configured textures out of the way restored
+  the original images. An explicit, invalid `--textures` argument still
+  reports an error.
+- On 27 December, the Windows and Linux [presentation test](../tools/check_native_play.py)
+  matched 1,980 game states through tick 3,400 in three runs. Refined changed
+  the menu image, while Filter Only left it unchanged. The trace SHA-256 was
+  `46432b68f3a23995ffcaf923b33a25329e994a6040f7905399ed7748459a6c96`.
+- The [sound inventory](../tools/check_sound_pack.py) matched the same 812
+  private WAVs against CHD and GDI. A run of the Net script in the capture
+  notes through tick 4,670 loaded 11 local recordings without a fallback.
+  **Filter Only** reconstructed those same 11 in memory. Both runs produced
+  the same picture at draw 2,976. The [mixer test](../katana-recomp/tests/test_hifi.c)
+  checks the fade when a fighter bank replaces the menu bank.
 
 - On 26 December, the [setup checks](../tools/test_native_setup.py) passed on
   Windows and Linux, including failed changes, opt-in and restoring each mode.
@@ -69,18 +103,18 @@ sprite-reference change. The source branch is ahead of those binaries.
   saved in Native Classic and loaded in Native Enhanced, then reversed
   the order with a new card. Loading preserved the bytes both ways.
   Each erase restored 200 free blocks. Run with `--case cards`.
-- [Windows and Linux players](online.md#native-connection-check-26-december-2026)
-  agreed on 6,000 confirmed ticks at native revision `e5f3d4756de9f299`.
+- [Windows and Linux players](online.md#native-connection-check-27-december-2026)
+  agreed on 6,000 confirmed ticks at native revision `231d5495e2b6545f`.
   Both see the same fog table and 16-bit rotations. [The C tests](../tests/test_port.c)
   run all 65,536 phases with nearest and toward-zero rounding.
 - The Windows native player with SHA-256
-  `9582f3ff63282066e723b56dfc6cd2e298cfda9324d66c3ff70dfb26a9ff18fc`
+  `880b943a9088b681fd06470333eb5b66fab5a2623db17f19d08c3dead0d0c6c3`
   ran the same combat script with an intact GDI and with a temporary test
   track in which the first 1,482,796 bytes of the boot file were zero.
   The data suffix still matched the hash above. Across 7,320 ticks, all 5,900
   recorded state hashes and pictures at draws 900, 3,400, 4,060 and 5,350
   matched. The full save at tick 6,600 was also byte-identical (SHA-256
-  `0cbb808f713cb154666b893a0535ffa4745d5555c37bb61698aa153d6ed9fdde`).
+  `0789d3ae86c9cb77c8b08aa31bc53853b3eadf70cc269309c2deffd64df18695`).
   This used [the combat inputs](../tools/check_startup.py), 1× rendering and
   a fresh card per run. Only native play was tested this way. Keep an intact
   disc for installation and both optional recomp builds.
@@ -122,21 +156,13 @@ python3 -B tools/port check BOOT DISC --work ../gold-reference --cc gcc --jobs 1
 
 ### Where to resume
 
-First check the reference runner's trial isolation. The focused combat
-case at port revision 36366585 with --probe 100 and --moves 90 reached
-the 7,200-frame cycle target. It compared 6,613,076 calls across 1,653
-routines, with zero state or cycle differences and no unmarked writes.
-It completed 29 simulated moves and compared 8,152 of 8,599 object trials.
-The outer step at 0x8C166B00 ran 3,300 times versus 5,600 in the earlier
-control. Compare the same script with both trial options off and check
-non-RAM state before drawing conclusions about coverage. The desktop
-player does not link this test runner.
-
-Repeat the reference check above with the updated trial runner and
-`--unseen --fatalities all` in a work folder outside Git. Record the
-completed object and move counts separately from the in-game comparisons.
-Rebuild the preview packages at the current revision before repeating the
-mixed Windows/Linux rollback and update checks.
+The [27 December control comparisons](port.md#27-december-2026--a-control-run-for-every-scenario)
+resolved the scheduler discrepancy. Combat reaches 5,600 scheduler steps
+both with and without trials. For `5e0e3b09`, the [extended comparison](port.md#model-lists-and-finisher-timing)
+added `--unseen --fatalities all` to the command above. All 40 finishers
+matched at a common tick. It compared 4,616 of the 4,691 routines and found
+no state or cycle differences. Repeat this longer check after changing the
+scheduler, port routines or the comparison driver.
 
 Use the [build, test and migration instructions](native.md) for this branch. The [release workflow](../.github/workflows/release.yml) packages the native player and both launcher entry points. The two Windows variants run the same player. Only Full includes a compiler and the full native C sources. The other Windows download runs both native modes and can use an installed x64 MinGW-w64 GCC for recomp. The two optional recompiled players are local builds made only on request.
 
@@ -159,7 +185,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 - **The repository**: README, rules, licence, `.gitignore`, the submodule, the [game plan](game-plan.md), this note, and now `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` and `tests/` (Phase 0, below). Still no recompiled code.
 - **Phase 0 done by Muse Code (16 December 2026), per [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) tasks 1–7:** the CHD is US V1.006 (`T-9701N`, 19990909; 596,038,019 bytes; SHA-256 and CHD SHA-1s in `data/known-files.json`), with 375 files hashed (`data/disc-files-us.tsv`) and `1ST_READ.BIN` (6,326,337 bytes at `0x8C010000`) surveyed — Shinobi 1.43, Kamui (v1) 1.10.0.1 and Ninja 01000086 both linked, ADXF 5.52 (+ SFA 5.55 / SJ 5.45; ADX core version stringless), Sofdec 1.28, Manatee/AUDIO64 AICA drivers as the only post-boot code, no SH-4 overlays, candidate game-code TA-FIFO writers listed — all in [disc-notes.md](disc-notes.md). Pressing: **guess only** (launch-dated V1.006 reads like the first pressing; nothing on the disc settles it). Toolkit task 1: `python -B -m unittest discover katana-recomp/tests` passes (112 tests, 7 skipped); `tools/test_runtime.py` fails with its bare default on this PC (`clang` not on PATH) and passes with an explicit `--cc` — recorded, not fixed here. katana-recomp untouched at `74b664a`; its Gold needs (new signature sets et al.) are listed in disc notes §"What katana-recomp needs". CDDA audio extraction still needs a libFLAC DLL (none on this PC); all 375 data files hashed without it.
-- **The Rev 1 image** (16 December): `E:\OpenMKGold-work\Mortal Kombat Gold (USA) (Rev 1)\` (cue and 53 bins, extracted from the `.7z` beside it). Same game data as the CHD; the CHD stays the input for the tools.
+- **The Rev 1 image** checked on 16 December contained a CUE sheet and 53 BIN files. Its game data matched the CHD. See the [disc notes](disc-notes.md) for the identification results.
 - **Phases 1–2 + full baseline audio + Phase 3 boundary groundwork (16 December 2026):**
   - Muse Code completed M1–M5 (8,019 functions recompiled, headless boot/fights, window builds, screenshots).
   - Vespera (Antigravity, Google DeepMind) closed all four remaining baseline gaps in `katana-recomp` [`4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799) (with all 21 OpenDemolition reference cases byte-identical): `AUDIO64.DRV` v1.80c.2 reload ring-clear + 4-bit `DISDL` (`0x96`/`0xAD`) + audible CD-DA `0x3E`, `MANATEE.DRV` (1999.03.18) stereo PCM16 streaming + proven sample-indexed voice structs at `0x13A00+ch*32`, GD-ROM `CMD_GETVER` (`40`, `"GDC Version 1.00 1998-09-25"`) + `CMD_PLAY` `repeat = -1 -> 15`, and silent AICA DSP MPRO zero-init (`0x00703400`–`0x00703BFC`).
@@ -205,7 +231,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 Steps 1, 2 and 4, and the wrapper below, were handed to Muse Code in [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) and [handoff-muse-2026-12-16-phase1.md](handoff-muse-2026-12-16-phase1.md) and are done (Phases 0–2, above).
 
-1. ~~**Phase 0 on the disc**~~ — done: `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` (read-only `identify`/`ls`/`hashes`) + tests, all verified against the CHD. Survey outputs live in `E:\OpenMKGold-work\dc-work`, outside the checkout.
+1. ~~**Phase 0 on the disc**~~ — done: `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` (read-only `identify`/`ls`/`hashes`) + tests, all verified against the CHD. Keep survey outputs outside the checkout.
 2. ~~**The library survey.**~~ — done ([disc notes](disc-notes.md#libraries-version-strings-in-1st_readbin)): Shinobi 1.43, Kamui 1.10.0.1 + Ninja 01000086 (live renderer unresolved), ADXF 5.52 / SFA 5.55 / SJ 5.45 (ADX core unversioned), Sofdec 1.28, Manatee AICA. **Verdict: no exact Demolition matches.** Correction (Red, 16 December): that does not block Phase 1. katana-recomp's baseline runs the libraries recompiled over its device models and uses no signatures; its signature matcher is not built yet ([its roadmap](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/roadmap.md#phase-1-analysis-tools-mostly-done)). The new signature sets are needed for the native replacements, after the baseline runs.
 3. **MK4 PC, side by side.** Use OpenMK4's reference executable (the 1998 CD build, chosen 16 December), and mk4decomp's names for it, to name what Gold shares with the PC game. Credit mk4decomp in `NOTICE` when its names are used.
 4. ~~**Phase 1**: recompile, build headless with logged library stubs, run to the first device wait.~~ — done, and Phase 2 with it (M1–M5 above). Toolkit-side leftovers from Phase 0: CDDA still wants a libFLAC on Windows (WSL's `libFLAC.so.14` covers exports and runs), and `test_runtime.py`'s bare-`clang` PATH default still fails on this PC.

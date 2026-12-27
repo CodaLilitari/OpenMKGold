@@ -4,6 +4,11 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 
 ## Unreleased
 
+- **[Build HD Packs](docs/hd-packs.md)** in One-Time Disc Setup. Both Windows packages and the Linux and macOS builds can create 164 double-size texture sheets and 812 sound recordings offline from a verified original disc. Choose each pack separately. Enabled packs rebuild on update.
+- **Refined movies** use bounded interpolation at playback. Native also improves chroma reconstruction. No pre-rendered replacements or extra movie storage are needed.
+
+- **[Optional picture and sound settings](docs/play.md#picture-and-sound)** work in all four modes. **Refined** smooths effects and small text and improves scaling. **HD Sound** filters low-rate voices and effects and plays the full stereo mix at 48 kHz. Both start off and work without a download. A private [sound pack](docs/sound.md#local-sound-packs) also unlocks separate **Local Pack** and **Filter Only** choices.
+- The last menu sound now fades out cleanly when the fighter sounds load. This fix also works with HD Sound off.
 - **Play Native Enhanced Port** is the default. Choose your own US V1.006 image, adjust the display and press that button to start. Both native modes use the included C player. **Play Native Classic Port** keeps the original roster and menus.
 - **[See Classic and Enhanced side by side](docs/screenshots/comparison/README.md).** Six matched pairs show the roster, the main menu, Options, Cyrax’s net launcher, cyborg oil and steam in The Prison.
 - **Choose an engine in OpenMKGold-Setup.** The other two buttons, **Play Enhanced Recomp** and **Play Original Recomp**, build separate players locally from your disc. Windows Full includes a compiler. The normal launcher remembers your last successful choice. Modes share VMU cards and controls.

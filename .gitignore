@@ -23,6 +23,13 @@
 *.[eE][cC][mM]
 /disc/
 /extracted/
+*.[iI][mM][gG]
+*.[kK][aA][tT]
+*.pth
+hd-v*/
+hd-v*.building-*/
+sounds-hd/
+pack.jsonl
 /game/
 /dc-work/
 
