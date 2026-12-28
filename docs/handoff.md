@@ -52,6 +52,19 @@ are in [One-Time Disc Setup](play.md#picture-and-sound). See the
 [capture notes](screenshots/comparison/README.md#capture-notes) to
 reproduce the Classic and Enhanced screenshots.
 
+For the [520d0bd](https://github.com/CodaLilitari/OpenMKGold/commit/520d0bd041ceb24103d0d84b4cf026c559adc877) checks, [CI](https://github.com/CodaLilitari/OpenMKGold/actions/runs/52110862729)
+passed on Windows x64, macOS arm64 and Ubuntu 22.04 and 26.04 x64.
+The local disc and update checks for native revision `735d932a5cf0352d`
+ran on Windows and Linux. CI builds the macOS player and tests Setup
+without a disc.
+
+- In the Windows Full preview, all four Play choices reopened twice without
+  recompiling. With both disc packs enabled, each choice loaded 11 recordings
+  and drew 22 replacement textures in the first 4,670 frames of the
+  [Net script](screenshots/comparison/README.md#capture-notes). None of
+  the 11 sounds needed the live filter. This used SDL's dummy audio device.
+  [The desktop shutdown fix](https://github.com/CodaLilitari/katana-recomp/commit/5dbfd6d920cdb5fbf10b416d5b3d037839db53b4)
+  makes the Recomp totals visible in `game/last-run.log`.
 - The Windows [Setup](../launcher/mkg_setup.c) test built [both packs](hd-packs.md)
   from a CHD. A [local update](../tools/check_native_update.py) with `--hd-packs`
   rebuilt them from a GDI. All 164 PNGs, 812 WAVs and the completion marker
@@ -104,7 +117,7 @@ reproduce the Classic and Enhanced screenshots.
   the order with a new card. Loading preserved the bytes both ways.
   Each erase restored 200 free blocks. Run with `--case cards`.
 - [Windows and Linux players](online.md#native-connection-check-27-december-2026)
-  agreed on 6,000 confirmed ticks at native revision `231d5495e2b6545f`.
+  agreed on 6,000 confirmed ticks at native revision `735d932a5cf0352d`.
   Both see the same fog table and 16-bit rotations. [The C tests](../tests/test_port.c)
   run all 65,536 phases with nearest and toward-zero rounding.
 - The Windows native player with SHA-256

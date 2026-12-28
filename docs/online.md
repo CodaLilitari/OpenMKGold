@@ -68,7 +68,7 @@ The shortcut works on all 25 online portraits. Both players keep their chosen fi
 
 ### Native connection check, 27 December 2026
 
-Your picture and sound preferences can differ from your opponent's. The Windows x64 host ran Native Enhanced with [HD Pack picture and Disc Pack sound](hd-packs.md). The Linux x64 guest ran Native Enhanced with original picture and sound. They used the same native revision `231d5495e2b6545f` and the [two-player inputs](../tools/check_native_play.py) with input delay 1 and rollback 8. The host used 33 replacement textures and 34 local recordings during the run. No replacement failed to load.
+Your picture and sound preferences can differ from your opponent's. The Windows x64 host ran Native Enhanced with [HD Pack picture and Disc Pack sound](hd-packs.md). The Linux x64 guest ran Native Enhanced with original picture and sound. They used the same native revision `735d932a5cf0352d` and the [two-player inputs](../tools/check_native_play.py) with input delay 1 and rollback 8. The host loaded 33 replacement textures and 36 local recordings. All loaded successfully, and the sound mixer needed no live reconstructions.
 
 The players agreed on all 6,000 confirmed ticks. Both reported zero unmarked writes. The SHA-256 of the confirmed lines joined by LF was `e460ff2fb19db78a0c4b33bef299509816dee77e356116040f20035f4ca83a35`. The same-platform Windows and Linux tests returned this hash for direct and relay play too. The cross-platform test connected local endpoints through a pipe between Windows and WSL. It does not measure latency over the internet.
 

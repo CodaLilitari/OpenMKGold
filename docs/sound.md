@@ -20,6 +20,8 @@ To override the saved preference for a single player run, use `--hd-sound` (pref
 
 Choose **Build HD Packs → Extract and Build HD Packs**. The standard [recipe](hd-packs.md) prepares the recordings offline using a 160-tap windowed-sinc filter. It uses no external model. The game reads the generated WAV files from `game/hd-v1/sounds` and falls back to its live filter when a recording is missing. The original disc still supplies the game data, music and movies.
 
+To check a **Recomp** session, play a fight with sound on and quit normally. Open `game/last-run.log` before starting Recomp again. Look for `HD recordings loaded` and `built-in reconstructions`. The first number counts local recordings loaded into the cache. The second counts clips the live filter prepared. Replaying a cached sound does not increase either number. The log can contain personal paths, so share only the relevant line.
+
 ## Local sound packs
 
 The [optional high-frequency recipe](../tools/hd_sound/README.md) uses your verified banks and a separate local FlashSR installation. It blends an estimate of high frequencies above the original band with the original signal. This is an experiment for users with a suitable Python environment. Setup never downloads or runs the model.

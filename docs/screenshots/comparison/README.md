@@ -74,6 +74,8 @@ The [native player](../../../engine/player.c) wrote whole frames with `--shot`. 
 - **Display** · `--wide --scale 1 --msaa 4` (854 × 480). The Original and Refined pairs use `--enhanced --wide --scale 2 --msaa 4` at 1708 × 960. Repeat the Steam script for render 3110 and the Net script for render 1129, adding `--refined` on the second pass. For the HD Pack column, add `--textures game/hd-v1/textures --wait-for-textures` to the Refined pass. Use the full path if running outside the installation folder. Menu art stays centered in its original proportions.
 - **Timing** · Controller scripts use input ticks. The capture numbers below count completed renders, which start later. Use the same numbers in each mode.
 
+A replay of the 18 images on this page with [the updated Windows player](https://github.com/CodaLilitari/OpenMKGold/commit/520d0bd041ceb24103d0d84b4cf026c559adc877) (`735d932a5cf0352d`, SHA-256 `0364780cab716bdd016217feb9893aa15afe80294ba664403530c36abb4416a7`) matched nine images exactly, including every menu and roster frame. In each of the other nine images, at most 27 individual red, green or blue values changed by up to 2 on a 0–255 scale. Repeat captures with the earlier player also showed small variations in combat. The original captures remain here for comparison.
+
 | Scene | Render | How to reach it |
 | --- | ---: | --- |
 | Main menu | 1129 | Press Start on the title screen. |
