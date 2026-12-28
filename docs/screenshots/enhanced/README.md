@@ -1,5 +1,7 @@
 # OpenMKGold gameplay captures
 
+For v1.2.0, see [Classic and Enhanced side by side](../comparison/README.md) and [Original, Refined and HD Pack](../comparison/README.md#original-vs-refined-picture). The older frames below document when each feature was introduced.
+
 The 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
 
 ## Mirror matches

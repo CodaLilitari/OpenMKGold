@@ -1,4 +1,4 @@
-# OpenMKGold — Guide de jeu
+# OpenMKGold — Guide de jeu · [v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0)
 
 **[Jeu en ligne](#jouer-à-deux-en-ligne)** · [English](../README.md) · [Dernière version](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Installation](play.md) · [Commandes](controls.md) · [Mises à jour](updates.md)
 
@@ -46,16 +46,23 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les effets.
 
-## Quoi de neuf dans la v1.1.8 ?
+## Quoi de neuf dans la v1.2.0 ?
 
-- **Linux** — Le lanceur s’ouvre désormais sous Ubuntu 22.04 et versions ultérieures, ainsi que sur les autres systèmes dotés de glibc 2.35 ou plus récente. Jusqu’à la v1.1.7, il ne démarrait que sur des systèmes très récents.
-- **Le jeu ne change pas.** Sous Windows ou sur Mac, vous pouvez garder la v1.1.7. Les deux versions peuvent jouer ensemble en ligne.
+- **Deux modes natifs prêts à jouer.** Choisissez **Play Native Enhanced Port** pour jouer en ligne ou **Play Native Classic Port** pour retrouver les menus et les personnages d’origine. **OpenMKGold-Setup** permet de changer de mode parmi les quatre proposés. Le jeu mémorise votre dernier choix.
+- **[Comparez les images](screenshots/comparison/README.md).** Le lanceur crée les packs HD sur votre ordinateur à partir de votre disque. Vous pouvez activer séparément les textures et le son. **Refined** améliore aussi les vidéos pendant la lecture.
+- **Pour passer de la v1.1.8 à la v1.2.0**, faites une copie de `game/saves`. Installez la nouvelle version dans un autre dossier. Le programme de mise à jour conserve les sauvegardes VMU. Les sauvegardes rapides exigent la version et le mode d’origine.
+- **En ligne**, les deux joueurs doivent utiliser la v1.2.0 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
+
+[![Les deux packs HD activés dans la configuration](screenshots/setup-ready.png)](hd-packs.md)
+
+### Nouveautés de la v1.1.8
+
+- Le lanceur Linux fonctionne à nouveau sous Ubuntu 22.04 et les versions ultérieures.
 
 ### Nouveautés de la v1.1.7
 
 - **[Effets de la borne d’arcade](#effets-de-la-borne-darcade)** — Sept effets sont de retour, activés par défaut. Pour voir une explosion dans un duel à deux joueurs, appuyez chacun cinq fois sur **Block** à l’écran de versus (Kombat Kode `050-050`), puis gagnez une manche.
 - **Les couper** — Ouvrez **Options → Arcade Effects** et utilisez les flèches gauche et droite. Faites-le si des images clignotantes présentent un risque pour vous ou pour quelqu’un qui regarde.
-- **En ligne** — Le joueur 1 les active ou les coupe pour les deux joueurs après la connexion. Si l’un de vous a encore la v1.1.6, vous pouvez jouer ensemble, mais sans ces effets.
 
 ### Nouveautés de la v1.1.6
 
@@ -106,7 +113,7 @@ Dans les deux modes améliorés, vous pouvez choisir **Meat** sur chacun des 25 
 2. Maintenez **Start** et appuyez brièvement sur **Low Punch** (`Entrée` + `J` au clavier ou **Start/Menu** + le bouton du bas de la manette). Relâchez les deux touches et attendez que le portrait ait fini de tourner.
 3. Répétez l’opération jusqu’à voir **Meat**, puis confirmez avec **Low Punch**. Smoke propose quatre couleurs, gris anthracite, violet foncé, argent et violet clair. Si les deux joueurs choisissent la même teinte, le second reçoit la teinte associée.
 
-**Dans la version en développement**, les deux joueurs peuvent faire tourner le même portrait en même temps et choisir parmi les [57 tenues d’origine](costumes.md#retail-fighters). Smoke passe du gris anthracite au violet foncé, puis au gris argenté et au violet clair. Meat apparaît au quatrième tour. Si les deux joueurs choisissent la même couleur, le joueur 2 obtient l’autre nuance de gris ou de violet. Si leurs choix diffèrent, chacun garde sa couleur. En ligne, utilisez la même version de développement sur les deux ordinateurs.
+**Dans la v1.2.0**, les deux joueurs peuvent faire tourner le même portrait en même temps et choisir parmi les [57 tenues d’origine](costumes.md#retail-fighters). Smoke passe du gris anthracite au violet foncé, puis au gris argenté et au violet clair. Meat apparaît au quatrième tour. Si les deux joueurs choisissent la même couleur, le joueur 2 obtient l’autre nuance de gris ou de violet. Si leurs choix diffèrent, chacun garde sa couleur. En ligne, utilisez la même version de développement sur les deux ordinateurs.
 
 Pour le bleu glacier, faites tourner le portrait de Cyber Sub-Zero une fois. Pour obtenir les gants et les jambières argentés de Human Smoke, passez par **Hidden** et faites tourner le portrait de Smoke une fois avant d’appuyer sur **Block + Run**.
 

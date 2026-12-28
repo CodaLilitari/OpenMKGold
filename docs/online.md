@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Use the same release on both computers, each with its own US V1.006 image. Both players should choose **Play Native Enhanced Port** in [setup](play.md#choose-how-to-play), then **Online** below **Tournament**. If you prefer **Play Enhanced Recomp**, both people must select it. The native and recompiled engines cannot join each other. Both Windows package sizes support the [mirror costume rules](costumes.md#mirror-matches). Leave **Rollback** at `8` and start with **Input Delay** at `2`.
+Install [OpenMKGold v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) on both computers. Each player needs their own US V1.006 disc image. [Update](updates.md#moving-from-a-v11x-installation) both installations before connecting if either still runs v1.1.x. Both players should choose **Play Native Enhanced Port** in [setup](play.md#choose-how-to-play), then **Online** below **Tournament**. If you prefer **Play Enhanced Recomp**, both people must select it. The native and recompiled engines cannot join each other. Both Windows package sizes support the [mirror costume rules](costumes.md#mirror-matches). Leave **Rollback** at `8` and start with **Input Delay** at `2`.
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-p
 | --- | --- |
 | ![Online roster with Smoke and Cyber Sub-Zero selected](screenshots/enhanced/net-row-five.png) | ![Smoke fighting Cyber Sub-Zero on The Skull](screenshots/enhanced/net-skull-fight.png) |
 
-- **Purple Smoke** takes one flip. Hold Start, tap Low Punch, release both and wait for the flip. Press Low Punch alone to confirm. In the development build, either player can flip twice for silver or three times for violet. If both players choose the same shade, P2 swaps between charcoal and silver or between dark purple and violet.
+- **Purple Smoke** takes one flip. Hold Start, tap Low Punch, release both and wait for the flip. Press Low Punch alone to confirm. Either player can flip twice for silver or three times for violet. If both players choose the same shade, P2 swaps between charcoal and silver or between dark purple and violet.
 - For **Human Smoke**, select Hidden, release Select, then tap Up, Right, Right. On Smoke, press Block + Run together before the timer expires (`Q` + `E` on keyboard). See the [fighter guide](local-robots.md#human-smoke).
 
 | Human Smoke vs purple Smoke | Relay match on The Ladder |
@@ -58,7 +58,7 @@ External fighter modules stay local and require a matching module build for onli
 1. **Connect first.** Creating or joining a match restarts the game. Wait for P1 and P2 to appear on the respective screens, then have Player 1 press Start at the title screen.
 2. **Choose the blood setting together.** Before starting Arcade, Player 1 can open **Options → Blood** and press Left or Right. **Cyborg Oil** is the default. **Cyborg Red** restores red blood. **Blood Disabled** turns blood off for everyone. The choice applies to both players for this online session.
 3. Return to the main menu and start **Arcade → 1 on 1 Kombat**. Player 2 presses Start when the roster appears.
-4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. On a shared tile, take turns in v1.1.8. The development build lets both players flip together.
+4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. Both players can flip the same portrait at once in v1.2.0.
 
 The shortcut works on all 25 online portraits. Both players keep their chosen fighter's moves. With Cyborg Oil on, Cyrax, Sektor, Cyber Sub-Zero and every cyborg Smoke color bleed oil. Human Smoke and Meat bleed red when blood is enabled.
 
@@ -113,7 +113,7 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 The [arcade effects](arcade-effects.md) work online since v1.1.7. They are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
 
-You can still play someone on v1.1.6. The effects then stay off for both, and that row of the menu keeps its old name, Jump Pack.
+The table below documents older versions. For v1.2.0, match the release and Enhanced mode on both machines. Picture and sound can differ.
 
 ### Connection checks for v1.1.7
 

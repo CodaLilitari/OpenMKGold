@@ -1,6 +1,6 @@
 # Classic vs Enhanced
 
-Each row shows **the same moment from two runs** of the native Windows player. Only the game mode changed. Both runs used the same US V1.006 disc, controllers, resolution, widescreen setting and anti-aliasing. Select a picture to inspect it at full size.
+These captures use the **v1.2.0 native Windows player**. Each row shows the same moment from two runs. Only the game mode changed. Both runs used the same US V1.006 disc, controllers, resolution, widescreen setting and anti-aliasing. Select a picture to inspect it at full size.
 
 In [One-Time Disc Setup](../../play.md#choose-how-to-play), pick **Play Native Classic Port** for the left column or **Play Native Enhanced Port** for the right. Both can use [custom texture packs](../../play.md#texture-packs) separately. The Classic and Enhanced pairs use the standard disc textures.
 
@@ -48,10 +48,12 @@ In [One-Time Disc Setup](../../play.md#choose-how-to-play), pick **Play Native C
 
 ## Original vs Refined picture
 
-These next two pairs show **Native Enhanced** on both sides. In [Setup](../../play.md#picture-and-sound), change **Picture** and press the same Play button. Open each image at full size to see the differences at 1708 × 960.
+These four pairs show **Native Enhanced** on both sides. In [Setup](../../play.md#picture-and-sound), change **Picture** and press the same Play button. Open each image at full size to see the differences at 1708 × 960.
 
 | Original | Refined |
 | --- | --- |
+| [![Roster with the original portraits and five rows](roster-original.png)](roster-original.png) | [![The same portraits with Refined picture](roster-refined.png)](roster-refined.png) |
+| [![Cyrax launches a net at Baraka with the original picture](launcher-original.png)](launcher-original.png) | [![The same net and armor with Refined picture](launcher-refined.png)](launcher-refined.png) |
 | [![Square steps in the steam above the floor grate](prison-original.png)](prison-original.png) | [![Smoother mist across the fan, the grate and Baraka](prison-refined.png)](prison-refined.png) |
 | [![Main menu with original lettering](menu-original.png)](menu-original.png) | [![Smoother diagonals in the menu letters](menu-refined.png)](menu-refined.png) |
 
@@ -59,10 +61,12 @@ The [renderer](../../../katana-recomp/runtime/play/kr_gl.c) blends adjacent pixe
 
 ## Original vs HD Pack
 
-Both columns run Native Enhanced at 1708 × 960. Choose **Build HD Packs** in [One-Time Disc Setup](../../hd-packs.md) to make the right column from your own disc. Compare the outlines of Cyrax’s armor, the fan blades and the dragon emblems. Open each image at full size. To isolate the change from the 2× texture sheets, compare the right column here with **Refined** above.
+Both columns run Native Enhanced at 1708 × 960. Choose **Build HD Packs** in [One-Time Disc Setup](../../hd-packs.md) to make the right column from your own disc. Look at the portrait edges, the open armor around Cyrax’s launcher, the fan blades and the dragon emblems. Open each image at full size. To isolate the change from the 2× texture sheets, compare the right column here with **Refined** above.
 
 | Original | HD Pack |
 | --- | --- |
+| [![Roster with the original portraits and five rows](roster-original.png)](roster-original.png) | [![The same portraits with the HD Pack](roster-hd.png)](roster-hd.png) |
+| [![Cyrax launches a net at Baraka with the original picture](launcher-original.png)](launcher-original.png) | [![The same net and armor with the HD Pack](launcher-hd.png)](launcher-hd.png) |
 | [![Cyrax and Baraka in The Prison with the standard textures](prison-original.png)](prison-original.png) | [![The same frame with Refined picture and the locally built texture sheets](prison-hd.png)](prison-hd.png) |
 | [![Main menu with the standard textures](menu-original.png)](menu-original.png) | [![Main menu with the locally built HD Pack](menu-hd.png)](menu-hd.png) |
 
@@ -70,11 +74,11 @@ Both columns run Native Enhanced at 1708 × 960. Choose **Build HD Packs** in [O
 
 The [native player](../../../engine/player.c) wrote whole frames with `--shot`. Each PNG preserves the RGB values of the matching PPM. All effects come from the player. Each run started offline with a fresh memory card. No saves were edited and no external image filters were used. Only the HD Pack column uses replacement textures.
 
-- **Build** · OpenMKGold native Windows x64, port revision `51b9ed18`, native revision `231d5495e2b6545f`. Player SHA-256 `880b943a9088b681fd06470333eb5b66fab5a2623db17f19d08c3dead0d0c6c3`.
-- **Display** · `--wide --scale 1 --msaa 4` (854 × 480). The Original and Refined pairs use `--enhanced --wide --scale 2 --msaa 4` at 1708 × 960. Repeat the Steam script for render 3110 and the Net script for render 1129, adding `--refined` on the second pass. For the HD Pack column, add `--textures game/hd-v1/textures --wait-for-textures` to the Refined pass. Use the full path if running outside the installation folder. Menu art stays centered in its original proportions.
+- **Build** · Windows x64, [OpenMKGold v1.2.0](https://github.com/CodaLilitari/OpenMKGold/tree/v1.2.0), native revision `735d932a5cf0352d`. The local player used for these captures had SHA-256 `0364780cab716bdd016217feb9893aa15afe80294ba664403530c36abb4416a7`.
+- **Display** · `--wide --scale 1 --msaa 4` (854 × 480). Original, Refined and HD Pack use `--enhanced --wide --scale 2 --msaa 4` at 1708 × 960. Use the Net script for renders 1129, 2339 and 2976 and the Steam script for render 3110. Add `--refined` on the second pass. For the HD Pack column, add `--textures game/hd-v1/textures --wait-for-textures` to the Refined pass. Use the full path if running outside the installation folder. Menu art stays centered in its original proportions.
 - **Timing** · Controller scripts use input ticks. The capture numbers below count completed renders, which start later. Use the same numbers in each mode.
 
-A replay of the 18 images on this page with [the updated Windows player](https://github.com/CodaLilitari/OpenMKGold/commit/520d0bd041ceb24103d0d84b4cf026c559adc877) (`735d932a5cf0352d`, SHA-256 `0364780cab716bdd016217feb9893aa15afe80294ba664403530c36abb4416a7`) matched nine images exactly, including every menu and roster frame. In each of the other nine images, at most 27 individual red, green or blue values changed by up to 2 on a 0–255 scale. Repeat captures with the earlier player also showed small variations in combat. The original captures remain here for comparison.
+The HD captures used the [disc recipe](../../../recipes/hd-v1.json). The 977 output files matched the [reference pack](../../hd-packs.md) byte for byte. Repeated captures of the same combat frame can differ slightly at individual pixels. Compare the frames at full size.
 
 | Scene | Render | How to reach it |
 | --- | ---: | --- |

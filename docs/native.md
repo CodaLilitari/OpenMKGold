@@ -1,6 +1,6 @@
 # Native OpenMKGold
 
-For the player instructions, see [One-Time Disc Setup](play.md). This page describes the native build on this branch. A tag or a ZIP from an earlier release can still contain the older local build system.
+For the player instructions, see [One-Time Disc Setup](play.md). OpenMKGold v1.2.0 ships the native C player on Windows, Linux and Apple silicon Macs. Packages through v1.1.8 used a local build. See [migration](updates.md#moving-from-a-v11x-installation).
 
 ## What the player runs
 

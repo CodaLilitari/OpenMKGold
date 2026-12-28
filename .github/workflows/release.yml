@@ -221,19 +221,36 @@ jobs:
           cat > /tmp/release-notes.md <<'EOF'
           ### Play OpenMKGold RELEASE_TAG
 
-          Download the package for your machine and extract the entire archive to a new writable folder. **Open OpenMKGold**, select your own US V1.006 CHD or GDI and choose **Play Native Enhanced Port**. Leave the image and any track files in place. Use **OpenMKGold-Setup** to change settings later.
+          **The native C player is ready to run.** You need your own US V1.006 (Rev 1) Dreamcast CHD or GDI. Keep the image and any track files together. No BIOS, compiler or separate Python installation is needed for native play.
 
-          * **Windows x64** includes the native game, SDL3 and a private Python runtime for the updater. This is the smaller download.
-          * **Windows x64 Full** includes LLVM-MinGW for the two optional Recomp choices and the native C sources. Both downloads include the same native player.
-          * **Linux x64** targets Ubuntu 22.04 and newer. **macOS arm64** targets Apple silicon. Optional updates and local Recomp builds use Python 3.10 or newer. Recomp also needs a C compiler.
+          | Download | Which one to use |
+          | --- | --- |
+          | [Windows x64 ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip) | Recommended for native play. Includes the updater runtime and both HD recipes. |
+          | [Windows x64 Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64-full.zip) | Same game, plus the compiler for both Recomp modes and the native C source. |
+          | [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-linux-x64.tar.gz) | Ubuntu 22.04 or newer. |
+          | [macOS arm64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-macos-arm64.tar.gz) | Apple silicon Macs. |
+
+          1. Extract the whole download to a **new writable folder**. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and Mac.
+          2. In [One-Time Disc Setup](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md), select **Browse Disc Image** or drop your image onto the window.
+          3. For optional [HD textures and sound](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/hd-packs.md), choose **Build HD Packs → Extract and Build HD Packs**. Allow 210 MB. You can do this later.
+          4. Select **Play Native Enhanced Port** to start, or **Play Native Classic Port** for the original menus and roster. The launcher remembers your choice. Reopen **OpenMKGold-Setup** to change it.
+
+          [![OpenMKGold RELEASE_TAG after both HD packs have been built](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/setup-ready.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play)
 
           ### What's new in this release?
 
-          Choose Native Enhanced or Native Classic for immediate play. Each Recomp button builds a separate player locally on first use. Opening OpenMKGold again starts your last successful choice. The new setup screen can check for updates on demand or once a day on launch if enabled. You choose whether to install a new version alongside this one.
+          - **Four ways to play.** The two native modes start immediately. Enhanced Recomp and Original Recomp build separate players from your disc on first use. On Linux and Mac, optional updates require Python 3.10 or newer, and Recomp also needs a C compiler.
+          - **Your own HD packs.** Setup verifies your original files and builds 164 double-size texture sheets and 812 recordings at 48 kHz offline. Picture and sound work independently in all four modes. Refined improves text, effects and movies during play. [Compare the same scenes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/comparison/README.md).
+          - **Mirror matches.** Both players can turn the same portrait at once. Pick from [57 original outfits and the new colors](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/costumes.md). Matching Smoke colors give Player 2 the corresponding alternate shade.
+          - **[Online play](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md).** Both computers need the same release and Enhanced mode. For a first match, both choose **Play Native Enhanced Port**. Picture and sound settings can differ.
 
-          For online matches, pick the same Enhanced button and release on both computers. Back up your VMU saves before upgrading. Quick states from earlier builds are incompatible. This project supplies no retail game data.
+          ### Upgrading
 
-          [Quick start](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md) · [Updates and migration](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) · [All changes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/CHANGELOG.md)
+          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Automatic checks start off and installation requires your approval.
+
+          Use the four packages above for play. The source archives are for developers. No retail files or extracted packs are included. Never run commands or patches from unsolicited replies.
+
+          [Changes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/CHANGELOG.md) · [Español](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.es.md) · [Português do Brasil](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.pt-BR.md) · [Français](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/README.fr.md) · [SHA-256 checksums](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/SHA256SUMS.txt)
           EOF
           sed -i "s|RELEASE_TAG|$TAG|g" /tmp/release-notes.md
           # Publishing a new tag on GitHub's release page starts this workflow too.

@@ -2,7 +2,7 @@
 
 [First launch](play.md#one-time-setup) · [Picture and sound](play.md#picture-and-sound) · [Updates](updates.md)
 
-**Bring your own US V1.006 (Rev 1) CHD or GDI.** The native preview includes the recipes in both Windows packages and the Linux and macOS builds. The game makes its own textures and sound files on your computer. Allow **210 MB of free space** on the drive containing the game. No network, model download, Python installation or compiler is needed for this step.
+**Bring your own US V1.006 (Rev 1) CHD or GDI.** All four [v1.2.0 downloads](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) include the recipes. The game makes its own textures and sound files on your computer. Allow **210 MB of free space** on the drive containing the game. No network, model download, Python installation or compiler is needed for this step.
 
 ## First time
 
@@ -16,7 +16,7 @@
 
 ![After extraction, the two independently selectable packs and the four Play buttons](screenshots/setup-ready.png)
 
-Use **Back to Setup**, **Esc** or the gamepad's **B** before starting the build to return without making changes. The screenshots above are from the Windows preview's own Setup window, captured using `--setup-hd-shot` before choosing a disc and `--setup-shot` after a successful build from a CHD.
+Use **Back to Setup**, **Esc** or the gamepad's **B** before starting the build to return without making changes. The screenshots above are from the Windows v1.2.0 Setup window, captured using `--setup-hd-shot` before choosing a disc and `--setup-shot` after a successful build from a CHD.
 
 ## Choose what you hear and see
 
@@ -32,7 +32,7 @@ Use **Back to Setup**, **Esc** or the gamepad's **B** before starting the build 
 
 Both settings start at **Original** and **Off**. Building the packs selects both for the next save. To disable them, reopen **OpenMKGold-Setup**, select the settings you want and press **Play**. Switching them off leaves your files intact. To reselect both, choose **HD Packs / Ready → Use Both HD Packs**. They work with all four modes. **Classic** and **Enhanced** control gameplay. You can pick either set of rules with any of these settings. Your opponent can choose different picture and sound options online.
 
-[Compare Original, Refined and HD Pack at the same resolution](screenshots/comparison/README.md#original-vs-refined-picture) in the main menu and The Prison.
+[Compare Original, Refined and HD Pack at the same resolution](screenshots/comparison/README.md#original-vs-refined-picture) on the roster, at the main menu, during Cyrax’s net throw and in The Prison.
 
 ## What gets extracted
 

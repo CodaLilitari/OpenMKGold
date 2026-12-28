@@ -1,4 +1,4 @@
-# OpenMKGold em português do Brasil
+# OpenMKGold em português do Brasil · [v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0)
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Guia de instalação](play.md)
 
@@ -49,16 +49,23 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De cima para baixo: o arcade, o Gold sem os efeitos e o Gold com eles.
 
-## Quais são as novidades da v1.1.8?
+## Quais são as novidades da v1.2.0?
 
-- **Linux** — O inicializador agora abre no Ubuntu 22.04 ou mais recente e em outros sistemas com glibc 2.35 ou mais recente. Até a v1.1.7, só abria em sistemas muito novos.
-- **O jogo não muda.** Quem usa Windows ou Mac e já tem a v1.1.7 pode continuar com ela. As duas versões jogam juntas online.
+- **Dois modos nativos prontos para jogar.** Selecione **Play Native Enhanced Port** para jogar online ou **Play Native Classic Port** para manter os menus e personagens originais. Abra **OpenMKGold-Setup** para alternar entre os quatro modos. O jogo lembra a última escolha.
+- **[Compare as imagens](screenshots/comparison/README.md).** O programa cria os pacotes HD no seu computador a partir do seu disco. Você pode ativar as texturas e o som separadamente. **Refined** também melhora os vídeos durante a reprodução.
+- **Para atualizar a partir da v1.1.8**, faça uma cópia de `game/saves`. Instale a nova versão em outra pasta. O atualizador preserva os saves de VMU. Os estados rápidos precisam da versão e do modo originais.
+- **Para jogar online**, os dois jogadores precisam da v1.2.0 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
+
+[![Configuração com os dois pacotes HD ativados](screenshots/setup-ready.png)](hd-packs.md)
+
+### Novidades da v1.1.8
+
+- O inicializador do Linux voltou a funcionar no Ubuntu 22.04 e nas versões mais recentes.
 
 ### Novidades da v1.1.7
 
 - **[Efeitos do arcade](#efeitos-do-arcade)** — Sete deles voltaram e já vêm ativados. Para ver uma explosão em uma luta de dois jogadores, os dois apertam **Block** cinco vezes na tela de versus (Kombat Kode `050-050`). Depois, é só vencer um round.
 - **Como desligar** — Abra **Options → Arcade Effects** e use as setas para a esquerda ou para a direita. Faça isso se luzes piscantes puderem fazer mal a você ou a quem estiver assistindo.
-- **Online** — P1 liga ou desliga os efeitos para os dois depois da conexão. Se um de vocês ainda estiver na v1.1.6, dá para jogar do mesmo jeito, mas sem os efeitos.
 
 ### Novidades da v1.1.6
 
@@ -109,7 +116,7 @@ Nos dois modos com melhorias, você pode escolher o **Meat** em qualquer um dos 
 2. Segure **Start** e dê um toque em **Low Punch** (`Enter` + `J` no teclado ou **Start/Menu** + o botão inferior do controle). Solte os dois e espere o retrato terminar de girar.
 3. Repita até aparecer **Meat** e confirme com **Low Punch**. O Smoke tem quatro cores, cinza-chumbo, roxo escuro, prata e violeta. Se os dois escolherem o mesmo tom, o segundo jogador recebe a variação correspondente.
 
-**Na versão em desenvolvimento**, os dois jogadores podem girar o mesmo retrato ao mesmo tempo e escolher qualquer um dos [57 trajes originais](costumes.md#retail-fighters). O Smoke passa de cinza-escuro para roxo-escuro, prata e violeta. O Meat aparece no quarto giro. Se os dois escolherem a mesma cor, o jogador 2 recebe o outro tom de cinza ou de roxo. Se escolherem cores diferentes, cada um mantém a sua. Para jogar online, use a mesma versão de desenvolvimento nos dois computadores.
+**Na v1.2.0**, os dois jogadores podem girar o mesmo retrato ao mesmo tempo e escolher qualquer um dos [57 trajes originais](costumes.md#retail-fighters). O Smoke passa de cinza-escuro para roxo-escuro, prata e violeta. O Meat aparece no quarto giro. Se os dois escolherem a mesma cor, o jogador 2 recebe o outro tom de cinza ou de roxo. Se escolherem cores diferentes, cada um mantém a sua. Para jogar online, use a mesma versão de desenvolvimento nos dois computadores.
 
 Para escolher azul-gelo, gire o retrato do Cyber Sub-Zero uma vez. Para usar as luvas e as perneiras prateadas do Human Smoke, siga o caminho de **Hidden** e gire o retrato do Smoke uma vez antes de apertar **Block + Run**.
 

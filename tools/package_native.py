@@ -154,6 +154,7 @@ def relocate_macos(launcher, player, library):
 
 def quickstart(tag, full):
     name = "OpenMKGold.exe" if os.name == "nt" else "./OpenMKGold"
+    setup = "OpenMKGold-Setup.exe" if os.name == "nt" else "./OpenMKGold-Setup"
     note = ("Updates use the included Python runtime." if os.name == "nt" else
             "Optional updates need Python 3.10 or later. Recomp also needs a C compiler.")
     extra = ""
@@ -169,7 +170,7 @@ def quickstart(tag, full):
    roster and rules, choose Play Native Classic Port. Both native modes come ready
    to run. Keep your disc image in place.
 4. Open {name} again to start the last mode you chose. To switch modes or
-   change your settings, open OpenMKGold-Setup.
+   change your settings, open {setup}.
    If the disc moves, select it again. Save data lives in game/saves.
 
 Optional HD packs (offline, allow 210 MB of free space)
@@ -178,13 +179,20 @@ Setup checks the original files and makes 2x textures and 48 kHz sound locally.
 Choose Play to save. In Setup, Picture and HD Sound can be changed separately.
 Refined also improves movies during playback. See docs/hd-packs.md.
 
-Automatic checks under Updates start off. Turn it on in Setup or choose Check for Updates.
-You approve each installation. It goes in a new folder beside this one.
+Upgrading from an earlier version
+Back up game/saves first. Check for Updates installs a new copy beside the old
+one after you approve it. Keep quick states with the mode and version that
+created them. For manual VMU transfers, see docs/updates.md.
+
+Automatic checks start off. Turn them on in Setup or use Check for Updates.
 {note}
 {extra}
 Play Enhanced Recomp and Play Original Recomp build their own players from
 your disc on first use. This can take several minutes. See docs/play.md.
-Online matches require the same Enhanced choice and release on both computers.
+To play together, use the same release and choose Play Native Enhanced Port
+on both computers. In Online, Player 1 chooses Create Lobby and Player 2
+chooses Direct Join. For relay rooms and connection help, see docs/online.md.
+Two Enhanced Recomp players can also play together.
 Read docs/play.md, docs/controls.md and docs/updates.md for details.
 Never run commands or patches from unsolicited comments.
 """

@@ -30,7 +30,7 @@ The [optional high-frequency recipe](../tools/hd_sound/README.md) uses your veri
 
 ![HD Sound set to Local Pack in One-Time Disc Setup](screenshots/setup-sound.png)
 
-This 960 × 600 picture comes from the Windows preview's `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
+This 960 × 600 picture comes from the Windows v1.2.0 launcher’s `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
 
 For authors, use **mono PCM16 little-endian at 48,000 Hz**, with a 44-byte RIFF/WAVE header and no extra chunks. One filename is the 64 lowercase hex digits of the SHA-256 of the original compressed sample, followed by `.wav`. For cues built by [the speech assembler](../native/mkg_robot_speech.h), hash the finished little-endian PCM16 bytes instead. Keep the original duration rounded to the nearest output frame. The game derives playback length from the original, so padding a file changes its effective pitch. The player accepts up to 2 MiB per file. The [updater](../tools/update_gold.py) carries matching, regular files up to 256 MiB in total.
 

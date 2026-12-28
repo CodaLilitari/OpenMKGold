@@ -9,7 +9,7 @@
   "status": "released",
   "targets": ["Windows", "Linux", "macOS"],
   "toolchain": "katana-recomp",
-  "approach": "Static recompilation, with the recompiled code being replaced step by step by native C",
+  "approach": "Native C port with two optional statically recompiled modes",
   "maintainers": [{ "name": "Andrei Kiralv", "link": "https://github.com/CodaLilitari" }],
-  "notes": "Local versus, online play with rollback, a larger roster and widescreen. The setup window builds it from your own disc image."
+  "notes": "Local versus, online play with rollback, a larger roster and widescreen. Setup verifies your own US V1.006 image. It can build optional HD packs and Recomp players locally."
 }

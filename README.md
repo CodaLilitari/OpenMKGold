@@ -11,24 +11,24 @@
 
 Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own **US V1.006** Dreamcast disc image (Rev 1, `T-9701N`). **Play Native Enhanced Port** is the default. Both native modes run straight from the download without installing Python, a compiler or a Dreamcast BIOS. Keep the image in place for the game to read as you play.
 
-**Which version do I have?** This page describes the native build. The [latest published release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) may still be an earlier version. If your launcher says **Check Tools** or **Extract Assets**, follow [the v1.1.8 instructions](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md) for that generation of packages.
+**Upgrading from v1.1.8?** [Keep your saves and switch to v1.2.0](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
 
 [What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Arcade effects](#arcade-effects) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves) · [Changelog](CHANGELOG.md)
 
 ## First launch
 
-1. On the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases/latest), open **Assets**. Download the package for your computer. The source archives are for developers.
+1. Choose a [v1.2.0 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) below. The smaller Windows ZIP is enough for native play and both HD packs.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
 4. **Optional HD packs.** Choose **Build HD Packs → Extract and Build HD Packs**. Allow 210 MB of free space. Setup checks your original files and builds the [2× texture and 48 kHz sound packs](docs/hd-packs.md) offline. Both Windows downloads can do this.
 5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
-| System | Native package to choose |
+| System | v1.2.0 download |
 | --- | --- |
-| Windows x64 | **`windows-x64.zip`** for normal play. Both Windows downloads include the updater runtime. |
-| Windows x64, all four modes out of the box | **`windows-x64-full.zip`** includes the compiler for the two optional recomp builds and the native C source. |
-| Linux x64 | `linux-x64.tar.gz` |
-| Apple silicon Mac | `macos-arm64.tar.gz` |
+| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-windows-x64.zip) · Native play and the updater |
+| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
+| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
+| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-macos-arm64.tar.gz) |
 
 [![One-time setup with four Play buttons](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
 
@@ -63,7 +63,7 @@ Want the older engine? **Play Enhanced Recomp** includes the additions, while **
 
 [Compare all six scenes](docs/screenshots/comparison/README.md), including Cyrax’s chest launcher, steam in The Prison, the main menu and Options. Each pair uses the same disc, inputs, render number and display settings. Only the game mode changes.
 
-Compare [Original and Refined picture](docs/screenshots/comparison/README.md#original-vs-refined-picture) or [Original and HD Pack](docs/screenshots/comparison/README.md#original-vs-hd-pack) at the same resolution in Native Enhanced. Look at the steam above the grate in The Prison and the edges of the menu letters.
+Compare [Original and Refined picture](docs/screenshots/comparison/README.md#original-vs-refined-picture) or [Original and HD Pack](docs/screenshots/comparison/README.md#original-vs-hd-pack) at the same resolution in Native Enhanced. Look at the portrait edges, Cyrax’s net, the steam above the grate in The Prison and the menu lettering.
 
 ## Arcade effects
 
@@ -80,30 +80,22 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
-**Native build, after v1.1.8** — The native player now ships ready to use. The first launch checks the data on your disc. Setup offers both native modes and two optional recompiled modes, remembers your choice and can install updates beside the current version. For the new mirror colors, see [costumes](#costumes).
+**[OpenMKGold v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) is the first release with the native C player.** Open the launcher, select your disc and choose **Play Native Enhanced Port**. For the original roster and menus choose **Play Native Classic Port**. The two Recomp modes remain available in Setup.
 
-**Optional HD packs.** [One-Time Disc Setup](docs/hd-packs.md) builds the files from your original US disc. Select **Picture → HD Pack** for 2× textures and improved movie scaling, **HD Sound → Disc Pack** for 48 kHz recordings, or either one alone. These options work in all four modes and can differ between online players. New installs use the original picture and sound until you opt in.
+- **Returning players** can [bring their VMU saves and settings forward](docs/updates.md#moving-from-a-v11x-installation). Keep quick states with the original build. OpenMKGold remembers the last mode you launched successfully.
+- **Picture and sound** work independently in all four modes. [Build HD Packs](docs/hd-packs.md) makes 164 double-size texture sheets and 812 recordings at 48 kHz from your disc. **Refined** also smooths movies as they play. Both packs are optional.
+- **Costumes** now let both players turn the same portrait together. Choose any of the [57 original outfits](docs/costumes.md#retail-fighters) and try Smoke’s extra shades. If you choose different outfits, both choices stick.
+- **Online** requires the same version and the same Enhanced button on both computers. Picture and sound settings can differ. [Host or join a match](#play-online).
 
-[![HD packs page in the native preview](docs/screenshots/setup-hd.png)](docs/hd-packs.md)
+| Extract both packs from your disc | Choose which to use, then press Play |
+| --- | --- |
+| [![HD Packs lists textures, audio and movie scaling](docs/screenshots/setup-hd.png)](docs/hd-packs.md) | [![Setup after extraction with HD Pack picture and Disc Pack sound](docs/screenshots/setup-ready.png)](docs/play.md#picture-and-sound) |
 
-### Earlier releases
+### Fighters and stages in Enhanced
 
-**v1.1.8** fixes the Linux download. Up to v1.1.7 it did not open on Ubuntu 24.04 and other systems with glibc older than 2.43. The game itself is unchanged, so Windows and Mac players on v1.1.7 can stay there.
-
-**v1.1.7** brought back [the arcade's effects](#arcade-effects). Both players need v1.1.7 or newer to see them online.
-
-- **Set off an explosion.** In a two-player match, both players press **Block** five times on the versus screen (Kombat Kode `050-050`). Then win a round. The scene flashes, organs fly and the blast knocks the winner over too.
-- **Look for the others.** Blood splatters across the lens, Raiden darkens the arena in his victory pose, steam drifts through The Prison and light plays over Sub-Zero's ice clone.
-- **Turn them off** in **Options → Arcade Effects** if flashing pictures can harm you or someone watching. Online, Player 1 sets this for both players after connecting.
-- **Is your friend still on v1.1.6?** You can play each other. The effects stay off for both of you until they update.
-
-**v1.1.6** brought all 25 portraits online.
-
-- **Try the new [special moves](docs/local-robots.md#special-moves).** Both Smokes vanish in silver mist. Cyborg Smoke fires a three-pronged harpoon on a rope. Cyber Sub-Zero trades the ice clone for a freeze bomb. Both robots have a teleport uppercut.
-- **Catch a jumping opponent** with Cyrax, Sektor, cyborg Smoke or Cyber Sub-Zero. Press **Down, Forward + Block**, then **Low Punch** when you reach them in the air.
-- **Watch the armor open** for missiles, nets, bombs and harpoons, including alternate costumes, [Sektor’s compactor and Cyrax’s bomb barrage](docs/local-robots.md#chest-launchers). Smoke and Reptile also have smoother invisibility effects.
-- **Choose the stage.** With both cursors active, hold Start and tap Left from Auto for The Ladder. Tap Right from Auto to cycle through Wind World’s normal rain, red rain and dry weather.
-- **[The Skull](docs/arenas.md#import-the-skull-from-mk4-pc)** is an optional import from your own MK4 PC copy. Online it appears only when both players have a valid import. Everyone can use the expanded roster without MK4.
+- [**Special moves**](docs/local-robots.md#special-moves) include the Smoke variants’ silver mist, Cyborg Smoke’s three-pronged chest harpoon and Cyber Sub-Zero’s freeze bomb. All four cyborgs can use the air throw.
+- [**Chest launchers**](docs/local-robots.md#chest-launchers) open for missiles, nets, bombs and harpoons, including alternate outfits and the cyborg finishers.
+- [**The Skull**](docs/arenas.md#import-the-skull-from-mk4-pc) is an optional import from your own MK4 PC copy. It appears online when both players have a valid import. The expanded roster works with the Gold disc alone.
 
 | Cyborg Smoke’s harpoon | The Ladder |
 | --- | --- |
@@ -113,7 +105,7 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## Costumes
 
-The native build includes the [costume changes](docs/costumes.md) after v1.1.8. Both players can flip the same portrait together and select any of the 57 retail outfits. Gray and purple cyborg Smoke each have a second shade. If both players pick the same shade, P1 keeps it and P2 gets its partner.
+Hold **Start**, tap **Low Punch**, then release both and wait for the portrait to turn. Repeat to browse [all costumes](docs/costumes.md). Press Low Punch by itself to confirm. Gray and purple cyborg Smoke each have a second shade. If both players pick the same shade, P1 keeps it and P2 gets its partner.
 
 | Both picked charcoal | Both picked dark purple |
 | --- | --- |
@@ -203,7 +195,7 @@ The [native engine](engine) runs the game loop, disc loading, movies, sound, con
 
 ## Roadmap
 
-| Area | Current state on the native branch |
+| Area | Status in v1.2.0 |
 | --- | --- |
 | Game and platform code | The release builder links the [standalone C player](docs/native.md). The native runtime can run with the verified game data and no generated SH-4 routines. |
 | Original program map | [4,884 entries](docs/port.md#the-map). The [inventory](tools/port/native_report.py) distinguishes 4,723 dispatchable C entries from table initializers, fragments and original platform internals. |

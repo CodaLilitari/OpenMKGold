@@ -36,7 +36,7 @@ Open **Options**, highlight **Arcade Effects** and press Left or Right. It takes
 
 - **Keeping your choice.** Gold saves this setting with its others under **Options → Memory Card → Save Configuration Data**. Like the others, it comes back only when you pick **Load Configuration Data**. The game does not load settings by itself when it starts. If you once saved them with Jump Pack off, loading them turns the effects off.
 - **Blood Disabled** also turns off the organs and the blood on the lens.
-- **Online**, Player 1 can change the setting for both players after connecting. If the other player's OpenMKGold is v1.1.6, the effects stay off for both and the row still says Jump Pack.
+- **Online**, Player 1 can change the setting for both players after connecting. Use [the same version and Enhanced mode](online.md) on both machines.
 - **Native Classic** (or `--classic`) and **Original Recomp** leave the game as it was.
 
 ## Where they come from

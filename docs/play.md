@@ -1,4 +1,4 @@
-# Playing OpenMKGold
+# Playing OpenMKGold v1.2.0
 
 [Latest downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Controls](controls.md) · [Play online](online.md) · [Updates](updates.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -6,11 +6,13 @@
 
 You need your own **Mortal Kombat Gold** US V1.006 Dreamcast image (Redump Rev 1, `T-9701N`). Both native modes run without Python, a compiler or a Dreamcast BIOS. Keep your CHD or the GDI and its original track files available.
 
+Moving from an older version? [Keep your saves when you upgrade](updates.md#moving-from-a-v11x-installation).
+
 If your setup window mentions **Check Tools** or **Extract Assets**, use the [earlier setup guide](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md). Those downloads build a player locally. The instructions below apply to packages with **Verify Disc** and four **Play** buttons.
 
 ### Choose your package
 
-Expand **Assets** on the [release page](https://github.com/CodaLilitari/OpenMKGold/releases/latest). Download the file with the suffix below. GitHub's source archives are for developers.
+Expand **Assets** on the [v1.2.0 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0). Download the file with the suffix below. GitHub's source archives are for developers.
 
 | Computer | File suffix | Launcher |
 | --- | --- | --- |
@@ -33,7 +35,7 @@ Choose the smaller Windows ZIP for native play. For the two recomp choices, Wind
 
 ![One-Time Disc Setup on first launch](screenshots/setup-gui.png)
 
-The screenshot shows the Windows native preview on a fresh launch, captured by the launcher's `--setup-shot` option at 960×600. The setup window uses your disc's filename. The full path stays in the installation.
+The Windows v1.2.0 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
 
 Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays on the main page. On the HD Packs page it starts the build. **Escape** or the right face button goes back or closes Setup.
 

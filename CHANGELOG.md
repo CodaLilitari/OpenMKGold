@@ -2,22 +2,27 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
-## Unreleased
+## v1.2.0
 
-- **[Build HD Packs](docs/hd-packs.md)** in One-Time Disc Setup. Both Windows packages and the Linux and macOS builds can create 164 double-size texture sheets and 812 sound recordings offline from a verified original disc. Choose each pack separately. Enabled packs rebuild on update.
-- **Refined movies** use bounded interpolation at playback. Native also improves chroma reconstruction. No pre-rendered replacements or extra movie storage are needed.
+### Start playing
 
-- **[Optional picture and sound settings](docs/play.md#picture-and-sound)** work in all four modes. **Refined** smooths effects and small text and improves scaling. **HD Sound** filters low-rate voices and effects and plays the full stereo mix at 48 kHz. Both start off and work without a download. A private [sound pack](docs/sound.md#local-sound-packs) also unlocks separate **Local Pack** and **Filter Only** choices.
-- The last menu sound now fades out cleanly when the fighter sounds load. This fix also works with HD Sound off.
-- **Play Native Enhanced Port** is the default. Choose your own US V1.006 image, adjust the display and press that button to start. Both native modes use the included C player. **Play Native Classic Port** keeps the original roster and menus.
-- **[See Classic and Enhanced side by side](docs/screenshots/comparison/README.md).** Six matched pairs show the roster, the main menu, Options, Cyrax’s net launcher, cyborg oil and steam in The Prison.
-- **Choose an engine in OpenMKGold-Setup.** The other two buttons, **Play Enhanced Recomp** and **Play Original Recomp**, build separate players locally from your disc. Windows Full includes a compiler. The normal launcher remembers your last successful choice. Modes share VMU cards and controls.
-- **Optional updates** check once a day on launch or on request. New versions go in a separate folder after you approve them. Updating in a native mode requires no local build. Updating a recomp rebuilds only that choice.
-- **Match release and engine for online play.** Both players should choose the same Enhanced button. Keep quick states with their original mode and release. You can bring VMU saves forward from an older installation.
-- **Choose either color in a mirror match.** Both players can flip the same portrait together. If you pick the same fighter in different outfits, both choices stick in one-on-one play. This fixes cases like Raiden’s third outfit being replaced by the second.
-- **Smoke has two more colors.** Flip through charcoal, dark purple, silver and violet, then Meat. If both players choose the same color, P2 gets the other shade of gray or purple. Either player can also pick Cyber Sub-Zero’s ice blue or Human Smoke’s silver gloves and leggings. See [all 57 retail outfits and the new colors](docs/costumes.md).
-- **Native online matches.** Two fixes to fog depth and rotation math keep Windows and Linux players in sync when the camera turns. The [native player](docs/native.md) runs the game from C, including [4,691 game routines](docs/port.md) and the startup and platform services they use.
-- **Raiden’s second fatality.** The native scene now hides the defeated fighter using the same object state as the original game.
+- **[One-Time Disc Setup](docs/play.md)** now ships with a native C player. Choose your US V1.006 image and click **Play Native Enhanced Port**. **Play Native Classic Port** keeps the original menus and roster. Neither native mode requires a local build.
+- **Four Play buttons.** **Play Enhanced Recomp** and **Play Original Recomp** still build separate players from your disc on first use. Windows Full includes the compiler. OpenMKGold starts your last successful choice. Open **OpenMKGold-Setup** to switch.
+- **[Updates](docs/updates.md)** can check on request or once a day if enabled. You approve the installation in a separate folder. VMU cards and controls carry over. Keep quick states with their original release and mode.
+
+### Picture and sound
+
+- **[Build HD Packs](docs/hd-packs.md)** checks your original files and makes 164 double-size texture sheets and 812 recordings at 48 kHz offline. Select either pack or both. An update rebuilds enabled packs from the disc.
+- **[Refined picture](docs/screenshots/comparison/README.md#original-vs-refined-picture)** smooths lettering, effects and movies during play. Native playback also improves color detail. No extra movie files are needed.
+- **[HD Sound](docs/sound.md)** reconstructs low-rate voices and effects and plays the stereo mix at 48 kHz. The menu sound fades as fighter sounds load, even with HD Sound off. Recomp logs show the number of recordings loaded and clips reconstructed when you quit normally.
+- [Compare Classic and Enhanced](docs/screenshots/comparison/README.md) in six scenes. Four additional comparisons show the same frames with Original, Refined and HD Pack picture settings.
+
+### Fighters and online play
+
+- Both players can flip the same portrait together. All [57 original outfits](docs/costumes.md) are selectable. Different outfits stay selected in a mirror match, including Raiden’s third.
+- Cyborg Smoke cycles through charcoal, dark purple, silver, violet and Meat. Matching picks give P2 the other shade of gray or purple. Cyber Sub-Zero has an ice blue option and Human Smoke has silver gloves and leggings.
+- Raiden’s second fatality now hides the defeated fighter correctly in native play.
+- [Online matches](docs/online.md) require matching versions and the same Enhanced mode. Fixes to fog depth and rotation keep native Windows and Linux players in sync as the camera turns. Each player chooses their own picture and sound settings.
 
 ## v1.1.8
 

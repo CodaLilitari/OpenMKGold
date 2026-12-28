@@ -1,8 +1,8 @@
 # Choosing a costume
 
-**In the development build**, choose either Enhanced button in [setup](play.md#choose-how-to-play). Either player can pick the alternate colors in solo play, local matches or [online](online.md#extra-fighters). Both online players need the same build. Classic mode and external fighter modules keep their usual controls.
+**In v1.2.0**, choose either Enhanced button in [setup](play.md#choose-how-to-play). Either player can pick the alternate colors in solo play, local matches or [online](online.md#extra-fighters). Both online players need the same build. Classic mode and external fighter modules keep their usual controls.
 
-**Using a v1.1.8 download?** Smoke has charcoal and dark purple in that release. The second flip selects [Meat](meat.md). The extra shades and the shared portrait controls below are unreleased.
+**Using a v1.1.8 download?** Smoke has charcoal and dark purple in that release. The second flip selects [Meat](meat.md). [Upgrade to v1.2.0](updates.md) for the extra shades and shared portrait controls below.
 
 ## How to flip a portrait
 
