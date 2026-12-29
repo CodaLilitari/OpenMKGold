@@ -25,24 +25,24 @@ The four buttons in [One-Time Disc Setup](docs/play.md#choose-how-to-play) are a
 - **Native** runs OpenMKGold’s C code directly. The game reads your disc for data. It never executes or recompiles the Dreamcast program. Both modes are ready to play without installing Python, a compiler or a BIOS.
 - **Recomp** translates the SH-4 program on your disc into C and compiles the selected mode on your computer the first time you play it. Windows Full includes the compiler. See [Recomp requirements](docs/play.md#choose-how-to-play) for the smaller ZIP, Linux and macOS.
 
-**Upgrading from v1.1.8?** [Keep your saves and switch to v1.2.1](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
+**Upgrading from v1.1.8?** [Keep your saves and switch to v1.3.0](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
 
 [What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Arcade effects](#arcade-effects) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves) · [Changelog](CHANGELOG.md)
 
 ## First launch
 
-1. Choose a [v1.2.1 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1) below. The smaller Windows ZIP is enough for native play and both HD packs.
+1. Choose a [v1.3.0 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) below. The smaller Windows ZIP includes everything you need for native play. Choose Windows Full if you also want the bundled Recomp compiler.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
-4. **Optional HD packs.** Choose **Build HD Packs → Extract and Build HD Packs**. Allow 210 MB of free space. Setup checks your original files and builds the [2× texture and 48 kHz sound packs](docs/hd-packs.md) offline. Both Windows downloads can do this.
+4. **Optional HD packs.** Open **Build HD Packs**. Choose **Build Art and Sound** for [2× textures and 48 kHz sound](docs/hd-packs.md) (210 MB) or **HD Cinematics** to [preview the intro](docs/cinematics.md#try-one-movie). You can do either later.
 5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
-| System | v1.2.1 download |
+| System | v1.3.0 download |
 | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
-| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
-| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
-| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-macos-arm64.tar.gz) |
+| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
+| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
+| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
+| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-macos-arm64.tar.gz) |
 
 [![One-time setup with four Play buttons](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
 
@@ -56,7 +56,7 @@ The four buttons in [One-Time Disc Setup](docs/play.md#choose-how-to-play) are a
 
 Both **Enhanced** modes add online play, fighters, moves and options. To keep the original roster and local menus, choose **Play Native Classic Port** or **Play Original Recomp**.
 
-You can [build HD textures and sound](docs/hd-packs.md) from your disc in all four modes. You can also leave the original picture and sound in place.
+All four modes support [HD textures and sound](docs/hd-packs.md) and [HD Cinematics](docs/cinematics.md). You can enable each separately or leave the original picture and sound in place.
 
 | Feature | Dreamcast Gold | OpenMKGold Enhanced |
 | --- | --- | --- |
@@ -65,7 +65,8 @@ You can [build HD textures and sound](docs/hd-packs.md) from your disc in all fo
 | Costumes and blood | Meat unlocks through Group mode | The [Meat costume](docs/meat.md) is also a portrait flip away. Choose cyborg oil, red blood or no blood in **Options → Blood**. |
 | Arenas | Standard stage rotation and Kombat Kodes | [Pick a Kombat Zone](docs/arenas.md) before a versus match or in Practice. **Auto** keeps the usual selection. |
 | Arcade effects | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
-| Picture and sound | Original console output | [Build HD Packs](docs/hd-packs.md) for 2× textures and 812 sound recordings, or try [Refined picture and HD Sound](docs/play.md#picture-and-sound) without extracting anything. Enlarged movies get smoother scaling in both engines. |
+| Picture and sound | Original console output | [Build HD Packs](docs/hd-packs.md) for 2× textures and 812 sound recordings, or use [Refined picture and HD Sound](docs/play.md#picture-and-sound) during play. |
+| Movies | 320×240 at 30 fps | [Optional 3× movies](docs/cinematics.md) at 960×720 with the original sound and timing, available in all four modes |
 | Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
 
 ### Classic and Enhanced side by side
@@ -94,9 +95,21 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
-**[OpenMKGold v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1) makes native online matches more reliable across operating systems.** During finishers, tiny differences in how computers calculated camera movement and the paths of flying debris could put a match out of sync. The native port now uses the same calculations on Windows, Linux and macOS.
+### [OpenMKGold v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) · HD Cinematics
 
-**Playing online?** [Update both copies](docs/updates.md) and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Picture and sound settings can differ. [Host or join a match](#play-online).
+You can now build **all 46 movies at 960×720** from your own disc. The game keeps the original 4:3 framing, 30 fps timing and stereo soundtrack. **Disc** is still the default. The same local movies work in both Native modes and both Recomp modes.
+
+![The same intro shot from the original disc, Portable and RTX Hybrid at 31.85 seconds](docs/screenshots/comparison/cinematics.png)
+
+**Try the intro first.** Open **OpenMKGold-Setup → Build HD Packs → HD Cinematics**. Choose **Portable** and **Preview Intro**. Hold **Space** or the bottom gamepad button to see the original picture. Release to see HD again. Look at the edge of Raiden’s hat and the rain behind him around 32 seconds in.
+
+- **Portable** uses the CPU and FFmpeg. **Get FFmpeg** asks for permission before downloading a verified copy. Both Windows packages include Python. Linux and macOS need Python 3.10 or newer for movie builds.
+- **RTX Hybrid** uses [optional local GPU tools](docs/cinematics.md#optional-rtx-hybrid). You only need them when building a movie. A finished movie plays on either engine without the upscalers.
+- **Build All 46** needs about 2 GB of free space per recipe. You can stop and resume. To keep just the intro, choose the matching **Playback** setting and return to Setup. Choose **Play** to save. Missing or damaged movies play from the disc.
+
+[![HD Cinematics in One-Time Disc Setup](docs/screenshots/setup-movies.png)](docs/cinematics.md)
+
+**Playing online?** [Update both copies](docs/updates.md) to v1.3.0 and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Each player can choose their own picture, sound and movie settings. [Host or join a match](#play-online).
 
 ### Coming from v1.1.8?
 
@@ -104,9 +117,9 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 - **Picture and sound** work independently in all four modes. [Build HD Packs](docs/hd-packs.md) makes 164 double-size texture sheets and 812 recordings at 48 kHz from your disc. **Refined** also smooths movies as they play. Both packs are optional.
 - **Costumes** let both players turn the same portrait together. Choose any of the [57 original outfits](docs/costumes.md#retail-fighters) and try Smoke’s extra shades. If you choose different outfits, both choices stick.
 
-| Extract both packs from your disc | Choose which to use, then press Play |
+| Choose which packs to build | Pick the settings you want, then press Play |
 | --- | --- |
-| [![HD Packs lists textures, audio and movie scaling](docs/screenshots/setup-hd.png)](docs/hd-packs.md) | [![Setup after extraction with HD Pack picture and Disc Pack sound](docs/screenshots/setup-ready.png)](docs/play.md#picture-and-sound) |
+| [![Build Art and Sound and HD Cinematics in Setup](docs/screenshots/setup-hd.png)](docs/hd-packs.md) | [![Setup after extraction with HD Pack picture and Disc Pack sound](docs/screenshots/setup-ready.png)](docs/play.md#picture-and-sound) |
 
 ### Fighters and stages in Enhanced
 
@@ -214,7 +227,7 @@ The [Recomp builder](tools/build_gold.py) translates the original program locall
 
 ## Roadmap
 
-| Area | Status in v1.2.1 |
+| Area | Status in v1.3.0 |
 | --- | --- |
 | Game and platform code | The release builder links the [standalone C player](docs/native.md). The native runtime can run with the verified game data and no generated SH-4 routines. |
 | Original program map | [4,884 entries](docs/port.md#the-map). The [inventory](tools/port/native_report.py) distinguishes 4,723 dispatchable C entries from table initializers, fragments and original platform internals. |
@@ -240,7 +253,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
-- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection, disc-based portraits, mirror colors, the menu port, standalone engine, native packages, update migration and regression tests.
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection, disc-based portraits, mirror colors, the menu port, standalone engine, native packages, HD Cinematics, update migration and regression tests.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's; [the port](docs/port.md) of the game's code to C (`port/`, `tools/port/`), the map of its routines and deterministic [camera math](engine/rotation.c) for cross-platform matches
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in the shared runtime, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

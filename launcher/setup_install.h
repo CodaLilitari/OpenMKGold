@@ -341,7 +341,7 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only) {
     SDL_snprintf(source, sizeof source, "%ssdl3/" PLAYER_NAME, base_dir);
     if (!file_exists(source)) return "NATIVE PLAYER MISSING. EXTRACT THE FULL ARCHIVE AGAIN.";
     set_status(12, "PREPARING THE NATIVE PLAYER...");
-    setup_file files[8] = {0};
+    setup_file files[9] = {0};
     int count = 0;
     char *options = NULL;
 #ifdef _WIN32
@@ -368,7 +368,7 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only) {
 #endif
     /* The native builder performs the full disc check itself. Only build
      * on an explicit request or when restoring an enabled managed pack. */
-    bool wants_hd = check_only ? st.hd_page : st.hd_art || st.hd_sound == SOUND_DISC;
+    bool wants_hd = check_only ? st.hd_page && !st.movie_page : st.hd_art || st.hd_sound == SOUND_DISC;
     if (wants_hd && !have_disc_packs()) {
         char output[1280];
         SDL_snprintf(output, sizeof output, "%s/" MKG_HD_DIR, game_dir);
@@ -391,7 +391,10 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only) {
             goto cleanup;
         }
     }
-    if (check_only) { failure = NULL; goto cleanup; }
+    if (check_only) {
+        failure = st.movie_page ? prepare_movies(log, player->temp, disc) : NULL;
+        goto cleanup;
+    }
     if (st.recomp) {
         const char *why = prepare_recomp(disc, log);
         if (why) { failure = why; goto cleanup; }
@@ -418,8 +421,8 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only) {
     SDL_snprintf(marker, sizeof marker,
                  "version=%s\ndisc=%s\nscale=%d\nmsaa=%d\nwide=%d\nenhanced=%d\nnative=1\nmode=%s\n",
                  MKG_VERSION, disc, st.scale, st.msaa, st.wide, st.enhanced, mode_id());
-    const char *names[] = {"options.txt", "disc.txt", "setup_complete.txt"};
-    const char *contents[] = {options, location, marker};
+    const char *names[] = {"options.txt", "disc.txt", MKG_CINEMA_MODE, "setup_complete.txt"};
+    const char *contents[] = {options, location, movie_setting[st.movie_mode], marker};
     for (unsigned i = 0; i < SDL_arraysize(names); ++i) {
         setup_file *setting = plan_file(files, &count, names[i]);
         if (!SDL_SaveFile(setting->temp, contents[i], strlen(contents[i]))) goto cleanup;

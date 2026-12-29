@@ -1,0 +1,311 @@
+{
+  "format": "MKGV1",
+  "disc": "T-9701N V1.006",
+  "boot_sha256": "0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a",
+  "source": [
+    320,
+    240
+  ],
+  "output": [
+    960,
+    720
+  ],
+  "fps": 30,
+  "stream": {
+    "codec": "MPEG-1 video",
+    "pixel_format": "yuv420p",
+    "quantizer": 4,
+    "maximum_b_frames": 2,
+    "gop": 30,
+    "block_bytes": 65536,
+    "sound": "Read the original ADX track from the SFD during play"
+  },
+  "profiles": {
+    "portable": {
+      "recipe": "32 percent weak deblocking, 3x spline upscale, luma CAS 0.20",
+      "builder": "tools/movie_pack.py"
+    },
+    "hybrid": {
+      "recipe": "NVIDIA VFX Ultra and general-x4v3, 70 percent standard weights, motion-aware intro cleanup and original bio lettering",
+      "builder": "tools/movie_hybrid.py"
+    }
+  },
+  "movies": [
+    {
+      "movie": "MVINTRO.SFD",
+      "bytes": 18724864,
+      "sha256": "2d9f8fe048a488cae941e97bb891e8e66c9acc89097dcf47e50cf4d374ed07c6",
+      "frames": 2000
+    },
+    {
+      "movie": "MVEURO.SFD",
+      "bytes": 6895616,
+      "sha256": "a65242ca1730a675479afd7a6b805420b457747d44c713044e1ff57e9b068d18",
+      "frames": 406
+    },
+    {
+      "movie": "MVMIDWAY.SFD",
+      "bytes": 5167104,
+      "sha256": "12ad486b1e3740f8f3bfa8fb021a1540654b22b6fc653ca106ad4b0c4148b72b",
+      "frames": 304
+    },
+    {
+      "movie": "MVBIOBA.SFD",
+      "bytes": 4763648,
+      "sha256": "e70deeeed714a02d8c322edf37caecf385713c1b53453abc35b7ebbca60666e8",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOCY.SFD",
+      "bytes": 4767744,
+      "sha256": "6ce97119074f13945dfe33be107b10d87676969126441645af4d2f3af90f9f72",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOGO.SFD",
+      "bytes": 8663040,
+      "sha256": "eeff7ad94faa6c1fac4192aeda5c99f007e24ed3017a0fa25bbfe91229e4bbd8",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOJA.SFD",
+      "bytes": 8663040,
+      "sha256": "b8dacbeb4c77282792077d9d71421d33a34c5ed2d3e9870a1d1602c1d9cdfd79",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOJC.SFD",
+      "bytes": 8663040,
+      "sha256": "8fd5e19f94c7af4776d0e680160d451c6de6c656d17de953840561ecff8766fc",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOJX.SFD",
+      "bytes": 8663040,
+      "sha256": "530b2b1179fd3b9927d52d56586ca6c71ae787392e5a5f20d08adaf8f58ff8fa",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOKI.SFD",
+      "bytes": 4765696,
+      "sha256": "ecd1b358769734df1d6934e86f9256890e1f5ea1aadfc27ed42fffc091bb270f",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOKL.SFD",
+      "bytes": 4767744,
+      "sha256": "caa7dac723851ec39a2d68b5b5590fd2ae93eef79a72ee239ef7eca9e54106e2",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOLK.SFD",
+      "bytes": 8663040,
+      "sha256": "d02f14634e6c4210349404875dd2659c13889fc815f974eefd7191a6cc12cfdf",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOME.SFD",
+      "bytes": 8663040,
+      "sha256": "de442659b5f500b938974530259945e605c39e22ee1973342d437295f3ca8449",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOMI.SFD",
+      "bytes": 4765696,
+      "sha256": "4e91e9f585a55ce7ee4dc0de195f9058d98007a1d26ffa37d74325e51d2999fc",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIONS.SFD",
+      "bytes": 8663040,
+      "sha256": "dd48ebde00a4fe773a74e733b2d0821b1a37d226bb9f6f6dd61a19cc2ec5d537",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOQC.SFD",
+      "bytes": 8663040,
+      "sha256": "81077fa417d41e0b81a781317e4fd865e8fa914275ea610c13f661f7d6af0781",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIORA.SFD",
+      "bytes": 8663040,
+      "sha256": "9206748c01df71ed94851da2f619155d5096564b43b17fd194c1558fa96cc2ed",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIORE.SFD",
+      "bytes": 8663040,
+      "sha256": "c1546ed5e2c379ee94a312fc715a1983b635b4b493f667fc86e7ac9a08beea1e",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOSB.SFD",
+      "bytes": 8663040,
+      "sha256": "d52a60cdfa7fc070d0764f3b6c4d976e0f353cef3b80be7aeba4f89a67a9a375",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOSC.SFD",
+      "bytes": 8663040,
+      "sha256": "55a9774eea7ac9297edea979cfd679f44f7688ba6d7c50dc5c98d4e1c5e10c01",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOSE.SFD",
+      "bytes": 4765696,
+      "sha256": "d2ee9ecf4143b8f03e45f3c98dbf5bbdfb50f03bc5ab42caba9ad27fb04df0ed",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOSH.SFD",
+      "bytes": 8663040,
+      "sha256": "91dfeb578756f9f88e1131c94407c3011f3b4e52898710aa3122ee1462e9a6a3",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOSZ.SFD",
+      "bytes": 8663040,
+      "sha256": "9f73dd6cb17b19a3ac12557e95c105708d752b8117292b0be934418c1d0a67a9",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOTA.SFD",
+      "bytes": 8663040,
+      "sha256": "331f9b905fb6e76ececfd0737fac0ab0e27351ae6b69f682916ef5e6c2801362",
+      "frames": 510
+    },
+    {
+      "movie": "MVBIOWG.SFD",
+      "bytes": 8663040,
+      "sha256": "e8e48d7c8104a82d207597f4d401d67134bd18937f5707cf4df064a104981e70",
+      "frames": 510
+    },
+    {
+      "movie": "MVENDBA.SFD",
+      "bytes": 29990912,
+      "sha256": "605460815d2fe51c051aaa73ee6227e950b6fb16e132f08ecd1a369d23e33677",
+      "frames": 3210
+    },
+    {
+      "movie": "MVENDCY.SFD",
+      "bytes": 30332928,
+      "sha256": "61bfdca781adeb05c659b244904a871cd8f80ffa839307b44417c581bd8d76a4",
+      "frames": 3244
+    },
+    {
+      "movie": "MVENDJA.SFD",
+      "bytes": 11726848,
+      "sha256": "c6ac9c593d825c84404a7de7d607918587797d35acc12d38aa39da521c28f121",
+      "frames": 1254
+    },
+    {
+      "movie": "MVENDJC.SFD",
+      "bytes": 13006848,
+      "sha256": "e6d49f36f6669e19beb57207907655f01939c55b662bf0db7c7a8c8a6f200dca",
+      "frames": 1392
+    },
+    {
+      "movie": "MVENDJX.SFD",
+      "bytes": 8409088,
+      "sha256": "b95163c2dcbd1cfac6a91f70c26fa5bb6f1304358b2c4331eba7430686384582",
+      "frames": 900
+    },
+    {
+      "movie": "MVENDKI.SFD",
+      "bytes": 21100544,
+      "sha256": "c06c0ae7e948a002537937174227a540f88b9635b1d61f1cb3d104ce6332b0c2",
+      "frames": 2256
+    },
+    {
+      "movie": "MVENDKL.SFD",
+      "bytes": 33701888,
+      "sha256": "28ef7d8a5c4a3fe5b95d7dee3aecd1c7d8604426f229c1231dfeada407698c33",
+      "frames": 3602
+    },
+    {
+      "movie": "MVENDLK.SFD",
+      "bytes": 17084416,
+      "sha256": "308768c978d8d07884cb64de05418f153927632630db8d77259c76428e3f2af1",
+      "frames": 1830
+    },
+    {
+      "movie": "MVENDME.SFD",
+      "bytes": 12181504,
+      "sha256": "cbe7aff63d80c40a05fecc19bf9f811c9513efff59947488e99abd670466a807",
+      "frames": 1304
+    },
+    {
+      "movie": "MVENDMI.SFD",
+      "bytes": 21211136,
+      "sha256": "efe582a9c660e5518622e63f7227a32a89ac9c1f8a92e473a3493fc19a1877d1",
+      "frames": 2268
+    },
+    {
+      "movie": "MVENDNS.SFD",
+      "bytes": 9703424,
+      "sha256": "b7afd146c65774200d0123999b7b665a4228cee08c393b6d28b5a41098cf6bcd",
+      "frames": 1036
+    },
+    {
+      "movie": "MVENDQC.SFD",
+      "bytes": 18667520,
+      "sha256": "ca51d546eb26768bd4198f1e1d633c2fca77dbeaa8326dc8acc24fa30c0d987c",
+      "frames": 1998
+    },
+    {
+      "movie": "MVENDRA.SFD",
+      "bytes": 14057472,
+      "sha256": "96caa571438bb9f203b2998b3bb6c268810d1a65ed2c52a4c650247b54813fc9",
+      "frames": 1506
+    },
+    {
+      "movie": "MVENDRE.SFD",
+      "bytes": 21364736,
+      "sha256": "11aad1c768eb4b0a4f38ac76f8d31d63414868860a01138b6004a49c53a070aa",
+      "frames": 2288
+    },
+    {
+      "movie": "MVENDSB.SFD",
+      "bytes": 13125632,
+      "sha256": "6b997801cf10f6edd46ad7668a14937c5c17b2095739f353c994956d71eceb03",
+      "frames": 1404
+    },
+    {
+      "movie": "MVENDSC.SFD",
+      "bytes": 15996928,
+      "sha256": "1dcb74aadd0a371e69fc15f4d9dc7e3960e14037878f43bf487d60e7d950d68a",
+      "frames": 1712
+    },
+    {
+      "movie": "MVENDSE.SFD",
+      "bytes": 26302464,
+      "sha256": "15456e1499144a9f89d4f8cff763c69b39249f900e1b10f2f192739b8c5d60e8",
+      "frames": 2814
+    },
+    {
+      "movie": "MVENDSH.SFD",
+      "bytes": 13338624,
+      "sha256": "5a0511c92025cc2d7ba4c5954e4ed11699fc96a10fc79ba8a3e74260590cc995",
+      "frames": 1426
+    },
+    {
+      "movie": "MVENDSZ.SFD",
+      "bytes": 17844224,
+      "sha256": "7a5a3e2c930797b35fa3f3b17adf44fe29c676eda566fbc6cdfc332c8a139d82",
+      "frames": 1908
+    },
+    {
+      "movie": "MVENDTA.SFD",
+      "bytes": 16283648,
+      "sha256": "136bf54bcdd7ed9c8f7fa9280007bf6bd42cc670f779d530254d6823207eb149",
+      "frames": 1740
+    },
+    {
+      "movie": "MVENDWG.SFD",
+      "bytes": 15699968,
+      "sha256": "09f942a939e200a20cadaebb6677e0a469ca7d22b5c6c00eb96e74795a600b56",
+      "frames": 1680
+    }
+  ]
+}

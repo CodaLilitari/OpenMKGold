@@ -1,6 +1,6 @@
 # Classic vs Enhanced
 
-These captures use the **v1.2.0 native Windows player**. Each row shows the same moment from two runs. Only the game mode changed. Both runs used the same US V1.006 disc, controllers, resolution, widescreen setting and anti-aliasing. Select a picture to inspect it at full size.
+These captures use the **v1.3.0 native Windows player**. Each row shows the same moment from two runs. Only the game mode changed. Both runs used the same US V1.006 disc, controllers, resolution, widescreen setting and anti-aliasing. Select a picture to inspect it at full size.
 
 In [One-Time Disc Setup](../../play.md#choose-how-to-play), pick **Play Native Classic Port** for the left column or **Play Native Enhanced Port** for the right. Both can use [custom texture packs](../../play.md#texture-packs) separately. The Classic and Enhanced pairs use the standard disc textures.
 
@@ -70,11 +70,19 @@ Both columns run Native Enhanced at 1708 × 960. Choose **Build HD Packs** in [O
 | [![Cyrax and Baraka in The Prison with the standard textures](prison-original.png)](prison-original.png) | [![The same frame with Refined picture and the locally built texture sheets](prison-hd.png)](prison-hd.png) |
 | [![Main menu with the standard textures](menu-original.png)](menu-original.png) | [![Main menu with the locally built HD Pack](menu-hd.png)](menu-hd.png) |
 
+## HD Cinematics
+
+![Raiden in the rain. The disc picture, Portable and RTX Hybrid use the same crop and instant.](cinematics.png)
+
+To compare on your own disc, open **OpenMKGold-Setup → Build HD Packs → HD Cinematics** and choose **Preview Intro**. Around 32 seconds in, hold **Space** or the bottom face button for the disc picture. Release to see HD again. The [movie guide](../../cinematics.md) explains the two recipes and how to save your selection.
+
+All three panels use the Windows native player’s in-game preview at tick 1,911 (31.85 s). They show the same 460 × 552 crop at (170, 128) of the 1280 × 960 captures. Only the labels and dividers were added. The sizes at the top refer to the video streams. Each run used `--no-config --scale 2 --msaa 0 --shot 1911=intro.ppm` with a different output filename. The disc view used `--preview-intro hybrid` with `MKG_P1=1880:4,1930:0` to hold the comparison button. The other two used `--preview-intro portable` and `--preview-intro hybrid` with the button released.
+
 ## Capture notes
 
-The [native player](../../../engine/player.c) wrote whole frames with `--shot`. Each PNG preserves the RGB values of the matching PPM. All effects come from the player. Each run started offline with a fresh memory card. No saves were edited and no external image filters were used. Only the HD Pack column uses replacement textures.
+The [native player](../../../engine/player.c) wrote whole frames with `--shot`. Each full-frame gameplay PNG preserves the RGB values of the matching PPM. The intro comparison uses the crops described above. All effects come from the player. Each run started offline with a fresh memory card. No saves were edited and no external image filters were used. Only the HD Pack column uses replacement textures.
 
-- **Build** · Windows x64, [OpenMKGold v1.2.0](https://github.com/CodaLilitari/OpenMKGold/tree/v1.2.0), native revision `735d932a5cf0352d`. The local player used for these captures had SHA-256 `0364780cab716bdd016217feb9893aa15afe80294ba664403530c36abb4416a7`.
+- **Build** · Windows x64, [OpenMKGold v1.3.0](https://github.com/CodaLilitari/OpenMKGold/tree/v1.3.0), native revision `5d8ad9d2bb8c9e8d`. The local player used for these captures had SHA-256 `20ce32771d11a451bd24d70ed84a4074786a1c3094d1d87984b8268dd415bbe1`.
 - **Display** · `--wide --scale 1 --msaa 4` (854 × 480). Original, Refined and HD Pack use `--enhanced --wide --scale 2 --msaa 4` at 1708 × 960. Use the Net script for renders 1129, 2339 and 2976 and the Steam script for render 3110. Add `--refined` on the second pass. For the HD Pack column, add `--textures game/hd-v1/textures --wait-for-textures` to the Refined pass. Use the full path if running outside the installation folder. Menu art stays centered in its original proportions.
 - **Timing** · Controller scripts use input ticks. The capture numbers below count completed renders, which start later. Use the same numbers in each mode.
 

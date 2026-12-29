@@ -6,6 +6,12 @@
 *.[bB][iI][nN]
 *.[rR][aA][wW]
 *.[sS][fF][dD]
+*.[mM][kK][gG][vV]
+*.[mM]1[vV]
+movies-v*/
+movie-tools-v*/
+movie-mode.txt
+*.whl
 *.[sS][tT][rR]
 *.[pP][vV][rR]
 *.[dD][rR][vV]

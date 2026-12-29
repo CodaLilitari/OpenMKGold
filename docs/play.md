@@ -1,4 +1,4 @@
-# Playing OpenMKGold v1.2.1
+# Playing OpenMKGold v1.3.0
 
 [Latest downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Controls](controls.md) · [Play online](online.md) · [Updates](updates.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -14,7 +14,7 @@ If your setup window mentions **Check Tools** or **Extract Assets**, use the [ea
 
 ### Choose your package
 
-Expand **Assets** on the [v1.2.1 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1). Download the file with the suffix below. GitHub's source archives are for developers.
+Expand **Assets** on the [v1.3.0 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0). Download the file with the suffix below. GitHub's source archives are for developers.
 
 | Computer | File suffix | Launcher |
 | --- | --- | --- |
@@ -30,16 +30,18 @@ Choose the smaller Windows ZIP for native play. For the two recomp choices, Wind
 1. Extract **all** files to a new folder you can write to. Leave the subfolders together. Keep your own disc image outside the release folder so you can reuse it for the next version.
 2. Open the launcher. Click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. If there are multiple track files, choose the `.gdi` descriptor.
 3. **Verify Disc** checks the image without installing the player or changing your preferences. Each Play button also checks the image.
-4. Optionally, choose **Build HD Packs → Extract and Build HD Packs** to make [2× textures and 48 kHz sound](hd-packs.md) locally. Allow 210 MB of space. You can do this later too.
+4. Optionally, open **Build HD Packs**. Choose **Build Art and Sound** for [2× textures and 48 kHz sound](hd-packs.md) (210 MB) or **HD Cinematics** to [preview the intro](cinematics.md#try-one-movie). Both are available after first setup.
 5. Choose **Resolution Scale**, **Anti-Aliasing** and **Screen**. Defaults are 2×, 4× MSAA and 16:9 Wide. [Picture and sound](#picture-and-sound) are independent.
 6. Automatic checks under **Updates** start off. You can change this at any time. The preference saves immediately. An update always requires your approval.
 7. Click **Play Native Enhanced Port** to save your choices and start immediately, or pick another mode below. Opening **OpenMKGold** again starts the last mode you successfully set up.
 
 ![One-Time Disc Setup on first launch](screenshots/setup-gui.png)
 
-The Windows v1.2.1 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
+The Windows v1.3.0 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
 
-Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays on the main page. On the HD Packs page it starts the build. **Escape** or the right face button goes back or closes Setup.
+Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays on the main page. **Escape** or the right face button goes back or closes Setup.
+
+**[HD Cinematics](cinematics.md)** has its own settings. Choose **Build HD Packs → HD Cinematics → Preview Intro**. Hold **Space** or the bottom gamepad button to see the original while the intro plays. **Recipe** chooses what you build. **Playback** chooses what the game uses. Select a built recipe or **Disc**, go back to Setup and choose **Play** to save. These choices work independently of Picture and HD Sound.
 
 ### Picture and sound
 

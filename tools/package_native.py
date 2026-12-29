@@ -30,7 +30,8 @@ ROOT = native.ROOT
 KIT = native.KIT
 PROFILES = ("controls.txt", "controls-2p.txt", "controls-2pads.txt")
 HELPERS = ("update_gold.py", "mkg_mcp.py", "lobby_server.py", "import_skull.py", "skull_pc.py",
-           "check_sound_pack.py", "hd_recipes.py")
+           "check_sound_pack.py", "hd_recipes.py",
+           "movie_pack.py", "movie_tools.py", "movie_store.py", "movie_hybrid.py")
 NOTICES = ("LICENSE", "LICENSE-ADDENDUM.md", "NOTICE")
 TAG = re.compile(r"v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(-preview)?")
 
@@ -184,11 +185,22 @@ First launch
    change your settings, open {setup}.
    If the disc moves, select it again. Save data lives in game/saves.
 
-Optional HD packs (offline, allow 210 MB of free space)
-After selecting your disc, choose Build HD Packs > Extract and Build HD Packs.
+Optional HD packs
+Allow 210 MB for textures and sound. Choose Build HD Packs > Build Art and Sound.
 Setup checks the original files and makes 2x textures and 48 kHz sound locally.
 Choose Play to save. In Setup, Picture and HD Sound can be changed separately.
-Refined also improves movies during playback. See docs/hd-packs.md.
+
+HD Cinematics (optional)
+1. In Build HD Packs > HD Cinematics, select Portable and choose Preview Intro.
+   Get FFmpeg asks before downloading the encoder. Windows includes Python.
+   On Linux and macOS, movie builds need Python 3.10 or later.
+2. Hold Space or the bottom gamepad button for the original picture. Release for
+   HD. Press Enter, Start or Esc to return. The game still uses the disc audio.
+3. Keep just the intro or use Build All 46 (allow 2 GB per recipe). To continue
+   a stopped build, choose Resume Build. See docs/cinematics.md for RTX Hybrid.
+4. Recipe controls the build. Pick Portable or RTX Hybrid under Playback to use
+   those movies, or Disc for the originals. Return to Setup and choose Play to
+   save. Movies you have not built still play from the disc.
 
 Upgrading from an earlier version
 Back up game/saves first. Check for Updates installs a new copy beside the old
@@ -216,6 +228,7 @@ def stage_recomp_sources(root, prefix):
     copy(ROOT / "data/known-files.json", root / "data/known-files.json")
     copy_files(ROOT / "native", root / "native", (
         "mkg_files.c", "mkg_backup.c", "mkg_pad.c", "mkg_menu_online.c", "mkg_roster.c",
+        "movies-us-v1.006.csv", "mkg_cinema.c", "mkg_recomp_movie.c",
         "files-us-v1.006.csv", "backup-us-v1.006.csv", "pad-us-v1.006.csv", "enhancements-us-v1.006.csv",
         *(p.name for p in (ROOT / "native").glob("mkg_*.h"))))
     kit = root / "katana-recomp"
@@ -251,7 +264,7 @@ def stage_developer_files(root, compiler):
     for name in ("engine", "port"):
         copy_files(ROOT / name, dev / name, [p.name for p in (ROOT / name).glob("*.[ch]")])
     copy_files(ROOT / "native", dev / "native",
-               ["mkg_menu_online.c", "mkg_roster.c", "enhancements-us-v1.006.csv",
+               ["mkg_menu_online.c", "mkg_roster.c", "mkg_cinema.c", "enhancements-us-v1.006.csv",
                 *(p.name for p in (ROOT / "native").glob("mkg_*.h"))])
     copy(ROOT / "tools/native_game.py", dev / "tools/native_game.py")
     runtime = dev / "katana-recomp/runtime"
@@ -338,13 +351,15 @@ def stage(args):
     copy_files(ROOT / "play", root / "play", PROFILES)
     copy_files(ROOT / "tools", root / "tools", HELPERS)
     copy(hd_recipes.RECIPE, root / "recipes" / hd_recipes.RECIPE.name)
+    copy(ROOT / "recipes/cinematics-v1.json", root / "recipes/cinematics-v1.json")
     copy_files(ROOT / "tools/hd_sound", root / "tools/hd_sound",
                ("README.md", "cues.c", "inventory.py", "upscale.py"))
     copy(ROOT / "tools/upgrade_native.py", root / "tools/build_gold.py")
     copy_files(ROOT / "docs", root / "docs", [f.name for f in (ROOT / "docs").glob("*.md")])
     # Screenshots of the graphical launcher document the controls. No game art.
     copy_files(ROOT / "docs/screenshots", root / "docs/screenshots",
-               ("setup-gui.png", "setup-updates.png", "setup-sound.png", "setup-hd.png", "setup-ready.png"))
+               ("setup-gui.png", "setup-updates.png", "setup-sound.png", "setup-hd.png",
+                "setup-movies.png", "setup-ready.png"))
     if args.compiler:
         stage_developer_files(root, args.compiler)
     (root / "VERSION.txt").write_text(args.version + "\n", encoding="ascii")

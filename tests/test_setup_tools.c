@@ -14,6 +14,14 @@
 static int questions, notices;
 static const char *local_version;
 static bool choose(const SDL_MessageBoxData *box, int *answer) {
+    if (strstr(box->title, "Get FFmpeg")) {
+        assert(!local_version && strstr(box->message, "PyPI") && strstr(box->message, "No disc"));
+        assert(box->numbuttons == 2 && box->buttons[0].buttonID == 0);
+        assert(box->buttons[0].flags & SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT);
+        assert(box->buttons[0].flags & SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT);
+        *answer = 0;
+        return true;
+    }
     assert(local_version && strstr(box->message, local_version));
     assert(box->numbuttons == 2 && box->buttons[0].buttonID == 0);
     assert(box->buttons[0].flags & SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT);
@@ -189,6 +197,39 @@ int main(int argc, char **argv) {
     move_focus(-1);
     assert(st.focus == LOG_BUTTON);
     move_focus(-1);
+    assert(st.focus == CINEMATICS && hit_test(720, 450) == CINEMATICS);
+    assert(hit_test(480, 450) == -1);
+    /* Model a fresh, empty launch. The isolated path fixture is set up later. */
+    st.movie_recipe = MOVIE_PORTABLE;
+    SDL_strlcpy(game_dir, "empty-fixture", sizeof game_dir);
+    activate(NULL, 1);
+    assert(st.movie_page && st.hd_page && st.focus == PREVIEW && st.movie_mode == MOVIE_DISC);
+    assert(hit_test(120, 250) == RECIPE && hit_test(750, 250) == PLAYBACK);
+    assert(hit_test(120, 384) == GET_FFMPEG && hit_test(750, 384) == GUIDE);
+    assert(hit_test(120, 452) == PREVIEW && hit_test(750, 452) == BUILD_MOVIES);
+    assert(hit_test(480, 250) == -1 && hit_test(560, 354) == -1 && hit_test(560, 426) == -1);
+    activate(NULL, 1);
+    assert(!SDL_GetAtomicInt(&st.busy) && st.movie_mode == MOVIE_DISC);
+    vertical(-1);
+    assert(st.focus == GET_FFMPEG);
+    activate(NULL, 1);
+    assert(!SDL_GetAtomicInt(&st.busy) && st.movie_job != MOVIE_FETCH);
+    vertical(-1);
+    horizontal(NULL, -1);
+    assert(st.focus == RECIPE && st.movie_recipe == MOVIE_HYBRID && st.movie_mode == MOVIE_DISC);
+    move_focus(1);
+    horizontal(NULL, 1);
+    assert(st.focus == PLAYBACK && st.movie_mode == MOVIE_DISC);
+    st.movies[MOVIE_HYBRID] = 1;
+    horizontal(NULL, 1);
+    assert(st.movie_mode == MOVIE_HYBRID);
+    horizontal(NULL, -1);
+    assert(st.movie_mode == MOVIE_DISC && st.movie_recipe == MOVIE_HYBRID);
+    vertical(1);
+    vertical(1);
+    assert(st.focus == BUILD_MOVIES);
+    assert(leave_page() && !st.movie_page && st.hd_page && st.focus == CINEMATICS);
+    move_focus(-1);
     assert(st.focus == BUILD_PACKS);
     activate(NULL, 1);
     assert(!SDL_GetAtomicInt(&st.busy) && !st.hd_ready);
@@ -300,12 +341,17 @@ int main(int argc, char **argv) {
         assert(!SDL_GetAtomicInt(&st.busy) && !SDL_GetAtomicInt(&st.done_ok));
         assert(!SDL_GetAtomicInt(&st.done_err) && SDL_GetAtomicInt(&st.progress) == 100);
         assert(!file_exists(game_exe) && !file_exists(marker_file));
+        st.movie_mode = MOVIE_HYBRID;
         st.focus = NATIVE_CLASSIC;
         activate(NULL, 1);
         until = SDL_GetTicks() + 15000;
         while (SDL_GetAtomicInt(&st.busy) && SDL_GetTicks() < until) SDL_Delay(5);
         assert(!SDL_GetAtomicInt(&st.busy) && SDL_GetAtomicInt(&st.done_ok));
         assert(!SDL_GetAtomicInt(&st.done_err) && file_exists(game_exe));
+        st.movie_mode = MOVIE_DISC;
+        read_movies();
+        assert(st.movie_mode == MOVIE_HYBRID && st.movie_recipe == MOVIE_HYBRID);
+        st.movie_mode = MOVIE_DISC;
         st.enhanced = st.wide = 1;
         st.msaa = 8;
         st.disc_path[0] = 0;

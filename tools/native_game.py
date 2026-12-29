@@ -121,6 +121,7 @@ def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None, *, link_fl
         common += ["-DMKG_HEADLESS"]
     else:
         cflags, sdl_link = sdl_flags(sdl)
+        sources.append(ROOT / "native/mkg_cinema.c")
         common += ["-DKR_GL_SCENE_ONLY", *cflags]
         sources += [RUNTIME / "play" / (f + ".c") for f in ("kr_gl", "kr_hifi", "kr_input", "kr_sprite", "kr_texpack")]
     if enhanced:
@@ -132,10 +133,16 @@ def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None, *, link_fl
     sources.append(RUNTIME / "lib/kr_backup.c")
     sources += [RUNTIME / "play" / (f + ".c") for f in ("kr_net", "kr_overlay")]
     identity = [s for s in sources if s.parent != RUNTIME / "play"]
+    # The display build links this file, the headless driver does not.
+    # Fingerprint the same source set for both peers regardless of output.
+    if headless:
+        identity.append(ROOT / "native/mkg_cinema.c")
     identity.extend([RUNTIME / "play/kr_net.c", ROOT / "tools/native_game.py"])
     for folder in (ROOT / "engine", ROOT / "port", RUNTIME / "include/kr"):
         identity.extend(folder.glob("*.h"))
-    if enhanced:
+    if not enhanced:
+        identity.extend(ROOT / "native" / name for name in ("mkg_mpeg.h", "mkg_cinema.h", "mkg_cinema_index.h"))
+    else:
         identity.extend((ROOT / "native").glob("mkg_*.h"))
         identity.append(ROOT / "native/enhancements-us-v1.006.csv")
     update(out / "native_revision.h",

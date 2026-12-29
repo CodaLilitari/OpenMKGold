@@ -7,6 +7,7 @@
  */
 #include "game.h"
 #include "movie.h"
+#include "mkg_cinema.h"
 #include "kr/kr_disc.h"
 
 #include <math.h>
@@ -134,565 +135,7 @@ static int audio_tick(struct soundtrack *a, int16_t *out, unsigned left) {
     return 1;
 }
 
-/* MPEG-1 video (ISO/IEC 11172-2). A start code separates each header
- * and slice. Keep just one such unit at a time. Four extra bytes let
- * the bit reader look ahead at the end, never consume past it. */
-enum {
-    UNIT = 65536, MB_W = WIDTH / 16, MB_H = HEIGHT / 16, LUMA = WIDTH * HEIGHT,
-    INTRA = 1, PREDICTED = 2, BETWEEN = 3,
-    DC = 1, PATTERN = 2, FORWARD = 4, BACKWARD = 8, QUANT = 16
-};
-struct bits {
-    const uint8_t *bytes;
-    unsigned pos, end;
-    int bad;
-};
-static unsigned peek(const struct bits *b, unsigned n) {
-    uint32_t word = be32(b->bytes + (b->pos >> 3)) << (b->pos & 7);
-    return word >> (32 - n);
-}
-static unsigned get(struct bits *b, unsigned n) {
-    if (n > b->end - b->pos) { b->bad = 1; return 0; }
-    if (!n) return 0;
-    unsigned value = peek(b, n);
-    b->pos += n;
-    return value;
-}
-static int skip_extra(struct bits *b) {
-    while (get(b, 1)) get(b, 8);
-    return !b->bad;
-}
-struct image {
-    uint8_t y[LUMA], cb[LUMA / 4], cr[LUMA / 4];
-};
-struct video {
-    struct stream input;
-    uint8_t unit[UNIT + 4];
-    int code;
-    uint8_t weight[2][64];              /* non-intra and intra, in scan order */
-    struct image reference[2], b_frame;
-    struct image *older, *newer;
-    unsigned type, full[2], residual[2];
-    int basis[8][8];
-};
-static int next_byte(struct stream *input) {
-    if (input->pos == input->end && !packet(input)) return -1;
-    return input->sector[input->pos++];
-}
-static int unit(struct video *v, struct bits *b) {
-    int code = v->code;
-    unsigned n = 0;
-    do {
-        int byte = next_byte(&v->input);
-        if (byte < 0) { v->code = -1; break; }
-        if (n >= UNIT) return -1;
-        v->unit[n++] = (uint8_t)byte;
-        if (byte == 1 && n >= 3 && !v->unit[n - 2] && !v->unit[n - 3]) {
-            n -= 3;
-            v->code = next_byte(&v->input);
-            break;
-        }
-    } while (1);
-    memset(v->unit + n, 0, 4);
-    *b = (struct bits){.bytes = v->unit, .end = n * 8};
-    return code;
-}
-static const uint8_t zigzag[64] = {
-     0, 1, 8,16, 9, 2, 3,10, 17,24,32,25,18,11, 4, 5,
-    12,19,26,33,40,48,41,34, 27,20,13, 6, 7,14,21,28,
-    35,42,49,56,57,50,43,36, 29,22,15,23,30,37,44,51,
-    58,59,52,45,38,31,39,46, 53,60,61,54,47,55,62,63
-};
-
-static int sequence(struct video *v, struct bits *b) {
-    static const uint8_t defaults[64] = {
-         8,16,19,22,26,27,29,34, 16,16,22,24,27,29,34,37,
-        19,22,26,27,29,34,34,38, 22,22,26,27,29,34,37,40,
-        22,26,27,29,32,35,40,48, 26,27,29,32,35,40,48,58,
-        26,27,29,34,38,46,56,69, 27,29,35,38,46,56,69,83
-    };
-    if (get(b, 12) != WIDTH || get(b, 12) != HEIGHT) return 0;
-    get(b, 4);                          /* pixel aspect */
-    if (get(b, 4) != 5) return 0;       /* 30 pictures/s */
-    get(b, 18);                         /* bit rate */
-    if (!get(b, 1)) return 0;
-    get(b, 11);                         /* buffer size and constraint flag */
-    for (int intra = 1; intra >= 0; --intra) {
-        int custom = get(b, 1);
-        for (unsigned i = 0; i < 64; ++i) {
-            int q = custom ? (int)get(b, 8) : intra ? defaults[zigzag[i]] : 16;
-            if (!q) return 0;
-            v->weight[intra][i] = (uint8_t)q;
-        }
-    }
-    return !b->bad;
-}
-
-/* Decode a group of variable-length codes by its count of leading
- * zeroes. The largest group used for macroblocks has only eight bits
- * following its leading one. */
-static unsigned leading(struct bits *b, unsigned max) {
-    unsigned n = 0;
-    while (n <= max && !get(b, 1)) n++;
-    if (n > max) b->bad = 1;
-    return n;
-}
-
-/* Address increment, including escapes (33 more) and stuffing. */
-static unsigned increment(struct bits *b) {
-    unsigned total = 0;
-    for (;;) {
-        unsigned n = leading(b, 7);
-        switch (n) {
-        case 0: return total + 1;
-        case 1: return total + 3 - get(b, 1);
-        case 2: return total + 5 - get(b, 1);
-        case 3: return total + 7 - get(b, 1);
-        case 4: {
-            unsigned index = get(b, 2);
-            if (index >= 2) return total + 11 - index;
-            return total + 13 - ((index << 1) | get(b, 1));
-        }
-        case 5: {
-            unsigned index = get(b, 2);
-            if (index >= 2) return total + 17 - index;
-            index = (index << 2) | get(b, 2);
-            if (index >= 2) return total + 23 - index;
-            return total + 25 - ((index << 1) | get(b, 1));
-        }
-        case 6: {
-            unsigned index = get(b, 4);
-            return index >= 8 ? total + 41 - index : 0;
-        }
-        case 7: {
-            unsigned ext = get(b, 3);
-            if (ext == 0) total += 33;
-            else if (ext != 7) return 0;
-            if (total > MB_W * MB_H) return 0;
-            break;
-        }
-        default: return 0;
-        }
-    }
-}
-static unsigned mode(struct bits *b, unsigned type) {
-    if (type == INTRA) {
-        if (get(b, 1)) return DC;
-        return get(b, 1) ? QUANT | DC : 0;
-    }
-    unsigned n = leading(b, 5);
-    if (type == PREDICTED) {
-        switch (n) {
-        case 0: return FORWARD | PATTERN;
-        case 1: return PATTERN;
-        case 2: return FORWARD;
-        case 3: return get(b, 1) ? DC : QUANT | FORWARD | PATTERN;
-        case 4: return QUANT | PATTERN;
-        case 5: return QUANT | DC;
-        default: return 0;
-        }
-    }
-    switch (n) {
-    case 0: return FORWARD | BACKWARD | (get(b, 1) ? PATTERN : 0);
-    case 1: return BACKWARD | (get(b, 1) ? PATTERN : 0);
-    case 2: return FORWARD | (get(b, 1) ? PATTERN : 0);
-    case 3: return get(b, 1) ? DC : QUANT | FORWARD | BACKWARD | PATTERN;
-    case 4: return QUANT | PATTERN | (get(b, 1) ? FORWARD : BACKWARD);
-    case 5: return QUANT | DC;
-    default: return 0;
-    }
-}
-static unsigned pattern(struct bits *b) {
-    static const uint8_t short_pattern[12] = {62,2,61,1,56,52,44,28,40,20,48,12};
-    static const uint8_t mid_pattern[8] = {34,18,10,6,33,17,9,5};
-    static const uint8_t long_pattern[28] = {
-        58,54,46,30,57,53,45,29,38,26,37,25,43,23,51,15,
-        42,22,50,14,41,21,49,13,35,19,11,7
-    };
-    unsigned x = peek(b, 9);
-    if (x >= 448) { get(b, 3); return 60; }
-    if (x >= 320) { get(b, 4); return 4u << (13 - (x >> 5)); }
-    if (x >= 128) { get(b, 5); return short_pattern[(x >> 4) - 8]; }
-    if (x >= 96) { get(b, 6); return ((unsigned[]){63,3,36,24})[(x >> 3) - 12]; }
-    if (x >= 64) { get(b, 7); return mid_pattern[(x >> 2) - 16]; }
-    if (x >= 8) { get(b, 8); return long_pattern[(x >> 1) - 4]; }
-    get(b, 9);
-    return ((unsigned[]){0,0,39,27,59,55,47,31})[x];
-}
-
-/* Table B.10: motion component magnitude, then sign and residual.
- * Predictors stay in coded units until compensation, even for full
- * pixel vectors. */
-static int component(struct bits *b, int previous, unsigned r) {
-    unsigned n = leading(b, 6);
-    int m;
-    switch (n) {
-    case 0: return previous;
-    case 1: case 2: case 3: m = (int)n; break;
-    case 4: m = get(b, 1) ? 4 : 6 - (int)get(b, 1); break;
-    case 5: {
-        if (get(b, 1)) { m = 7; break; }
-        int low = (int)get(b, 2);
-        m = low ? 11 - low : 12 - (int)get(b, 1);
-        break;
-    }
-    case 6: {
-        int low = (int)get(b, 3);
-        if (low < 4) { b->bad = 1; return 0; }
-        m = 20 - low;
-        break;
-    }
-    default: return 0;
-    }
-    int minus = get(b, 1);
-    int distance = ((m - 1) << r) + 1 + (int)get(b, r);
-    int value = previous + (minus ? -distance : distance), bound = 16 << r;
-    if (value >= bound) value -= 2 * bound;
-    if (value < -bound) value += 2 * bound;
-    return value;
-}
-
-/* Tables B.12 and B.13: signed differential from the last DC value of
- * the same colour. A leading zero in the value denotes a negative. */
-static int dc_delta(struct bits *b, int chroma) {
-    unsigned size = get(b, 2);
-    if (!chroma) {
-        if (size == 2) size = get(b, 1) ? 3 : 0;
-        else if (size == 3) {
-            size = 4;
-            while (size < 11 && get(b, 1)) ++size;
-        } else ++size;
-    } else if (size == 3) {
-        while (size < 11 && get(b, 1)) ++size;
-    }
-    if (!size) return 0;
-    int value = (int)get(b, size);
-    return value >= (1 << (size - 1)) ? value : value - (1 << size) + 1;
-}
-
-struct coefficient { uint8_t zeros, magnitude; };
-/* Table B.14: run / level. A small group follows each distinct unary
- * prefix. The three longest groups are contiguous sequences of values.
- * A coefficient with magnitude zero means the end of the block. */
-static struct coefficient next_coefficient(struct bits *b) {
-    static const struct coefficient prefix00100[8] = {
-        {13,1},{0,6},{12,1},{11,1},{3,2},{1,3},{0,5},{10,1}
-    };
-    static const struct coefficient prefix0001[4] = {{7,1},{6,1},{1,2},{5,1}};
-    static const struct coefficient prefix00001[4] = {{2,2},{9,1},{0,4},{8,1}};
-    static const struct coefficient ten[8] = {
-        {16,1},{5,2},{0,7},{2,3},{1,4},{15,1},{14,1},{4,2}
-    };
-    static const struct coefficient twelve[16] = {
-        {0,11},{8,2},{4,3},{0,10},{2,4},{7,2},{21,1},{20,1},
-        {0,9},{19,1},{18,1},{1,5},{3,3},{0,8},{6,2},{17,1}
-    };
-    static const struct coefficient thirteen[16] = {
-        {10,2},{9,2},{5,3},{3,4},{2,5},{1,7},{1,6},{0,15},
-        {0,14},{0,13},{0,12},{26,1},{25,1},{24,1},{23,1},{22,1}
-    };
-    unsigned n = leading(b, 11);
-    switch (n) {
-    case 0: return (struct coefficient){0, (uint8_t)get(b, 1)};
-    case 1:
-        if (get(b, 1)) return (struct coefficient){1,1};
-        return get(b, 1) ? (struct coefficient){2,1} : (struct coefficient){0,2};
-    case 2:
-        switch (get(b, 2)) {
-        case 1: return (struct coefficient){0,3};
-        case 2: return (struct coefficient){4,1};
-        case 3: return (struct coefficient){3,1};
-        default: return prefix00100[get(b, 3)];
-        }
-    case 3: return prefix0001[get(b, 2)];
-    case 4: return prefix00001[get(b, 2)];
-    case 5: return (struct coefficient){64,0};      /* escape */
-    case 6: return ten[get(b, 3)];
-    case 7: return twelve[get(b, 4)];
-    case 8: return thirteen[get(b, 4)];
-    case 9: return (struct coefficient){0, 31 - get(b, 4)};
-    case 10: {
-        unsigned i = get(b, 4);
-        if (i < 9) return (struct coefficient){0, 40 - i};
-        return (struct coefficient){1, 23 - i};
-    }
-    case 11: {
-        unsigned i = get(b, 4);
-        if (i < 4) return (struct coefficient){1, 18 - i};
-        if (i == 4) return (struct coefficient){6,3};
-        if (i < 11) return (struct coefficient){21 - i, 2};
-        return (struct coefficient){42 - i, 1};
-    }
-    default: return (struct coefficient){0,0};
-    }
-}
-static int escaped_level(struct bits *b) {
-    int level = (int)get(b, 8);
-    if (!level) return (int)get(b, 8);
-    if (level == 128) return (int)get(b, 8) - 256;
-    return level > 127 ? level - 256 : level;
-}
-
-static int limit(int x, int top) { return x < 0 ? 0 : x > top ? top : x; }
-static uint8_t byte(int x) { return (uint8_t)limit(x, 255); }
-
-/* Separable, fixed-point inverse DCT. The two passes use a 14-bit
- * cosine basis and one final rounding. Constant blocks avoid both. */
-static void transform(const struct video *v, uint8_t *dst, unsigned stride,
-                      int add, const int *coeff, unsigned rows, int constant) {
-    if (constant) {
-        int change = (coeff[0] + 4) >> 3;
-        for (unsigned y = 0; y < 8; ++y, dst += stride) {
-            if (!add) memset(dst, byte(change), 8);
-            else for (unsigned x = 0; x < 8; ++x) dst[x] = byte(dst[x] + change);
-        }
-        return;
-    }
-    int horizontal[8][8];
-    for (unsigned j = 0; j < rows; ++j) {
-        for (unsigned x = 0; x < 8; ++x) {
-            int sum = 0;
-            for (unsigned i = 0; i < 8; ++i) sum += v->basis[x][i] * coeff[j * 8 + i];
-            horizontal[j][x] = sum;
-        }
-    }
-    for (unsigned y = 0; y < 8; ++y, dst += stride) {
-        for (unsigned x = 0; x < 8; ++x) {
-            int64_t sum = INT64_C(1) << 29;
-            for (unsigned j = 0; j < rows; ++j)
-                sum += (int64_t)v->basis[y][j] * horizontal[j][x];
-            dst[x] = byte((int)(sum >> 30) + (add ? dst[x] : 0));
-        }
-    }
-}
-static int block(struct video *v, struct bits *b, uint8_t *dst, unsigned stride,
-                 int intra, int *dc, unsigned scale) {
-    int coeff[64] = {0};
-    unsigned position = 0, rows = 1;
-    if (intra) {
-        *dc += dc_delta(b, stride != WIDTH);
-        if (*dc < -256 || *dc > 511) return 0;
-        coeff[position++] = *dc * 8;
-    }
-    while (!b->bad) {
-        int level;
-        if (position == 0 && peek(b, 1)) {
-            get(b, 1);
-            level = get(b, 1) ? -1 : 1;
-        } else {
-            struct coefficient pair = next_coefficient(b);
-            if (pair.zeros == 64) {
-                position += get(b, 6);
-                level = escaped_level(b);
-            } else {
-                if (!pair.magnitude) break;
-                position += pair.zeros;
-                level = get(b, 1) ? -pair.magnitude : pair.magnitude;
-            }
-        }
-        if (position >= 64 || !level) return 0;
-        unsigned index = zigzag[position];
-        if (index / 8 + 1 > rows) rows = index / 8 + 1;
-        int quant = (int)scale * v->weight[intra][position++];
-        int value = ((2 * abs(level) + !intra) * quant) >> 4;
-        if (value) value = (value - 1) | 1;
-        coeff[index] = level < 0 ? -(value > 2048 ? 2048 : value) : value > 2047 ? 2047 : value;
-    }
-    if (b->bad) return 0;
-    transform(v, dst, stride, !intra, coeff, rows, position <= 1);
-    return 1;
-}
-
-/* The same half-pixel interpolation applies to chroma at half the
- * resolution. Clip the source coordinates before reading either tap. */
-static void predict_plane(uint8_t *out, const uint8_t *from, int width, int height,
-                          int x, int y, int size, int dx, int dy, int average) {
-    int left = x + (dx >> 1), top = y + (dy >> 1);
-    int hx = dx & 1, hy = dy & 1;
-    out += y * width + x;
-    if (!hx && !hy && !average && left >= 0 && left + size <= width &&
-            top >= 0 && top + size <= height) {
-        for (int j = 0; j < size; ++j, out += width)
-            memcpy(out, from + (top + j) * width + left, (unsigned)size);
-        return;
-    }
-    for (int j = 0; j < size; ++j, out += width) {
-        const uint8_t *a = from + limit(top + j, height - 1) * width;
-        const uint8_t *b = from + limit(top + j + hy, height - 1) * width;
-        for (int i = 0; i < size; ++i) {
-            int p = limit(left + i, width - 1);
-            int q = limit(left + i + hx, width - 1);
-            int sample = (a[p] + a[q] + b[p] + b[q] + 2) >> 2;
-            out[i] = (uint8_t)(average ? (sample + out[i] + 1) >> 1 : sample);
-        }
-    }
-}
-struct vector2 { int x, y; };
-static int predict(struct video *v, struct image *out, int index, unsigned mode,
-                   const struct vector2 *vectors) {
-    int x = (index % MB_W) * 16, y = (index / MB_W) * 16;
-    int average = 0;
-    for (unsigned d = 0; d < 2; ++d) {
-        if (!(mode & (FORWARD << d))) continue;
-        const struct image *from = d || v->type == PREDICTED ? v->newer : v->older;
-        if (!from) return 0;
-        int units = v->full[d] ? 2 : 1;
-        int dx = vectors[d].x * units, dy = vectors[d].y * units;
-        predict_plane(out->y, from->y, WIDTH, HEIGHT, x, y, 16, dx, dy, average);
-        predict_plane(out->cb, from->cb, WIDTH/2, HEIGHT/2, x/2, y/2, 8, dx/2, dy/2, average);
-        predict_plane(out->cr, from->cr, WIDTH/2, HEIGHT/2, x/2, y/2, 8, dx/2, dy/2, average);
-        average = 1;
-    }
-    return average;
-}
-
-static int residuals(struct video *v, struct bits *b, struct image *out, int index,
-                     int intra, unsigned coded, int *dc, unsigned scale) {
-    int x = index % MB_W * 16, y = index / MB_W * 16;
-    for (unsigned i = 0; i < 4; ++i) {
-        if (!(coded & (32u >> i))) continue;
-        uint8_t *at = out->y + (y + (int)(i / 2) * 8) * WIDTH + x + (i & 1) * 8;
-        if (!block(v, b, at, WIDTH, intra, &dc[0], scale)) return 0;
-    }
-    int offset = y / 2 * (WIDTH / 2) + x / 2;
-    if ((coded & 2) && !block(v, b, out->cb + offset, WIDTH / 2, intra, &dc[1], scale)) return 0;
-    if ((coded & 1) && !block(v, b, out->cr + offset, WIDTH / 2, intra, &dc[2], scale)) return 0;
-    return 1;
-}
-static int slice(struct video *v, struct bits *b, struct image *out, unsigned line, int *done) {
-    int dc[3] = {128,128,128};
-    struct vector2 vector[2] = {{0,0},{0,0}};
-    unsigned previous = 0;
-    int at = (int)(line - 1) * MB_W - 1;
-    unsigned scale = get(b, 5);
-    if (!scale || !skip_extra(b)) return 0;
-    while (b->pos < b->end && peek(b, 23) && !b->bad) {
-        unsigned distance = increment(b);
-        if (!distance || distance >= (unsigned)(MB_W * MB_H - at)) return 0;
-        int index = at + (int)distance;
-        if (index < *done) return 0;
-        while (*done < index) {
-            if (v->type == INTRA) return 0;
-            if (v->type == PREDICTED) {
-                vector[0] = (struct vector2){0,0};
-                previous = FORWARD;
-            }
-            if (!predict(v, out, *done, previous, vector)) return 0;
-            dc[0] = dc[1] = dc[2] = 128;
-            ++*done;
-        }
-        at = index;
-        unsigned flags = mode(b, v->type);
-        if (!flags) return 0;
-        if (flags & QUANT) scale = get(b, 5);
-        if (!scale) return 0;
-        int intra = (flags & DC) != 0;
-        if (intra) {
-            vector[0] = vector[1] = (struct vector2){0,0};
-        } else {
-            dc[0] = dc[1] = dc[2] = 128;
-            for (unsigned d = 0; d < 2; ++d) {
-                if (!(flags & (FORWARD << d))) continue;
-                vector[d].x = component(b, vector[d].x, v->residual[d]);
-                vector[d].y = component(b, vector[d].y, v->residual[d]);
-            }
-            if (v->type == PREDICTED && !(flags & FORWARD)) {
-                vector[0] = (struct vector2){0,0};
-                flags |= FORWARD;
-            }
-            if (!predict(v, out, at, flags, vector)) return 0;
-        }
-        unsigned coded = (flags & PATTERN) ? pattern(b) : intra ? 63 : 0;
-        if (!coded && (flags & PATTERN)) return 0;
-        if (!residuals(v, b, out, at, intra, coded, dc, scale)) return 0;
-        *done = at + 1;
-        previous = flags;
-    }
-    return !b->bad;
-}
-static int picture_header(struct video *v, struct bits *b) {
-    get(b, 10);                         /* temporal reference */
-    v->type = get(b, 3);
-    get(b, 16);                         /* buffer delay */
-    if (v->type < INTRA || v->type > BETWEEN) return 0;
-    for (unsigned d = 0; d < v->type - 1; ++d) {
-        v->full[d] = get(b, 1);
-        unsigned f = get(b, 3);
-        if (!f) return 0;
-        v->residual[d] = f - 1;
-    }
-    return skip_extra(b);
-}
-static int video_open(struct video *v, uint32_t lba, uint32_t bytes) {
-    v->input = (struct stream){.lba = lba, .remaining = bytes, .channel = VIDEO};
-    uint8_t start[4];
-    if (!read_bytes(&v->input, start, sizeof start) || be32(start) != 0x1B3) return 0;
-    v->code = start[3];
-    for (unsigned x = 0; x < 8; ++x) {
-        for (unsigned u = 0; u < 8; ++u) {
-            double coefficient = u ? cos((2 * x + 1) * u * (3.141592653589793 / 16)) : sqrt(0.5);
-            v->basis[x][u] = (int)round(16384.0 * coefficient);
-        }
-    }
-    return 1;
-}
-
-/* A reference picture is decoded ahead of the B pictures which need
- * it. Present the previous reference, then the intervening B pictures,
- * and finally drain the last reference at the sequence end. */
-static const struct image *next_picture(struct video *v) {
-    struct bits bits;
-    for (;;) {
-        if (v->code == 0xB7 || v->code < 0) {
-            const struct image *last = v->newer;
-            v->newer = NULL;
-            return last;
-        }
-        int code = unit(v, &bits);
-        if (code < 0) return NULL;
-        if (code == 0xB3 && !sequence(v, &bits)) return NULL;
-        if (code != 0) continue;
-        if (!picture_header(v, &bits)) return NULL;
-
-        struct image *out = v->type == BETWEEN ? &v->b_frame
-                            : &v->reference[v->newer == &v->reference[0]];
-        int done = 0;
-        while (v->code > 0 && v->code <= MB_H) {
-            int line = unit(v, &bits);
-            if (line < 1 || !slice(v, &bits, out, (unsigned)line, &done)) return NULL;
-        }
-        if (done != MB_W * MB_H) return NULL;
-        if (v->type == BETWEEN) return out;
-        v->older = v->newer;
-        v->newer = out;
-        if (v->older) return v->older;
-    }
-}
-
-/* In MPEG-1 each colour sample lies at the centre of a 2x2 luma group.
- * For a luma centre the nearest colour centre on each axis has weight
- * 3/4, its neighbour 1/4. Extend the first and last sample at the edges.
- * Keep four fractional bits through the studio-range BT.601 conversion. */
-static int chroma(const uint8_t *c, int uv, int dx, int dy) {
-    return 9 * c[uv] + 3 * (c[uv + dx] + c[uv + dy]) + c[uv + dy + dx] - 16 * 128;
-}
-
-static void convert(const struct image *image, uint32_t *pixels, int refined) {
-    for (int y = 0; y < HEIGHT; ++y) {
-        int dy = !y || y == HEIGHT - 1 ? 0 : (y & 1) ? WIDTH / 2 : -WIDTH / 2;
-        for (int x = 0; x < WIDTH; ++x) {
-            int uv = y / 2 * (WIDTH / 2) + x / 2;
-            int dx = !x || x == WIDTH - 1 ? 0 : (x & 1) ? 1 : -1;
-            int u = refined ? chroma(image->cb, uv, dx, dy) : 16 * (image->cb[uv] - 128);
-            int v = refined ? chroma(image->cr, uv, dx, dy) : 16 * (image->cr[uv] - 128);
-            int luma = 16 * (298 * (image->y[y * WIDTH + x] - 16) + 128);
-            uint32_t r = byte((luma + 409 * v) >> 12);
-            uint32_t g = byte((luma - 100 * u - 208 * v) >> 12);
-            uint32_t b = byte((luma + 516 * u) >> 12);
-            *pixels++ = 0xFF000000u | r << 16 | g << 8 | b;
-        }
-    }
-}
+#include "mkg_mpeg.h"
 
 static unsigned starts(void) {
     /* Keep separate bits. Start on one pad must still register if the
@@ -703,6 +146,9 @@ struct screen {
     struct video video;
     uint32_t pixels[LUMA];
     int16_t stereo[2 * SAMPLES];
+    struct mkg_cinema *pack;
+    const uint32_t *hd;
+    int preview;
 };
 
 static int present(struct screen *screen, struct soundtrack *audio, int can_skip) {
@@ -713,11 +159,23 @@ static int present(struct screen *screen, struct soundtrack *audio, int can_skip
             if (!(i & 1)) {
                 const struct image *picture = next_picture(&screen->video);
                 if (!picture) break;
-                convert(picture, screen->pixels, mkg_movie_refined());
+                /* Keep the small disc decoder at the same picture for
+                 * immediate recovery if a later block fails validation. */
+#ifndef MKG_HEADLESS
+                screen->hd = mkg_cinema_picture(screen->pack, i / 2);
+#endif
+                if (!screen->hd || screen->preview)
+                    convert(picture, screen->pixels, mkg_movie_refined());
             }
             if (!audio_tick(audio, screen->stereo, audio->samples - i * SAMPLES)) break;
         }
-        if (!mkg_movie_present(screen ? screen->pixels : NULL, WIDTH, HEIGHT,
+        const uint32_t *hd = screen ? screen->hd : NULL;
+        /* Only in the Setup preview, hold A (Space or the bottom face
+         * button) to compare the same picture with the disc decoder.
+         * The two streams and the audio clock continue uninterrupted. */
+        if (hd && screen->preview && ((mkg_pad_held(0) | mkg_pad_held(1)) & 4)) hd = NULL;
+        if (!mkg_movie_present(hd ? hd : screen ? screen->pixels : NULL,
+                               hd ? MKG_CINEMA_WIDTH : WIDTH, hd ? MKG_CINEMA_HEIGHT : HEIGHT,
                                screen ? screen->stereo : NULL, screen ? SAMPLES : 0)) break;
         unsigned now = starts();
         if (can_skip && (now & ~held)) return 1;
@@ -725,6 +183,45 @@ static int present(struct screen *screen, struct soundtrack *audio, int can_skip
     }
     return 0;
 }
+
+static struct screen *open_screen(const char *name, uint32_t lba, uint32_t bytes,
+                                  unsigned samples, const char *preview) {
+    struct screen *screen = calloc(1, sizeof *screen);
+    if (!screen) return NULL;
+    screen->video.input = (struct stream){.lba = lba, .remaining = bytes, .channel = VIDEO};
+    if (!video_open(&screen->video)) { free(screen); return NULL; }
+#ifndef MKG_HEADLESS
+    unsigned count = (samples + 2 * SAMPLES - 1) / (2 * SAMPLES);
+    screen->preview = preview != NULL;
+    screen->pack = mkg_cinema_open(name, bytes, count, NULL, preview);
+#else
+    (void)name; (void)samples; (void)preview;
+#endif
+    return screen;
+}
+
+static void close_screen(struct screen *screen) {
+#ifndef MKG_HEADLESS
+    if (screen) mkg_cinema_close(screen->pack);
+#endif
+    free(screen);
+}
+
+#ifndef MKG_HEADLESS
+int mkg_preview_intro(const char *profile) {
+    uint32_t lba, bytes;
+    struct soundtrack audio = {0};
+    if (!kr_disc_find("MVINTRO.SFD", &lba, &bytes) || !audio_open(&audio, lba, bytes)) return 0;
+    struct screen *screen = open_screen("MVINTRO.SFD", lba, bytes, audio.samples, profile);
+    int ok = screen && screen->pack;
+    if (ok) {
+        present(screen, &audio, 1);
+        ok = screen->hd != NULL;
+    }
+    close_screen(screen);
+    return ok;
+}
+#endif
 
 GAME(8c05e320, mkg_play_movie) {
     uint32_t index = c->r[4];
@@ -745,16 +242,13 @@ GAME(8c05e320, mkg_play_movie) {
      * timebase and pad edges without decompressing pictures or samples. */
     struct screen *screen = NULL;
     if (!mkg_movie_headless()) {
-        screen = calloc(1, sizeof *screen);
-        if (!screen || !video_open(&screen->video, lba, bytes)) {
-            free(screen);
-            return;
-        }
+        screen = open_screen(name, lba, bytes, audio.samples, NULL);
+        if (!screen) return;
     }
     kr_call(c, 0x8C060920u);                       /* clears effects and pauses disc audio */
     REGISTER(0x8C2F2188u) = REGISTER(0x8C2F218Cu) = UINT32_MAX;
     REGISTER(0x8C21F048u) = 1;
     c->r[0] = (uint32_t)present(screen, &audio, can_skip);
     REGISTER(0x8C21F04Cu) = REGISTER(0x8C21F048u) = 0;
-    free(screen);
+    close_screen(screen);
 }

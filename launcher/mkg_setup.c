@@ -44,6 +44,7 @@
 #include "setup_tools.h"
 #define MKG_LAUNCHER_ONLY
 #include "../engine/hd_assets.h"
+#include "../native/mkg_cinema.h"
 
 /* ---- Minimal OpenGL 3.3 Core loader (no external GL link dependency) ------------------------------ */
 
@@ -246,6 +247,8 @@ static void draw_text_center(float cx, float y, int size, uint32_t rgba, const c
 
 static char base_dir[1024];
 enum { SOUND_OFF, SOUND_AUTO, SOUND_FILTER, SOUND_DISC };
+enum { MOVIE_DISC, MOVIE_PORTABLE, MOVIE_HYBRID };
+enum { MOVIE_PREVIEW, MOVIE_BUILD, MOVIE_FETCH };
 static char game_dir[1100];
 static char game_exe[1200];
 static char marker_file[1200];
@@ -263,6 +266,10 @@ static struct {
     int hd_sound;   /* host-only sound reconstruction */
     bool sound_pack;    /* optional private sounds-hd folder */
     bool hd_page;
+    bool movie_page;
+    int movie_mode, movie_recipe, movies[3], movie_job;
+    Uint64 movie_id;
+    SDL_AtomicInt movie_done, stopping, playing_intro;
     bool hd_ready;
     bool hd_art;
     SDL_AtomicInt hd_done;
@@ -337,6 +344,7 @@ static void pack_progress(const char *line) {
     set_status(5 + pct * 9 / 10, message + digits + 1);
 }
 
+#include "setup_movies.h"
 #include "setup_install.h"
 
 /* Drain the nonblocking stdout pipe while keeping the install window responsive.
@@ -593,8 +601,11 @@ static int SDLCALL setup_worker(void *userdata) {
         setup_output(SDL_GetError());
     } else {
         SDL_IOprintf(log, "OpenMKGold %s - %s\nLocal diagnostics may include personal paths.\n",
-                     MKG_VERSION, st.hd_page ? "HD packs" : check_only ? "Verify disc" : "One-time setup");
-        failure = prepare_player(log, check_only);
+                     MKG_VERSION, st.movie_page ? "HD cinematics" :
+                     st.hd_page ? "HD packs" : check_only ? "Verify disc" : "One-time setup");
+        if (check_only && st.movie_page && st.movie_job == MOVIE_FETCH)
+            failure = prepare_movies(log, NULL, NULL);
+        else failure = prepare_player(log, check_only);
         SDL_IOprintf(log, "\n%s\n", failure ? failure : "Complete.");
         if (!SDL_CloseIO(log) && !failure)
             failure = "CANNOT FINISH WRITING GAME/SETUP.LOG. CHECK DISK SPACE.";
@@ -602,6 +613,12 @@ static int SDLCALL setup_worker(void *userdata) {
     if (failure) {
         set_status(0, failure);
         SDL_SetAtomicInt(&st.done_err, 1);
+    } else if (check_only && st.movie_page) {
+        if (SDL_GetAtomicInt(&st.stopping)) set_status(0, "STOPPED. COMPLETE MOVIES ARE KEPT FOR RESUME.");
+        else if (st.movie_job == MOVIE_FETCH) set_status(100, "FFMPEG READY. BUILD AN INTRO TO TRY IT.");
+        else if (st.movie_job == MOVIE_PREVIEW)
+            set_status(100, "INTRO READY. BUILD THE SET OR CHOOSE PLAYBACK TO USE JUST THE INTRO.");
+        else set_status(100, "46 MOVIES READY. RETURN TO SETUP AND CHOOSE PLAY TO SAVE.");
     } else if (check_only && st.hd_page) {
         set_status(100, "HD PACKS READY. CHOOSE PLAY TO SAVE YOUR SETTINGS.");
         setup_output("CHANGE PICTURE AND HD SOUND SEPARATELY AT ANY TIME IN SETUP.");
@@ -613,6 +630,7 @@ static int SDLCALL setup_worker(void *userdata) {
         set_status(100, "ONE-TIME SETUP COMPLETE! LAUNCHING OPENMKGOLD...");
         SDL_SetAtomicInt(&st.done_ok, 1);
     }
+    if (check_only && st.movie_page) SDL_SetAtomicInt(&st.movie_done, 1);
     SDL_SetAtomicInt(&st.busy, 0);
     return failure != NULL;
 }
@@ -625,9 +643,13 @@ static void start_setup(bool check_only) {
     SDL_UnlockMutex(st.mu);
     SDL_SetAtomicInt(&st.done_ok, 0);
     SDL_SetAtomicInt(&st.done_err, 0);
-    if (!have_disc) {
+    if (!have_disc && !(st.movie_page && st.movie_job == MOVIE_FETCH)) {
         set_status(0, "CHOOSE YOUR US V1.006 DISC IMAGE FIRST.");
         return;
+    }
+    if (st.movie_page) {
+        st.movie_id = SDL_GetTicksNS() ^ ((Uint64)SDL_rand_bits() << 32);
+        SDL_SetAtomicInt(&st.stopping, 0);
     }
     st.setup_started = SDL_GetTicks();
     SDL_SetAtomicInt(&st.progress, 0);
@@ -641,25 +663,29 @@ static void start_setup(bool check_only) {
     }
 }
 
-static void open_setup_log(void) {
-    if (!file_exists(log_file)) {
-        set_status(0, "VERIFY YOUR DISC TO CREATE A SETUP LOG.");
+static void open_setup_text(bool guide) {
+    char document[1200];
+    SDL_snprintf(document, sizeof document, "%sdocs/cinematics.md", base_dir);
+    const char *path = guide ? document : log_file;
+    if (!file_exists(path)) {
+        set_status(0, guide ? "MISSING DOCS/CINEMATICS.MD. CHECK THE RELEASE FOLDER."
+                            : "VERIFY YOUR DISC TO CREATE A SETUP LOG.");
         return;
     }
 #ifdef _WIN32
     char viewer[MAX_PATH + 16];
     UINT len = GetSystemDirectoryA(viewer, MAX_PATH);
-    if (!len || len >= MAX_PATH) { set_status(0, "OPEN GAME/SETUP.LOG IN A TEXT EDITOR."); return; }
+    if (!len || len >= MAX_PATH) { set_status(0, "OPEN THE FILE IN A TEXT EDITOR."); return; }
     SDL_strlcat(viewer, "\\notepad.exe", sizeof viewer);
 #elif defined(__APPLE__)
     const char *viewer = "/usr/bin/open";
 #else
     const char *viewer = "xdg-open";
 #endif
-    const char *args[] = {viewer, log_file, NULL};
+    const char *args[] = {viewer, path, NULL};
     SDL_Process *child = SDL_CreateProcess(args, false);
     if (child) SDL_DestroyProcess(child);
-    else set_status(0, "OPEN GAME/SETUP.LOG IN A TEXT EDITOR.");
+    else set_status(0, "OPEN THE FILE IN A TEXT EDITOR.");
 }
 
 static void draw_btn(float x, float y, float w, float h, const char *label, int focused, int primary) {
@@ -687,6 +713,7 @@ static bool init_paths(void) {
     snprintf(log_file, sizeof log_file, "%s/setup.log", game_dir);
     snprintf(update_file, sizeof update_file, "%sauto-update.txt", base_dir);
     st.auto_update = file_exists(update_file);
+    read_movies();
     return true;
 }
 
@@ -694,15 +721,28 @@ static bool init_paths(void) {
 enum {
     BROWSE, VERIFY, SCALE, AA, WIDE, PICTURE, HD_SOUND, UPDATES, PACKS, LOG_BUTTON,
     NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL,
-    CHECK_NOW, BUILD_PACKS, BACK
+    CHECK_NOW, BUILD_PACKS, BACK, CINEMATICS, RECIPE, PLAYBACK, GET_FFMPEG, GUIDE, PREVIEW, BUILD_MOVIES
 };
 
 /* Context help shares the idle footer. Verification and build messages
  * take priority, and changing focus never changes saved settings. */
 static const char *setup_hint(int focus) {
-    if (st.hd_page) return "ALLOW 210 MB OF FREE SPACE. YOUR DISC STAYS UNCHANGED. NO DOWNLOADS.";
+    if (st.movie_page) {
+        if (SDL_GetAtomicInt(&st.playing_intro)) return "HOLD SPACE OR THE BOTTOM FACE BUTTON TO COMPARE THE DISC PICTURE.";
+        if (SDL_GetAtomicInt(&st.busy)) return "ESC OR B TO STOP. RESUME REUSES COMPLETED MOVIES.";
+        switch (focus) {
+        case PREVIEW: return "HOLD SPACE OR THE BOTTOM FACE BUTTON DURING THE INTRO TO SEE THE ORIGINAL.";
+        case PLAYBACK: return "SELECT DISC TO DISABLE HD MOVIES. CHOOSE PLAY IN SETUP TO SAVE.";
+        case GET_FFMPEG: return "OPTIONAL DOWNLOAD FROM PYPI. YOU CAN ALSO USE YOUR OWN FFMPEG.";
+        case GUIDE: return "OPEN THE LOCAL MOVIE GUIDE FOR FFMPEG AND OPTIONAL RTX REQUIREMENTS.";
+        case BUILD_MOVIES: return "BUILDS ONE AT A TIME. YOU CAN STOP AND RESUME LATER.";
+        default: return "BUILT LOCALLY FROM YOUR DISC. ORIGINAL SOUND AND TIMING ARE KEPT.";
+        }
+    }
+    if (st.hd_page) return focus == CINEMATICS ? "PREVIEW THE INTRO OR BUILD MOVIES. ART AND SOUND STAY AS THEY ARE."
+                             : "ALLOW 210 MB FOR ART AND SOUND. BOTH BUILD OFFLINE.";
     switch (focus) {
-    case PACKS: return "BUILD 2X TEXTURES AND 48 KHZ SOUND OFFLINE FROM YOUR OWN DISC.";
+    case PACKS: return "BUILD TEXTURES, SOUND AND OPTIONAL HD MOVIES FROM YOUR OWN DISC.";
     case UPDATES: return "CHECK ONCE A DAY. YOU DECIDE WHETHER TO INSTALL AN UPDATE.";
     case AA: return "TRY 4X MSAA FOR SMOOTHER EDGES. LOWER IT IF PLAY SLOWS DOWN.";
     case WIDE: return "16:9 WIDENS THE ARENA AND KEEPS THE SHAPE OF THE HUD.";
@@ -741,17 +781,81 @@ static void packs_page(bool show) {
     SDL_SetAtomicInt(&st.done_err, 0);
     st.last_log[0] = 0;
     if (show) {
-        set_status(0, st.hd_ready ? "HD PACKS INSTALLED. USE BOTH OR SET THEM INDIVIDUALLY IN SETUP."
+        set_status(0, st.hd_ready ? "ART AND SOUND READY. CHANGE THEM INDIVIDUALLY IN SETUP."
                        : *st.disc_path ? "YOUR ORIGINAL DISC WILL BE CHECKED BEFORE EXTRACTION."
-                                       : "SELECT YOUR US V1.006 DISC TO BUILD BOTH PACKS.");
+                                       : "SELECT YOUR US V1.006 DISC FOR ART, SOUND OR MOVIES.");
     } else {
         set_status(0, *st.disc_path ? "CHOOSE A PLAY BUTTON TO SAVE YOUR SETTINGS."
                                     : "SELECT YOUR US V1.006 DISC TO BEGIN.");
     }
 }
 
+static void movies_page(void) {
+    st.hd_page = st.movie_page = true;
+    count_movies();
+    st.focus = PREVIEW;
+    SDL_SetAtomicInt(&st.done_err, 0);
+    st.last_log[0] = 0;
+    set_status(0, "TRY THE INTRO FIRST. ALLOW 2 GB FREE FOR THE FULL SET.");
+}
+
+static void finish_movies(void) {
+    if (SDL_GetAtomicInt(&st.stopping)) {
+        char path[1280];
+        cancel_path(path, sizeof path);
+        SDL_RemovePath(path);
+        SDL_SetAtomicInt(&st.stopping, 0);
+        set_status(0, "STOPPED. COMPLETE MOVIES ARE KEPT FOR RESUME.");
+    } else if (!SDL_GetAtomicInt(&st.done_err)) {
+        if (st.movie_job == MOVIE_BUILD) st.movie_mode = st.movie_recipe;
+        st.focus = st.movie_job == MOVIE_FETCH ? PREVIEW :
+                   st.movie_job == MOVIE_BUILD ? BACK : BUILD_MOVIES;
+    }
+    count_movies();
+}
+
+static void run_movies(int job) {
+    st.movie_job = job;
+    start_setup(true);
+}
+
+static void get_movie_tools(SDL_Window *win) {
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel"},
+        {0, 1, "Download FFmpeg"}
+    };
+    const SDL_MessageBoxData box = {
+        SDL_MESSAGEBOX_INFORMATION, win, "OpenMKGold - Get FFmpeg",
+        "Download the FFmpeg tool from the imageio-ffmpeg package on PyPI?\n"
+        "The download is up to 68 MB. Allow 320 MB of free space.\n\n"
+        "Setup checks the file and keeps it in game/movie-tools-v1.\n"
+        "Nothing is installed system-wide. No disc or game files are uploaded.\n\n"
+        "Skip this if FFmpeg is on your PATH or set with MKG_FFMPEG.",
+        2, buttons, NULL
+    };
+    int choice = 0;
+    if (SDL_ShowMessageBox(&box, &choice) && choice == 1) run_movies(MOVIE_FETCH);
+}
+
+static void change_playback(int direction) {
+    int p = st.movie_mode;
+    do p = (p + 3 + direction) % 3; while (p && !st.movies[p]);
+    st.movie_mode = p;
+    SDL_SetAtomicInt(&st.done_err, 0);
+    set_status(0, !p && !st.movies[MOVIE_PORTABLE] && !st.movies[MOVIE_HYBRID]
+                  ? "PREVIEW THE INTRO OR BUILD MOVIES TO UNLOCK HD PLAYBACK."
+                  : "RETURN TO SETUP AND CHOOSE PLAY TO SAVE. MISSING MOVIES USE THE DISC.");
+}
+
 static bool leave_page(void) {
     if (!st.hd_page) return false;
+    if (st.movie_page) {
+        st.movie_page = false;
+        packs_page(true);
+        st.focus = CINEMATICS;
+        set_status(0, "BACK TO SETUP AND PLAY SAVES YOUR MOVIE CHOICE.");
+        return true;
+    }
     packs_page(false);
     return true;
 }
@@ -815,9 +919,22 @@ static void activate(SDL_Window *win, int direction) {
     case HD_SOUND: change_sound(direction); break;
     case PACKS: packs_page(true); break;
     case BUILD_PACKS: start_setup(true); break;
-    case BACK: packs_page(false); break;
+    case BACK: leave_page(); break;
+    case CINEMATICS: movies_page(); break;
+    case RECIPE:
+        st.movie_recipe = st.movie_recipe == MOVIE_PORTABLE ? MOVIE_HYBRID : MOVIE_PORTABLE;
+        SDL_SetAtomicInt(&st.done_err, 0);
+        set_status(0, st.movie_recipe == MOVIE_HYBRID
+                      ? "RTX NEEDS LOCAL AI TOOLS AND BOTH MODELS. SEE THE MOVIE GUIDE."
+                      : "PORTABLE USES THE CPU AND FFMPEG. NO AI MODELS NEEDED.");
+        break;
+    case PLAYBACK: change_playback(direction); break;
+    case GET_FFMPEG: get_movie_tools(win); break;
+    case GUIDE: open_setup_text(true); break;
+    case PREVIEW: run_movies(MOVIE_PREVIEW); break;
+    case BUILD_MOVIES: run_movies(MOVIE_BUILD); break;
     case UPDATES: toggle_updates(win); break;
-    case LOG_BUTTON: open_setup_log(); break;
+    case LOG_BUTTON: open_setup_text(false); break;
     case NATIVE_ENHANCED: case NATIVE_CLASSIC:
     case RECOMP_ENHANCED: case RECOMP_ORIGINAL: play_selection(); break;
     case CHECK_NOW:
@@ -834,9 +951,12 @@ static void move_focus(int direction) {
         LOG_BUTTON, BROWSE, VERIFY, CHECK_NOW, SCALE, AA, WIDE, PICTURE, HD_SOUND, UPDATES, PACKS,
         NATIVE_ENHANCED, RECOMP_ENHANCED, NATIVE_CLASSIC, RECOMP_ORIGINAL
     };
-    static const int packs[] = {LOG_BUTTON, BROWSE, BACK, BUILD_PACKS};
-    const int *order = st.hd_page ? packs : primary;
-    const int count = st.hd_page ? (int)SDL_arraysize(packs) : (int)SDL_arraysize(primary);
+    static const int packs[] = {LOG_BUTTON, BROWSE, BACK, BUILD_PACKS, CINEMATICS};
+    static const int movies[] = {LOG_BUTTON, BROWSE, BACK, RECIPE, PLAYBACK,
+                                 GET_FFMPEG, GUIDE, PREVIEW, BUILD_MOVIES};
+    const int *order = st.movie_page ? movies : st.hd_page ? packs : primary;
+    const int count = st.movie_page ? (int)SDL_arraysize(movies) :
+                      st.hd_page ? (int)SDL_arraysize(packs) : (int)SDL_arraysize(primary);
     for (int i = 0; i < count; ++i) {
         if (order[i] != st.focus) continue;
         int next = (i + count + direction) % count;
@@ -847,7 +967,18 @@ static void move_focus(int direction) {
 }
 
 static void vertical(int direction) {
-    if (is_play(st.focus)) {
+    if (st.movie_page) {
+        const int columns[2][4] = {{BROWSE, RECIPE, GET_FFMPEG, PREVIEW},
+                                   {BACK, PLAYBACK, GUIDE, BUILD_MOVIES}};
+        for (int col = 0; col < 2; ++col)
+            for (int i = 0; i < 4; ++i)
+                if (columns[col][i] == st.focus) {
+                    int next = i + direction;
+                    st.focus = next < 0 || next > 3 ? LOG_BUTTON : columns[col][next];
+                    return;
+                }
+        st.focus = direction > 0 ? BROWSE : PREVIEW;
+    } else if (is_play(st.focus)) {
         int next = st.focus + direction * 2;
         st.focus = is_play(next) ? next : (direction > 0 ? LOG_BUTTON :
                    st.focus == RECOMP_ENHANCED ? PACKS : UPDATES);
@@ -859,7 +990,8 @@ static void vertical(int direction) {
 static void horizontal(SDL_Window *win, int direction) {
     if (is_play(st.focus)) {
         st.focus = NATIVE_ENHANCED + ((st.focus - NATIVE_ENHANCED) ^ 1);
-    } else if (st.focus >= SCALE && st.focus <= UPDATES) activate(win, direction);
+    } else if ((st.focus >= SCALE && st.focus <= UPDATES) || st.focus == RECIPE ||
+               st.focus == PLAYBACK) activate(win, direction);
     else move_focus(direction);
 }
 
@@ -873,6 +1005,35 @@ static void draw_choice(int id, float x, float y, float w, const char *label, co
              focus ? 0xFFFFFFFFu : 0xEEEAE6FFu, value);
 }
 
+static void draw_movies(void) {
+    static const char *const values[] = {"< DISC >", "< PORTABLE >", "< RTX HYBRID >"};
+    int count = st.movies[st.movie_recipe];
+    bool hybrid = st.movie_recipe == MOVIE_HYBRID;
+    bool busy = SDL_GetAtomicInt(&st.busy) != 0;
+    bool preview = SDL_GetAtomicInt(&st.playing_intro) != 0;
+    draw_btn(64, 176, 410, 44, "BROWSE DISC IMAGE", !busy && st.focus == BROWSE, 0);
+    draw_btn(486, 176, 410, 44, busy && !preview ? "STOP AND KEEP PROGRESS" : "BACK TO HD PACKS",
+             busy ? !preview : st.focus == BACK, 0);
+    draw_choice(RECIPE, 64, 232, 410, "RECIPE", values[st.movie_recipe]);
+    draw_choice(PLAYBACK, 486, 232, 410, "PLAYBACK", values[st.movie_mode]);
+    draw_rect(64, 280, 832, 80, 0x1A101AFFu);
+    draw_frame(64, 280, 832, 80, 1.5f, 0x805534FFu);
+    char amount[40];
+    SDL_snprintf(amount, sizeof amount, "%d / 46 LOCAL", count);
+    text_run(86, 294, 532, false, FONT_LABEL, 0xFFDB76FFu, "960 X 720    /    4:3    /    30 FPS");
+    text_run(766, 294, 220, true, FONT_LABEL, count ? 0xB8F8B8FFu : 0xF5EEE3FFu, amount);
+    text_run(86, 330, 788, false, FONT_SMALL, 0xF5EEE3FFu,
+             hybrid ? "NVIDIA RTX + REAL-ESRGAN   /   LOCAL AI TOOLS REQUIRED"
+                    : "CPU + FFMPEG   /   CLEANER EDGES WITH THE ORIGINAL FRAME TIMING");
+    draw_btn(64, 372, 410, 39, "GET FFMPEG", !busy && st.focus == GET_FFMPEG, 0);
+    draw_btn(486, 372, 410, 39, "MOVIE GUIDE", !busy && st.focus == GUIDE, 0);
+    if (!busy) {
+        draw_btn(64, 429, 410, 54, "PREVIEW INTRO", st.focus == PREVIEW, 1);
+        draw_btn(486, 429, 410, 54, count == 46 ? "CHECK AND USE ALL" : count ? "RESUME BUILD" : "BUILD ALL 46",
+                 st.focus == BUILD_MOVIES, 1);
+    }
+}
+
 static void draw_packs(void) {
     draw_btn(64, 176, 410, 44, "BROWSE DISC IMAGE", st.focus == BROWSE, 0);
     draw_btn(486, 176, 410, 44, "BACK TO SETUP", st.focus == BACK, 0);
@@ -881,12 +1042,14 @@ static void draw_packs(void) {
     draw_rect(87, 261, 130, 1, 0xB88A46FFu);
     draw_rect(743, 261, 130, 1, 0xB88A46FFu);
     draw_text_center(480, 254, FONT_LABEL, 0xFFDB76FFu,
-                     st.hd_ready ? "HD PACKS INSTALLED" : "FROM YOUR ORIGINAL DISC");
+                     st.hd_ready ? "ART AND SOUND READY" : "FROM YOUR ORIGINAL DISC");
     static const char *const heading[] = {"2X TEXTURES", "48 KHZ SOUND", "MOVIES"};
-    static const char *const description[] = {
+    const char *const description[] = {
         "164 SHEETS FOR FIGHTERS, ARENAS AND MENUS",
         "812 RECORDINGS FOR VOICES AND EFFECTS",
-        "SCALED DURING PLAY WITH REFINED PICTURE"
+        st.movie_mode == MOVIE_PORTABLE ? "PLAYBACK   /   PORTABLE HD" :
+        st.movie_mode == MOVIE_HYBRID ? "PLAYBACK   /   RTX HYBRID" :
+        "PLAYBACK   /   DISC     -     TRY HD CINEMATICS"
     };
     for (int i = 0; i < 3; i++) {
         float y = 293 + 40.0f * i;
@@ -930,8 +1093,14 @@ static int hit_test(float x, float y) {
     if (x < 64 || x > 896) return -1;
     if (y >= 120 && y < 164 && x >= 700) return LOG_BUTTON;
     if (st.hd_page) {
-        if (y >= 176 && y < 220) return x < 474 ? BROWSE : x >= 486 ? BACK : -1;
-        if (y >= 429 && y < 483 && x >= 180 && x < 780) return BUILD_PACKS;
+        int side = x < 474 ? 0 : x >= 486 ? 1 : -1;
+        if (side < 0) return -1;
+        if (y >= 176 && y < 220) return side ? BACK : BROWSE;
+        if (st.movie_page) {
+            if (y >= 232 && y < 268) return side ? PLAYBACK : RECIPE;
+            if (y >= 372 && y < 411) return side ? GUIDE : GET_FFMPEG;
+            if (y >= 429 && y < 483) return side ? BUILD_MOVIES : PREVIEW;
+        } else if (y >= 429 && y < 483) return side ? CINEMATICS : BUILD_PACKS;
         return -1;
     }
     if (y >= 176 && y < 220) {
@@ -991,20 +1160,27 @@ int main(int argc, char **argv) {
     const char *program = argc && argv[0] ? tool_basename(argv[0]) : "";
     int force_setup = !SDL_strcasecmp(program, "OpenMKGold-Setup.exe") ||
                       !strcmp(program, "OpenMKGold-Setup");
-    int manual_check = 0;
+    int manual_check = 0, show_movies = 0;
     int screenshot_only = 0;
     int result = 0;
     const char *shot_path = NULL;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--setup") == 0) force_setup = 1;
         else if (strcmp(argv[i], "--check-updates") == 0) manual_check = 1;
-        else if ((!strcmp(argv[i], "--setup-shot") || !strcmp(argv[i], "--setup-hd-shot")) &&
-                 i + 1 < argc) {
-            st.hd_page = !strcmp(argv[i], "--setup-hd-shot");
+        else if (!strcmp(argv[i], "--cinematics")) show_movies = 1;
+        else if ((!strcmp(argv[i], "--setup-shot") || !strcmp(argv[i], "--setup-hd-shot") ||
+                  !strcmp(argv[i], "--setup-movies-shot")) && i + 1 < argc) {
+            st.movie_page = !strcmp(argv[i], "--setup-movies-shot");
+            st.hd_page = st.movie_page || !strcmp(argv[i], "--setup-hd-shot");
             force_setup = 1;
             screenshot_only = 1;
             shot_path = argv[++i];
         }
+    }
+
+    if (show_movies) {
+        force_setup = 1;
+        st.hd_page = st.movie_page = true;
     }
 
     SDL_SetMainReady();
@@ -1042,7 +1218,8 @@ int main(int argc, char **argv) {
 
     if (missing_packs() && ready)
         set_status(0, "HD PACKS INCOMPLETE. CHOOSE BUILD HD PACKS OR PLAY WITHOUT THEM.");
-    if (st.hd_page) packs_page(true);
+    if (st.movie_page) movies_page();
+    else if (st.hd_page) packs_page(true);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
@@ -1070,13 +1247,18 @@ int main(int argc, char **argv) {
     for (int i = 0; pads && i < pad_count && !pad; ++i) pad = SDL_OpenGamepad(pads[i]);
     SDL_free(pads);
     int running = 1;
+    bool close_after_stop = false;
     unsigned frames = 0;
     while (running) {
         SDL_Event e;
         if (!SDL_GetAtomicInt(&st.busy) && SDL_CompareAndSwapAtomicInt(&st.hd_done, 1, 0))
             finish_packs();
+        if (!SDL_GetAtomicInt(&st.busy) && SDL_CompareAndSwapAtomicInt(&st.movie_done, 1, 0)) {
+            finish_movies();
+            if (close_after_stop) break;
+        }
         if (SDL_CompareAndSwapAtomicInt(&st.selected, 1, 0))
-            st.focus = st.hd_page ? BUILD_PACKS : selected_button();
+            st.focus = st.movie_page ? PREVIEW : st.hd_page ? BUILD_PACKS : selected_button();
         while (running && SDL_PollEvent(&e)) {
             if (screenshot_only) continue;
             if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) pad = SDL_OpenGamepad(e.gdevice.which);
@@ -1084,8 +1266,22 @@ int main(int argc, char **argv) {
                 SDL_CloseGamepad(pad);
                 pad = NULL;
             }
+            if (st.movie_page && SDL_GetAtomicInt(&st.busy)) {
+                bool cancel = (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) ||
+                              (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
+                               e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST);
+                if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT) {
+                    int w, h;
+                    if (SDL_GetWindowSize(win, &w, &h) && w > 0 && h > 0)
+                        cancel = hit_test(e.button.x * VW / w, e.button.y * VH / h) == BACK;
+                }
+                if (e.type == SDL_EVENT_QUIT) close_after_stop = true;
+                if ((cancel || close_after_stop) && !SDL_GetAtomicInt(&st.stopping)) request_stop();
+                continue;
+            }
             if (SDL_GetAtomicInt(&st.busy) || SDL_GetAtomicInt(&st.dialog) ||
-                SDL_GetAtomicInt(&st.hd_done) || SDL_GetAtomicInt(&st.done_ok)) continue;
+                SDL_GetAtomicInt(&st.movie_done) || SDL_GetAtomicInt(&st.hd_done) ||
+                SDL_GetAtomicInt(&st.done_ok)) continue;
             if (e.type == SDL_EVENT_QUIT) { running = 0; break; }
             if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) {
                 const char *files[] = {e.drop.data, NULL};
@@ -1100,7 +1296,7 @@ int main(int argc, char **argv) {
                     break;
                 case SDL_GAMEPAD_BUTTON_SOUTH: activate(win, 1); break;
                 case SDL_GAMEPAD_BUTTON_START:
-                    if (st.hd_page) start_setup(true);
+                    if (st.hd_page) activate(win, 1);
                     else play_selection();
                     break;
                 case SDL_GAMEPAD_BUTTON_EAST: running = leave_page(); break;
@@ -1145,6 +1341,7 @@ int main(int argc, char **argv) {
         draw_rect(27.0f, 25.0f, 906.0f, 78.0f, 0x26080CFFu);
         draw_text_center(480.0f, 36.0f, FONT_TITLE, 0xFFDB76FFu, "MORTAL KOMBAT GOLD");
         draw_text_center(480.0f, 77.0f, FONT_SMALL, 0xF0E6D2FFu,
+                         st.movie_page ? "OPENMKGOLD " MKG_VERSION "  /  HD CINEMATICS" :
                          st.hd_page ? "OPENMKGOLD " MKG_VERSION "  /  OPTIONAL HD PACKS"
                                     : "OPENMKGOLD " MKG_VERSION "  /  ONE-TIME DISC SETUP");
 
@@ -1167,7 +1364,8 @@ int main(int argc, char **argv) {
         }
 
         draw_btn(700, 120, 196, 44, "SETUP LOG", st.focus == LOG_BUTTON, 0);
-        if (st.hd_page) draw_packs();
+        if (st.movie_page) draw_movies();
+        else if (st.hd_page) draw_packs();
         else draw_options();
 
         /* Primary Action Button or Progress Bar */
@@ -1187,13 +1385,17 @@ int main(int argc, char **argv) {
                          (unsigned)(ms / 60000), (unsigned)(ms / 1000 % 60));
             } else {
                 draw_rect(184.0f, 437.0f, 592.0f * ((float)pct / 100.0f), 28.0f, 0xB81E1EFFu);
-                snprintf(pb, sizeof pb, "%s  %d%%", st.hd_page ? "PREPARING HD PACKS" : "SETTING UP OPENMKGOLD", pct);
+                const char *task = st.movie_page ? (st.movie_job == MOVIE_FETCH ? "FFMPEG" : "HD CINEMATICS") :
+                                   st.hd_page ? "PREPARING HD PACKS" : "SETTING UP OPENMKGOLD";
+                if (SDL_GetAtomicInt(&st.stopping)) SDL_strlcpy(pb, "STOPPING...", sizeof pb);
+                else snprintf(pb, sizeof pb, "%s  %d%%", task, pct);
             }
             draw_text_center(480.0f, 444.0f, FONT_LABEL, 0xFFF4D0FFu, pb);
-        } else if (st.hd_page) {
-            draw_btn(180, 429, 600, 54, st.hd_ready ? "USE BOTH HD PACKS" : "EXTRACT AND BUILD HD PACKS",
+        } else if (st.hd_page && !st.movie_page) {
+            draw_btn(64, 429, 410, 54, st.hd_ready ? "USE ART AND SOUND" : "BUILD ART AND SOUND",
                      st.focus == BUILD_PACKS, 1);
-        } else {
+            draw_btn(486, 429, 410, 54, "HD CINEMATICS", st.focus == CINEMATICS, 0);
+        } else if (!st.movie_page) {
             static const char *const play_labels[] = {
                 "PLAY NATIVE ENHANCED PORT", "PLAY ENHANCED RECOMP",
                 "PLAY NATIVE CLASSIC PORT", "PLAY ORIGINAL RECOMP"

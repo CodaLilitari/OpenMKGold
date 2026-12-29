@@ -250,6 +250,13 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
             cmd.extend(["--native", str(source)])
     elif not args.headless:
         cmd.extend(["--define", "MKG_NO_PORT"])              # the online rules name the port
+    if not args.headless:
+        cmd.extend(["--define", "MKG_RECOMP_CINEMA",
+                    "--overrides", str(ROOT / "native/movies-us-v1.006.csv"),
+                    "--native", str(ROOT / "native/mkg_cinema.c"),
+                    "--native", str(ROOT / "native/mkg_recomp_movie.c")])
+        if getattr(args, "no_enhancements", False):
+            cmd.extend(["--define", "MKG_FILM_ORIGINAL"])
     if not getattr(args, "no_enhancements", False):
         cmd.extend(["--overrides", str(ENH_CSV), "--native", str(MENU_C), "--native", str(ROSTER_C)])
         module = getattr(args, "fighter_module", None)

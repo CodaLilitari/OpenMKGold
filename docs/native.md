@@ -76,13 +76,13 @@ Use `--classic` at launch to turn off the enhancements, or `--classic-only` at b
 [package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The version below is a local preview label.
 
 ```sh
-python3 -B tools/package_native.py --version v1.2.1-preview --cc cc \
+python3 -B tools/package_native.py --version v1.3.0 --cc cc \
   --dest ../mkg-dist --work ../mkg-objects --sdl3 /path/to/sdl-prefix \
   --sdl-license /path/to/SDL3/LICENSE.txt --archive
 python3 -B tools/verify_native_package.py --run ../mkg-dist/*.tar.gz
 ```
 
-On Linux add `--sdl-lib` if `libSDL3.so.0` lives outside the prefix's `lib` directory. On macOS the builder adjusts the SDL3 library references and ad hoc signs the binaries. On Windows also pass `--python` pointing at an extracted official x64 CPython 3.14 embeddable distribution for updates and the optional recomp builds. Add `--compiler` with the pinned LLVM-MinGW ZIP for Windows Full. Both variants use the same prebuilt player. The [release workflow](../.github/workflows/release.yml) records the versions and the checks used for each platform.
+On Linux add `--sdl-lib` if `libSDL3.so.0` lives outside the prefix's `lib` directory. On macOS the builder adjusts the SDL3 library references and ad hoc signs the binaries. On Windows also pass `--python` pointing at an extracted official x64 CPython 3.14 embeddable distribution for updates, HD Cinematics and the optional Recomp builds. Add `--compiler` with the pinned LLVM-MinGW ZIP for Windows Full. Both variants use the same prebuilt player. The [release workflow](../.github/workflows/release.yml) records the versions and the checks used for each platform.
 
 Only use `--run` with your own trusted build. It unpacks through the actual updater into temporary storage, checks the layout, rejects a bad image through the launcher, and asks the player for the control bindings.
 
@@ -93,11 +93,26 @@ The launcher and updater share `OpenMKGold --configure PATH [--classic | --recom
 For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
 
 ```sh
-python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.2.1-linux-x64.tar.gz \
+python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.3.0-linux-x64.tar.gz \
   "/path/to/Mortal Kombat Gold (USA).chd" --work ../mkg-upgrade-test
 ```
 
 The fixture provides release metadata and bytes locally. It exercises the normal digest check, extraction, disc verification, player preparation and file migration. Use `--updater` with a trusted copy of a prior release's helper to exercise the compatibility path, `--classic` for Native Classic, or `--card` with a private VMU image to verify a byte-for-byte copy. With the current updater, pass `--recomp enhanced` or `--recomp original` to test a fresh build of just that mode. See [updates](updates.md) for the files copied and the limits of a side-by-side install.
+
+### Check HD Cinematics
+
+[HD Cinematics](cinematics.md) has its own build step. The `--hd-packs` flag continues to mean textures and sound only. Inside an unpacked development package outside Git, use a local FFmpeg and a configured native player. For example, on Linux or macOS run the following commands. On Windows substitute `python/python.exe` and `game/OpenMKGold-game.exe`.
+
+```sh
+python3 -I -B tools/movie_pack.py --game game --disc "/path/to/Mortal Kombat Gold (USA).chd" --intro
+game/OpenMKGold-game --check-movie MVINTRO.SFD game/movies-v1/portable/MVINTRO.SFD.mkgv portable
+game/OpenMKGold-game --no-config --disc "/path/to/Mortal Kombat Gold (USA).chd" --preview-intro portable
+```
+
+- Build one movie with `--movie NAME.SFD` or the whole catalog with `--all` in place of `--intro`. For the other recipe, add `--profile hybrid` after [configuring the local GPU tools](cinematics.md#optional-rtx-hybrid). Playing an existing pack does not require those tools.
+- Run the [launcher integration test](../tests/test_setup_movies.c) in a fresh, disposable package with an empty `.fixture` file. It uses an actual disc, local FFmpeg and a hidden OpenGL window. It builds and plays the intro, stops a batch, confirms the saved movie preference and checks that the other packs stayed disabled. Keep the test output and movie files outside version control.
+- To exercise the current updater, add `--portable-intro /path/to/MVINTRO.SFD.mkgv` to the migration test above. It checks the old and new files byte for byte and asks the new player to decode the complete movie. The archive must include HD Cinematics.
+- For a timing comparison, preview shots use 60 Hz ticks. In a 4:3 Windows test of the US image at 1× scale with no MSAA, `--shot 1911=native.ppm` on the Portable preview matched `--shot 3984=recomp.ppm` during uninterrupted startup in each Recomp mode. The two players count different events. Normal gameplay keeps its existing capture numbering.
 
 ## Verify the player
 

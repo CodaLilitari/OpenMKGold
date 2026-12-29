@@ -2,6 +2,14 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
+## v1.3.0
+
+29 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) · [See the intro comparison](docs/screenshots/comparison/README.md#hd-cinematics)
+
+- **[HD Cinematics](docs/cinematics.md)** adds an optional 3× movie build to One-Time Disc Setup. Compare the intro against the disc while it plays, then build or resume all 46 videos. Choose Portable or RTX Hybrid independently of the active playback setting. The original image supplies the sound.
+- Both Native modes and both Recomp modes can read the same private movies. Missing or damaged movies fall back to the disc. The updater preserves completed files and the selected playback setting.
+- **Build Art and Sound** is the new name for **Extract and Build HD Packs**. Those two offline packs still need only the supplied player and your disc. Movie processing is separate. **Get FFmpeg** asks before downloading anything.
+
 ## v1.2.1
 
 - **[Native online play](docs/online.md)** now uses the same sine and cosine calculations on Windows, Linux and macOS. This removes a source of rounding differences in the camera and flying debris during finishers. Update both computers and choose the same Enhanced mode.

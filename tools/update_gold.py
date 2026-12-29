@@ -272,6 +272,11 @@ def configure(root, dest, tag):
         if source.is_file() and not source.is_symlink():
             shutil.copyfile(source, new / name)
     carry_sound_pack(old, new)
+    if (old / "movies-v1").is_dir() or (old / "movie-mode.txt").is_file():
+        # The embedded Windows interpreter does not add this directory.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from movie_store import migrate
+        migrate(old, new)
     if not (old / "saves").is_symlink():
         for save in (old / "saves").glob("*.bin"):
             if save.is_file() and not save.is_symlink():

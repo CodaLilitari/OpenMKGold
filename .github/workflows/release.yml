@@ -227,35 +227,38 @@ jobs:
 
           ### What's new in this release?
 
-          - **Cross-platform online play.** The native port now uses the same calculations for camera movement and flying debris during finishers on Windows, Linux and macOS. This removes a rounding difference that could put a match out of sync. [All 40 scripted finishers matched on Windows and Linux](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#native-finisher-checks-in-v121). Update both copies before connecting.
-          - **Choosing a version.** The [setup guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play) and the included quick start explain all four Play buttons and when a compiler is needed.
+          - **[HD Cinematics](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/cinematics.md).** Open **Build HD Packs → HD Cinematics → Preview Intro**. Hold **Space** or the bottom gamepad button for the original picture. Release to see the 3× version. The game keeps the original sound, timing and 4:3 framing.
+          - **Build at your own pace.** Choose Portable with FFmpeg or RTX Hybrid with your local GPU tools. You can stop and resume all 46 movies, use just the intro or switch **Playback** back to **Disc**. Native and Recomp can share the same movies.
+
+          [![The same intro frame from the disc, Portable and RTX Hybrid](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/comparison/cinematics.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/comparison/README.md#hd-cinematics)
 
           ### Downloads and setup
 
           | Download | Which one to use |
           | --- | --- |
-          | [Windows x64 ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip) | Recommended for native play. Includes the updater runtime and both HD recipes. |
+          | [Windows x64 ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64.zip) | Recommended for native play. Includes Python for updates and the movie builder. |
           | [Windows x64 Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-windows-x64-full.zip) | Same game, plus the compiler for both Recomp modes and the native C source. |
           | [Linux x64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-linux-x64.tar.gz) | Ubuntu 22.04 or newer. |
           | [macOS arm64](https://github.com/CodaLilitari/OpenMKGold/releases/download/RELEASE_TAG/openmkgold-RELEASE_TAG-macos-arm64.tar.gz) | Apple silicon Macs. |
 
           1. Extract the whole download to a **new writable folder**. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and Mac.
           2. In [One-Time Disc Setup](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md), select **Browse Disc Image** or drop your image onto the window.
-          3. For optional [HD textures and sound](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/hd-packs.md), choose **Build HD Packs → Extract and Build HD Packs**. Allow 210 MB. You can do this later.
-          4. Select **Play Native Enhanced Port** to start, or **Play Native Classic Port** for the original menus and roster. The launcher remembers your choice. Reopen **OpenMKGold-Setup** to change it.
+          3. For optional [HD textures and sound](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/hd-packs.md), choose **Build HD Packs → Build Art and Sound**. Allow 210 MB. You can do this later.
+          4. For optional movies, choose **Build HD Packs → HD Cinematics**. If you need FFmpeg, **Get FFmpeg** asks before downloading it. Allow 2 GB per set. Linux and macOS need Python 3.10 or newer to build movies. **Recipe** controls the build. Set **Playback** to a built recipe before choosing **Play** to save.
+          5. Select **Play Native Enhanced Port** to start, or **Play Native Classic Port** for the original menus and roster. The launcher remembers your choice. Reopen **OpenMKGold-Setup** to change it.
 
-          [![OpenMKGold RELEASE_TAG after both HD packs have been built](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/setup-ready.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play)
+          [![OpenMKGold RELEASE_TAG after building HD art and sound](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/setup-ready.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play)
 
           ### Choosing a mode
 
           - **Recomp.** Choose **Play Enhanced Recomp** for online play and extra fighters or **Play Original Recomp** for the original roster and menus. Use Windows Full or install x64 MinGW-w64 GCC for the smaller ZIP. Linux and macOS need Python 3.10 or newer for updates and Recomp, plus a C compiler for Recomp.
           - **Your own HD packs.** Setup verifies your original files and builds 164 double-size texture sheets and 812 recordings at 48 kHz offline. Picture and sound work independently in all four modes. Refined improves text, effects and movies during play. [Compare the same scenes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/comparison/README.md).
           - **Mirror matches.** Both players can turn the same portrait at once. Pick from [57 original outfits and the new colors](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/costumes.md). Matching Smoke colors give Player 2 the corresponding alternate shade.
-          - **[Online play](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md).** Both computers need the same release and Enhanced mode. For a first match, both choose **Play Native Enhanced Port**. Picture and sound settings can differ.
+          - **[Online play](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md).** Use RELEASE_TAG and the same Enhanced mode on both computers. For a first match, both choose **Play Native Enhanced Port**. Picture, sound and movie settings can differ.
 
           ### Upgrading
 
-          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Automatic checks start off and installation requires your approval.
+          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Open **OpenMKGold-Setup → Check for Updates** from v1.2.x or extract the new download to a separate folder. Automatic checks start off and installation requires your approval.
 
           Use the four packages above for play. The source archives are for developers. No retail files or extracted packs are included. Never run commands or patches from unsolicited replies.
 

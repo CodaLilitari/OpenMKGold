@@ -230,6 +230,24 @@ class Updates(unittest.TestCase):
         self.assertFalse((self.dest / "game/hd-v1/textures/old.png").exists())
         self.assertEqual((stale / "old.png").read_bytes(), b"old")
 
+    def test_preserve_movies_without_rebuilding_or_copying_tools(self):
+        from tools import movie_store as movies
+        item = movies.catalog()["MVINTRO.SFD"]
+        file = movies.pack_path(self.game, "portable", item)
+        movies.write_pack(io.BytesIO(b"\0\0\1\xb3\x3c\x02\xd0\xc5" + bytes(66)), file, "portable", item)
+        (self.game / movies.MODE).write_bytes(b"portable\n")
+        (file.parent / "unfinished.tmp").touch()
+        cache = self.game / "movie-tools-v1"
+        cache.mkdir()
+        (cache / "test.whl").touch()
+        self.assert_installs()
+        new = self.dest / "game"
+        dest = new / file.relative_to(self.game)
+        self.assertEqual(dest.read_bytes(), file.read_bytes())
+        self.assertEqual((new / movies.MODE).read_bytes(), b"portable\n")
+        self.assertFalse((dest.parent / "unfinished.tmp").exists())
+        self.assertFalse((new / "movie-tools-v1").exists())
+
     def test_no_rebuild_for_disabled_or_custom_packs(self):
         options = self.game / "options.txt"
         for value, expected in (

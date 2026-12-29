@@ -1,4 +1,4 @@
-# OpenMKGold em português do Brasil · [v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1)
+# OpenMKGold em português do Brasil · [v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0)
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Guia de instalação](play.md)
 
@@ -22,7 +22,11 @@ Na seção **Assets** da [versão mais recente](https://github.com/CodaLilitari/
 3. Ajuste as opções de vídeo e selecione **Play Native Enhanced Port** para salvar e jogar com as melhorias. **Play Native Classic Port** mantém os menus e lutadores originais. Os dois modos funcionam sem compilador.
 4. Mantenha a imagem no mesmo lugar. **OpenMKGold** inicia direto no último modo escolhido. Para trocar de modo, abra **OpenMKGold-Setup**. Em caso de erro, clique em **Setup Log**.
 
-**Pacotes HD opcionais.** Selecione o disco e escolha **Build HD Packs → Extract and Build HD Packs**. Reserve 210 MB. O programa verifica os arquivos originais e cria no seu computador 164 folhas de texturas com o dobro da resolução e 812 gravações a 48 kHz. Não precisa de internet nem de compilador. Ajuste **Picture → HD Pack** e **HD Sound → Disc Pack** separadamente. Clique em **Play** para salvar. **Refined** melhora os vídeos durante a reprodução sem criar cópias. [Guia ilustrado](hd-packs.md)
+**Pacotes HD opcionais.** Selecione o disco e escolha **Build HD Packs → Build Art and Sound**. Reserve 210 MB. O programa verifica os arquivos originais e cria no seu computador 164 folhas de texturas com o dobro da resolução e 812 gravações a 48 kHz. Não precisa de internet nem de compilador. Ajuste **Picture → HD Pack** e **HD Sound → Disc Pack** separadamente. Clique em **Play** para salvar. **Refined** melhora os vídeos durante a reprodução sem criar cópias. [Guia ilustrado](hd-packs.md)
+
+**Vídeos em HD opcionais.** Em **Build HD Packs → HD Cinematics**, escolha **Portable** e **Preview Intro**. Segure a barra de espaço ou o botão inferior do controle para ver o original. Se precisar do FFmpeg, **Get FFmpeg** pede autorização para baixar a ferramenta. Reserve 2 GB para **Build All 46**. Para voltar aos vídeos originais, selecione **Playback → Disc**. Clique em **Play** para salvar. [Guia de vídeos em inglês](cinematics.md)
+
+![Tela HD Cinematics com a opção Portable](screenshots/setup-movies.png)
 
 Em **OpenMKGold-Setup**, **Picture → Refined** suaviza as bordas do texto e dos efeitos. **HD Sound → On (48 kHz)** melhora a reamostragem de vozes e efeitos e reproduz a mixagem estéreo a 48 kHz. As duas opções funcionam nos quatro modos sem downloads. Escolha **Original** e **Off** para voltar aos padrões. Use um dos botões **Play** para salvar. Se tiver um [pacote de áudio local](sound.md#local-sound-packs), escolha **Local Pack** para usá-lo ou **Filter Only** para ouvir apenas o filtro.
 
@@ -51,13 +55,14 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De cima para baixo: o arcade, o Gold sem os efeitos e o Gold com eles.
 
-## Quais são as novidades da v1.2.1?
+## Quais são as novidades da v1.3.0?
 
-- **Partidas online entre plataformas.** Na versão nativa, a câmera e os fragmentos lançados durante as finalizações agora seguem os mesmos cálculos no Windows, no Linux e no macOS. Isso evita que diferenças de arredondamento tirem a partida de sincronia.
-- **Dois modos nativos prontos para jogar.** Selecione **Play Native Enhanced Port** para jogar online ou **Play Native Classic Port** para manter os menus e personagens originais. Abra **OpenMKGold-Setup** para alternar entre os quatro modos. O jogo lembra a última escolha.
-- **[Compare as imagens](screenshots/comparison/README.md).** O programa cria os pacotes HD no seu computador a partir do seu disco. Você pode ativar as texturas e o som separadamente. **Refined** também melhora os vídeos durante a reprodução.
-- **Para atualizar a partir da v1.1.8**, faça uma cópia de `game/saves`. Instale a nova versão em outra pasta. O atualizador preserva os saves de VMU. Os estados rápidos precisam da versão e do modo originais.
-- **Para jogar online**, os dois jogadores precisam da v1.2.1 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
+- **[HD Cinematics](cinematics.md)** permite ampliar os 46 vídeos do seu disco para 960×720, mantendo a proporção 4:3, os 30 quadros por segundo e o áudio original. Você pode interromper o processo e usar **Resume Build** para continuar.
+- **Portable** usa o processador e o FFmpeg. **RTX Hybrid** requer ferramentas da NVIDIA e modelos instalados separadamente. Os dois pacotes para Windows incluem o Python. No Linux e no macOS, use o Python 3.10 ou superior para criar os vídeos.
+- **Recipe** define como os vídeos serão criados. Para usá-los no jogo, escolha a mesma opção em **Playback**, volte à tela principal e clique em **Play**. O jogo lê os vídeos que faltam diretamente do disco.
+- Os quatro modos compartilham os mesmos vídeos. [Compare o original e as duas versões em HD](screenshots/comparison/README.md#hd-cinematics).
+- **Ao atualizar**, faça uma cópia de `game/saves`. Instale a nova versão em outra pasta. O atualizador preserva os saves de VMU. Os estados rápidos precisam da versão e do modo originais.
+- **Para jogar online**, os dois jogadores precisam da v1.3.0 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
 
 [![Configuração com os dois pacotes HD ativados](screenshots/setup-ready.png)](hd-packs.md)
 

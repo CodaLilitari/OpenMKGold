@@ -18,7 +18,7 @@ To override the saved preference for a single player run, use `--hd-sound` (pref
 
 ## Disc Pack
 
-Choose **Build HD Packs → Extract and Build HD Packs**. The standard [recipe](hd-packs.md) prepares the recordings offline using a 160-tap windowed-sinc filter. It uses no external model. The game reads the generated WAV files from `game/hd-v1/sounds` and falls back to its live filter when a recording is missing. The original disc still supplies the game data, music and movies.
+Choose **Build HD Packs → Build Art and Sound**. The standard [recipe](hd-packs.md) prepares the recordings offline using a 160-tap windowed-sinc filter. It uses no external model. The game reads the generated WAV files from `game/hd-v1/sounds` and falls back to its live filter when a recording is missing. The original disc still supplies the game data, music and movie audio, including when you enable [HD Cinematics](cinematics.md).
 
 To check a **Recomp** session, play a fight with sound on and quit normally. Open `game/last-run.log` before starting Recomp again. Look for `HD recordings loaded` and `built-in reconstructions`. The first number counts local recordings loaded into the cache. The second counts clips the live filter prepared. Replaying a cached sound does not increase either number. The log can contain personal paths, so share only the relevant line.
 
@@ -30,7 +30,7 @@ The [optional high-frequency recipe](../tools/hd_sound/README.md) uses your veri
 
 ![HD Sound set to Local Pack in One-Time Disc Setup](screenshots/setup-sound.png)
 
-This 960 × 600 picture comes from the Windows v1.2.1 launcher’s `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
+This 960 × 600 picture comes from the Windows v1.3.0 launcher’s `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
 
 For authors, use **mono PCM16 little-endian at 48,000 Hz**, with a 44-byte RIFF/WAVE header and no extra chunks. One filename is the 64 lowercase hex digits of the SHA-256 of the original compressed sample, followed by `.wav`. For cues built by [the speech assembler](../native/mkg_robot_speech.h), hash the finished little-endian PCM16 bytes instead. Keep the original duration rounded to the nearest output frame. The game derives playback length from the original, so padding a file changes its effective pitch. The player accepts up to 2 MiB per file. The [updater](../tools/update_gold.py) carries matching, regular files up to 256 MiB in total.
 

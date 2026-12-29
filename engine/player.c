@@ -5,6 +5,8 @@
 #ifndef MKG_HEADLESS
 #include "player.h"
 #include "hd_assets.h"
+#include "movie.h"
+#include "mkg_cinema.h"
 #include "controls.h"
 #include "mkg_gl.h"
 #include "kr/kr_disc.h"
@@ -166,6 +168,12 @@ static void present(void) {
     if (deadline > now) SDL_DelayPrecise(deadline - now);
 }
 
+static void capture_shots(unsigned frame) {
+    for (unsigned i = 0; i < opt.shot_count; ++i)
+        if (!opt.shots[i].taken && opt.shots[i].at == frame)
+            opt.shots[i].taken = mkg_picture(opt.shots[i].path);
+}
+
 void mkg_render(kr_ctx *c, const kr_scene *scene, const kr_raster_state *state) {
     (void)c;
     if (mkg_replaying() || quit || failed) return;
@@ -181,9 +189,7 @@ void mkg_render(kr_ctx *c, const kr_scene *scene, const kr_raster_state *state) 
         kr_gl_overlay_snapshot();
         kr_overlay_run_draw();
     }
-    for (unsigned i = 0; i < opt.shot_count; ++i)
-        if (!opt.shots[i].taken && opt.shots[i].at == renders)
-            opt.shots[i].taken = mkg_picture(opt.shots[i].path);
+    capture_shots(renders);
 }
 
 static void queue_audio(const int16_t *stereo, unsigned count, void *user) {
@@ -292,6 +298,21 @@ int mkg_movie_present(const uint32_t *argb, unsigned width, unsigned height,
     mkg_sound_skip();
     for (unsigned i = 0; i < 4; i++) mkg_buttons(i, held[i], plugged[i]);
     if (!mkg_gl_movie(argb, width, height)) failed = 1;
+    /* In a preview a shot index is a 60 Hz tick. Normal gameplay retains
+     * its existing render indices, independent of movie duration. */
+    if (opt.preview) {
+        static unsigned last_width;
+        if (width != last_width) {
+            const char *label = width == 320 ? "Disc" :
+                                !strcmp(opt.preview, "hybrid") ? "RTX Hybrid" : "Portable HD";
+            char title[144];
+            SDL_snprintf(title, sizeof title, "OpenMKGold  |  %s  |  %s  |  Start or Esc to return",
+                         label, width == 320 ? "Release for HD" : "Hold Space or pad A for disc");
+            SDL_SetWindowTitle(window, title);
+            last_width = width;
+        }
+        capture_shots(mkg_frame_number());
+    }
     if (stereo) mkg_audio_output(stereo, samples);
     present();
     movie = 0;
@@ -347,7 +368,7 @@ static int waiting(void) {
 }
 
 static int memory(void) {
-    if (opt.session.room.mode || opt.session.agent) {
+    if (opt.preview || opt.session.room.mode || opt.session.agent) {
 #ifdef _WIN32
         return _putenv_s("KR_MAPLE_MEMORY", "") == 0;
 #else
@@ -413,6 +434,14 @@ static int run(const char *program) {
         script[0] = getenv("MKG_P1");
         script[1] = getenv("MKG_P2");
     }
+    if (opt.preview) {
+        int ok = mkg_preview_intro(opt.preview);
+        mkg_textures_finish();
+        fprintf(stderr, "OpenMKGold: intro preview ended after %u ticks\n", mkg_frame_number());
+        for (unsigned i = 0; i < opt.shot_count; ++i)
+            if (!opt.shots[i].taken) failed = 1;
+        return !ok || failed;
+    }
     if (!opt.limit) opt.session.pump = waiting;
     if (!mkg_connect(&opt.session)) return quit ? 0 : 1;
     mkg_controls_local_port(kr_overlay_net_port());
@@ -458,6 +487,8 @@ int main(int argc, char **argv) {
      * without changing decimal points in configuration or network text. */
     _wsetlocale(LC_CTYPE, L".UTF8");
 #endif
+    if (argc == 5 && !strcmp(argv[1], "--check-movie"))
+        return mkg_cinema_check(argv[2], argv[3], argv[4]) ? 0 : 4;
     if (argc == 4 && !strcmp(argv[1], "--build-hd")) {
         if (!mkg_load(argv[2])) return 3;
         return mkg_build_hd(argv[3]);

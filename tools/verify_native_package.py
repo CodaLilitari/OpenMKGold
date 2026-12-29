@@ -34,7 +34,11 @@ REQUIRED = ("LICENSE", "LICENSE-ADDENDUM.md", "NOTICE", "QUICKSTART.txt", "VERSI
             "katana-recomp/runtime/play/kr_hifi.c", "katana-recomp/runtime/play/kr_hifi.h",
             "docs/screenshots/setup-gui.png", "docs/screenshots/setup-updates.png",
             "docs/screenshots/setup-sound.png", "docs/screenshots/setup-hd.png",
-            "docs/screenshots/setup-ready.png",
+            "docs/screenshots/setup-ready.png", "docs/screenshots/setup-movies.png",
+            "tools/movie_pack.py", "tools/movie_tools.py", "tools/movie_store.py", "tools/movie_hybrid.py",
+            "recipes/cinematics-v1.json", "docs/cinematics.md",
+            "native/movies-us-v1.006.csv", "native/mkg_cinema.c", "native/mkg_cinema.h",
+            "native/mkg_recomp_movie.c", "native/mkg_mpeg.h", "native/mkg_cinema_index.h",
             "play/controls.txt", "play/controls-2p.txt", "play/controls-2pads.txt", "sdl3/LICENSE.txt")
 
 
@@ -60,7 +64,7 @@ def inspect(root, version, target):
     for name in ("WINDOWS_FULL.txt", "toolchain", "source"):
         require((root / name).exists() == full, f"Wrong variant for {name} in {root.name}")
     if full:
-        required += ["source/BUILD.txt", "source/tools/native_game.py", "source/engine/game.c",
+        required += ["source/native/mkg_cinema.c", "source/BUILD.txt", "source/tools/native_game.py", "source/engine/game.c",
                      "source/port/process.c", "source/native/enhancements-us-v1.006.csv",
                      "source/katana-recomp/runtime/play/kr_hifi.c", "source/katana-recomp/runtime/play/kr_hifi.h",
                      "source/katana-recomp/runtime/play/kr_gl.c", "sdl3/include/SDL3/SDL.h",
@@ -82,11 +86,12 @@ def inspect(root, version, target):
         if path.suffix.lower() == ".png":
             require(path.relative_to(root).as_posix() in REQUIRED, f"Unexpected image in {path}")
         require(not parts.intersection(("game", "hd-v1", "sounds-hd", "generated", "__pycache__",
+                                        "movies-v1", "movie-tools-v1", "movie-mode.txt", "ffmpeg", "ffmpeg.exe",
                                         ".git", "disc.txt", "setup.log", "pack.jsonl")),
                 f"Unexpected build or local data in {path}")
         require(path.suffix.lower() not in (".chd", ".gdi", ".cdi", ".bin", ".iso", ".state", ".ppm", ".pyc",
                                             ".img", ".kat", ".wav", ".pcm", ".flac", ".sfd", ".raw", ".adx",
-                                            ".pvr", ".pth", ".safetensors"),
+                                            ".pvr", ".pth", ".safetensors", ".whl", ".mkgv", ".m1v", ".mp4"),
                 f"Unexpected game or test data in {path}")
     return hashlib.sha256((root / player).read_bytes()).hexdigest()
 
@@ -125,6 +130,12 @@ def exercise(root, target):
     # Exercise the importer's lazy disc-reader imports without any retail data.
     # A missing configuration is the expected stopping point on this empty install.
     python = root / "python/python.exe" if os.name == "nt" else sys.executable
+    movies = subprocess.run([python, "-I", "-B", root / "tools/movie_pack.py",
+                             "--game", game, "--disc", test, "--intro"],
+                            cwd=root, capture_output=True, timeout=20)
+    require(movies.returncode != 0 and b"Traceback" not in movies.stderr and
+            b"HD cinematics:" in movies.stdout and not (game / "movies-v1").exists() and
+            not (game / "movie-tools-v1").exists(), "Cinema builder failed invalid-input check")
     probe = subprocess.run([python, "-I", "-B", root / "tools/import_skull.py", tmp / "missing.dat"],
                            cwd=root, capture_output=True, timeout=20)
     require(probe.returncode == 2 and b"disc.txt" in probe.stderr,

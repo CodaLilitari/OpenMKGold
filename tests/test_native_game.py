@@ -31,6 +31,23 @@ class NativePlayer(unittest.TestCase):
                 address, name = line.strip(" {},").split(", ")
                 self.assertTrue(f"#define f_{address[2:-1]} {name}" in alias_set, name)
 
+    def test_movie_display_does_not_split_headless_compatibility(self):
+        class GotRevision(Exception):
+            pass
+
+        def inputs(out, headless, enhanced):
+            with patch.object(build, "sdl_flags", return_value=([], [])), \
+                 patch.object(build, "revision", side_effect=GotRevision) as version:
+                with self.assertRaises(GotRevision):
+                    build.build(out, sys.executable, headless=headless, enhanced=enhanced)
+            return set(version.call_args.args[0])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for enhanced in (True, False):
+                expected = inputs(tmp, False, enhanced)
+                self.assertIn(build.ROOT / "native/mkg_cinema.c", expected)
+                self.assertEqual(inputs(tmp, True, enhanced), expected)
+
     def test_duplicate_entry_is_a_build_error(self):
         with tempfile.TemporaryDirectory() as scratch:
             source = Path(scratch) / "conflict.c"
@@ -64,9 +81,11 @@ class NativePlayer(unittest.TestCase):
                                     ("posix", False, "Python 3.10 or later and a C compiler")):
             with self.subTest(system=system, full=full):
                 with patch.object(package.os, "name", system):
-                    guide = package.quickstart("v1.2.1", full)
+                    guide = package.quickstart("v1.3.0", full)
                 for button in buttons:
                     self.assertIn(button, guide)
+                for label in ("HD Cinematics", "Preview Intro", "Get FFmpeg", "Resume Build", "Playback"):
+                    self.assertIn(label, guide)
                 self.assertIn(tools, guide)
                 self.assertEqual("Windows Full includes" in guide, full)
 

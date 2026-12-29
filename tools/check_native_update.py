@@ -53,6 +53,12 @@ def bridge_test(driver, package, current, helper, metadata, update, recomp):
     tools = current / "tools"
     tools.mkdir()
     shutil.copyfile(helper, tools / "client.py")
+    if (current / "game/movie-mode.txt").is_file():
+        for name in ("movie_store.py", "movie_tools.py"):
+            shutil.copyfile(helper.with_name(name), tools / name)
+        (current / "recipes").mkdir()
+        shutil.copyfile(helper.parent.parent / "recipes/cinematics-v1.json",
+                        current / "recipes/cinematics-v1.json")
     (current / "fixture.json").write_text(json.dumps([str(package), metadata]), encoding="utf-8")
     (tools / "update_gold.py").write_text(LOCAL_HELPER, encoding="utf-8")
     env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
@@ -91,7 +97,8 @@ sys.exit(client.main())
 """
 
 
-def exercise(package, disc, work, helper, classic=False, card=None, bridge=None, recomp=None, hd_packs=False):
+def exercise(package, disc, work, helper, classic=False, card=None, bridge=None, recomp=None,
+             hd_packs=False, portable_intro=None):
     spec = importlib.util.spec_from_file_location("updater_test", helper)
     update = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(update)
@@ -144,6 +151,15 @@ def exercise(package, disc, work, helper, classic=False, card=None, bridge=None,
         (old / "saves/A1.bin").write_bytes(bytes(131072))
     (old / "skull.bin").write_bytes(b"copy the local optional import")
     (old / "states/quick-native.state").write_bytes(b"old build only")
+    if portable_intro:
+        if __package__:
+            from . import movie_store
+        else:
+            import movie_store
+        intro = movie_store.catalog()["MVINTRO.SFD"]
+        require(movie_store.valid(portable_intro, "portable", intro), "Supply a verified Portable intro")
+        shutil.copyfile(portable_intro, movie_store.pack_path(old, "portable", intro))
+        (old / movie_store.MODE).write_bytes(b"portable\n")
     before = {f: digest(f) for f in old.rglob("*") if f.is_file()}
 
     asset = dict(name=package.name, size=package.stat().st_size, state="uploaded",
@@ -184,6 +200,11 @@ def exercise(package, disc, work, helper, classic=False, card=None, bridge=None,
         require(digest(f) == expected, "Old installation modified")
         if f.name not in (update.PLAYER, "setup_complete.txt", "quick-native.state", "disc.txt"):
             require(digest(new / f.relative_to(old)) == expected, "Lost settings or saves")
+    if portable_intro:
+        video = new / "movies-v1/portable/MVINTRO.SFD.mkgv"
+        require(not (new / "movie-tools-v1").exists(), "Redownloaded a movie tool")
+        subprocess.run([new / update.PLAYER, "--check-movie", "MVINTRO.SFD", video, "portable"],
+                       cwd=new, check=True, timeout=90)
     require((new / "disc.txt").read_text(encoding="utf-8").strip() == str(disc), "Wrong disc")
     require(digest(new / update.PLAYER) == digest(dest / "sdl3" / update.PLAYER), "Different player")
     settings = (new / "setup_complete.txt").read_text(encoding="utf-8").splitlines()
@@ -222,6 +243,7 @@ def main():
     p.add_argument("--updater", type=Path, default=Path(__file__).with_name("update_gold.py"))
     p.add_argument("--bridge", type=Path, help="also use a local build of tests/test_setup_tools.c")
     p.add_argument("--card", type=Path)
+    p.add_argument("--portable-intro", type=Path, help="also carry a locally built Portable MVINTRO.SFD.mkgv")
     p.add_argument("--hd-packs", action="store_true", help="rebuild enabled HD packs from original inputs")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--classic", action="store_true")
@@ -229,7 +251,7 @@ def main():
     args = p.parse_args()
     try:
         exercise(args.package, args.disc, args.work, args.updater, args.classic, args.card, args.bridge,
-                 args.recomp, args.hd_packs)
+                 args.recomp, args.hd_packs, args.portable_intro)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         p.exit(1, f"{exc}\n")
 

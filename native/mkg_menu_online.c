@@ -41,6 +41,9 @@ typedef int mkg_sock_t;
 #endif
 
 #include "mkg_enhancements.h"
+#ifdef MKG_RECOMP_CINEMA
+#include "mkg_cinema.h"
+#endif
 #include "kr/kr_disc.h"
 #include "kr/kr_lib.h"
 #include "kr/kr_state.h"
@@ -157,6 +160,9 @@ static int overlay_registered;
 static int agent_driver;
 
 static void on_all_draw(void) {
+#ifdef MKG_RECOMP_CINEMA
+    if (mkg_cinema_draw()) return;
+#endif
     mkg_roster_draw();
     mkg_online_draw();
 }

@@ -86,6 +86,10 @@ static int parse(struct mkg_options *o, const char *a, const char *v, int file) 
     if (!file && !strcmp(a, "--relay-host")) { room->relay_host = 1; return 1; }
     if (!file && !strcmp(a, "--hidden")) { o->hidden = 1; return 1; }
     if (!v || !*v) return 0;
+    if (!file && !strcmp(a, "--preview-intro") && (!strcmp(v, "portable") || !strcmp(v, "hybrid"))) {
+        o->preview = v;
+        return 2;
+    }
     if (!strcmp(a, "--msaa"))
         return value(v, 0, 8, &o->msaa) && (!o->msaa || o->msaa == 2 || o->msaa == 4 || o->msaa == 8) ? 2 : 0;
     if (!strcmp(a, "--ramp")) {
@@ -205,6 +209,7 @@ int mkg_options_read(struct mkg_options *o, int argc, char **argv) {
     } else if (!o->disc) {
         o->disc = trim(SDL_LoadFile(installed("disc.txt"), NULL));
     }
+    if (o->preview && (o->session.room.mode || o->session.agent || o->load || o->save)) return 0;
     if (!o->states) o->states = installed("states");
     if (!o->disc || !*o->disc) {
         fprintf(stderr, "Pass your US V1.006 disc image or select one in OpenMKGold setup.\n");
