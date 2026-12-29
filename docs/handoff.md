@@ -145,6 +145,10 @@ without a disc.
   [the C tests](../tests/test_port.c) check its bits on Linux, Windows and macOS.
   Like the hosts' functions, it is closer to the true sine than the console's library,
   which is off by up to 0.0000002.
+- On 29 December Red mended 2 on 2 in the native player and released it as v1.3.1
+  ([what was wrong](port.md#29-december-2026--a-partner-steps-in)). The published
+  Linux build then played 10,700 frames of 2 on 2 in both Native modes, and the
+  partner stepped in. On Windows and macOS only the automatic tests have run.
 - [Windows and Linux players](online.md#native-connection-check-27-december-2026)
   agreed on 6,000 confirmed ticks at native revision `735d932a5cf0352d`.
   Both see the same fog table and 16-bit rotations. [The C tests](../tests/test_port.c)
@@ -249,7 +253,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
   - **Repeat the comparison** with `python3 -B tools/port check 1ST_READ.BIN DISC --work FOLDER --jobs 1 --moves 90 --unseen --fatalities all`. Keep `FOLDER` outside the checkout. [The results](port.md#how-it-is-checked) separate the routine comparisons from the end-of-match checks.
   - The remaining menu and memory card screens, platform services and drawing now run in C. [Follow-up checks](port.md#what-is-left) focus on fidelity.
   - **Costumes.** [The guide](costumes.md) covers the new mirror colors and the original costumes. The [disc test](costumes.md#how-to-verify-the-count) checks the table against the appearance records. Run [the live picker test](../tools/check_costumes.py) as well. It exercises overlapping flips and a mirror where P2 locks first.
-  - **MK4 PC has the same port.** [OpenMK4](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/port.md) has carried the first five batches over and compared them with `MK4.EXE`, which also corrected [the map](port.md#the-map). The sixth can follow the same way.
+  - **MK4 PC has the same port.** [OpenMK4](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/port.md) has carried all of it over by 29 December 2026 and compared it with `MK4.EXE`, which also corrected [the map](port.md#the-map). Since then it can add Gold's six fighters to the PC game from the player's own disc, and with them Smoke, Cyber Sub-Zero, human Smoke and Meat from here ([its page about them](https://github.com/CodaLilitari/OpenMK4/blob/main/docs/gold-fighters.md)).
   - **Online checks** covered Windows and Linux on one machine. A match between two homes remains unverified. [Online play](online.md) and [updates](updates.md) explain why players should use matching versions and the same Enhanced mode.
   - **Pace:** the third batch, 1,438 routines (207 KB), took about four hours to write and four to check. The fourth, 924 routines (176 KB), took under three altogether, because the checker was there. The fifth, 1,248 routines (325 KB), took eleven hours with its checks, MK4 PC's port included. The sixth, 382 routines (94 KB), was written while those checks ran. Drawing, the menus and the very large ones will be slower.
   - **Watch out for the disc:** while a C routine waits for it, the game [loses frames](port.md#time-and-interrupts), so its `PORT` line has to say 4000000.
