@@ -116,6 +116,18 @@ without a disc.
   saved in Native Classic and loaded in Native Enhanced, then reversed
   the order with a new card. Loading preserved the bytes both ways.
   Each erase restored 200 free blocks. Run with `--case cards`.
+- On 28 December, after v1.2.0, Red compared the [40 finishers](../tools/check_native_fighters.py)
+  between a Linux build (GCC 13) and a Windows build (LLVM-MinGW, run under Wine).
+  Every tick had the same state. So did 24 more runs in which the opponent sidesteps
+  first, and an online match of 11,000 ticks of random buttons between the two with
+  `KR_NET_LAG=40:10`, rollback 8 and about 400 rollbacks on each side.
+  Reading for host math found one gap: `8C175418` and `8C1757BC` still used the host's
+  `cosf` and `sinf`. glibc and Wine's C runtime differ at 1,717 of 65,536 angles, by one
+  step. None of these runs hit such an angle, but a scene that starts where the fighters
+  stand can. [`mkg_angle_sine`](../engine/rotation.c) replaces both, and
+  [the C tests](../tests/test_port.c) check its bits on Linux, Windows and macOS.
+  Like the hosts' functions, it is closer to the true sine than the console's library,
+  which is off by up to 0.0000002.
 - [Windows and Linux players](online.md#native-connection-check-27-december-2026)
   agreed on 6,000 confirmed ticks at native revision `735d932a5cf0352d`.
   Both see the same fog table and 16-bit rotations. [The C tests](../tests/test_port.c)

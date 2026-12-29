@@ -7,8 +7,10 @@
  */
 #include "../port/mkg_game.h"
 #include "../engine/hd_sample.h"
+#include "../engine/rotation.h"
 
 #include <fenv.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -686,6 +688,28 @@ static uint32_t rotation_hash(int rounding) {
     return hash;
 }
 
+/* The library's sine and cosine, from a turn below zero to two above. Every
+ * system has to get the same bits, and the right ones to within one step. */
+static uint32_t angle_sine_hash(int rounding) {
+    int previous = fegetround();
+    CHECK(previous >= 0 && fesetround(rounding) == 0);
+    uint32_t hash = 0;
+    double worst = 0;
+    for (int i = -65536; i <= 131072; ++i) {
+        float angle = (float)i * 9.587379924285257e-05f;
+        float value[2] = {mkg_angle_sine(angle, 0), mkg_angle_sine(angle, 1)};
+        uint32_t bits[2];
+        memcpy(bits, value, sizeof bits);
+        hash = (hash * 65599u + bits[0]) * 65599u + bits[1];
+        worst = fmax(worst, fmax(fabs(value[0] - sin(angle)), fabs(value[1] - cos(angle))));
+    }
+    CHECK(worst < 5.97e-8);
+    CHECK(mkg_angle_sine(0.0f, 0) == 0.0f && mkg_angle_sine(0.0f, 1) == 1.0f);
+    CHECK(mkg_angle_sine(HUGE_VALF, 0) == 0.0f && mkg_angle_sine(1.0f, 4) == mkg_angle_sine(1.0f, 0));
+    CHECK(fesetround(previous) == 0);
+    return hash;
+}
+
 /* The Prison draws steam with additive blending. The strip of padding
  * between it and a blue effect must not borrow blue even at zero alpha.
  * The one opaque pixel must also survive a maximum alpha-test threshold. */
@@ -709,6 +733,8 @@ int main(void) {
     hd_samples();
     CHECK(rotation_hash(FE_TONEAREST) == 0x8C289600u);
     CHECK(rotation_hash(FE_TOWARDZERO) == 0x0DCE8200u);
+    CHECK(angle_sine_hash(FE_TONEAREST) == 0x5789EC79u);
+    CHECK(angle_sine_hash(FE_TOWARDZERO) == 0x6E095A97u);
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
     remember();
     port_edit(0x8C123FFCu, 8);                                          /* across the end of a page */

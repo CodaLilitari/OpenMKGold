@@ -2,6 +2,7 @@
  * Adapted from katana-recomp runtime/src/kr_core.c.
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
+#include "rotation.h"
 #include "kr/kr.h"
 
 /* Use the same quarter-wave polynomial as katana-recomp runtime/src/kr_core.c.
@@ -26,6 +27,43 @@ static float turn_sine(uint32_t phase) {
     p = -1.0 / 6.0 + z * p;
     float value = (float)(x * (1.0 + z * p));
     return (phase & 0x8000u) ? -value : value;
+}
+
+/* Gold also asks its C library for a sine or cosine (8C1757BC, 8C175418),
+ * for the camera in finishing scenes and for pieces that fly off. Host
+ * sinf() and cosf() differ in the last bit between systems, at about one
+ * angle in forty, and the results are part of the compared state. Take off
+ * whole quarter turns, sum the series in doubles and round once. */
+float mkg_angle_sine(float angle, unsigned quarters) {
+    double x = angle;
+    if (!(x > -1e6 && x < 1e6)) return 0.0f;
+    double turns = x * 0.6366197723675814;
+    int whole = (int)(turns < 0 ? turns - 0.5 : turns + 0.5);
+    /* A quarter turn in two parts. The product with the first is exact. */
+    x = (x - whole * 1.5707963267341256) - whole * 6.077100506506192e-11;
+    double z = x * x, p;
+    quarters += (unsigned)whole;
+    if (quarters & 1u) {
+        p =  1.0 / 20922789888000.0;
+        p = -1.0 / 87178291200.0 + z * p;
+        p =  1.0 / 479001600.0 + z * p;
+        p = -1.0 / 3628800.0 + z * p;
+        p =  1.0 / 40320.0 + z * p;
+        p = -1.0 / 720.0 + z * p;
+        p =  1.0 / 24.0 + z * p;
+        p = -1.0 / 2.0 + z * p;
+        p =  1.0 + z * p;
+    } else {
+        p = -1.0 / 1307674368000.0;
+        p =  1.0 / 6227020800.0 + z * p;
+        p = -1.0 / 39916800.0 + z * p;
+        p =  1.0 / 362880.0 + z * p;
+        p = -1.0 / 5040.0 + z * p;
+        p =  1.0 / 120.0 + z * p;
+        p = -1.0 / 6.0 + z * p;
+        p = x * (1.0 + z * p);
+    }
+    return (float)(quarters & 2u ? -p : p);
 }
 
 void kr_fsca(kr_ctx *c, int n) {

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
  */
 #include "game.h"
+#include "rotation.h"
 
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -34,8 +34,8 @@ GAME(8c175670, mkg_clear) {
     c->r[0] = addr;
 }
 
-GAME(8c175418, mkg_cosine) { kr_setf(c, 0, cosf(kr_f(c, 4))); }
-GAME(8c1757bc, mkg_sine) { kr_setf(c, 0, sinf(kr_f(c, 4))); }
+GAME(8c175418, mkg_cosine) { kr_setf(c, 0, mkg_angle_sine(kr_f(c, 4), 1)); }
+GAME(8c1757bc, mkg_sine) { kr_setf(c, 0, mkg_angle_sine(kr_f(c, 4), 0)); }
 
 GAME(8c175848, mkg_append) {
     uint32_t addr = c->r[4], src = c->r[5];

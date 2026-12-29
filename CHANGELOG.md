@@ -2,6 +2,10 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
+## Unreleased
+
+- **[Online play](docs/online.md) between different systems:** the native player has its own sine and cosine for the camera and flying pieces in finishing scenes. Windows, Linux and macOS round theirs differently in the last digit, which could have ended a match there. As always, both players need the same build.
+
 ## v1.2.0
 
 ### Start playing
