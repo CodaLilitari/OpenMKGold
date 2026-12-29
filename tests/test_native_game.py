@@ -56,6 +56,20 @@ class NativePlayer(unittest.TestCase):
             package.portable_guides(root, "v1.2.0-preview")
             self.assertEqual(readme.read_text(), "[Play](docs/play.md#play) Fight Code (`engine/game.c`)")
 
+    def test_quickstart_explains_both_engines_for_each_package(self):
+        buttons = ("Play Native Enhanced Port", "Play Native Classic Port",
+                   "Play Enhanced Recomp", "Play Original Recomp")
+        for system, full, tools in (("nt", False, "MinGW-w64 GCC"),
+                                    ("nt", True, "Windows Full includes"),
+                                    ("posix", False, "Python 3.10 or later and a C compiler")):
+            with self.subTest(system=system, full=full):
+                with patch.object(package.os, "name", system):
+                    guide = package.quickstart("v1.2.1", full)
+                for button in buttons:
+                    self.assertIn(button, guide)
+                self.assertIn(tools, guide)
+                self.assertEqual("Windows Full includes" in guide, full)
+
     def test_release_names_match_existing_channels(self):
         for host, machine, full, name in (("win32", "AMD64", True, "windows-x64-full"),
                                           ("win32", "AMD64", False, "windows-x64"),

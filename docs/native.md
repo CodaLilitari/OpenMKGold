@@ -1,14 +1,30 @@
 # Native OpenMKGold
 
-For the player instructions, see [One-Time Disc Setup](play.md). OpenMKGold v1.2.0 ships the native C player on Windows, Linux and Apple silicon Macs. Packages through v1.1.8 used a local build. See [migration](updates.md#moving-from-a-v11x-installation).
+OpenMKGold ships a **true native C port** and supports a separate **statically recompiled version (Recomp)** on Windows, Linux and Apple silicon Macs. Use [One-Time Disc Setup](play.md#choose-how-to-play) to choose either version with Enhanced or original rules. The native port has shipped prebuilt since v1.2.0. See [migration from v1.1.x](updates.md#moving-from-a-v11x-installation).
 
 ## What the player runs
 
-The **Native Enhanced Port** and **Native Classic Port** buttons launch the same desktop executable. It links C from [engine](../engine), [port](../port), the selected [enhancements](../native/enhancements-us-v1.006.csv) and the shared Katana libraries listed in [native_game.py](../tools/native_game.py). It needs neither an SH-4 CPU loop nor a local code generator. It boots through `mkg_start`, calls the game scheduler from `mkg_step` and submits scenes directly to the renderer. The player keeps the original game data layout, identifiers, timing conventions and single-precision arithmetic where the scripts depend on them.
+The **Play Native Enhanced Port** and **Play Native Classic Port** buttons launch the same desktop executable. It links C from [engine](../engine), [port](../port), the selected [enhancements](../native/enhancements-us-v1.006.csv) and the shared runtime libraries listed in [native_game.py](../tools/native_game.py). It needs neither an SH-4 CPU loop nor a local code generator. It boots through `mkg_start`, calls the game scheduler from `mkg_step` and submits scenes directly to the renderer. The player keeps the original game data layout, identifiers, timing conventions and single-precision arithmetic where the scripts depend on them.
 
 [game.c](../engine/game.c) checks the US V1.006 disc. The whole-file reference SHA-256 for `1ST_READ.BIN` is `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`. The native player checks the length and only loads the 4,843,541 bytes from file offset `0x16A02C` through the end of the file. Their SHA-256 is `a67410c222758442a275e671c651c0fb50d09f9357069e971082a84815994fc5`. The earlier program bytes supply no executable code to the player. The disc remains necessary for game data, graphics, movies, sound and music.
 
-Scripts can name functions by their original identifiers. The build makes a sorted table from the declarations in our C sources. An unknown call prints its identifier and recent callers and stops. There is no fallback. The `f_...` names in the enhanced hooks are preprocessor aliases for the C functions that those hooks wrap. The native player and the separate [reference tools](port.md) have different purposes. The latter can still generate a local comparison program.
+In an [earlier Windows test](handoff.md#what-was-checked), the native player ran the same fight twice. The second run used a private test copy with the first 1,482,796 bytes of `1ST_READ.BIN` zeroed and the data section intact. All 5,900 game state hashes, four captured frames and a full save matched the original run. For normal play, use your unmodified image.
+
+Scripts can name functions by their original identifiers. The build makes a sorted table from the declarations in our C sources. An unknown call prints its identifier and recent callers and stops. There is no fallback. The `f_...` names in the enhanced hooks are preprocessor aliases for the C functions that those hooks wrap.
+
+**Play Enhanced Recomp** and **Play Original Recomp** follow a separate path. The [local builder](../tools/build_gold.py) translates the SH-4 program on the verified disc into C ahead of time and compiles the selected player. Generated game code stays local. Developers also use static recompilation for [reference comparisons](port.md#how-it-is-checked).
+
+### How to tell which version is running
+
+Open **OpenMKGold-Setup** to switch versions. Once Setup saves your choice, look for the `mode=` line in `game/setup_complete.txt`. Keep that file private because it also contains your disc path. The [launcher](../launcher/setup_install.h) selects the following executable in `game/` (with `.exe` on Windows).
+
+| Saved mode | Executable |
+| --- | --- |
+| `native-enhanced` or `native-classic` | `OpenMKGold-game` |
+| `recomp-enhanced` | `OpenMKGold-Enhanced-Recomp` |
+| `recomp-original` | `OpenMKGold-Original-Recomp` |
+
+The native executable also verifies the disc for Setup. All four choices write `native=1` for the updater. An older installation migrated from v1.1.x may have no `mode=` line. In that case, the launcher chooses Native Classic for `enhanced=0` and Native Enhanced otherwise.
 
 ## Offline disc packs
 
@@ -60,7 +76,7 @@ Use `--classic` at launch to turn off the enhancements, or `--classic-only` at b
 [package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The version below is a local preview label.
 
 ```sh
-python3 -B tools/package_native.py --version v1.2.0-preview --cc cc \
+python3 -B tools/package_native.py --version v1.2.1-preview --cc cc \
   --dest ../mkg-dist --work ../mkg-objects --sdl3 /path/to/sdl-prefix \
   --sdl-license /path/to/SDL3/LICENSE.txt --archive
 python3 -B tools/verify_native_package.py --run ../mkg-dist/*.tar.gz
@@ -77,7 +93,7 @@ The launcher and updater share `OpenMKGold --configure PATH [--classic | --recom
 For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
 
 ```sh
-python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.2.0-linux-x64.tar.gz \
+python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.2.1-linux-x64.tar.gz \
   "/path/to/Mortal Kombat Gold (USA).chd" --work ../mkg-upgrade-test
 ```
 

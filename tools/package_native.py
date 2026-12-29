@@ -156,13 +156,24 @@ def quickstart(tag, full):
     name = "OpenMKGold.exe" if os.name == "nt" else "./OpenMKGold"
     setup = "OpenMKGold-Setup.exe" if os.name == "nt" else "./OpenMKGold-Setup"
     note = ("Updates use the included Python runtime." if os.name == "nt" else
-            "Optional updates need Python 3.10 or later. Recomp also needs a C compiler.")
-    extra = ""
+            "Optional updates need Python 3.10 or later.")
+    extra = "For Recomp, install Python 3.10 or later and a C compiler."
     if os.name == "nt":
-        extra = ("Windows Full includes the compiler for both recomp choices and the native C sources.\n"
-                 if full else "For recomp, install x64 MinGW-w64 GCC or use Windows Full.\n")
+        extra = ("Windows Full includes the Recomp compiler and the native C sources."
+                 if full else "For Recomp, install x64 MinGW-w64 GCC or use Windows Full.")
     return f"""OpenMKGold {tag}
 
+Two versions, four Play buttons
+The true native C port runs directly and reads your disc for game data.
+Recomp builds a separate player by statically recompiling the Dreamcast program
+from your disc. Allow several minutes the first time you use each Recomp mode.
+{extra}
+
+                            Native (ready to play)      Recomp (build on first use)
+Online and extra fighters   Play Native Enhanced Port   Play Enhanced Recomp
+Original roster and menus   Play Native Classic Port    Play Original Recomp
+
+First launch
 1. Extract the entire archive to a new folder you can write to.
 2. Open {name} and choose Browse Disc Image or drop your .chd or .gdi
    onto the window. Use your own US V1.006 (Rev 1) disc. Keep .gdi tracks together.
@@ -186,13 +197,14 @@ created them. For manual VMU transfers, see docs/updates.md.
 
 Automatic checks start off. Turn them on in Setup or use Check for Updates.
 {note}
-{extra}
-Play Enhanced Recomp and Play Original Recomp build their own players from
-your disc on first use. This can take several minutes. See docs/play.md.
+
+Playing online
 To play together, use the same release and choose Play Native Enhanced Port
 on both computers. In Online, Player 1 chooses Create Lobby and Player 2
 chooses Direct Join. For relay rooms and connection help, see docs/online.md.
-Two Enhanced Recomp players can also play together.
+Two Enhanced Recomp players can also play together. Both players must choose
+the same engine.
+
 Read docs/play.md, docs/controls.md and docs/updates.md for details.
 Never run commands or patches from unsolicited comments.
 """

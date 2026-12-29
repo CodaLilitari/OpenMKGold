@@ -1,6 +1,6 @@
 # Disc notes: US V1.006 (T-9701N)
 
-Everything here was read from the image whose hashes are in [data/known-files.json](../data/known-files.json), with katana-recomp's `tools/dcdisc.py` (via `tools/mkg_disc.py`) and its `sh4scan.py` / `strxref.py` / `hwscan.py` / `boundary.py` over the extracted `1ST_READ.BIN`, all outside this checkout. Guesses are marked as guesses. Plain addresses are SH-4 virtual addresses in this release's `1ST_READ.BIN` (SHA-256 `05185248…d1e37a`, load address `0x8C010000`, so VA = `0x8C010000` + file offset); disc positions are LBAs of this GD-ROM.
+Everything here was read from the image whose hashes are in [data/known-files.json](../data/known-files.json), with the [disc reader](../katana-recomp/tools/dcdisc.py) (via `tools/mkg_disc.py`) and `sh4scan.py` / `strxref.py` / `hwscan.py` / `boundary.py` over the extracted `1ST_READ.BIN`, all outside this checkout. Guesses are marked as guesses. Plain addresses are SH-4 virtual addresses in this release's `1ST_READ.BIN` (SHA-256 `05185248…d1e37a`, load address `0x8C010000`, so VA = `0x8C010000` + file offset); disc positions are LBAs of this GD-ROM.
 
 ## Image
 
@@ -67,7 +67,7 @@ For SH-4 code, no candidate was found: `/1ST_READ.BIN` (LBA 545910) is the only 
 
 ## The boot executable
 
-`1ST_READ.BIN` (6,326,337 bytes, LBA 545910, SHA-256 `05185248…d1e37a`) loads at `0x8C010000`, the Katana boot load address that every katana-recomp tool used here defaults to (for example `katana-recomp/tools/sh4scan.py --base`, default `0x8C010000`). Its first bytes are six `nop`s (`0x0009` ×6, then `0xD005` at file `+0x0C`), and file `+0x30` holds `Lib Handle Start` (`0x8C010030`). `sh4scan.py` at that base finds 8,019 functions covering 1,042,694 bytes of code (16.5% of the file), with 1,717 register-indirect `jsr`s it cannot resolve and no VBR table found; `strxref.py` finds 2,019 strings, 729 of them referenced from 358 functions. Library dispatch is heavily indirect (`Lib Handle Start`/`End` also at `0x8C0538D0`), so every boundary count below is a lower bound.
+`1ST_READ.BIN` (6,326,337 bytes, LBA 545910, SHA-256 `05185248…d1e37a`) loads at `0x8C010000`, the default boot address used by the [SH-4 scanner](../katana-recomp/tools/sh4scan.py) and the other disc analysis tools. Its first bytes are six `nop`s (`0x0009` ×6, then `0xD005` at file `+0x0C`), and file `+0x30` holds `Lib Handle Start` (`0x8C010030`). `sh4scan.py` at that base finds 8,019 functions covering 1,042,694 bytes of code (16.5% of the file), with 1,717 register-indirect `jsr`s it cannot resolve and no VBR table found; `strxref.py` finds 2,019 strings, 729 of them referenced from 358 functions. Library dispatch is heavily indirect (`Lib Handle Start`/`End` also at `0x8C0538D0`), so every boundary count below is a lower bound.
 
 ### Libraries (version strings in 1ST_READ.BIN)
 
@@ -102,9 +102,9 @@ A scan of US V1.006 `1ST_READ.BIN` (SHA-256 `0518524820d8a24d6978b494cf71a319635
 
 Per [AGENTS.md](../AGENTS.md), register-level handling belongs in the product only for documented cases like these, one game function at a time; this list is the Phase 0 starting point, not that documentation.
 
-## What katana-recomp needs for this game (handoff, not done here)
+## Shared toolkit requirements at the time of the disc survey
 
-Nothing in the toolkit was changed for this note; per [AGENTS.md](../AGENTS.md#generic-or-game-specific) these are katana-recomp tasks, recorded here for its handoff. No library version matches the Demolition sets exactly (Shinobi 1.68, Kamui2, ADX/ADXF 5.55, Sofdec 1.31 there), so each item below is a new signature set or model, however many individual unchanged functions a byte-pattern matcher may still catch:
+This survey recorded the [shared toolkit work](../AGENTS.md#generic-or-game-specific) separately from changes specific to Gold. No library version matches the Demolition sets exactly (Shinobi 1.68, Kamui2, ADX/ADXF 5.55, Sofdec 1.31 there), so each item below is a new signature set or model, however many individual unchanged functions a byte-pattern matcher may still catch:
 
 - A Shinobi **1.43** signature set (`0x8C053F79`), including its sub-libraries as listed above (`gdFs 1.07` @ `0x8C053839` … `syG2 1.01.02` @ `0x8C17C905`).
 - A **Kamui 1.10.0.1** set (`0x8C053719`) — the original Kamui, not Kamui2 — and, once call sites settle which library renders, possibly a **Ninja 01000086** set (`0x8C05359D`).

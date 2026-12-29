@@ -14,7 +14,7 @@ When a new bank replaces the menu sounds, the mixer keeps the last 3.6 ms of a r
 
 Reconstructed voices have extra headroom until the game applies their volume. The mixer softens loud overlaps. A second guard at the final output catches peaks between samples, including in movies. Both use the same gain for left and right to preserve the stereo balance. Playback has about **1.45 ms** of extra filter delay (64 input frames), separate from the device’s buffer. Your hardware or OS can resample the stream again. A higher output rate alone cannot restore details missing from the source.
 
-To override the saved preference for a single player run, use `--hd-sound` (prefer `sounds-hd`), `--sound-pack DIR` (choose a specific folder), `--filter-sound` (built-in only) or `--original-sound`. The [native audio code](../engine/audio.c), [native player](../engine/player.c), [recomp player](../katana-recomp/runtime/play/kr_play.c), [mixer](../katana-recomp/runtime/src/kr_mixer.c) and [output filter](../katana-recomp/runtime/play/kr_hifi.c) show the two paths. The mixer clock remains 44,100 frames per second. The conversion uses the exact ratio 160/147, shared across channels and blocks. `katana-recomp/tests/test_hifi.c` exercises that ratio with synthetic signals.
+To override the saved preference for a single player run, use `--hd-sound` (prefer `sounds-hd`), `--sound-pack DIR` (choose a specific folder), `--filter-sound` (built-in only) or `--original-sound`. The [native audio code](../engine/audio.c), [native player](../engine/player.c), [recomp player](../katana-recomp/runtime/play/kr_play.c), [mixer](../katana-recomp/runtime/src/kr_mixer.c) and [output filter](../katana-recomp/runtime/play/kr_hifi.c) show the two paths. The mixer clock remains 44,100 frames per second. The conversion uses the exact ratio 160/147, shared across channels and blocks. The [audio test](../katana-recomp/tests/test_hifi.c) exercises that ratio with synthetic signals.
 
 ## Disc Pack
 
@@ -30,7 +30,7 @@ The [optional high-frequency recipe](../tools/hd_sound/README.md) uses your veri
 
 ![HD Sound set to Local Pack in One-Time Disc Setup](screenshots/setup-sound.png)
 
-This 960 × 600 picture comes from the Windows v1.2.0 launcher’s `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
+This 960 × 600 picture comes from the Windows v1.2.1 launcher’s `--setup-shot` command with a verified disc, Refined picture, update checks enabled and a local recording in `game/sounds-hd/`. Update checks are independent of sound.
 
 For authors, use **mono PCM16 little-endian at 48,000 Hz**, with a 44-byte RIFF/WAVE header and no extra chunks. One filename is the 64 lowercase hex digits of the SHA-256 of the original compressed sample, followed by `.wav`. For cues built by [the speech assembler](../native/mkg_robot_speech.h), hash the finished little-endian PCM16 bytes instead. Keep the original duration rounded to the nearest output frame. The game derives playback length from the original, so padding a file changes its effective pitch. The player accepts up to 2 MiB per file. The [updater](../tools/update_gold.py) carries matching, regular files up to 256 MiB in total.
 
@@ -42,7 +42,7 @@ An inventory of the US V1.006 disc counts 25 `.KAT` banks, 1,496 entries and 798
 
 The following measurements describe the baseline with the original sound path. The addresses are for US V1.006, `1ST_READ.BIN` SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`.
 
-Mortal Kombat Gold uses **three distinct audio layers** during a run, all now working on the katana-recomp baseline (`katana-recomp` [`4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799)) with zero runtime warnings and verified stereo output via `KR_AUDIO`:
+Mortal Kombat Gold uses **three distinct audio layers**. The [reference build at `4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799) played all three with zero runtime warnings. We verified stereo output with `KR_AUDIO`.
 
 1. **Sofdec FMV movie audio — `MANATEE.DRV` (1999.03.18)**
 2. **Gameplay SFX & announcer speech — `AUDIO64.DRV` v1.80c.2**
@@ -56,7 +56,7 @@ Gold dynamically swaps between the two AICA ARM drivers on disc:
 2. **Each Sofdec movie (`MVMIDWAY.SFD` at `1.046B`, `MVEUROCM.SFD` at `3.153B`, `MVINTRO.SFD`, …)**: `DcMovie_InitManatee` (`0x8C05E720`) stops AUDIO64, calls `sdDrvInit` (`0x8C027554`) → `sdMemClear` (`0x8C0281B0`, filling all 2 MiB of AICA RAM with `0x41474553` `"SEGA"`), uploads `/MANATEE.DRV` (33,568 bytes = 32-byte `"SDRV"` header + 33,536-byte ARM binary, LBA `236859`, SHA-256 `12c461d7…5afc`), and loads `/STREAM.MLT` (288 bytes, LBA `537158`) via `sdMultiUnitDownload` (`0x8C027AB0`) into the PCM bank table at AICA `0x14180`.
 3. **Return to Title / Menus / Gameplay (`cycle ~5.876B`)**: `amInit` reloads `/AUDIO64.DRV` over the `"SEGA"`-filled AICA RAM.
 
-## Root causes resolved (`katana-recomp` `4c2c799`)
+## Root causes resolved (shared runtime `4c2c799`)
 
 | Layer | Root cause on prior baseline | Fix (verified from driver ARM binaries) |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Gold dynamically swaps between the two AICA ARM drivers on disc:
 
 ## Measured audio digests (`KR_AUDIO`)
 
-Measured on WSL Linux GCC with `katana-recomp` `4c2c799` across the four pinned reference cases (`tools/check_startup.py`). With `tracks/` (data tracks only), output mixes Manatee stereo PCM16 movies and AUDIO64 `1.80c.2` ADPCM SFX; with the `.chd` image directly, `libchdr` also streams all 50 Red Book CD-DA music tracks (tracks 10, 35, 29, 30, 22 in `arcade`). Game execution and `check_startup.py` digests are identical between `tracks/` and `.chd`.
+Measured on WSL Linux GCC with shared runtime revision `4c2c799` across the four pinned reference cases (`tools/check_startup.py`). With `tracks/` (data tracks only), output mixes Manatee stereo PCM16 movies and AUDIO64 `1.80c.2` ADPCM SFX; with the `.chd` image directly, `libchdr` also streams all 50 Red Book CD-DA music tracks (tracks 10, 35, 29, 30, 22 in `arcade`). Game execution and `check_startup.py` digests are identical between `tracks/` and `.chd`.
 
 | Case | Cycles | Duration | `tracks/` audio (`fnv64`) | `.chd` audio (`fnv64`) | Peak | Notes |
 | --- | ---: | ---: | --- | --- | ---: | --- |

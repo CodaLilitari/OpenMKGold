@@ -1,6 +1,8 @@
-# Playing OpenMKGold v1.2.0
+# Playing OpenMKGold v1.2.1
 
 [Latest downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Controls](controls.md) · [Play online](online.md) · [Updates](updates.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Français](README.fr.md)
+
+Every download supports **two versions of Mortal Kombat Gold**. The **true native C port** is ready to play. The separate **Recomp** version uses static recompilation to build a player from the Dreamcast program on your disc. Both let you choose between Enhanced and the original game rules.
 
 ## One-time setup
 
@@ -12,7 +14,7 @@ If your setup window mentions **Check Tools** or **Extract Assets**, use the [ea
 
 ### Choose your package
 
-Expand **Assets** on the [v1.2.0 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0). Download the file with the suffix below. GitHub's source archives are for developers.
+Expand **Assets** on the [v1.2.1 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1). Download the file with the suffix below. GitHub's source archives are for developers.
 
 | Computer | File suffix | Launcher |
 | --- | --- | --- |
@@ -35,7 +37,7 @@ Choose the smaller Windows ZIP for native play. For the two recomp choices, Wind
 
 ![One-Time Disc Setup on first launch](screenshots/setup-gui.png)
 
-The Windows v1.2.0 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
+The Windows v1.2.1 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
 
 Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays on the main page. On the HD Packs page it starts the build. **Escape** or the right face button goes back or closes Setup.
 
@@ -58,7 +60,9 @@ Compare [Original and Refined picture](screenshots/comparison/README.md#original
 
 ### Choose how to play
 
-The left column runs the native C port. The right column builds a separate player from the program on your own disc. The top row includes online play, extra fighters and the expanded options. The bottom row keeps the original menus and game rules. [Compare the roster, menus and in-game effects side by side](screenshots/comparison/README.md).
+**Choose a column for the engine.** On the left, **Native** runs OpenMKGold’s own C code and reads the disc for game data. It never runs or recompiles the Dreamcast program. On the right, **Recomp** translates that program from SH-4 to C and compiles the selected mode locally on first use.
+
+**Choose a row for the rules.** The top row adds online play, extra fighters and expanded options. The bottom row keeps the original menus and rules. [Compare the roster, menus and in-game effects](screenshots/comparison/README.md).
 
 | Button | What runs | First use |
 | --- | --- | --- |
@@ -69,7 +73,7 @@ The left column runs the native C port. The right column builds a separate playe
 
 **Recomp only.** Allow a few minutes per build. Windows Full includes all the tools. The smaller ZIP needs x64 MinGW-w64 GCC available on PATH for these two choices. Linux needs Python 3.10+ and GCC or Clang. On macOS use Python 3.10+ and the Command Line Tools for Xcode. The builds stay in this installation. If a build fails, you can pick either native mode immediately. Open **Setup Log** for the cause.
 
-The modes share regular VMU saves and controls. Saving configuration in Enhanced mode can also save the hidden fighter unlocks on the card. Each recomp has its own quick-state folder. Resume a quick state using the same mode and release that saved it. For [online play](online.md), both players should choose the same Enhanced button and version.
+The modes share regular VMU saves and controls. Saving configuration in Enhanced mode can also save the hidden fighter unlocks on the card. Each Recomp mode has its own quick-state folder. Resume a quick state using the same mode and release that saved it. For [online play](online.md), both players should choose the same Enhanced button and version. [Check which version you selected](native.md#how-to-tell-which-version-is-running).
 
 ### Reopen the setup window
 

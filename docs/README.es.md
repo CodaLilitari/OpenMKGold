@@ -1,4 +1,4 @@
-# OpenMKGold en español · [v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0)
+# OpenMKGold en español · [v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1)
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](updates.md)
 
@@ -7,7 +7,9 @@
 >
 > [¿Problemas con la instalación?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Cuéntanos qué ocurrió y en qué paso. Indica tu sistema operativo, la versión de OpenMKGold, el nombre del archivo descargado. Si el antivirus mostró una alerta, incluye el nombre de la detección. Copia solo la primera línea del error y borra los datos personales. Nunca subas la imagen del disco, los archivos del juego ni el registro completo.
 
-Para jugar necesitas tu propia imagen CHD o GDI de **Mortal Kombat Gold** para Dreamcast, edición estadounidense **US V1.006** (Rev 1, `T-9701N`). La versión nativa ya trae el juego ejecutable. Para configurarlo y jugar no necesitas instalar Python, un compilador ni una BIOS.
+Cada descarga ofrece dos versiones de **Mortal Kombat Gold**. El **port nativo en C** ejecuta directamente el código de OpenMKGold y solo lee los datos del disco. La otra versión, **Recomp**, se crea en tu equipo mediante la recompilación estática del programa de Dreamcast. Ambas permiten elegir entre las reglas originales y el modo Enhanced.
+
+Para jugar necesitas tu propia imagen CHD o GDI de la edición estadounidense **US V1.006** (Rev 1, `T-9701N`). La versión nativa está lista para jugar sin instalar Python, un compilador ni una BIOS.
 
 ## Descarga e instalación
 
@@ -46,12 +48,13 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De arriba abajo: el arcade, Gold sin los efectos y Gold con ellos.
 
-## ¿Qué novedades trae la v1.2.0?
+## ¿Qué novedades trae la v1.2.1?
 
+- **Juego en línea entre plataformas.** La versión nativa ahora calcula los movimientos de la cámara y de los fragmentos que salen despedidos durante los remates de la misma forma en Windows, Linux y macOS. Así se evita que una diferencia de redondeo desincronice la partida.
 - **Dos modos nativos listos para jugar.** Elige **Play Native Enhanced Port** para jugar en línea o **Play Native Classic Port** para conservar los menús y personajes originales. **OpenMKGold-Setup** permite cambiar entre los cuatro modos. El juego recuerda tu última elección.
 - **[Compara las imágenes](screenshots/comparison/README.md).** Los paquetes HD se generan en tu equipo a partir de tu disco. Puedes usar las texturas y el sonido por separado. **Refined** mejora los vídeos durante la reproducción.
 - **Para actualizar desde la v1.1.8**, haz una copia de `game/saves`. Instala la nueva versión en otra carpeta. Las partidas de la VMU se conservan al usar el actualizador. Los estados rápidos requieren la versión y el modo originales.
-- **Para jugar en línea**, ambos necesitan la v1.2.0 y el mismo modo Enhanced. Pueden elegir ajustes de imagen y sonido distintos.
+- **Para jugar en línea**, ambos necesitan la v1.2.1 y el mismo modo Enhanced. Pueden elegir ajustes de imagen y sonido distintos.
 
 [![Configuración con los dos paquetes HD activos](screenshots/setup-ready.png)](hd-packs.md)
 
@@ -113,7 +116,7 @@ En los dos modos con mejoras, puedes elegir a **Meat** en cualquiera de los 25 r
 2. Mantén pulsado **Start** y toca **Low Punch** (`Enter` + `J` en el teclado o **Start/Menu** + el botón inferior del control). Suelta ambos y espera a que el retrato termine de girar.
 3. Repite hasta ver **Meat** y confirma con **Low Punch**. Los tonos de Smoke son gris carbón, morado oscuro, plata y violeta. Si los dos eligen el mismo tono, el segundo jugador recibe la variante correspondiente.
 
-**En la v1.2.0**, los dos jugadores pueden girar el mismo retrato a la vez y elegir cualquiera de los [57 trajes originales](costumes.md#retail-fighters). Smoke pasa de gris oscuro a morado oscuro, plateado, violeta y, al cuarto giro, Meat. Si ambos eligen el mismo color, el jugador 2 recibe el otro tono de gris o de morado. Si eligen colores distintos, cada uno conserva el suyo. Para jugar en línea, usen la misma versión de desarrollo en ambos equipos.
+**Desde la v1.2.0**, los dos jugadores pueden girar el mismo retrato a la vez y elegir cualquiera de los [57 trajes originales](costumes.md#retail-fighters). Smoke pasa de gris oscuro a morado oscuro, plateado, violeta y, al cuarto giro, Meat. Si ambos eligen el mismo color, el jugador 2 recibe el otro tono de gris o de morado. Si eligen colores distintos, cada uno conserva el suyo. Para jugar en línea, usen la misma versión y el mismo modo Enhanced en ambos equipos.
 
 Gira una vez el retrato de Cyber Sub-Zero para elegir azul hielo. Para jugar con Human Smoke con guantes y perneras plateados, sigue la ruta de **Hidden** y gira el retrato de Smoke una vez antes de pulsar **Block + Run**.
 

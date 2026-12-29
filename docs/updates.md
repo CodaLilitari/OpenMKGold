@@ -2,7 +2,7 @@
 
 [Latest release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [One-time disc setup](play.md#one-time-setup) · [Changelog](../CHANGELOG.md)
 
-**Keep your existing folder and back up `game/saves`.** The native updater installs the next version in a new folder beside the old one. You can also move your VMUs by hand. No update needs you to send your disc or saves anywhere.
+**Keep your existing folder and back up `game/saves`.** The updater installs the next version in a new folder beside the old one. You can also move your VMUs by hand. No update needs you to send your disc or saves anywhere.
 
 ## Check for updates
 
@@ -12,11 +12,11 @@
 
 ![Native setup with Check for Updates and the opt-in enabled](screenshots/setup-updates.png)
 
-This Windows v1.2.0 screenshot comes from the launcher's `--setup-shot` option after disc verification, with the opt-in file present. A new installation defaults to **Off**.
+This Windows v1.2.1 screenshot comes from the launcher's `--setup-shot` option after disc verification, with the opt-in file present. A new installation defaults to **Off**.
 
 The Windows downloads include an isolated Python runtime. Linux and macOS use Python 3.10 or newer for optional checks. If Python is unavailable, you can still set up and play, or install a newer download manually.
 
-The launcher checks GitHub's [latest stable OpenMKGold release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) at most once every 24 hours on launch, including after a failed automatic check. Closing the check window skips that check. A manual check bypasses the delay. It sends no disc, settings or VMU files. If you used `v1.2.0-preview`, choose **Check for Updates** to switch to `v1.2.0`. The updater ignores older stable versions.
+The launcher checks GitHub's [latest stable OpenMKGold release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) at most once every 24 hours on launch, including after a failed automatic check. Closing the check window skips that check. A manual check bypasses the delay. It sends no disc, settings or VMU files. From `v1.2.0` or `v1.2.0-preview`, choose **Check for Updates** to switch to `v1.2.1`. The updater ignores older stable versions.
 
 ## Install a newer release
 
@@ -26,13 +26,13 @@ The launcher checks GitHub's [latest stable OpenMKGold release](https://github.c
 
 | Carried into the new folder | Stays with the previous installation |
 | --- | --- |
-| Selected disc **path**, Classic or Enhanced mode, `options.txt`, the three built-in controls profiles including your changes, update preference | The original image, any separately located GDI tracks, custom paths and extra profile files |
+| Selected disc **path**, last successful Play choice, `options.txt`, the three built-in controls profiles including your changes, update preference | The original image, any separately located GDI tracks, custom paths and extra profile files |
 | Regular `*.bin` VMUs under `game/saves` and your optional `game/skull.bin` import | Quick states, manual snapshots, screenshots and custom texture packs |
 | Compatible recordings in [`game/sounds-hd`](sound.md#local-sound-packs) and your Picture and HD Sound preferences | Sound pack build logs, nonstandard or linked files and original sound banks |
 
 If **Picture → HD Pack** or **HD Sound → Disc Pack** was active, the new Setup verifies your original disc and rebuilds both [HD packs](hd-packs.md). It restores your picture and sound choices independently. Allow an extra **210 MB** in the new folder. With both disabled, you can rebuild later in Setup.
 
-**Your last Play choice carries over.** If you selected a native mode, the update needs no compiler. If you selected a recomp, the new release builds just that mode from your disc with the new tools. Allow a few minutes. If the build fails, your previous installation still works. To update without a compiler, switch to a native mode in Setup before starting the update.
+**Your last Play choice carries over.** Both versions remain available in **OpenMKGold-Setup**. The native C port ships ready to run. If your last choice was Recomp, the updater builds just that mode from your disc with the new tools. Allow a few minutes. If the build fails, your previous installation still works. To update without a compiler, switch to a native mode in Setup before starting the update.
 
 The old folder and its files stay where they were. The two installations have **separate saves**. Review paths you added to `options.txt`. A relative path may need its files copied into the new folder. Absolute paths still refer to the same place. Avoid sharing one writable card between running games. The updater skips symbolic links when copying individual player files.
 
@@ -40,7 +40,7 @@ If the target folder already exists, the updater leaves it alone. Check it befor
 
 ## Moving from a v1.1.x installation
 
-The **v1.1.8** updater can install [v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0). Check for updates from your old installation or use the [manual steps](#coming-from-v100) below. The original updater still needs its own tools for the check. The compatibility helper in the new download sends the disc path to the new launcher. For this first migration, it selects Native Enhanced or Native Classic according to your old settings. Use **OpenMKGold-Setup** in the new folder for future changes.
+The **v1.1.8** updater can install [v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1). Check for updates from your old installation or use the [manual steps](#coming-from-v100) below. The original updater still needs its own tools for the check. The compatibility helper in the new download sends the disc path to the new launcher. For this first migration, it selects Native Enhanced or Native Classic according to your old settings. Use **OpenMKGold-Setup** in the new folder for future changes.
 
 Starting with v1.1.4 an update keeps the Windows package variant. Earlier Windows updaters select the smaller ZIP. To switch variants or move from an installation that will no longer launch, use the manual steps below. Both native Windows packages play the same game and include an updater.
 
@@ -55,4 +55,4 @@ The same manual process works when automatic updating is unavailable.
 
 ## Matching versions for online play
 
-For v1.2.0, update both computers before connecting. Pick **Play Native Enhanced Port** on both, or **Play Enhanced Recomp** on both. The native game has a separate simulation identifier. A peer on the old v1.1.x implementation will need to update before joining. See [online play](online.md) for direct connections, relay rooms and troubleshooting.
+For online matches, update both computers to v1.2.1. The native port’s finisher calculations changed, so a v1.2.0 native player cannot join a v1.2.1 native match. Pick **Play Native Enhanced Port** on both computers or **Play Enhanced Recomp** on both. See [online play](online.md) for direct connections, relay rooms and troubleshooting.

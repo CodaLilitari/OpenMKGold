@@ -1,6 +1,8 @@
 # The library boundary (US V1.006)
 
-Following the [katana-recomp architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md) and Andrei's direction, OpenMKGold recompiles Eurocom's own game code and replaces Sega's and CRI's libraries natively. The baseline build that runs today executes the libraries recompiled over katana-recomp's device models and serves as the reference; this document maps the exact boundary between Gold's code and its SDK libraries for Phase 3 replacement.
+OpenMKGold offers a [true native C port](native.md) and a separate [statically recompiled version](play.md#choose-how-to-play). The native port runs the C routines in [port](../port) and [engine](../engine). Recomp builds a player from the program on the user’s disc.
+
+This page documents the **earlier reference build** used to map the boundary between Eurocom’s game code and the Sega and CRI libraries. The [reference architecture](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/architecture.md) let us run recompiled libraries against device models and compare individual calls as we replaced them with native code.
 
 ## Exact game-code range
 
@@ -14,7 +16,7 @@ Note: Eurocom compiled a small set of thin C wrappers directly into the start of
 
 ## Static boundary
 
-[data/library-boundary-us-v1.006.tsv](../data/library-boundary-us-v1.006.tsv) lists every function outside `0x8C05D6A0`–`0x8C16E76C` called directly by game code: **133 functions** (**57** reach hardware, **76** do not; 957 register-indirect calls in the game range are covered by the runtime profile below). Reproduce with [katana-recomp `4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799):
+[data/library-boundary-us-v1.006.tsv](../data/library-boundary-us-v1.006.tsv) lists every function outside `0x8C05D6A0`–`0x8C16E76C` called directly by game code: **133 functions** (**57** reach hardware, **76** do not; 957 register-indirect calls in the game range are covered by the runtime profile below). Reproduce with [reference tools at `4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799):
 
 ```sh
 python3 -B katana-recomp/tools/boundary.py ../boot/1ST_READ.BIN \
@@ -72,7 +74,7 @@ Only **6 functions** inside `0x8C05D6A0`–`0x8C16E76C` are entered from outside
 
 ## Phase 3 replacement order (files first)
 
-1. **Files (`gdFs` 1.07B — 10 live entry points)** — smallest, cleanest first family, matching katana-recomp's `runtime/lib/kr_files.c` pattern (`kr_files_check` shadow verification first):
+1. **Files (`gdFs` 1.07B — 10 live entry points)** — smallest, cleanest first family, matching the shared runtime’s `runtime/lib/kr_files.c` pattern (`kr_files_check` shadow verification first):
    - `gdFsInit` (`0x8C042AAA` → `0x8C0421DC`, 4 calls)
    - `gdFsOpen` (`0x8C04229A` → `0x8C042F4C`, 417 calls)
    - `gdFsClose` (`0x8C0419B8`, 417 calls)

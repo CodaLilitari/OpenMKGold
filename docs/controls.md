@@ -8,7 +8,7 @@ The default [controls](../play/controls.txt) support keyboards and SDL3 gamepads
 
 If the key just left of `1` is labeled `^`, use `key:^` or `key:Caret` in your controls file. For example, `a = key:J key:Space key:^ pad:south` adds that key to Low Punch and Select. The bindings display calls it `key:Grave`. Shift+6 is a separate input.
 
-The three names refer to physical scancode 53. Repeating them on the same line still gives one binding. To check the active profile, open the installed `game` folder and run `.\OpenMKGold-game.exe --print-bindings` in PowerShell or `./OpenMKGold-game --print-bindings` on Linux or macOS. If you see an unknown key error on an older build, use `key:Grave` or update Katana and rebuild the game. [Issue #2](https://github.com/CodaLilitari/OpenMKGold/issues/2) tracks the original request.
+The three names refer to physical scancode 53. Repeating them on the same line still gives one binding. To check the active profile, open the installed `game` folder and run `.\OpenMKGold-game.exe --print-bindings` in PowerShell or `./OpenMKGold-game --print-bindings` on Linux or macOS. If you see an unknown key error on an older build, use `key:Grave` or [update OpenMKGold](updates.md). [Issue #2](https://github.com/CodaLilitari/OpenMKGold/issues/2) tracks the original request.
 
 ## MK Gold Dreamcast Layout (US V1.006)
 
@@ -30,7 +30,7 @@ The [native player](../engine/player.c) reserves these hotkeys. `Esc` quit, `F5`
 
 For [stage select](arenas.md) in enhanced play, hold **Start** and tap **Left** or **Right** when both players have joined. Release Start before selecting your fighter. In Practice use Left or Right on **Kombat Zone** without Start.
 
-To [change costumes](costumes.md), hold **Start** and tap **Low Punch** on the fighter. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Repeat to browse. Press Low Punch alone to confirm. [Dark purple Smoke](local-robots.md#smokes-costumes) takes one flip. In v1.2.0, flip twice for silver or three times for violet.
+To [change costumes](costumes.md), hold **Start** and tap **Low Punch** on the fighter. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Repeat to browse. Press Low Punch alone to confirm. [Dark purple Smoke](local-robots.md#smokes-costumes) takes one flip. Flip twice for silver or three times for violet.
 
 In either Enhanced mode, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade. **Options → Arcade Effects** works the same way and turns the [arcade effects](arcade-effects.md) off or on.
 
@@ -52,7 +52,7 @@ Choose one local profile. Player 2 presses **Start** on the character select scr
 | [2P keyboard + pad](../play/controls-2p.txt) | Keyboard | All gamepads |
 | [2P two gamepads](../play/controls-2pads.txt) | First gamepad and keyboard | Second gamepad |
 
-Connect the pads in player order. The keyboard always controls one player. For the two-gamepad profile, extra pads after the second share port B. The port rules are in [Katana's input code](../katana-recomp/runtime/play/kr_input.c).
+Connect the pads in player order. The keyboard always controls one player. For the two-gamepad profile, extra pads after the second share port B. The port rules are in [the shared input code](../katana-recomp/runtime/play/kr_input.c).
 
 The installed player loads `controls.txt` through `options.txt`. To add a routing profile for local Versus, run one of these commands **inside the `game` folder**.
 
@@ -71,10 +71,10 @@ The previous comparison build used the [Shinobi peripheral replacement](../nativ
 
 ## Validating Custom Bindings
 
-From a recursive source checkout, check a modified profile with the toolkit.
+You can use the prebuilt native player to check a profile without starting a match or installing developer tools. From the installed `game` folder, run one command below. Each prints the effective bindings without loading `options.txt` or changing any files. On Windows, replace `./OpenMKGold-game` with `.\OpenMKGold-game.exe` in PowerShell.
 
 ```sh
-python3 -B katana-recomp/tools/bindings.py play/controls.txt
-python3 -B katana-recomp/tools/bindings.py play/controls.txt play/controls-2p.txt
-python3 -B katana-recomp/tools/bindings.py play/controls.txt play/controls-2pads.txt
+./OpenMKGold-game --no-config --bindings controls.txt --print-bindings
+./OpenMKGold-game --no-config --bindings controls.txt --bindings controls-2p.txt --print-bindings
+./OpenMKGold-game --no-config --bindings controls.txt --bindings controls-2pads.txt --print-bindings
 ```

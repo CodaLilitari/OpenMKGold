@@ -2,9 +2,11 @@
 
 Andrei started OpenMKGold on 16 December 2026. Read [AGENTS.md](../AGENTS.md) before contributing, and [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. The plan is in [game-plan.md](game-plan.md).
 
-## Native player and one-time setup in v1.2.0
+## Native, Recomp and one-time setup in v1.2.1
 
-Use [One-Time Disc Setup](play.md#one-time-setup) in a native package. The
+Each package supports the [true native C port](native.md) and a separate static
+recompilation of the game from the player’s disc. Both versions offer Enhanced
+and original rules in [One-Time Disc Setup](play.md#one-time-setup). The
 launcher starts the native C player by default and remembers the last
 successful [Play choice](play.md#choose-how-to-play) in `game/`. The optional updater can bring
 over v1.1.8 settings and cards. For a source build, start in the repository root
@@ -116,6 +118,15 @@ without a disc.
   saved in Native Classic and loaded in Native Enhanced, then reversed
   the order with a new card. Loading preserved the bytes both ways.
   Each erase restored 200 free blocks. Run with `--case cards`.
+- For v1.2.1, Coda checked Red’s change on Windows x64 (LLVM-MinGW) and Linux x64
+  (GCC under WSL) at native revision `74d00946ce868dfb`. See the
+  [finisher results](online.md#native-finisher-checks-in-v121). For the angle
+  comparison, multiply each unsigned 16-bit phase by the game's single-precision
+  radians per unit as in `turned_by`. Compare the resulting sine and cosine bits
+  across platforms under each rounding mode separately. For the gameplay check,
+  give each headless test case a fresh `MKG_HASHES` path. The 40 traces all
+  reached both library calls. The intro movie advances the clock between records
+  242 and 1,663 without a gameplay step.
 - On 28 December, after v1.2.0, Red compared the [40 finishers](../tools/check_native_fighters.py)
   between a Linux build (GCC 13) and a Windows build (LLVM-MinGW, run under Wine).
   Every tick had the same state. So did 24 more runs in which the opponent sidesteps
@@ -201,19 +212,19 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 ## The approach
 
-- **Recompile Eurocom's game code, replace the Katana SDK and CRI libraries natively**, with katana-recomp's device models as the reference and not the product ([game plan](game-plan.md#the-direction)).
-- **Two repositories, as OpenDemolition has.** [katana-recomp](https://github.com/CodaLilitari/katana-recomp) holds everything generic and is a submodule here (`.gitmodules` uses `../katana-recomp.git`). This repository holds what is Gold's own.
+- **Original baseline.** Recompile Eurocom’s game code and replace the SDK and CRI libraries with native implementations. The device models provided a [reference](game-plan.md#the-direction) for the native port.
+- **Two repositories, as OpenDemolition has.** The [shared toolkit](https://github.com/CodaLilitari/katana-recomp) is a submodule here. OpenMKGold holds the game-specific code.
 - **Licence:** the OpenOutwars arrangement, as for OpenDemolition and OpenMKSF: Apache-2.0 plus the AI Attribution Addendum, with the AI collaborators credited in `NOTICE`.
 - **MK4 PC as a reference.** Same engine, same studio's Windows port. Studied, never copied in ([game plan](game-plan.md#mk4-pc-as-a-reference)).
 
 ## Where things stand
 
 - **The repository**: README, rules, licence, `.gitignore`, the submodule, the [game plan](game-plan.md), this note, and now `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` and `tests/` (Phase 0, below). Still no recompiled code.
-- **Phase 0 done by Muse Code (16 December 2026), per [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) tasks 1–7:** the CHD is US V1.006 (`T-9701N`, 19990909; 596,038,019 bytes; SHA-256 and CHD SHA-1s in `data/known-files.json`), with 375 files hashed (`data/disc-files-us.tsv`) and `1ST_READ.BIN` (6,326,337 bytes at `0x8C010000`) surveyed — Shinobi 1.43, Kamui (v1) 1.10.0.1 and Ninja 01000086 both linked, ADXF 5.52 (+ SFA 5.55 / SJ 5.45; ADX core version stringless), Sofdec 1.28, Manatee/AUDIO64 AICA drivers as the only post-boot code, no SH-4 overlays, candidate game-code TA-FIFO writers listed — all in [disc-notes.md](disc-notes.md). Pressing: **guess only** (launch-dated V1.006 reads like the first pressing; nothing on the disc settles it). Toolkit task 1: `python -B -m unittest discover katana-recomp/tests` passes (112 tests, 7 skipped); `tools/test_runtime.py` fails with its bare default on this PC (`clang` not on PATH) and passes with an explicit `--cc` — recorded, not fixed here. katana-recomp untouched at `74b664a`; its Gold needs (new signature sets et al.) are listed in disc notes §"What katana-recomp needs". CDDA audio extraction still needs a libFLAC DLL (none on this PC); all 375 data files hashed without it.
+- **Phase 0 done by Muse Code (16 December 2026), per [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) tasks 1–7:** the CHD is US V1.006 (`T-9701N`, 19990909; 596,038,019 bytes; SHA-256 and CHD SHA-1s in `data/known-files.json`), with 375 files hashed (`data/disc-files-us.tsv`) and `1ST_READ.BIN` (6,326,337 bytes at `0x8C010000`) surveyed — Shinobi 1.43, Kamui (v1) 1.10.0.1 and Ninja 01000086 both linked, ADXF 5.52 (+ SFA 5.55 / SJ 5.45; ADX core version stringless), Sofdec 1.28, Manatee/AUDIO64 AICA drivers as the only post-boot code, no SH-4 overlays, candidate game-code TA-FIFO writers listed — all in [disc-notes.md](disc-notes.md). Pressing: **guess only** (launch-dated V1.006 reads like the first pressing; nothing on the disc settles it). Toolkit task 1: `python -B -m unittest discover katana-recomp/tests` passes (112 tests, 7 skipped); `tools/test_runtime.py` fails with its bare default on this PC (`clang` not on PATH) and passes with an explicit `--cc` — recorded, not fixed here. katana-recomp untouched at `74b664a`; its Gold needs (new signature sets et al.) are listed in disc notes `"What katana-recomp needs". CDDA audio extraction still needs a libFLAC DLL (none on this PC); all 375 data files hashed without it.
 - **The Rev 1 image** checked on 16 December contained a CUE sheet and 53 BIN files. Its game data matched the CHD. See the [disc notes](disc-notes.md) for the identification results.
 - **Phases 1–2 + full baseline audio + Phase 3 boundary groundwork (16 December 2026):**
   - Muse Code completed M1–M5 (8,019 functions recompiled, headless boot/fights, window builds, screenshots).
-  - Vespera (Antigravity, Google DeepMind) closed all four remaining baseline gaps in `katana-recomp` [`4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799) (with all 21 OpenDemolition reference cases byte-identical): `AUDIO64.DRV` v1.80c.2 reload ring-clear + 4-bit `DISDL` (`0x96`/`0xAD`) + audible CD-DA `0x3E`, `MANATEE.DRV` (1999.03.18) stereo PCM16 streaming + proven sample-indexed voice structs at `0x13A00+ch*32`, GD-ROM `CMD_GETVER` (`40`, `"GDC Version 1.00 1998-09-25"`) + `CMD_PLAY` `repeat = -1 -> 15`, and silent AICA DSP MPRO zero-init (`0x00703400`–`0x00703BFC`).
+  - Vespera (Antigravity, Google DeepMind) closed all four remaining baseline gaps in the shared runtime [`4c2c799`](https://github.com/CodaLilitari/katana-recomp/commit/4c2c799) (with all 21 OpenDemolition reference cases byte-identical): `AUDIO64.DRV` v1.80c.2 reload ring-clear + 4-bit `DISDL` (`0x96`/`0xAD`) + audible CD-DA `0x3E`, `MANATEE.DRV` (1999.03.18) stereo PCM16 streaming + proven sample-indexed voice structs at `0x13A00+ch*32`, GD-ROM `CMD_GETVER` (`40`, `"GDC Version 1.00 1998-09-25"`) + `CMD_PLAY` `repeat = -1 -> 15`, and silent AICA DSP MPRO zero-init (`0x00703400`–`0x00703BFC`).
   - All three audio layers (Manatee FMV soundtracks, AUDIO64 gameplay SFX/IRQs, and direct-from-CHD CD-DA music) are verified via `KR_AUDIO` ([sound.md](sound.md)); the 4 reference cases in [tools/check_startup.py](../tools/check_startup.py) are re-pinned to the real 44.1 kHz audio-synced movie timings and visually verified by CPU preview (`title`, `arcade`, `versus`), matching bit-for-bit on both `tracks/` and `.chd`.
   - Phase 3 groundwork landed: exact game-code range `0x8C05D6A0`–`0x8C16E76C` mapped and profiled ([library-boundary.md](library-boundary.md), `data/library-boundary-us-v1.006.tsv`, `data/boundary-profile-us-v1.006.tsv`) — settling that **Kamui 1.10.0.1** (not Ninja) renders Gold and mapping the `gdFs` files-first replacement surface — plus initial `symbols/mkg_us_v1.006.csv` cross-named from OpenMK4/`mk4decomp`.
 - **Phase 3 native libraries + Phase 4 player stack (Vespera, 16–17 December 2026):**
@@ -237,7 +248,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
   - **Pace:** the third batch, 1,438 routines (207 KB), took about four hours to write and four to check. The fourth, 924 routines (176 KB), took under three altogether, because the checker was there. The fifth, 1,248 routines (325 KB), took eleven hours with its checks, MK4 PC's port included. The sixth, 382 routines (94 KB), was written while those checks ran. Drawing, the menus and the very large ones will be slower.
   - **Watch out for the disc:** while a C routine waits for it, the game [loses frames](port.md#time-and-interrupts), so its `PORT` line has to say 4000000.
   - **Not in the repository:** the scripts that paired the routines. The map can be corrected by hand in the CSV.
-- **Making a release:** move **Unreleased** in [CHANGELOG.md](../CHANGELOG.md) under the new version. Update the version in the README, its three translations, [play.md](play.md), [online.md](online.md) and [updates.md](updates.md). Update the [release notes](../.github/workflows/release.yml) and [packaged quick start](../tools/package_native.py). Push `main` and wait for CI, then push an annotated tag such as `v1.2.0`. The tag builds the four packages, checks them and publishes the release page. Without tag access, use [GitHub's release page](https://github.com/CodaLilitari/OpenMKGold/releases/new) with the new tag on `main` and the **Pre-release** label. The same workflow then attaches the packages and makes it the latest release.
+- **Making a release:** move **Unreleased** in [CHANGELOG.md](../CHANGELOG.md) under the new version. Update the version in the README, its three translations, [play.md](play.md), [online.md](online.md) and [updates.md](updates.md). Update the [release notes](../.github/workflows/release.yml) and [packaged quick start](../tools/package_native.py). Push `main` and wait for CI, then push an annotated tag such as `v1.2.1`. The tag builds the four packages, checks them and publishes the release page. Without tag access, use [GitHub's release page](https://github.com/CodaLilitari/OpenMKGold/releases/new) with the new tag on `main` and the **Pre-release** label. The same workflow then attaches the packages and makes it the latest release.
   - **The Linux package is built in an Ubuntu 22.04 container.** A program only starts on systems at least as new as the one that built it. Every version up to v1.1.7 came from `ubuntu-latest`, by then Ubuntu 26.04, and did not open on 24.04. The release stops if the package needs more than glibc 2.35. Keep the SDL3 cache keys of the two systems apart, or the old problem comes back through the cache. CI runs the tests on Ubuntu 22.04 and 26.04, because players compile with GCC of both ages.
   - **Mac runners can run out.** The v1.1.7 build waited 15 minutes for one and was cancelled. **Re-run failed jobs** on the workflow run finishes the release.
   - **Windows without a Windows PC:** the Full ZIP's own tools set the game up under Wine 9 in about two minutes. Wine has no `CopyFile2`, so in that test copy add `import site` to `python/python314._pth` and a `sitecustomize.py` that deletes `_winapi.CopyFile2`. Wine also wants a clean environment (`env -i`).
@@ -247,7 +258,7 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 
 1. **The release: decided.** Andrei chose US V1.006 (`T-9701N`, Redump Rev 1) on 16 December 2026 ([disc notes](disc-notes.md#which-pressing-likely-the-bug-fixed-one)). On 17 December 2026 he confirmed **no interest in supporting the buggy original US gold first pressing (Rev 0)**; only the PAL release remains as an optional future regional variant.
 2. **Goals: set.** Andrei set them on 16 December 2026: SDL3, modern netcode for online play, higher resolutions and widescreen, custom textures, mouse and keyboard ([game plan](game-plan.md#phase-4-goals)).
-3. **Toolkit changes: decided.** Work for Gold may change katana-recomp directly, as long as its tests and OpenDemolition's pinned cases still pass ([AGENTS.md](../AGENTS.md#generic-or-game-specific)).
+3. **Toolkit changes: decided.** Work for Gold may change the shared toolkit directly, as long as its tests and OpenDemolition's pinned cases still pass ([AGENTS.md](../AGENTS.md#generic-or-game-specific)).
 4. **ZKaiMods.** Whether to send him a direct message about his announced recomp and his texture work (Andrei prefers a direct message to an unsolicited GitHub issue).
 
 ## Next, in order
@@ -257,16 +268,16 @@ Andrei asked whether anyone had already made a "true" recomp of Mortal Kombat Go
 Steps 1, 2 and 4, and the wrapper below, were handed to Muse Code in [handoff-muse-2026-12-16.md](handoff-muse-2026-12-16.md) and [handoff-muse-2026-12-16-phase1.md](handoff-muse-2026-12-16-phase1.md) and are done (Phases 0–2, above).
 
 1. ~~**Phase 0 on the disc**~~ — done: `data/known-files.json`, `data/disc-files-us.tsv`, [disc-notes.md](disc-notes.md), `tools/mkg_disc.py` (read-only `identify`/`ls`/`hashes`) + tests, all verified against the CHD. Keep survey outputs outside the checkout.
-2. ~~**The library survey.**~~ — done ([disc notes](disc-notes.md#libraries-version-strings-in-1st_readbin)): Shinobi 1.43, Kamui 1.10.0.1 + Ninja 01000086 (live renderer unresolved), ADXF 5.52 / SFA 5.55 / SJ 5.45 (ADX core unversioned), Sofdec 1.28, Manatee AICA. **Verdict: no exact Demolition matches.** Correction (Red, 16 December): that does not block Phase 1. katana-recomp's baseline runs the libraries recompiled over its device models and uses no signatures; its signature matcher is not built yet ([its roadmap](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/roadmap.md#phase-1-analysis-tools-mostly-done)). The new signature sets are needed for the native replacements, after the baseline runs.
+2. ~~**The library survey.**~~ — done ([disc notes](disc-notes.md#libraries-version-strings-in-1st_readbin)): Shinobi 1.43, Kamui 1.10.0.1 + Ninja 01000086 (live renderer unresolved), ADXF 5.52 / SFA 5.55 / SJ 5.45 (ADX core unversioned), Sofdec 1.28, Manatee AICA. **Verdict: no exact Demolition matches.** Correction (Red, 16 December): that does not block Phase 1. The reference build runs the libraries recompiled over its device models and uses no signatures; its signature matcher is not built yet ([its roadmap](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/roadmap.md#phase-1-analysis-tools-mostly-done)). The new signature sets are needed for the native replacements, after the baseline runs.
 3. **MK4 PC, side by side.** Use OpenMK4's reference executable (the 1998 CD build, chosen 16 December), and mk4decomp's names for it, to name what Gold shares with the PC game. Credit mk4decomp in `NOTICE` when its names are used.
 4. ~~**Phase 1**: recompile, build headless with logged library stubs, run to the first device wait.~~ — done, and Phase 2 with it (M1–M5 above). Toolkit-side leftovers from Phase 0: CDDA still wants a libFLAC on Windows (WSL's `libFLAC.so.14` covers exports and runs), and `test_runtime.py`'s bare-`clang` PATH default still fails on this PC.
 
 ## Publishing
 
-Published on 16 December 2026: [CodaLilitari/OpenMKGold](https://github.com/CodaLilitari/OpenMKGold), public. Red created the repository through Andrei's browser and pushed from the cloud workspace; a fresh `git clone --recurse-submodules` brings in katana-recomp at `74b664a`. No GitLab mirror yet; add one as OpenDemolition and katana-recomp have, if wanted.
+Red created [CodaLilitari/OpenMKGold](https://github.com/CodaLilitari/OpenMKGold) through Andrei's browser and pushed from the cloud workspace on 16 December 2026. The repository was public, with the shared toolkit pinned at `74b664a` and no GitLab mirror at the time.
 
 ## Setting up
 
-- Clone with `--recurse-submodules`, or run `git submodule update --init`, to get `katana-recomp/`.
+- Clone with `--recurse-submodules`, or run `git submodule update --init`, to get the matching shared libraries and recompiler.
 - Keep the disc image, MK4 PC and everything extracted from them outside the checkout.
 - `python -B -m unittest discover katana-recomp/tests` and `python -B katana-recomp/tools/test_runtime.py` check the toolkit without a disc.

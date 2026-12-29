@@ -1,16 +1,16 @@
 # Game plan
 
-Written 16 December 2026, the day the project started. The generic work happens in [katana-recomp](https://github.com/CodaLilitari/katana-recomp/blob/main/docs/roadmap.md); this page orders what *Mortal Kombat Gold* needs from it, and what is its own.
+We wrote this plan on 16 December 2026, the day the project started. It records how we used a recompiled reference to build and check a native port.
 
-The early phases record the original project plan. **As of 26 December the [native build](native.md) uses no recompiled game code.** The [port notes](port.md) explain how to check the function inventory, investigate a mismatch and distinguish source coverage from tested behavior. The goals below remain useful as a verification checklist.
+OpenMKGold now ships a **true native C port** and offers a **separate statically recompiled version (Recomp)**. [Setup](play.md#choose-how-to-play) lets you choose either with Enhanced or original rules. The [port notes](port.md) explain how to check the function inventory, investigate a mismatch and distinguish source coverage from tested behavior. The early phases below still serve as a verification checklist.
 
 ## The direction
 
 **The primary build runs directly from the project’s C sources.** The player supplies a US V1.006 disc image for data. The native executable needs neither recompiled SH-4 code nor a Dreamcast CPU or device model.
 
-The project started, like [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition/blob/main/AGENTS.md#direction-a-port-not-an-emulation) and [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF/blob/main/AGENTS.md#direction-a-port-not-an-emulation), by recompiling Eurocom's game code to C ahead of time and replacing the libraries it calls (Sega's Shinobi, the graphics library, CRI's middleware) with native code. The first playable version ran the recompiled libraries over katana-recomp’s device models. That version became a reference for the native work.
+The project started, like [OpenDemolition](https://github.com/CodaLilitari/OpenDemolition/blob/main/AGENTS.md#direction-a-port-not-an-emulation) and [OpenMKSF](https://github.com/CodaLilitari/OpenMKSF/blob/main/AGENTS.md#direction-a-port-not-an-emulation), by recompiling Eurocom's game code to C ahead of time and replacing the libraries it calls (Sega's Shinobi, the graphics library, CRI's middleware) with native code. The first playable version ran the recompiled libraries over the original device models. That version became a reference for the native work.
 
-[katana-recomp](https://github.com/CodaLilitari/katana-recomp) still supplies the reference build for [call-by-call comparisons](port.md#how-it-is-checked). For example, the [native file functions](files.md) matched 2,467,813 calls. On 26 December Andrei chose to keep **Enhanced Recomp** and **Original Recomp** as optional, separately built players alongside the two native modes. [Setup](play.md#choose-how-to-play) remembers the last successful selection.
+The recompiler still supplies the reference build for [call-by-call comparisons](port.md#how-it-is-checked). For example, the [native file functions](files.md) matched 2,467,813 calls. On 26 December Andrei chose to keep **Enhanced Recomp** and **Original Recomp** as optional, separately built players alongside the two native modes. [Setup](play.md#choose-how-to-play) remembers the last successful selection.
 
 From the baseline, the port goes in two layers:
 
@@ -68,7 +68,7 @@ Phase 0 used the original US CHD and the [disc survey tools](disc-notes.md). See
 
 - Identify and hash the image and `1ST_READ.BIN`: product number, version, IP.BIN date, volume name (`tools/dcdisc.py identify`). Record them in `data/`.
 - The file list with LBAs and sizes, and any archives (the `GEO` files above are a start).
-- **The library survey, which decides how much carries over from Demolition.** Which Shinobi version, which graphics library (Kamui, Kamui2 or Ninja; a 1999 launch title may differ from Demolition's 2000 Kamui2), which CRI versions (ADX, Sofdec, AFS), and whether the code is loaded in pieces after boot. Demolition's signature sets are for Shinobi 1.68, Kamui2, ADX/ADXF 5.55 and Sofdec 1.31; any other version gets its own set in katana-recomp.
+- **The library survey, which decides how much carries over from Demolition.** Which Shinobi version, which graphics library (Kamui, Kamui2 or Ninja; a 1999 launch title may differ from Demolition's 2000 Kamui2), which CRI versions (ADX, Sofdec, AFS), and whether the code is loaded in pieces after boot. Demolition's signature sets are for Shinobi 1.68, Kamui2, ADX/ADXF 5.55 and Sofdec 1.31; any other version gets its own set in the shared toolkit.
 - The first boundary: which library functions game code calls, and any game code that touches hardware registers itself (`tools/sh4scan.py`, `tools/strxref.py`, `tools/hwscan.py`, `tools/boundary.py`).
 - The [disc notes](disc-notes.md) record surviving references to Belokk. The strings alone do not establish a playable fighter.
 
@@ -76,7 +76,7 @@ Phase 0 used the original US CHD and the [disc survey tools](disc-notes.md). See
 
 **Status: completed** (Muse Code, 16 December 2026). All 8,019 functions of `1ST_READ.BIN` recompiled; no code is loaded after boot beyond the Manatee/AUDIO64 AICA drivers.
 
-- Recompile `1ST_READ.BIN` with katana-recomp and build it headless with every library entry a logged stub, then run it to its first device wait.
+- Recompile `1ST_READ.BIN` with the static recompiler and build it headless with every library entry a logged stub, then run it to its first device wait.
 - Find any code loaded after boot (overlays or modules) and recompile it too, called while it is the one in memory, as OpenMKSF does for its overlays.
 - Start the symbol map under `symbols/`, in the format OpenOutwars and OpenDemolition use, with names from MK4 PC marked as such.
 
@@ -84,14 +84,14 @@ Phase 0 used the original US CHD and the [disc survey tools](disc-notes.md). See
 
 **Status: completed** (Muse Code and Vespera, 16 December 2026). Headless and window builds with all three audio layers, and **7 scripted reference cases** pinned in `tools/check_startup.py` (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc`. This baseline is the verification oracle for everything that follows.
 
-- On katana-recomp's device models, headless: logos, title, attract mode, character select, a fight to its end. Then in a window through katana-recomp's play front end, with sound, controls and saves.
+- On the toolkit's device models, headless: logos, title, attract mode, character select, a fight to its end. Then in a window through the toolkit's play front end, with sound, controls and saves.
 - Scripted runs pinned as references (frames, RAM at safe points, library calls), the same on Windows and Linux, as OpenDemolition's 21 cases are. A fighting game needs at least: a full arcade ladder on a script, every arena loaded, a fatality, a weapon pickup, and two players.
 
 ## Phase 3: replacements
 
 **Status: in progress** (Vespera, 16–17 December 2026). **Done:** Shinobi 1.43 `gdFs` 1.07B files (35 functions, [files](files.md)), `bu*` VMU saves (15 functions, [saves](saves.md)) and `pd*` controllers (5 functions, [controls](controls.md)); native builds run with 0 GD-ROM calls, 0 Maple storage frames and 0 Maple controller DMA frames. **Remaining,** per the [library boundary](library-boundary.md#phase-3-replacement-order-files-first): Audio64 `ac*`/`am*` sound and Manatee `sd*`, CRI Sofdec 1.28 `mwPly*` movies, Kamui 1.10.0.1 `km*` graphics, and Shinobi core/system/timing (`syChain*`, `sy*`, `crt0`). See [True port 1](#true-port-1-finish-sdk-and-middleware-independence).
 
-Each library family replaced natively and checked against the baseline, in katana-recomp's order. Where Gold uses the same library versions as Demolition, the replacement should work with little more than a signature match; that is the toolkit's real test. Where it does not, the new version goes into katana-recomp for every game after this one.
+Replace each library family with native code and check it against the baseline. If a version matches Demolition’s, test whether the same replacement works with a signature match. Add support for other versions to the shared toolkit so other games can use it.
 
 ## Phase 4: goals
 
@@ -99,12 +99,12 @@ Each library family replaced natively and checked against the baseline, in katan
 
 **Andrei's goals, set on 16 December 2026**, as for OpenDemolition:
 
-- **SDL3** for the window, input and sound, through katana-recomp's play front end, which already uses it.
-- **Modern netcode for online play.** Rollback is what fighting games need most, and katana-recomp already has it: lockstep and rollback over UDP, with whole-machine fingerprints compared as the game runs. Gold is a two-player game, so it fits the existing model directly. Still to do there: a relay for players behind NAT, and a lobby.
+- **SDL3** for the window, input and sound, through the toolkit's play front end, which already uses it.
+- **Modern netcode for online play.** Rollback is what fighting games need most, and the shared runtime already has it: lockstep and rollback over UDP, with whole-machine fingerprints compared as the game runs. Gold is a two-player game, so it fits the existing model directly. Still to do there: a relay for players behind NAT, and a lobby.
 - **Higher resolutions, and widescreen** where the camera allows it without showing what the arenas were never built to show.
-- **Custom textures**: dump the game's textures and replace them by hash, at any size, with katana-recomp's tools. ZKaiMods' texture work is a possible collaboration.
+- **Custom textures**: dump the game's textures and replace them by hash, at any size, with the toolkit's tools. ZKaiMods' texture work is a possible collaboration.
 - **Mouse and keyboard**, with rebinding, alongside any gamepad or arcade stick.
-- Save states and shorter loads, both free from katana-recomp.
+- Save states and shorter loads using the shared runtime.
 
 ## True port: beyond recompilation
 

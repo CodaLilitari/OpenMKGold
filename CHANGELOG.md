@@ -2,9 +2,10 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
-## Unreleased
+## v1.2.1
 
-- **[Online play](docs/online.md) between different systems:** the native player has its own sine and cosine for the camera and flying pieces in finishing scenes. Windows, Linux and macOS round theirs differently in the last digit, which could have ended a match there. As always, both players need the same build.
+- **[Native online play](docs/online.md)** now uses the same sine and cosine calculations on Windows, Linux and macOS. This removes a source of rounding differences in the camera and flying debris during finishers. Update both computers and choose the same Enhanced mode.
+- **[Choosing a version](docs/play.md#choose-how-to-play)** is clearer in the setup guide and the quick start included with each download. The true native C port runs immediately. Recomp builds a separate player locally from the program on your disc.
 
 ## v1.2.0
 

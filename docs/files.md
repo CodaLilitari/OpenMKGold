@@ -1,6 +1,6 @@
 # Files (Native `gdFs` 1.07B Replacement)
 
-The file system is the first Katana / Shinobi library family replaced natively in OpenMKGold: all disc reads, ISO 9660 directory loads, and Red Book CD-DA track commands go directly through Katana's native file library ([`katana-recomp/runtime/lib/kr_files.c`](../katana-recomp/runtime/lib/kr_files.c)) against the extracted track folder or `.chd` image, with zero GD-ROM drive commands or drive model underneath.
+The [native C port](native.md) reads data directly from the disc image in [platform.c](../engine/platform.c) and [game.c](../engine/game.c). For the separate [Recomp](play.md#choose-how-to-play) build, we first replaced the Shinobi file functions with native code. Disc reads, ISO 9660 directory loads and Red Book CD-DA track commands go through the [shared file library](../katana-recomp/runtime/lib/kr_files.c) without a GD-ROM drive model. The comparisons below document that replacement.
 
 ## Where it stands
 

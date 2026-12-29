@@ -2,7 +2,11 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Install [OpenMKGold v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) on both computers. Each player needs their own US V1.006 disc image. [Update](updates.md#moving-from-a-v11x-installation) both installations before connecting if either still runs v1.1.x. Both players should choose **Play Native Enhanced Port** in [setup](play.md#choose-how-to-play), then **Online** below **Tournament**. If you prefer **Play Enhanced Recomp**, both people must select it. The native and recompiled engines cannot join each other. Both Windows package sizes support the [mirror costume rules](costumes.md#mirror-matches). Leave **Rollback** at `8` and start with **Input Delay** at `2`.
+Install [OpenMKGold v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) before connecting. The native port now calculates finisher camera movement and flying debris the same way on Windows, Linux and macOS.
+
+**Choose the same engine on both computers** in [Setup](play.md#choose-how-to-play). For the native C port, both choose **Play Native Enhanced Port**. For the separate statically recompiled version, both choose **Play Enhanced Recomp**. Native and Recomp cannot join each other. The Windows ZIP size, picture and sound settings can differ.
+
+Choose **Online** below **Tournament**. Leave **Rollback** at `8` and start with **Input Delay** at `2`. Both Windows packages support the [mirror costume rules](costumes.md#mirror-matches).
 
 | Where are you playing? | Player 1 | Player 2 |
 | --- | --- | --- |
@@ -16,7 +20,7 @@ Choose **Host Match** first, then **Join Match** on the second computer. See the
 
 The v1.1.1 enhanced player could close near the main menu with `no rollback checkpoint`. [Update both players](updates.md) before starting a match. Keep old quick states with their original build. Early quick states can lack menu and roster data the updated player expects. VMU saves are unchanged.
 
-The [menu](../native/mkg_menu_online.c), [roster and robot audio](../native/mkg_roster.c) now register their state before Katana creates rollback history. Registering a new block after that discarded the checkpoint history on the first menu visit. The [menu](../tests/test_online.c) and [roster](../tests/test_roster.c) tests exercise this with Katana's state implementation.
+The [menu](../native/mkg_menu_online.c), [roster and robot audio](../native/mkg_roster.c) register their state before the game creates rollback history. Registering a new block after that discarded the checkpoint history on the first menu visit. The [menu](../tests/test_online.c) and [roster](../tests/test_roster.c) tests exercise this with the shared runtime.
 
 Two Linux players reached a fight using two frames of input delay, rollback 8 and `KR_NET_LAG=40:10`. Both direct and relayed sessions matched at all 6,730 recorded state checks per run. The direct guest rewound 12 times and the relay guest 14 times. A separate Windows direct check matched at all 5,390 state checks. All were loopback tests.
 
@@ -58,13 +62,21 @@ External fighter modules stay local and require a matching module build for onli
 1. **Connect first.** Creating or joining a match restarts the game. Wait for P1 and P2 to appear on the respective screens, then have Player 1 press Start at the title screen.
 2. **Choose the blood setting together.** Before starting Arcade, Player 1 can open **Options → Blood** and press Left or Right. **Cyborg Oil** is the default. **Cyborg Red** restores red blood. **Blood Disabled** turns blood off for everyone. The choice applies to both players for this online session.
 3. Return to the main menu and start **Arcade → 1 on 1 Kombat**. Player 2 presses Start when the roster appears.
-4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. Both players can flip the same portrait at once in v1.2.0.
+4. **Either player can choose [Meat](meat.md).** Highlight a fighter, hold Start and tap Low Punch. Release both, wait for the flip to finish and repeat until the red skull appears. Confirm with Low Punch alone. Use `Enter` + `J`, then `J` on the keyboard. On a pad, use Start/Menu and the bottom face button, then the bottom button alone. Both players can flip the same portrait at once.
 
 The shortcut works on all 25 online portraits. Both players keep their chosen fighter's moves. With Cyborg Oil on, Cyrax, Sektor, Cyber Sub-Zero and every cyborg Smoke color bleed oil. Human Smoke and Meat bleed red when blood is enabled.
 
 | Player 2 sees the shared setting | Both players have picked Meat |
 | --- | --- |
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
+
+### Native finisher checks in v1.2.1
+
+The native port uses the [same sine and cosine code](../engine/rotation.c) on each computer. Small differences in these values can change camera positions and the paths of flying debris, which are part of the state the two players compare.
+
+We checked all 65,536 angles produced by [the camera](../port/camera_work.c) on Windows x64 and Linux x64. With the operating systems’ own math functions, at least one result differed at 1,647 angles when rounding to nearest and 1,623 when rounding toward zero. With the new functions, every result matched bit for bit in both modes.
+
+We also ran [both finishers for each of the 20 original fighters](../tools/check_native_fighters.py) in the native Classic test player on each system. All 310,360 recorded state hashes matched at revision `74d00946ce868dfb`. These scripted offline runs check that the two systems agree. They do not measure network performance.
 
 ### Native connection check, 27 December 2026
 
@@ -113,7 +125,7 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 The [arcade effects](arcade-effects.md) work online since v1.1.7. They are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
 
-The table below documents older versions. For v1.2.0, match the release and Enhanced mode on both machines. Picture and sound can differ.
+The table below documents older versions. For v1.2.1, match the release and Enhanced mode on both machines. Picture and sound can differ.
 
 ### Connection checks for v1.1.7
 

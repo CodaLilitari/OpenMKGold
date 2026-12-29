@@ -16,7 +16,7 @@ Highlight **Smoke** on the far left of the fifth row. From charcoal, flip once f
 | After each flip | Release both and wait for the turn to finish | Release both and wait for the turn to finish |
 | Confirm the outfit | Press J or Space | Press South |
 
-**In v1.2.0**, the order is **charcoal → dark purple → silver → violet → [Meat](meat.md) → charcoal**. Both players can turn a shared portrait at once. With matching picks, P2 swaps between charcoal and silver or between dark purple and violet. With different picks, each player keeps their selection. See the [costume guide](costumes.md) for every fighter.
+The order is **charcoal → dark purple → silver → violet → [Meat](meat.md) → charcoal**. Both players can turn a shared portrait at once. With matching picks, P2 swaps between charcoal and silver or between dark purple and violet. With different picks, each player keeps their selection. See the [costume guide](costumes.md) for every fighter.
 
 In v1.1.5 through v1.1.8 the second flip goes straight from dark purple to Meat. All cyborg Smoke portraits face the opposite way from Cyrax on the roster and arcade ladder.
 
@@ -28,7 +28,7 @@ See the new [mirror pairs and arcade portraits](screenshots/enhanced/README.md#m
 
 ## Cyber Sub-Zero’s costumes
 
-In v1.2.0, flip once on Cyber Sub-Zero at the far right of the fifth row for ice blue. The next flip shows Meat. Matching blue outfits give P2 the other blue, even if P2 locked in first.
+Flip once on Cyber Sub-Zero at the far right of the fifth row for ice blue. The next flip shows Meat. Matching blue outfits give P2 the other blue, even if P2 locked in first.
 
 ## Cyborg blood
 
@@ -50,7 +50,7 @@ The game keeps the oil or red choice for the current session. VMU saves keep the
 
 1. In enhanced play, select **Hidden** on the bottom bar and release Select.
 2. Tap **Up, Right, Right** to reach cyborg Smoke at the far left of row five.
-3. For the usual black gloves and leggings, leave the portrait as it is. **In v1.2.0**, flip once now for silver gloves and leggings. Let the turn finish.
+3. For the usual black gloves and leggings, leave the portrait as it is. Flip once now for silver gloves and leggings. Let the turn finish.
 4. Press **Block + Run** together. Use **Q + E** or **L + O** on the default keyboard profile, both shoulder buttons, or both triggers. The combination confirms the fighter by itself. If the timing is tricky, hold Run first and press Block while still holding Run.
 
 The portrait changes to a gray masked ninja when the choice locks. Each player can use the trick independently. Press the combination before the selection timer expires. If it expires while you are on cyborg Smoke, the game confirms the cyborg.
@@ -169,4 +169,4 @@ The target is the US V1.006 release with `1ST_READ.BIN` SHA-256 `0518524820d8a24
 * [Particle handling](../native/mkg_cyber_effects.h) distinguishes the victim of each tagged hit. Smoke uses the game's joint emitter with rising, spreading gray vapor. Cyber Sub-Zero keeps Sub-Zero's frost.
 * [Audio](../native/mkg_cyber_voice.h) routes combat sounds and selection and win calls through the host mixer. The [sample cuts](../native/mkg_robot_speech.h) build the two names from recordings on the player's disc, so joins can be audible. In a fresh process a save made in the middle of a callout may lose the tail of that line.
 
-The modified player needs the matching Katana runtime with the mixer callback and offline observer. Run `bash tests/test_roster.sh` and `python3 -B -m unittest discover tests` to exercise the selector and the offline driver. A complete match requires the player's own disc.
+The modified player needs the matching shared runtime with the mixer callback and offline observer. Run `bash tests/test_roster.sh` and `python3 -B -m unittest discover tests` to exercise the selector and the offline driver. A complete match requires the player's own disc.

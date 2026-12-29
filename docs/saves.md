@@ -1,11 +1,13 @@
 # Saves (Native VMU `bu*` Replacement)
 
+The [native C port and Recomp](play.md#choose-how-to-play) share the VMU cards in `game/saves`. Back up that folder before an [update](updates.md). Keep quick states with the mode and release that created them. The native port handles card access in [card.c](../engine/card.c). The measurements below cover the earlier library replacement.
+
 Mortal Kombat Gold saves and loads its configuration (`MKGOLD___SYS`, 5 blocks) via Sega's Shinobi 1.43 backup library (`bu*`) on a Visual Memory Unit (VMU) in Port A, Socket 1 (`A1.bin`).
 
 ## Where it stands
 
 - **Baseline Maple VMU:** Works out of the box with `KR_MAPLE_MEMORY=FOLDER` (headless) or `--memory FOLDER` (play). MK Gold mounts `A1.bin` automatically on boot via `buInit(..., auto_mount_work, ...)`, creates `MKGOLD___SYS` (blocks 199–195, VMS description `"MK GOLD"`, Dreamcast description `"MORTAL KOMBAT GOLD"`), loads it cleanly without altering the unit, and erases it cleanly back to 200/200 free blocks.
-- **Native VMU library (`native/backup-us-v1.006.csv` + `native/mkg_backup.c`):** Replaces all 15 Shinobi 1.43 `bu*` functions with Katana's native backup library (`katana-recomp/runtime/lib/kr_backup.c`), including `kr_backup_exists` (`buIsExistFile`, `0x8C047464`) and `kr_backup_stat` (`buStat`, `0x8C0474C4`).
+- **Native VMU library (`native/backup-us-v1.006.csv` + `native/mkg_backup.c`):** Replaces all 15 Shinobi 1.43 `bu*` functions with the [shared native backup library](../katana-recomp/runtime/lib/kr_backup.c), including `kr_backup_exists` (`buIsExistFile`, `0x8C047464`) and `kr_backup_stat` (`buStat`, `0x8C0474C4`).
 - **Verification (`tools/check_saves.py`):**
   - Baseline runner: `save`, `load`, and `erase` all pass (`unit_sha256 = 3fe0a173b42f5ab6...`, `file_sha256 = c562ffa380015047...`).
   - Native saves-only runner (`--native`): **byte-for-byte identical 128 KiB `A1.bin`**, **0 Maple storage bus frames**, `save` + `load` + `erase` all pass.

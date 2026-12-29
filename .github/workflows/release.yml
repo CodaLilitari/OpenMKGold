@@ -221,7 +221,16 @@ jobs:
           cat > /tmp/release-notes.md <<'EOF'
           ### Play OpenMKGold RELEASE_TAG
 
-          **The native C player is ready to run.** You need your own US V1.006 (Rev 1) Dreamcast CHD or GDI. Keep the image and any track files together. No BIOS, compiler or separate Python installation is needed for native play.
+          **OpenMKGold offers a true native C port and a separate statically recompiled version (Recomp).** The native port runs directly from OpenMKGold’s C code. Recomp translates and builds the Dreamcast program locally on first use. Both versions let you play with Enhanced or original rules.
+
+          You need your own US V1.006 (Rev 1) Dreamcast CHD or GDI. Keep the image and any track files together. No BIOS, compiler or separate Python installation is needed for native play.
+
+          ### What's new in this release?
+
+          - **Cross-platform online play.** The native port now uses the same calculations for camera movement and flying debris during finishers on Windows, Linux and macOS. This removes a rounding difference that could put a match out of sync. [All 40 scripted finishers matched on Windows and Linux](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md#native-finisher-checks-in-v121). Update both copies before connecting.
+          - **Choosing a version.** The [setup guide](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play) and the included quick start explain all four Play buttons and when a compiler is needed.
+
+          ### Downloads and setup
 
           | Download | Which one to use |
           | --- | --- |
@@ -237,9 +246,9 @@ jobs:
 
           [![OpenMKGold RELEASE_TAG after both HD packs have been built](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/setup-ready.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play)
 
-          ### What's new in this release?
+          ### Choosing a mode
 
-          - **Four ways to play.** The two native modes start immediately. Enhanced Recomp and Original Recomp build separate players from your disc on first use. On Linux and Mac, optional updates require Python 3.10 or newer, and Recomp also needs a C compiler.
+          - **Recomp.** Choose **Play Enhanced Recomp** for online play and extra fighters or **Play Original Recomp** for the original roster and menus. Use Windows Full or install x64 MinGW-w64 GCC for the smaller ZIP. Linux and macOS need Python 3.10 or newer for updates and Recomp, plus a C compiler for Recomp.
           - **Your own HD packs.** Setup verifies your original files and builds 164 double-size texture sheets and 812 recordings at 48 kHz offline. Picture and sound work independently in all four modes. Refined improves text, effects and movies during play. [Compare the same scenes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/screenshots/comparison/README.md).
           - **Mirror matches.** Both players can turn the same portrait at once. Pick from [57 original outfits and the new colors](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/costumes.md). Matching Smoke colors give Player 2 the corresponding alternate shade.
           - **[Online play](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/online.md).** Both computers need the same release and Enhanced mode. For a first match, both choose **Play Native Enhanced Port**. Picture and sound settings can differ.

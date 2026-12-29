@@ -1,4 +1,4 @@
-# OpenMKGold — Guide de jeu · [v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0)
+# OpenMKGold — Guide de jeu · [v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1)
 
 **[Jeu en ligne](#jouer-à-deux-en-ligne)** · [English](../README.md) · [Dernière version](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Installation](play.md) · [Commandes](controls.md) · [Mises à jour](updates.md)
 
@@ -7,7 +7,9 @@
 >
 > [Un souci à l’installation ?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Décrivez le problème et l’étape où il survient. Précisez votre système, la version d’OpenMKGold, le nom du fichier téléchargé. En cas d’alerte antivirus, indiquez le nom de la menace détectée. Copiez uniquement la première ligne d’erreur en masquant vos données personnelles. Ne joignez jamais l’image du disque, les fichiers du jeu ni le journal complet.
 
-Utilisez votre propre image CHD ou GDI de **Mortal Kombat Gold** sur Dreamcast, édition américaine **US V1.006** (Rev 1, `T-9701N`). La version native contient déjà le programme du jeu. La configuration et le jeu fonctionnent sans installer Python, un compilateur ou un BIOS.
+Chaque téléchargement propose deux versions de **Mortal Kombat Gold**. Le **portage natif en C** exécute directement le code d’OpenMKGold et lit uniquement les données du disque. L’autre version, **Recomp**, est créée sur votre ordinateur par recompilation statique du programme Dreamcast. Les deux proposent les règles d’origine et le mode Enhanced.
+
+Utilisez votre propre image CHD ou GDI de l’édition américaine **US V1.006** (Rev 1, `T-9701N`). Le portage natif est prêt à jouer sans installer Python, compilateur ni BIOS.
 
 ## Télécharger et installer le jeu
 
@@ -46,12 +48,13 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les effets.
 
-## Quoi de neuf dans la v1.2.0 ?
+## Quoi de neuf dans la v1.2.1 ?
 
+- **Jeu en ligne entre plateformes.** Le portage natif calcule désormais les mouvements de la caméra et la trajectoire des débris de la même façon sous Windows, Linux et macOS pendant les coups de grâce. On évite ainsi qu’un écart d’arrondi désynchronise la partie.
 - **Deux modes natifs prêts à jouer.** Choisissez **Play Native Enhanced Port** pour jouer en ligne ou **Play Native Classic Port** pour retrouver les menus et les personnages d’origine. **OpenMKGold-Setup** permet de changer de mode parmi les quatre proposés. Le jeu mémorise votre dernier choix.
 - **[Comparez les images](screenshots/comparison/README.md).** Le lanceur crée les packs HD sur votre ordinateur à partir de votre disque. Vous pouvez activer séparément les textures et le son. **Refined** améliore aussi les vidéos pendant la lecture.
-- **Pour passer de la v1.1.8 à la v1.2.0**, faites une copie de `game/saves`. Installez la nouvelle version dans un autre dossier. Le programme de mise à jour conserve les sauvegardes VMU. Les sauvegardes rapides exigent la version et le mode d’origine.
-- **En ligne**, les deux joueurs doivent utiliser la v1.2.0 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
+- **Pour passer de la v1.1.8 à la v1.2.1**, faites une copie de `game/saves`. Installez la nouvelle version dans un autre dossier. Le programme de mise à jour conserve les sauvegardes VMU. Les sauvegardes rapides exigent la version et le mode d’origine.
+- **En ligne**, les deux joueurs doivent utiliser la v1.2.1 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
 
 [![Les deux packs HD activés dans la configuration](screenshots/setup-ready.png)](hd-packs.md)
 
@@ -113,7 +116,7 @@ Dans les deux modes améliorés, vous pouvez choisir **Meat** sur chacun des 25 
 2. Maintenez **Start** et appuyez brièvement sur **Low Punch** (`Entrée` + `J` au clavier ou **Start/Menu** + le bouton du bas de la manette). Relâchez les deux touches et attendez que le portrait ait fini de tourner.
 3. Répétez l’opération jusqu’à voir **Meat**, puis confirmez avec **Low Punch**. Smoke propose quatre couleurs, gris anthracite, violet foncé, argent et violet clair. Si les deux joueurs choisissent la même teinte, le second reçoit la teinte associée.
 
-**Dans la v1.2.0**, les deux joueurs peuvent faire tourner le même portrait en même temps et choisir parmi les [57 tenues d’origine](costumes.md#retail-fighters). Smoke passe du gris anthracite au violet foncé, puis au gris argenté et au violet clair. Meat apparaît au quatrième tour. Si les deux joueurs choisissent la même couleur, le joueur 2 obtient l’autre nuance de gris ou de violet. Si leurs choix diffèrent, chacun garde sa couleur. En ligne, utilisez la même version de développement sur les deux ordinateurs.
+**Depuis la v1.2.0**, les deux joueurs peuvent faire tourner le même portrait en même temps et choisir parmi les [57 tenues d’origine](costumes.md#retail-fighters). Smoke passe du gris anthracite au violet foncé, puis au gris argenté et au violet clair. Meat apparaît au quatrième tour. Si les deux joueurs choisissent la même couleur, le joueur 2 obtient l’autre nuance de gris ou de violet. Si leurs choix diffèrent, chacun garde sa couleur. En ligne, utilisez la même version et le même mode Enhanced sur les deux ordinateurs.
 
 Pour le bleu glacier, faites tourner le portrait de Cyber Sub-Zero une fois. Pour obtenir les gants et les jambières argentés de Human Smoke, passez par **Hidden** et faites tourner le portrait de Smoke une fois avant d’appuyer sur **Block + Run**.
 

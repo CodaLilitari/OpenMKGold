@@ -1,5 +1,7 @@
 # OpenMKGold
 
+OpenMKGold offers two versions of **Mortal Kombat Gold** (Dreamcast, 1999) for Windows, Linux and macOS. The **true native C port** comes ready to play. Setup builds the **separate statically recompiled version (Recomp)** from your disc the first time you select it.
+
 **[Play online with a friend](#play-online)** · [Español](docs/README.es.md) · [Português do Brasil](docs/README.pt-BR.md) · [Français](docs/README.fr.md)
 
 **[Download OpenMKGold for Windows, Linux or macOS](https://github.com/CodaLilitari/OpenMKGold/releases/latest)** · [Setup help](docs/play.md) · [Update an existing installation](docs/updates.md)
@@ -9,26 +11,38 @@
 >
 > [Having trouble with setup?](https://github.com/CodaLilitari/OpenMKGold/issues/new?template=bug-report.yml) Tell us what happened and at which step. Include your OS, release, filename and any antivirus detection name. Share only the first error line with personal details removed. Never upload your disc image, game files or full log.
 
-Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own **US V1.006** Dreamcast disc image (Rev 1, `T-9701N`). **Play Native Enhanced Port** is the default. Both native modes run straight from the download without installing Python, a compiler or a Dreamcast BIOS. Keep the image in place for the game to read as you play.
+You need your own **US V1.006** Dreamcast disc image (Rev 1, `T-9701N`) of Eurocom and Midway’s game. Keep the image available as you play. No game data is included.
 
-**Upgrading from v1.1.8?** [Keep your saves and switch to v1.2.0](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
+## Which version should I play?
+
+The four buttons in [One-Time Disc Setup](docs/play.md#choose-how-to-play) are arranged like this.
+
+| Rules | Native C port | Recomp |
+| --- | --- | --- |
+| Expanded roster and online play | **Play Native Enhanced Port** (default) | **Play Enhanced Recomp** |
+| Original roster and menus | **Play Native Classic Port** | **Play Original Recomp** |
+
+- **Native** runs OpenMKGold’s C code directly. The game reads your disc for data. It never executes or recompiles the Dreamcast program. Both modes are ready to play without installing Python, a compiler or a BIOS.
+- **Recomp** translates the SH-4 program on your disc into C and compiles the selected mode on your computer the first time you play it. Windows Full includes the compiler. See [Recomp requirements](docs/play.md#choose-how-to-play) for the smaller ZIP, Linux and macOS.
+
+**Upgrading from v1.1.8?** [Keep your saves and switch to v1.2.1](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
 
 [What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Arcade effects](#arcade-effects) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves) · [Changelog](CHANGELOG.md)
 
 ## First launch
 
-1. Choose a [v1.2.0 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) below. The smaller Windows ZIP is enough for native play and both HD packs.
+1. Choose a [v1.2.1 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1) below. The smaller Windows ZIP is enough for native play and both HD packs.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
 4. **Optional HD packs.** Choose **Build HD Packs → Extract and Build HD Packs**. Allow 210 MB of free space. Setup checks your original files and builds the [2× texture and 48 kHz sound packs](docs/hd-packs.md) offline. Both Windows downloads can do this.
 5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
-| System | v1.2.0 download |
+| System | v1.2.1 download |
 | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-windows-x64.zip) · Native play and the updater |
-| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
-| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
-| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.0/openmkgold-v1.2.0-macos-arm64.tar.gz) |
+| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
+| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
+| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
+| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.2.1/openmkgold-v1.2.1-macos-arm64.tar.gz) |
 
 [![One-time setup with four Play buttons](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
 
@@ -40,11 +54,11 @@ Play **Mortal Kombat Gold** (Eurocom and Midway, 1999) with your own **US V1.006
 
 ## What's been enhanced vs retail?
 
-Choose **Play Native Enhanced Port** for online play, the expanded roster and new moves. **Play Native Classic Port** keeps the original character grid and local menus. Both run the same native C player.
+Both **Enhanced** modes add online play, fighters, moves and options. To keep the original roster and local menus, choose **Play Native Classic Port** or **Play Original Recomp**.
 
-Want the older engine? **Play Enhanced Recomp** includes the additions, while **Play Original Recomp** uses the original rules. Each builds its own player locally from your disc on first use. Use Windows Full for the included compiler. See [all four modes and requirements](docs/play.md#choose-how-to-play).
+You can [build HD textures and sound](docs/hd-packs.md) from your disc in all four modes. You can also leave the original picture and sound in place.
 
-| Feature | Dreamcast Gold | OpenMKGold |
+| Feature | Dreamcast Gold | OpenMKGold Enhanced |
 | --- | --- | --- |
 | Multiplayer | Two players on one console | Local versus plus [direct and relay matches](#play-online) with rollback, lobbies and chat |
 | Character select | 20 portraits with secret selections | 25 visible portraits, including Goro, Noob Saibot, Sektor, Smoke and Cyber Sub-Zero. [Human Smoke](docs/local-robots.md#human-smoke) is hidden. |
@@ -80,12 +94,15 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
-**[OpenMKGold v1.2.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.0) is the first release with the native C player.** Open the launcher, select your disc and choose **Play Native Enhanced Port**. For the original roster and menus choose **Play Native Classic Port**. The two Recomp modes remain available in Setup.
+**[OpenMKGold v1.2.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.2.1) makes native online matches more reliable across operating systems.** During finishers, tiny differences in how computers calculated camera movement and the paths of flying debris could put a match out of sync. The native port now uses the same calculations on Windows, Linux and macOS.
+
+**Playing online?** [Update both copies](docs/updates.md) and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Picture and sound settings can differ. [Host or join a match](#play-online).
+
+### Coming from v1.1.8?
 
 - **Returning players** can [bring their VMU saves and settings forward](docs/updates.md#moving-from-a-v11x-installation). Keep quick states with the original build. OpenMKGold remembers the last mode you launched successfully.
 - **Picture and sound** work independently in all four modes. [Build HD Packs](docs/hd-packs.md) makes 164 double-size texture sheets and 812 recordings at 48 kHz from your disc. **Refined** also smooths movies as they play. Both packs are optional.
-- **Costumes** now let both players turn the same portrait together. Choose any of the [57 original outfits](docs/costumes.md#retail-fighters) and try Smoke’s extra shades. If you choose different outfits, both choices stick.
-- **Online** requires the same version and the same Enhanced button on both computers. Picture and sound settings can differ. [Host or join a match](#play-online).
+- **Costumes** let both players turn the same portrait together. Choose any of the [57 original outfits](docs/costumes.md#retail-fighters) and try Smoke’s extra shades. If you choose different outfits, both choices stick.
 
 | Extract both packs from your disc | Choose which to use, then press Play |
 | --- | --- |
@@ -167,7 +184,7 @@ The lobby screenshots use test rooms and messages on a local server.
 - **Character select** keeps the original twenty portraits. Goro, Noob Saibot and Sektor occupy the middle of the fifth row. **Smoke** and **Cyber Sub-Zero** occupy the outer cells both locally and [online](docs/online.md#extra-fighters). There is also a [secret Human Smoke selection](docs/local-robots.md#human-smoke). Choose **Play Native Classic Port** in setup for the original menu and grid.
 - **[Meat](docs/meat.md)** is an extra costume for all 25 portraits locally and online in either Enhanced mode. Hold Start, tap Low Punch and release both. Wait for each flip to finish and repeat until the red skull appears. Press Low Punch alone to confirm. The original 20-win Group unlock still works.
 - **[Special moves](docs/local-robots.md#special-moves)** include gray-mist invisibility for both Smokes, a chest harpoon for cyborg Smoke, a freeze bomb for Cyber Sub-Zero and a teleport uppercut for both robots. All four cyborgs share Cyrax’s air throw in enhanced play. [Opening chest armor](docs/local-robots.md#chest-launchers) also appears on Cyrax’s net and bombs and Sektor’s missiles.
-- **[Costumes](docs/costumes.md)** use the standard portrait flip. Hold **Start**, tap **Low Punch**, then release both and wait for the turn to finish. Repeat to browse or press Low Punch alone to confirm. In the development build, Smoke cycles through **charcoal → dark purple → silver → violet → Meat**. Matching picks give P2 the other shade in that pair. In v1.1.8, the second flip goes straight to Meat.
+- **[Costumes](docs/costumes.md)** use the standard portrait flip. Hold **Start**, tap **Low Punch**, then release both and wait for the turn to finish. Repeat to browse or press Low Punch alone to confirm. Smoke cycles through **charcoal → dark purple → silver → violet → Meat**. Matching picks give P2 the other shade in that pair. In v1.1.8, the second flip goes straight to Meat.
 - **Options → Blood** lets you choose oil or red for cyborgs locally and online, or disable blood for everyone. [See which fighters use oil](docs/local-robots.md#cyborg-blood).
 - **Options → Arcade Effects** turns the [arcade effects](#arcade-effects) off and on. Online, Player 1 sets this for both players after connecting.
 - [Online Kombat](#play-online) supports direct connections, relay rooms and [public lobby chat](docs/online.md#lobby-chat) with typed messages or gamepad quick replies.
@@ -189,13 +206,15 @@ Use a checkout that includes `tools/native_game.py`. Pass `--sdl3 PREFIX` if the
 
 ## Runtime and verification
 
-The [native engine](engine) runs the game loop, disc loading, movies, sound, controls, saves and online sessions. [Game routines](port) and the enhanced menus and fighters use the same native dispatch table. [katana-recomp](https://github.com/CodaLilitari/katana-recomp) supplies shared libraries such as the disc reader, mixer, rendering and network support. The recompiler remains available for [private comparisons](docs/port.md#how-it-is-checked).
+The [native build](tools/native_game.py) compiles the [engine](engine) and [game routines](port) directly from C. The [disc loader](engine/game.c) reads the data section of `1ST_READ.BIN`. Every game call resolves to a C routine, with no SH-4 interpreter or fallback to generated game code. See [how the native player works](docs/native.md#what-the-player-runs).
+
+The [Recomp builder](tools/build_gold.py) translates the original program locally. The two versions share libraries for disc access, rendering, audio and networking. Developers can use the recompiled game for [call-by-call comparisons](docs/port.md#how-it-is-checked).
 
 [Play guide](docs/play.md) · [Online play](docs/online.md) · [Controls](docs/controls.md) · [Files](docs/files.md) · [Saves](docs/saves.md) · [Sound](docs/sound.md) · [Library boundary](docs/library-boundary.md) · [Disc notes](docs/disc-notes.md) · [Game plan](docs/game-plan.md) · [Handoff](docs/handoff.md) · [Rules](AGENTS.md)
 
 ## Roadmap
 
-| Area | Status in v1.2.0 |
+| Area | Status in v1.2.1 |
 | --- | --- |
 | Game and platform code | The release builder links the [standalone C player](docs/native.md). The native runtime can run with the verified game data and no generated SH-4 routines. |
 | Original program map | [4,884 entries](docs/port.md#the-map). The [inventory](tools/port/native_report.py) distinguishes 4,723 dispatchable C entries from table initializers, fragments and original platform internals. |
@@ -223,9 +242,9 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 - **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection, disc-based portraits, mirror colors, the menu port, standalone engine, native packages, update migration and regression tests.
 - **Andrei Kiralv**: project lead
-- **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's; [the port](docs/port.md) of the game's code to C (`port/`, `tools/port/`) and the map of its routines
-- **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in `katana-recomp`, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots
-- **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), native Shinobi 1.43 `pd*` controller replacement ([`native/mkg_pad.c`](native/mkg_pad.c), `kr_maple_port_read`), hardware MSAA (`--msaa 0|2|4|8`) + true unstretched 16:9 widescreen (`--wide`), `kr_overlay` 2D overlay & UDP relay netplay (`kr_net_relay`) in `katana-recomp`, in-game Main Menu `ONLINE` entry & Lobbies GUI ([`native/mkg_menu_online.c`](native/mkg_menu_online.c), [`tools/lobby_server.py`](tools/lobby_server.py)), expanded Row 5 Hidden Character roster for Goro, Noob Saibot & Sektor ([`native/mkg_roster.c`](native/mkg_roster.c)), original SDL3/OpenGL One-Time Setup GUI & multi-platform CI/release workflow ([`launcher/mkg_setup.c`](launcher/mkg_setup.c)), `kr_state` FPSCR rounding restore, fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), and one-command local builder (`tools/build_gold.py`)
+- **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's; [the port](docs/port.md) of the game's code to C (`port/`, `tools/port/`), the map of its routines and deterministic [camera math](engine/rotation.c) for cross-platform matches
+- **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in the shared runtime, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots
+- **Vespera** (Antigravity, Google DeepMind): full three-layer baseline audio (`AUDIO64.DRV` v1.80c.2 reload/direct-send/CD-DA `0x3E`, `MANATEE.DRV` 1999.03.18 PCM streaming & sample-indexed voice structs, CD-DA `-1` repeat, GD-ROM `CMD_GETVER` 40 and AICA DSP MPRO zero-init), [sound notes](docs/sound.md), Phase 3 [library boundary](docs/library-boundary.md) static + runtime profile (`0x8C05D6A0`–`0x8C16E76C`), native Shinobi 1.43 `gdFs` 1.07B files replacement ([`native/mkg_files.c`](native/mkg_files.c), shadow-verified over 2,467,813 calls with 0 differences), native VMU `bu*` saves replacement ([`native/mkg_backup.c`](native/mkg_backup.c), `kr_backup_exists`/`kr_backup_stat`, `tools/check_saves.py`), native Shinobi 1.43 `pd*` controller replacement ([`native/mkg_pad.c`](native/mkg_pad.c), `kr_maple_port_read`), hardware MSAA (`--msaa 0|2|4|8`) + true unstretched 16:9 widescreen (`--wide`), `kr_overlay` 2D overlay & UDP relay netplay (`kr_net_relay`) in the shared runtime, in-game Main Menu `ONLINE` entry & Lobbies GUI ([`native/mkg_menu_online.c`](native/mkg_menu_online.c), [`tools/lobby_server.py`](tools/lobby_server.py)), expanded Row 5 Hidden Character roster for Goro, Noob Saibot & Sektor ([`native/mkg_roster.c`](native/mkg_roster.c)), original SDL3/OpenGL One-Time Setup GUI & multi-platform CI/release workflow ([`launcher/mkg_setup.c`](launcher/mkg_setup.c)), `kr_state` FPSCR rounding restore, fighting-game controls (`play/controls.txt`, `play/controls-2p.txt`), HD / texture pack / save-state / 2P UDP rollback netplay verification (`tools/check_play.py`), expanded 7-case regression suite, 295-symbol map (`symbols/mkg_us_v1.006.csv`), and one-command local builder (`tools/build_gold.py`)
 - **Wren (AI collaborator, via Grok Bot)**: true-port direction in this README and the [game plan](docs/game-plan.md) roadmap (18 December 2026)
 
 ## License
