@@ -1,2 +1,2 @@
 /* Which port this is, for online play: written by `python3 -B tools/port table`. */
-#define MKG_PORT_REVISION 0x5e0e3b09u
+#define MKG_PORT_REVISION 0x55579eb3u

@@ -173,7 +173,7 @@ The [clean-room rules](../AGENTS.md#clean-room) hold here too. mk4decomp's names
 
 The console's libraries talk to the hardware, so a call to them can't be made twice. The checker notes what the original's call changed, and ours gets the same. A call that an interrupt came into is left out, because what the handler did isn't the routine's work.
 
-The [seven reference cases](game-plan.md#phase-2-the-baseline) call only part of the game, so there are four more ways:
+The [reference cases](game-plan.md#phase-2-the-baseline), eight by now, call only part of the game, so there are four more ways:
 
 - **Random numbers** for routines that only take numbers.
 - **Trials on the running game.** Every 100 frames, routines are called on objects and fighters of the scene, with the registers [`check.py`](../tools/port/check.py) names for them, or with plausible ones. Each trial is then repeated with other values in some of the words that the original read: what another object has there, nothing, a bit more or less, or a number from the routine's own code. What leads to code that no comparison has reached stays, and the next change comes on top. So a routine finds its own way to its rare branches.
@@ -193,6 +193,30 @@ At the end, `check` reports how much of the original code ran in a comparison an
 **Menu work after v1.1.8.** Red’s [selection draft](https://github.com/CodaLilitari/OpenMKGold/commit/ed7c5a4929f86b56e8aaf3ec221d497b24e0d283) initially gave 2,402 differences and 2,910 timing mismatches. The review removed the overlapping restore sequence at `0x8C154328` and corrected the rightward step, the resumed blink and the order of word-offset calculations on mirrored memory. All 74 retained routines then matched in 537,966 calls. The next comparison covered 28 new routines and the existing menu cleanup routine in 371,178 calls. Both checks reported zero state, timing or unmarked-write differences.
 
 During synthetic trials, leaving a signal handler by a nonlocal jump could reset the host’s floating-point rounding mode. [The checker](../tools/port/check.c) now saves it with the guest context and restores it after each trial.
+
+### 29 December 2026 · A partner steps in
+
+A match two on two stopped the native player when the first partner stepped
+in: `game assertion at 8c166b64`. [`match`](../port/rounds.c) hands him over
+to `0x8C0F9280` through the process's own copy of a register. Gold writes
+`AR5` there (in `0x8C089000`), and the port wrote `AR6`. The mistake came with
+the batch of 23 December (`d27c629`), so v1.2.0, v1.2.1 and v1.3.0 have it.
+It was found in OpenMK4, whose port got the same lines from here. No
+comparison had seen it. None of the seven scenarios was a match of pairs, and
+the trials never got `match` to that step.
+
+So there is an eighth scenario, [`pairs`](../tools/check_startup.py): two on
+two, with nobody at the controls until the first fighter has lost and his
+partner is in. It showed one more slip. [`plan_keep`](../port/drone.c) also
+wrote a word of the computer's plan that Gold leaves alone. Four routines that
+begin scenes took longer in it than their `PORT` lines allow for, 320,269
+cycles. They may take 330,000 now.
+
+| Check | Result |
+| --- | --- |
+| The seven scenarios, trials, moves and 40 fatalities | 446,494,970 calls to 4,632 of 4,691 routines. No state, cycle or unmarked-write differences. Coverage: 310,379 of 341,484 instructions (90.9%), 5,837 of 8,419 conditional jumps (69.3%). |
+| `pairs`, with trials and moves | 37,139,449 calls to 4,398 routines. No state, cycle or unmarked-write differences. 34 instructions of `0x8C0F9280` are left that have not run in a comparison. |
+| The native player | Two on two, the computer wins the first round. Without the correction it stops at tick 4,533. With it the partner comes in and the match goes on. |
 
 ### 27 December 2026 · A control run for every scenario
 

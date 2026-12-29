@@ -863,7 +863,7 @@ static void match(kr_ctx *c) {
         R7 = EDIT(uint32_t, AR1)[0x5C / 4];
         goes_on_in(AR0, NEXT_OF_PAIR);
         struct process *his = EDIT(struct process, AR0);
-        his->ar6 = AR6;
+        his->ar5 = AR6;
         his->doing = R0 = 0x2012;
         his->spare[3] = R6;
         his->spare[4] = R7;

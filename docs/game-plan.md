@@ -82,7 +82,7 @@ Phase 0 used the original US CHD and the [disc survey tools](disc-notes.md). See
 
 ## Phase 2: the baseline
 
-**Status: completed** (Muse Code and Vespera, 16 December 2026). Headless and window builds with all three audio layers, and **7 scripted reference cases** pinned in `tools/check_startup.py` (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc`. This baseline is the verification oracle for everything that follows.
+**Status: completed** (Muse Code and Vespera, 16 December 2026). Headless and window builds with all three audio layers, and **7 scripted reference cases** pinned in `tools/check_startup.py` (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`) plus `nodisc`. An eighth, `pairs`, came on 29 December. This baseline is the verification oracle for everything that follows.
 
 - On the toolkit's device models, headless: logos, title, attract mode, character select, a fight to its end. Then in a window through the toolkit's play front end, with sound, controls and saves.
 - Scripted runs pinned as references (frames, RAM at safe points, library calls), the same on Windows and Linux, as OpenDemolition's 21 cases are. A fighting game needs at least: a full arcade ladder on a script, every arena loaded, a fatality, a weapon pickup, and two players.

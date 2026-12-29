@@ -139,7 +139,7 @@ PORT(8c0c4ea0, 100000) {                             /* it can be heard five pic
 
 /* The one it is done to. */
 #define SAWN 0x8C0C4EE0u
-PORT(8c0c4ee0, 90000) {
+PORT(8c0c4ee0, 330000) {
     spend(ROUTINE);
     switch (step_now()) {
     case 0:

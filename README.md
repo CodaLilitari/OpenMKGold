@@ -243,7 +243,7 @@ The [Recomp builder](tools/build_gold.py) translates the original program locall
 - `python3 -B -m unittest discover tests` — offline unit tests (disc wrapper, VMU save parser, symbol map, native override CSVs, and local builder).
 - `python3 -B tools/check_costumes.py PLAYER DISC.chd` turns every portrait with both controllers and checks a mirror with P2 confirming first. Add `--fights` to load [all 57 retail looks](docs/costumes.md#how-to-verify-the-count) in 34 matches.
 - `python3 -B tools/port check 1ST_READ.BIN TRACKS --work FOLDER --jobs 1` compares calls in [the C port](docs/port.md#how-it-is-checked) with the original. Use a work folder outside this checkout.
-- `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` checks the seven reference scenarios (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`). Use `--suite nodisc` separately to check a missing disc. Add `--native` for native-library runners.
+- `python3 -B tools/check_startup.py RUNNER 1ST_READ.BIN TRACKS --suite all` checks the eight reference scenarios (`logos`, `title`, `options`, `practice`, `arcade`, `versus`, `combat`, `pairs`). Use `--suite nodisc` separately to check a missing disc. Add `--native` for native-library runners.
 - `python3 -B tools/check_saves.py [--native] RUNNER 1ST_READ.BIN TRACKS` — verifies VMU Save, Load, and Erase byte-for-byte against `data/saves-us-v1.006.json` (with 0 Maple storage frames under `--native`).
 - `python3 -B tools/check_play.py PLAY 1ST_READ.BIN DISC.chd` checks HD rendering, texture replacement and state reload. Add `--online` to exercise the [rollback test](docs/online.md#earlier-rollback-benchmark).
 

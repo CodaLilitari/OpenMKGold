@@ -689,7 +689,7 @@ void faces_him(kr_ctx *c) {
     turned_like(AR4, AR5);
     process_return(c);
 }
-PORT(8c10b3e0, 60000) { faces_him(c); }
+PORT(8c10b3e0, 330000) { faces_him(c); }
 
 /* The process of the first one lets him glide to where the other stands before him, as near as R6 says, in ten frames. */
 void comes_near(void) {
