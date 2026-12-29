@@ -688,25 +688,40 @@ static uint32_t rotation_hash(int rounding) {
     return hash;
 }
 
-/* The library's sine and cosine, from a turn below zero to two above. Every
- * system has to get the same bits, and the right ones to within one step. */
+/* The library's sine and cosine from -8 to 16, more than a turn below zero and
+ * two above. Every system has to get the same bits, and the right ones to
+ * within one step. Judge that with rounding to nearest: toward zero, even
+ * sin() of the Windows C runtime is further off. The system's own functions
+ * are only counted. What is volatile keeps each call in its rounding mode. */
 static uint32_t angle_sine_hash(int rounding) {
     int previous = fegetround();
-    CHECK(previous >= 0 && fesetround(rounding) == 0);
     uint32_t hash = 0;
+    unsigned astray = 0;
     double worst = 0;
+    CHECK(previous >= 0);
     for (int i = -65536; i <= 131072; ++i) {
-        float angle = (float)i * 9.587379924285257e-05f;
+        volatile float angle = (float)i / 8192.0f;           /* exact in either mode */
+        volatile float own[2];
+        volatile double exact[2];
+        CHECK(fesetround(rounding) == 0);
         float value[2] = {mkg_angle_sine(angle, 0), mkg_angle_sine(angle, 1)};
+        own[0] = sinf(angle);
+        own[1] = cosf(angle);
+        CHECK(fesetround(FE_TONEAREST) == 0);
+        exact[0] = sin(angle);
+        exact[1] = cos(angle);
         uint32_t bits[2];
         memcpy(bits, value, sizeof bits);
         hash = (hash * 65599u + bits[0]) * 65599u + bits[1];
-        worst = fmax(worst, fmax(fabs(value[0] - sin(angle)), fabs(value[1] - cos(angle))));
+        for (int k = 0; k < 2; k++) worst = fmax(worst, fabs(value[k] - exact[k]));
+        astray += value[0] != own[0] || value[1] != own[1];
     }
     CHECK(worst < 5.97e-8);
     CHECK(mkg_angle_sine(0.0f, 0) == 0.0f && mkg_angle_sine(0.0f, 1) == 1.0f);
     CHECK(mkg_angle_sine(HUGE_VALF, 0) == 0.0f && mkg_angle_sine(1.0f, 4) == mkg_angle_sine(1.0f, 0));
     CHECK(fesetround(previous) == 0);
+    printf("sine and cosine %s: within %.2g, this system's own differ from ours at %.1f%% of the angles\n",
+           rounding == FE_TOWARDZERO ? "toward zero" : "to nearest", worst, astray / 1966.09);
     return hash;
 }
 
@@ -733,8 +748,8 @@ int main(void) {
     hd_samples();
     CHECK(rotation_hash(FE_TONEAREST) == 0x8C289600u);
     CHECK(rotation_hash(FE_TOWARDZERO) == 0x0DCE8200u);
-    CHECK(angle_sine_hash(FE_TONEAREST) == 0x5789EC79u);
-    CHECK(angle_sine_hash(FE_TOWARDZERO) == 0x6E095A97u);
+    CHECK(angle_sine_hash(FE_TONEAREST) == 0xB71027CBu);
+    CHECK(angle_sine_hash(FE_TOWARDZERO) == 0x6A62458Eu);
     CHECK(REF(0x8C2F3104u) == 0xBCC41u && ADDRESS(REF(0x8C2F3104u)) == 0x2F3104u);
     remember();
     port_edit(0x8C123FFCu, 8);                                          /* across the end of a page */
