@@ -2,9 +2,12 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
-## Unreleased
+## v1.3.1
+
+29 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1)
 
 - **2 on 2 works in the native modes.** Play Native Enhanced Port and Play Native Classic Port stopped with an error as soon as the first partner stepped in. This was so in v1.2.0, v1.2.1 and v1.3.0. The two Recomp modes were never affected.
+- Nothing else has changed since v1.3.0. For online play, update both computers.
 
 ## v1.3.0
 

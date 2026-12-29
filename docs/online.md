@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Install [OpenMKGold v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) and choose the same Enhanced mode. You can use different textures, sound options and [movie settings](cinematics.md). Neither player needs to build HD packs to join a match.
+Install [OpenMKGold v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) and choose the same Enhanced mode. You can use different textures, sound options and [movie settings](cinematics.md). Neither player needs to build HD packs to join a match.
 
 **Choose the same engine on both computers** in [Setup](play.md#choose-how-to-play). For the native C port, both choose **Play Native Enhanced Port**. For the separate statically recompiled version, both choose **Play Enhanced Recomp**. Native and Recomp cannot join each other. The Windows ZIP size, picture and sound settings can differ.
 
@@ -125,7 +125,7 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 The [arcade effects](arcade-effects.md) work online since v1.1.7. They are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
 
-The table below documents older versions. For v1.3.0, match the release and Enhanced mode on both machines. Picture, sound and movie settings can differ.
+The table below documents older versions. For v1.3.1, match the release and Enhanced mode on both machines. Picture, sound and movie settings can differ.
 
 ### Connection checks for v1.1.7
 

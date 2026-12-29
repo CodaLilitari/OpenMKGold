@@ -2,7 +2,7 @@
 
 [First launch](play.md#one-time-setup) · [Picture and sound](play.md#picture-and-sound) · [Updates](updates.md)
 
-**Bring your own US V1.006 (Rev 1) CHD or GDI.** All four [v1.3.0 downloads](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) include the recipes. Both the native C port and Recomp can use the same packs. The game makes its own textures and sound files on your computer. Allow **210 MB of free space** on the drive containing the game. No network, model download, Python installation or compiler is needed for this step.
+**Bring your own US V1.006 (Rev 1) CHD or GDI.** All four [v1.3.1 downloads](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1) include the recipes. Both the native C port and Recomp can use the same packs. The game makes its own textures and sound files on your computer. Allow **210 MB of free space** on the drive containing the game. No network, model download, Python installation or compiler is needed for this step.
 
 ## First time
 

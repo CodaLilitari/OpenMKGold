@@ -25,24 +25,24 @@ The four buttons in [One-Time Disc Setup](docs/play.md#choose-how-to-play) are a
 - **Native** runs OpenMKGold’s C code directly. The game reads your disc for data. It never executes or recompiles the Dreamcast program. Both modes are ready to play without installing Python, a compiler or a BIOS.
 - **Recomp** translates the SH-4 program on your disc into C and compiles the selected mode on your computer the first time you play it. Windows Full includes the compiler. See [Recomp requirements](docs/play.md#choose-how-to-play) for the smaller ZIP, Linux and macOS.
 
-**Upgrading from v1.1.8?** [Keep your saves and switch to v1.3.0](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
+**Upgrading from v1.1.8?** [Keep your saves and switch to v1.3.1](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
 
 [What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Arcade effects](#arcade-effects) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves) · [Changelog](CHANGELOG.md)
 
 ## First launch
 
-1. Choose a [v1.3.0 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) below. The smaller Windows ZIP includes everything you need for native play. Choose Windows Full if you also want the bundled Recomp compiler.
+1. Choose a [v1.3.1 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1) below. The smaller Windows ZIP includes everything you need for native play. Choose Windows Full if you also want the bundled Recomp compiler.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
 4. **Optional HD packs.** Open **Build HD Packs**. Choose **Build Art and Sound** for [2× textures and 48 kHz sound](docs/hd-packs.md) (210 MB) or **HD Cinematics** to [preview the intro](docs/cinematics.md#try-one-movie). You can do either later.
 5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
-| System | v1.3.0 download |
+| System | v1.3.1 download |
 | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
-| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
-| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
-| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-macos-arm64.tar.gz) |
+| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.1/openmkgold-v1.3.1-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
+| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.1/openmkgold-v1.3.1-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
+| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.1/openmkgold-v1.3.1-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
+| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.1/openmkgold-v1.3.1-macos-arm64.tar.gz) |
 
 [![One-time setup with four Play buttons](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
 
@@ -95,6 +95,10 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
+### [OpenMKGold v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1) · 2 on 2 in the native modes
+
+**2 on 2 Kombat** now works in **Play Native Enhanced Port** and **Play Native Classic Port**. Both used to stop with an error as soon as the first partner stepped in, ever since they came with v1.2.0. The two Recomp modes were never affected. Everything else is the same as in v1.3.0.
+
 ### [OpenMKGold v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) · HD Cinematics
 
 You can now build **all 46 movies at 960×720** from your own disc. The game keeps the original 4:3 framing, 30 fps timing and stereo soundtrack. **Disc** is still the default. The same local movies work in both Native modes and both Recomp modes.
@@ -109,7 +113,7 @@ You can now build **all 46 movies at 960×720** from your own disc. The game kee
 
 [![HD Cinematics in One-Time Disc Setup](docs/screenshots/setup-movies.png)](docs/cinematics.md)
 
-**Playing online?** [Update both copies](docs/updates.md) to v1.3.0 and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Each player can choose their own picture, sound and movie settings. [Host or join a match](#play-online).
+**Playing online?** [Update both copies](docs/updates.md) to v1.3.1 and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Each player can choose their own picture, sound and movie settings. [Host or join a match](#play-online).
 
 ### Coming from v1.1.8?
 
@@ -227,7 +231,7 @@ The [Recomp builder](tools/build_gold.py) translates the original program locall
 
 ## Roadmap
 
-| Area | Status in v1.3.0 |
+| Area | Status in v1.3.1 |
 | --- | --- |
 | Game and platform code | The release builder links the [standalone C player](docs/native.md). The native runtime can run with the verified game data and no generated SH-4 routines. |
 | Original program map | [4,884 entries](docs/port.md#the-map). The [inventory](tools/port/native_report.py) distinguishes 4,723 dispatchable C entries from table initializers, fragments and original platform internals. |

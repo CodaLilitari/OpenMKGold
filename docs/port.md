@@ -201,6 +201,7 @@ in: `game assertion at 8c166b64`. [`match`](../port/rounds.c) hands him over
 to `0x8C0F9280` through the process's own copy of a register. Gold writes
 `AR5` there (in `0x8C089000`), and the port wrote `AR6`. The mistake came with
 the batch of 23 December (`d27c629`), so v1.2.0, v1.2.1 and v1.3.0 have it.
+v1.3.1 mends it.
 It was found in OpenMK4, whose port got the same lines from here. No
 comparison had seen it. None of the seven scenarios was a match of pairs, and
 the trials never got `match` to that step.

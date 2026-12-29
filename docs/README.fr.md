@@ -1,4 +1,4 @@
-# OpenMKGold — Guide de jeu · [v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0)
+# OpenMKGold — Guide de jeu · [v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1)
 
 **[Jeu en ligne](#jouer-à-deux-en-ligne)** · [English](../README.md) · [Dernière version](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Installation](play.md) · [Commandes](controls.md) · [Mises à jour](updates.md)
 
@@ -52,14 +52,18 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les effets.
 
-## Quoi de neuf dans la v1.3.0 ?
+## Quoi de neuf dans la v1.3.1 ?
+
+- **Le mode 2 on 2 fonctionne désormais** avec **Play Native Enhanced Port** et **Play Native Classic Port**. Depuis l’arrivée de ces modes (v1.2.0), le jeu s’arrêtait sur une erreur dès l’entrée du premier partenaire. Les deux modes Recomp n’ont jamais eu ce problème.
+- **En ligne**, les deux joueurs doivent utiliser la v1.3.1 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
+
+### Nouveautés de la v1.3.0
 
 - **[HD Cinematics](cinematics.md)** permet de passer les 46 vidéos de votre disque en 960×720 tout en conservant le format 4:3, les 30 images par seconde et la bande sonore d’origine. Vous pouvez interrompre le traitement et le reprendre avec **Resume Build**.
 - **Portable** utilise le processeur et FFmpeg. **RTX Hybrid** nécessite des outils NVIDIA et des modèles installés séparément. Les deux versions Windows incluent Python. Sous Linux et macOS, la création des vidéos nécessite Python 3.10 ou plus récent.
 - **Recipe** détermine le traitement. Pour utiliser les vidéos en jeu, choisissez la même option sous **Playback**, revenez à l’écran principal et appuyez sur **Play**. Le jeu lit les vidéos manquantes sur le disque.
 - Les quatre modes partagent les mêmes vidéos. [Comparez l’original aux deux traitements](screenshots/comparison/README.md#hd-cinematics).
 - **Pour mettre le jeu à jour**, faites une copie de `game/saves`. Installez la nouvelle version dans un autre dossier. Le programme de mise à jour conserve les sauvegardes VMU. Les sauvegardes rapides exigent la version et le mode d’origine.
-- **En ligne**, les deux joueurs doivent utiliser la v1.3.0 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
 
 [![Les deux packs HD activés dans la configuration](screenshots/setup-ready.png)](hd-packs.md)
 

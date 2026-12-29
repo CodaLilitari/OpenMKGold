@@ -1,4 +1,4 @@
-# Playing OpenMKGold v1.3.0
+# Playing OpenMKGold v1.3.1
 
 [Latest downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Controls](controls.md) · [Play online](online.md) · [Updates](updates.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -14,7 +14,7 @@ If your setup window mentions **Check Tools** or **Extract Assets**, use the [ea
 
 ### Choose your package
 
-Expand **Assets** on the [v1.3.0 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0). Download the file with the suffix below. GitHub's source archives are for developers.
+Expand **Assets** on the [v1.3.1 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1). Download the file with the suffix below. GitHub's source archives are for developers.
 
 | Computer | File suffix | Launcher |
 | --- | --- | --- |

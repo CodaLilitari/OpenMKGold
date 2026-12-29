@@ -1,4 +1,4 @@
-# OpenMKGold em português do Brasil · [v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0)
+# OpenMKGold em português do Brasil · [v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1)
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Guia de instalação](play.md)
 
@@ -55,14 +55,18 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De cima para baixo: o arcade, o Gold sem os efeitos e o Gold com eles.
 
-## Quais são as novidades da v1.3.0?
+## Quais são as novidades da v1.3.1?
+
+- **O modo 2 on 2 agora funciona** em **Play Native Enhanced Port** e **Play Native Classic Port**. Desde que esses modos surgiram (v1.2.0), o jogo parava com um erro assim que o primeiro parceiro entrava. Os dois modos Recomp nunca tiveram esse problema.
+- **Para jogar online**, os dois jogadores precisam da v1.3.1 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
+
+### Novidades da v1.3.0
 
 - **[HD Cinematics](cinematics.md)** permite ampliar os 46 vídeos do seu disco para 960×720, mantendo a proporção 4:3, os 30 quadros por segundo e o áudio original. Você pode interromper o processo e usar **Resume Build** para continuar.
 - **Portable** usa o processador e o FFmpeg. **RTX Hybrid** requer ferramentas da NVIDIA e modelos instalados separadamente. Os dois pacotes para Windows incluem o Python. No Linux e no macOS, use o Python 3.10 ou superior para criar os vídeos.
 - **Recipe** define como os vídeos serão criados. Para usá-los no jogo, escolha a mesma opção em **Playback**, volte à tela principal e clique em **Play**. O jogo lê os vídeos que faltam diretamente do disco.
 - Os quatro modos compartilham os mesmos vídeos. [Compare o original e as duas versões em HD](screenshots/comparison/README.md#hd-cinematics).
 - **Ao atualizar**, faça uma cópia de `game/saves`. Instale a nova versão em outra pasta. O atualizador preserva os saves de VMU. Os estados rápidos precisam da versão e do modo originais.
-- **Para jogar online**, os dois jogadores precisam da v1.3.0 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
 
 [![Configuração com os dois pacotes HD ativados](screenshots/setup-ready.png)](hd-packs.md)
 
