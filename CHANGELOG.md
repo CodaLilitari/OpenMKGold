@@ -12,7 +12,13 @@ What changed for players, newest first. Downloads and full notes are on the [rel
 - The roster and arcade ladder now show all 34 retail alternates and 30 new outfits. In a shared tile, P1 and P2 can preview different looks. Online players need the same build. Classic keeps the original selections.
 - [Versus cards](docs/prototype-costumes.md#how-the-portraits-work) now recolor Gold’s original poses for palette swaps, including red Quan Chi, yellow Kung Lao and lime Cyrax. Goro and Noob Saibot have their own cards. The first Sonya and Liu Kang outfits now match their fight models.
 - Holding Low Punch to confirm a fifth-row fighter no longer enters an accidental Kombat Kode. Release and press again on the versus screen to enter a code.
-- Fixed a Native 2 on 2 crash when the next fighter entered after a knockout.
+
+## v1.3.1
+
+29 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1)
+
+- **2 on 2 works in the native modes.** Play Native Enhanced Port and Play Native Classic Port stopped with an error as soon as the first partner stepped in. This was so in v1.2.0, v1.2.1 and v1.3.0. The two Recomp modes were never affected.
+- Nothing else has changed since v1.3.0. For online play, update both computers.
 
 ## v1.3.0
 

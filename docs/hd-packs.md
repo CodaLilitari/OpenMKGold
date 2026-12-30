@@ -2,14 +2,9 @@
 
 [First launch](play.md#one-time-setup) · [Picture and sound](play.md#picture-and-sound) · [Updates](updates.md)
 
-**Choose your own US V1.006 (Rev 1) CHD or GDI.** Both the native port and Recomp can share one build. Setup prepares the art and sound locally, without a network connection, model download, Python installation or compiler.
+**Choose your own US V1.006 (Rev 1) CHD or GDI.** All four [downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) include the recipes. Both the native port and Recomp can use the same packs. Setup prepares the art and sound locally, without a network connection, model download, Python installation or compiler. Allow **350 MB** on the drive containing the game.
 
-| Version | Free space for art and sound | Output |
-| --- | --- | --- |
-| [v1.3.0 downloads](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) | 210 MB | 164 sheets at 2× and 812 recordings |
-| Development build after v1.3.0 | 350 MB | 52 sheets at 4×, 113 at 2× and 812 recordings |
-
-The steps below cover the development build. The released launcher uses the same buttons. For the v1.3.0 command line and original folder layout, see [the v1.3.0 guide](https://github.com/CodaLilitari/OpenMKGold/blob/v1.3.0/docs/hd-packs.md).
+For the 210 MB packs in v1.3.0 and v1.3.1, see the [previous guide](https://github.com/CodaLilitari/OpenMKGold/blob/v1.3.1/docs/hd-packs.md).
 
 ## First time
 

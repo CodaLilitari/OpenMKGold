@@ -16,7 +16,7 @@ This Windows v1.3.0 screenshot comes from the launcher's `--setup-shot` option a
 
 The Windows downloads include an isolated Python runtime. Linux and macOS use Python 3.10 or newer for optional checks. If Python is unavailable, you can still set up and play, or install a newer download manually.
 
-The launcher checks GitHub's [latest stable OpenMKGold release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) at most once every 24 hours on launch, including after a failed automatic check. Closing the check window skips that check. A manual check bypasses the delay. It sends no disc, settings or VMU files. From any **v1.2.x** release, open **OpenMKGold-Setup → Check for Updates** to install **v1.3.0**. The updater ignores older stable versions.
+The launcher checks GitHub's [latest stable OpenMKGold release](https://github.com/CodaLilitari/OpenMKGold/releases/latest) at most once every 24 hours on launch, including after a failed automatic check. Closing the check window skips that check. A manual check bypasses the delay. It sends no disc, settings or VMU files. From any **v1.2.x** release or **v1.3.0**, open **OpenMKGold-Setup → Check for Updates** to install **v1.3.1**. The updater ignores older stable versions.
 
 ## Install a newer release
 
@@ -43,7 +43,7 @@ If the target folder already exists, the updater leaves it alone. Check it befor
 
 ## Moving from a v1.1.x installation
 
-The **v1.1.8** updater can install [v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0). Check for updates from your old installation or use the [manual steps](#coming-from-v100) below. The original updater still needs its own tools for the check. The compatibility helper in the new download sends the disc path to the new launcher. For this first migration, it selects Native Enhanced or Native Classic according to your old settings. Use **OpenMKGold-Setup** in the new folder for future changes.
+The **v1.1.8** updater can install [v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1). Check for updates from your old installation or use the [manual steps](#coming-from-v100) below. The original updater still needs its own tools for the check. The compatibility helper in the new download sends the disc path to the new launcher. For this first migration, it selects Native Enhanced or Native Classic according to your old settings. Use **OpenMKGold-Setup** in the new folder for future changes.
 
 Starting with v1.1.4 an update keeps the Windows package variant. Earlier Windows updaters select the smaller ZIP. To switch variants or move from an installation that will no longer launch, use the manual steps below. Both native Windows packages play the same game and include an updater.
 
@@ -58,4 +58,4 @@ The same manual process works when automatic updating is unavailable.
 
 ## Matching versions for online play
 
-For online matches, update both computers to v1.3.0. Pick **Play Native Enhanced Port** on both computers or **Play Enhanced Recomp** on both. Each player can set movie playback independently. See [online play](online.md) for direct connections, relay rooms and troubleshooting.
+For online matches, update both computers to v1.3.1. Pick **Play Native Enhanced Port** on both computers or **Play Enhanced Recomp** on both. Each player can set movie playback independently. See [online play](online.md) for direct connections, relay rooms and troubleshooting.

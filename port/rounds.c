@@ -863,8 +863,6 @@ static void match(kr_ctx *c) {
         R7 = EDIT(uint32_t, AR1)[0x5C / 4];
         goes_on_in(AR0, NEXT_OF_PAIR);
         struct process *his = EDIT(struct process, AR0);
-        /* US V1.006 8C08957C stores at process + 0x28. The incoming
-         * fighter takes this from AR5 at 8C0F92E0 after the delay. */
         his->ar5 = AR6;
         his->doing = R0 = 0x2012;
         his->spare[3] = R6;

@@ -135,7 +135,7 @@ PORT(8c0ccac0, 90000) {
 
 /* ---- Tanya's: his bones ------------------------------------------------------------------------------------------------- */
 
-PORT(8c0ccb20, 90000) {
+PORT(8c0ccb20, 330000) {
     if (gets_ready(c, 0x8C0CCB20u, 0x0014D195)) do_script(c, 0x8C31FBE4u);
 }
 static void trembles(kr_ctx *c) { script(c, 0x8C31FBF4u); }
@@ -231,7 +231,7 @@ PORT(8c0ccfa0, 200000) {
 
 /* ---- Kitana's: he swells ------------------------------------------------------------------------------------------------ */
 
-PORT(8c0cc060, 90000) {
+PORT(8c0cc060, 330000) {
     if (gets_ready(c, 0x8C0CC060u, 0x0014D195)) do_script(c, 0x8C320154u);
 }
 enum { PARTS = 15 };

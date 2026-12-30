@@ -227,6 +227,10 @@ jobs:
 
           ### What's new in this release?
 
+          - **2 on 2 now works in the native modes.** **Play Native Enhanced Port** and **Play Native Classic Port** used to stop with an error as soon as the first partner stepped in, ever since they came with v1.2.0. The two Recomp modes were never affected. Everything else is the same as in v1.3.0.
+
+          New in v1.3.0:
+
           - **[HD Cinematics](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/cinematics.md).** Open **Build HD Packs → HD Cinematics → Preview Intro**. Hold **Space** or the bottom gamepad button for the original picture. Release to see the 3× version. The game keeps the original sound, timing and 4:3 framing.
           - **Build at your own pace.** Choose Portable with FFmpeg or RTX Hybrid with your local GPU tools. You can stop and resume all 46 movies, use just the intro or switch **Playback** back to **Disc**. Native and Recomp can share the same movies.
 
@@ -247,7 +251,7 @@ jobs:
           4. For optional movies, choose **Build HD Packs → HD Cinematics**. If you need FFmpeg, **Get FFmpeg** asks before downloading it. Allow 2 GB per set. Linux and macOS need Python 3.10 or newer to build movies. **Recipe** controls the build. Set **Playback** to a built recipe before choosing **Play** to save.
           5. Select **Play Native Enhanced Port** to start, or **Play Native Classic Port** for the original menus and roster. The launcher remembers your choice. Reopen **OpenMKGold-Setup** to change it.
 
-          [![OpenMKGold RELEASE_TAG after building HD art and sound](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/setup-ready.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play)
+          [![One-Time Disc Setup after building HD art and sound](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/setup-ready.png)](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/play.md#choose-how-to-play)
 
           ### Choosing a mode
 
@@ -258,7 +262,7 @@ jobs:
 
           ### Upgrading
 
-          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Open **OpenMKGold-Setup → Check for Updates** from v1.2.x or extract the new download to a separate folder. Automatic checks start off and installation requires your approval.
+          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Open **OpenMKGold-Setup → Check for Updates** from v1.2.x or v1.3.0, or extract the new download to a separate folder. Automatic checks start off and installation requires your approval.
 
           Use the four packages above for play. The source archives are for developers. No retail files or extracted packs are included. Never run commands or patches from unsolicited replies.
 

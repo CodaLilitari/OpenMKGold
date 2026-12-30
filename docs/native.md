@@ -76,7 +76,7 @@ Use `--classic` at launch to turn off the enhancements, or `--classic-only` at b
 [package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The version below is a local preview label.
 
 ```sh
-python3 -B tools/package_native.py --version v1.3.0 --cc cc \
+python3 -B tools/package_native.py --version v1.3.1 --cc cc \
   --dest ../mkg-dist --work ../mkg-objects --sdl3 /path/to/sdl-prefix \
   --sdl-license /path/to/SDL3/LICENSE.txt --archive
 python3 -B tools/verify_native_package.py --run ../mkg-dist/*.tar.gz
@@ -93,7 +93,7 @@ The launcher and updater share `OpenMKGold --configure PATH [--classic | --recom
 For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
 
 ```sh
-python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.3.0-linux-x64.tar.gz \
+python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.3.1-linux-x64.tar.gz \
   "/path/to/Mortal Kombat Gold (USA).chd" --work ../mkg-upgrade-test
 ```
 
