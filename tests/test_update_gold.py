@@ -12,6 +12,7 @@ from unittest.mock import patch
 import wave
 import zipfile
 
+from tools import check_native_update as probe
 from tools import update_gold as u
 
 
@@ -247,6 +248,28 @@ class Updates(unittest.TestCase):
         self.assertEqual((new / movies.MODE).read_bytes(), b"portable\n")
         self.assertFalse((dest.parent / "unfinished.tmp").exists())
         self.assertFalse((new / "movie-tools-v1").exists())
+
+    def test_upgrade_checker_verifies_recipe_in_both_directory_layouts(self):
+        root = self.game / "hd-v1"
+        (root / "textures").mkdir(parents=True)
+        (root / "sounds").mkdir()
+        for folder, ext, count in (("textures", "png", 165), ("sounds", "wav", 812)):
+            for index in range(count):
+                (root / folder / f"{index}.{ext}").touch()
+        legacy = object()  # v1.3.x has no updated_options
+        stamp = root / "complete.txt"
+        stamp.write_bytes(b"OpenMKGold US V1.006 HD 1\n165 textures\n812 sounds\n")
+        with self.assertRaisesRegex(ValueError, "outdated"):
+            probe.check_upgraded_packs(legacy, self.game)
+        stamp.write_bytes(b"OpenMKGold US V1.006 HD 2\n165 textures\n812 sounds\n")
+        self.assertEqual(probe.check_upgraded_packs(legacy, self.game), b"hd-v1/")
+        with self.assertRaisesRegex(ValueError, "hd-v2"):
+            probe.check_upgraded_packs(u, self.game)
+        new = root.rename(self.game / "hd-v2")
+        self.assertEqual(probe.check_upgraded_packs(u, self.game), b"hd-v2/")
+        (new / "sounds/811.wav").unlink()
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            probe.check_upgraded_packs(u, self.game)
 
     def test_update_only_managed_pack_lines(self):
         before = (b"  --textures\thd-v1/textures  \r\n# --sound-pack hd-v1/sounds\r\n"

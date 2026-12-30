@@ -2,7 +2,7 @@
 
 [One-time setup](play.md#one-time-setup) · [Textures and sound](hd-packs.md) · [Updates](updates.md)
 
-**New in [OpenMKGold v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0).** You can turn the 46 movies on your own disc into 960×720 videos for all four Play modes. The disc still supplies the audio. Movie building is optional.
+**Available since [OpenMKGold v1.3.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0).** You can turn the 46 movies on your own disc into 960×720 videos for all four Play modes. The disc still supplies the audio. Movie building is optional.
 
 Start with **Portable → Preview Intro**. You can compare both pictures while the intro plays. If you like the result, build the remaining movies. Play normally with the disc at any point by setting **Playback** to **Disc**.
 
@@ -80,4 +80,4 @@ The [builder](../tools/movie_pack.py) verifies the boot file and each source bef
 
 A file begins with the eight bytes `MKGV1P\r\n` or `MKGV1H\r\n`, 32 original digest bytes, big-endian 32-bit frame and video byte counts, then the 32-byte index digest. The index contains a 32-byte digest per block of the following MPEG-1 elementary stream, including the sequence end. Treat the checksums as corruption checks. Use only your own locally generated files.
 
-The Windows v1.3.0 launcher captured the Setup page above with `--setup-movies-shot` before selecting a disc. See [how the comparison was captured](screenshots/comparison/README.md#hd-cinematics) for the in-game preview.
+The Windows v1.4.0 launcher captured the Setup page above with `--setup-movies-shot` before selecting a disc. See [how the comparison was captured](screenshots/comparison/README.md#hd-cinematics) for the in-game preview.

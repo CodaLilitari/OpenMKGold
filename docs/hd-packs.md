@@ -18,7 +18,7 @@ For the 210 MB packs in v1.3.0 and v1.3.1, see the [previous guide](https://gith
 
 ![After extraction, the two independently selectable packs and the four Play buttons](screenshots/setup-ready-v2.png)
 
-Use **Back to Setup**, **Esc** or the gamepad’s **B** to return without starting a build. These Windows screenshots show a local development build before disc selection (`--setup-hd-shot`) and after restoring an installation with a verified CHD pack (`--setup-shot`). The preview label identifies this local test.
+Use **Back to Setup**, **Esc** or the gamepad’s **B** to return without starting a build. The Windows v1.4.0 launcher captured the first screen before disc selection (`--setup-hd-shot`). The second shows a restored profile using the art and sound packs built from a verified US V1.006 CHD (`--setup-shot`).
 
 **For movies**, choose **HD Cinematics** on this same page. [Preview the intro](cinematics.md) before building the full set. Movie builds have their own tools, space requirements and **Playback** setting.
 
@@ -72,7 +72,7 @@ These enhancements work with detail already present on the disc. The separate [F
 - **Verification fails.** Check your disc revision and, for GDI, every track. The full recipe checks more data than **Verify Disc**. Select **Setup Log** for the last attempt. Keep personal paths and game files private.
 - **Missing pack.** If `game/hd-v2` is missing, the player uses the disc textures and live sound filter for that session. Your saved settings remain intact. Reopen Setup and choose **Build HD Packs** to recreate the folder.
 - **Incomplete pack.** If only part of `game/hd-v2` is missing, close the game and move that folder somewhere safe before rebuilding. Setup leaves existing files alone. A failed or interrupted build does not replace a working installation. If space is tight, you can play without the packs.
-- **After an update.** Enabled packs rebuild from your disc in the new installation. Leave space for both installs. Disabled packs stay in the old installation. The v1.3.0 updater expects `game/hd-v1`, so an upgrade through that launcher can have current content in that folder. Check the paths in `game/options.txt` and the first line of `complete.txt`. A current pack says `HD 2`. Keep the actual folder name when using the commands below. See [updates](updates.md).
+- **After an update.** Enabled packs rebuild from your disc in the new installation. Leave space for both installs. Disabled packs stay in the old installation. The v1.3.x updater expects `game/hd-v1`, so an upgrade through that launcher can have current content in that folder. Check the paths in `game/options.txt` and the first line of `complete.txt`. A current pack says `HD 2`. Keep the actual folder name when using the commands below. See [updates](updates.md).
 - **Custom paths.** Setup manages the two paths above. Keep custom textures and recordings in separate folders. If you manually added `--textures` or `--sound-pack` to `game/options.txt`, remove that custom line to return to a fully stock configuration.
 
 ## Reproducing and checking a build

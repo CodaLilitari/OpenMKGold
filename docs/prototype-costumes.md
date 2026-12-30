@@ -1,6 +1,6 @@
 # Prototype costumes
 
-**Development build after v1.3.0 · Native Enhanced and Enhanced Recomp**
+**OpenMKGold v1.4.0 · Native Enhanced and Enhanced Recomp**
 
 You only need your usual US Gold disc. Start at the **top left** of Select Your Fighter for **lime Cyrax**, or move two spaces right to **Kitana** for the unfinished MK4 look. Hold **Start**, tap **Low Punch**, release both and let the portrait finish turning. **Do that twice** for either fighter, then press **Low Punch alone**. On the default keyboard that’s Enter + J, Enter + J, then J.
 
@@ -37,7 +37,7 @@ Count from the original portrait. The [57 retail outfits](costumes.md#retail-fig
 
 - **Mirror matches.** When both players choose the same prototype look on the same fighter, P1 keeps it. P2 wears the other prototype look for that fighter, or the regular outfit if there’s only one. Different picks stay different.
 - **2 on 2.** Choose your first fighter as above. On the second fighter’s original grid tile, the first flip goes directly to the first extra look. Cycle past any extras to return to the team’s usual shared costume setting.
-- **Online.** Both players need the same development build and Enhanced mode. The new choices change the rules fingerprint. A v1.3.0 player needs to upgrade before joining.
+- **Online.** Both players need the same release and Enhanced mode. The new choices change the rules fingerprint. A v1.3.0 player needs to upgrade before joining.
 - **Other modes.** The Classic modes keep their original wardrobes. External fighter modules use their own rules.
 
 | Kitana on the Novice ladder | Tanya and Kai in a fight |

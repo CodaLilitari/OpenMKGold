@@ -2,7 +2,7 @@
 
 Choose either Enhanced button in [setup](play.md#choose-how-to-play). Either player can pick the alternate colors in solo play, local matches or [online](online.md#extra-fighters). Both online players need the same build. Classic mode and external fighter modules keep their usual controls.
 
-**Using a v1.1.8 download?** Smoke has charcoal and dark purple in that release. The second flip selects [Meat](meat.md). [Upgrade to v1.3.1](updates.md) for the extra shades and shared portrait controls below.
+**Using a v1.1.8 download?** Smoke has charcoal and dark purple in that release. The second flip selects [Meat](meat.md). [Upgrade to v1.4.0](updates.md) for the extra shades and shared portrait controls below.
 
 ## How to flip a portrait
 
@@ -16,9 +16,9 @@ Choose either Enhanced button in [setup](play.md#choose-how-to-play). Either pla
 | Xbox layout | Hold Menu, tap A | A |
 | PlayStation layout | Hold Options, tap Cross | Cross |
 
-## New in development
+## New in v1.4.0
 
-The Enhanced modes after v1.3.0 add [30 prototype looks for 18 fighters](prototype-costumes.md#flip-counts) **between the retail outfits and Meat**. For lime Cyrax or MK4 Kitana, flip twice. To see Meat on either fighter, flip three times. In the v1.3.0 download the second flip still selects Meat.
+Both Enhanced modes in v1.4.0 add [30 prototype looks for 18 fighters](prototype-costumes.md#flip-counts) **between the retail outfits and Meat**. For lime Cyrax or MK4 Kitana, flip twice. To see Meat on either fighter, flip three times. In v1.3.x the second flip selects Meat.
 
 Check the portrait before you confirm. In a shared tile, the two halves show each player’s outfit. The [versus screen and arcade ladder](prototype-costumes.md#how-the-portraits-work) follow the selection. Palette swaps keep Gold’s original versus artwork, including both fists and the outline of the hat in [Kung Lao’s mirror match](screenshots/enhanced/retail-kunglao.png).
 
@@ -53,7 +53,7 @@ On a shared cyborg portrait, **1** marks the left half and **2** the right. Both
 
 The US V1.006 disc has **57 distinct outfits across 23 fighters**. You can choose every one directly. Repeated entries in the original four costume slots are skipped. The third outfit takes two flips even for fighters whose fourth slot holds that outfit.
 
-| Fighters | Retail outfits per fighter | Flips to Meat in v1.3.0 |
+| Fighters | Retail outfits per fighter | Flips to Meat in v1.3.x |
 | --- | ---: | ---: |
 | Sonya, Jax, Liu Kang, Johnny Cage, Sub-Zero, Raiden, Tanya, Scorpion, Kai, Reptile, Noob Saibot | 3 | 3 |
 | Cyrax, Mileena, Kitana, Kung Lao, Baraka, Reiko, Jarek, Shinnok, Fujin, Quan Chi, Goro, Sektor | 2 | 2 |

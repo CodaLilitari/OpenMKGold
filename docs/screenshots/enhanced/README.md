@@ -6,7 +6,7 @@ The frames below came from local OpenMKGold development builds using the US V1.0
 
 ## Drowned Line and Cinder Row
 
-These are Windows x64 development captures after v1.3.0. The local launcher label `v1.3.1-preview` identifies a test build. Both runs used Native Enhanced and an original US V1.006 CHD (`1ST_READ.BIN` SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`). There was no Skull import. The player ran at 2×, 4:3, Refined, MSAA off. Each image is a lossless PNG of a complete 1280×960 player capture. No compositing or retouching.
+These are Windows x64 development captures after v1.3.0. Both runs used Native Enhanced and an original US V1.006 CHD (`1ST_READ.BIN` SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`). There was no Skull import. The player ran at 2×, 4:3, Refined, MSAA off. Each image is a lossless PNG of a complete 1280×960 player capture. No compositing or retouching.
 
 | Draw | Standard textures | With [disc pack v2](../../hd-packs.md) |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ These two frames show [loopback play](../../online.md#measured-verification-on-m
 | --- | --- |
 | [![One-time setup with update checks off](../setup-gui.png)](../setup-gui.png) | [![Automatic checks on with confirmation before installation](../setup-updates.png)](../setup-updates.png) |
 
-The launcher's `--setup-shot` option captured these 960 by 600 frames in the Windows native preview. The first shows a fresh installation before disc selection. The second shows a verified disc with Refined picture, HD Sound and automatic checks enabled. Both PPM captures were converted to PNG and checked pixel for pixel.
+The Windows v1.4.0 launcher captured these 960×600 frames with `--setup-shot`. The first shows a fresh installation before disc selection. The second shows a verified disc with automatic checks enabled after a local test upgrade. That profile uses 1× resolution, 2× MSAA, Original picture and HD Sound off. We checked the PNG files pixel for pixel against the launcher's PPM output.
 
 
 ## Smoke and Options in v1.1.1

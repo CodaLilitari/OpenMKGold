@@ -33,6 +33,21 @@ def require(condition, msg):
         raise ValueError(msg)
 
 
+def check_upgraded_packs(update, game):
+    """Check the new recipe even when the old updater keeps its directory name."""
+    # The v1.3.x helper passes --hd-packs and copies options verbatim.
+    # Newer helpers use --hd-packs-v2 and rewrite the managed paths.
+    folder = "hd-v2" if hasattr(update, "updated_options") else "hd-v1"
+    root = game / folder
+    stamp = root / "complete.txt"
+    require(stamp.is_file() and stamp.read_bytes() == b"OpenMKGold US V1.006 HD 2\n165 textures\n812 sounds\n",
+            f"Missing or outdated disc packs in {folder}")
+    require(len(list((root / "textures").glob("*.png"))) == 165
+            and len(list((root / "sounds").glob("*.wav"))) == 812,
+            f"Incomplete disc packs in {folder}")
+    return folder.encode("ascii") + b"/"
+
+
 def bridge_test(driver, package, current, helper, metadata, update, recomp):
     """Make a private test installation for the C launcher's subprocess calls."""
     exe = current / driver.name
@@ -190,16 +205,13 @@ def exercise(package, disc, work, helper, classic=False, card=None, bridge=None,
     require((new / "last-update-check").exists(), "Missing check timestamp")
     require(not (new / "states/quick-native.state").exists(), "Copied an incompatible state")
     if hd_packs:
-        root = new / "hd-v2"
-        require((root / "complete.txt").is_file() and len(list((root / "textures").glob("*.png"))) == 165
-                and len(list((root / "sounds").glob("*.wav"))) == 812,
-                "Missing disc packs in the upgraded installation")
+        pack_prefix = check_upgraded_packs(update, new)
     else:
         require(not any(new.glob("hd-v*")), "Built HD packs without an opt-in")
     for f, expected in before.items():
         require(digest(f) == expected, "Old installation modified")
         if f.name == "options.txt" and hd_packs:
-            wanted = f.read_bytes().replace(b"hd-v1/", b"hd-v2/")
+            wanted = f.read_bytes().replace(b"hd-v1/", pack_prefix)
             require((new / f.name).read_bytes() == wanted, "Lost the disc pack choices")
         elif f.name not in (update.PLAYER, "setup_complete.txt", "quick-native.state", "disc.txt"):
             require(digest(new / f.relative_to(old)) == expected, "Lost settings or saves")

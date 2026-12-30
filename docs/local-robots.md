@@ -34,7 +34,7 @@ Flip once on Cyber Sub-Zero at the far right of the fifth row for ice blue. The 
 
 In either Enhanced mode, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
 
-- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, every color of cyborg Smoke and Cyber Sub-Zero bleed black oil. In the development build the mark on the floor after a knockdown uses the same setting as the spray. Landing dust keeps its original colour. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
+- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, every color of cyborg Smoke and Cyber Sub-Zero bleed black oil. In v1.4.0 the mark on the floor after a knockdown uses the same setting as the spray. Landing dust keeps its original colour. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
 - **Blood On  Cyborg Red** restores red blood for the cyborgs.
 - **Blood Disabled** turns off blood for everyone.
 
@@ -42,7 +42,7 @@ In an [online match](online.md#meat-and-cyborg-blood), Player 1 chooses the sett
 
 The game keeps the oil or red choice for the current session. VMU saves keep the original blood on/off setting. Stage decorations and cinematics retain their original colors.
 
-In the development build, look under Cyrax’s feet after a knockdown. The same uppercut produces a pool of black oil, a red mark or a clean floor, depending on the setting.
+Look under Cyrax’s feet after a knockdown. The same uppercut produces a pool of black oil, a red mark or a clean floor, depending on the setting.
 
 | Oil | Red | Disabled |
 | --- | --- | --- |

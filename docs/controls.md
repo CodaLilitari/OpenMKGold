@@ -32,7 +32,7 @@ For [stage select](arenas.md) in enhanced play, hold **Start** and tap **Left** 
 
 To [change costumes](costumes.md), hold **Start** and tap **Low Punch** on the fighter. Use `Enter` + `J` on the keyboard or Start/Menu + South on a gamepad. Release both and wait for the portrait to finish flipping. Repeat to browse. Press Low Punch alone to confirm. [Dark purple Smoke](local-robots.md#smokes-costumes) takes one flip. Flip twice for silver or three times for violet.
 
-In the [development build after v1.3.0](prototype-costumes.md#flip-counts), keep turning past the retail outfits to find the extra choices before Meat. Two flips select lime Cyrax or MK4 Kitana.
+In [v1.4.0](prototype-costumes.md#flip-counts), keep turning past the retail outfits to find the extra choices before Meat. Two flips select lime Cyrax or MK4 Kitana.
 
 In either Enhanced mode, go to **Options → Blood** and press Left or Right to choose [cyborg oil, red blood or blood disabled](local-robots.md#cyborg-blood). Online, Player 1 sets this for both sides after connecting and before starting Arcade. **Options → Arcade Effects** works the same way and turns the [arcade effects](arcade-effects.md) off or on.
 

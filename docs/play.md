@@ -1,4 +1,4 @@
-# Playing OpenMKGold v1.3.1
+# Playing OpenMKGold v1.4.0
 
 [Latest downloads](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Controls](controls.md) · [Play online](online.md) · [Updates](updates.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -14,7 +14,7 @@ If your setup window mentions **Check Tools** or **Extract Assets**, use the [ea
 
 ### Choose your package
 
-Expand **Assets** on the [v1.3.1 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1). Download the file with the suffix below. GitHub's source archives are for developers.
+Expand **Assets** on the [v1.4.0 release page](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0). Download the file with the suffix below. GitHub's source archives are for developers.
 
 | Computer | File suffix | Launcher |
 | --- | --- | --- |
@@ -32,14 +32,14 @@ Choose the smaller Windows ZIP for native play. For the two recomp choices, Wind
 1. Extract **all** files to a new folder you can write to. Leave the subfolders together. Keep your own disc image outside the release folder so you can reuse it for the next version.
 2. Open the launcher. Click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. If there are multiple track files, choose the `.gdi` descriptor.
 3. **Verify Disc** checks the image without installing the player or changing your preferences. Each Play button also checks the image.
-4. Optionally, open **Build HD Packs**. Choose **Build Art and Sound** for [textures and 48 kHz sound](hd-packs.md) (210 MB in v1.3.0, 350 MB in the development build) or **HD Cinematics** to [preview the intro](cinematics.md#try-one-movie). Both are available after first setup.
+4. Optionally, open **Build HD Packs**. Choose **Build Art and Sound** for [textures and 48 kHz sound](hd-packs.md) (350 MB) or **HD Cinematics** to [preview the intro](cinematics.md#try-one-movie). Both are available after first setup.
 5. Choose **Resolution Scale**, **Anti-Aliasing** and **Screen**. Defaults are 2×, 4× MSAA and 16:9 Wide. [Picture and sound](#picture-and-sound) are independent.
 6. Automatic checks under **Updates** start off. You can change this at any time. The preference saves immediately. An update always requires your approval.
 7. Click **Play Native Enhanced Port** to save your choices and start immediately, or pick another mode below. Opening **OpenMKGold** again starts the last mode you successfully set up.
 
 ![One-Time Disc Setup on first launch](screenshots/setup-gui.png)
 
-The Windows v1.3.0 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
+The Windows v1.4.0 launcher captured this first launch at 960×600 with `--setup-shot`. The setup window uses your disc's filename. The full path stays in the installation.
 
 Use the mouse, **Tab** or **Up/Down** to select an option, **Left/Right** to change it and **Enter** to confirm. After choosing the disc, a gamepad can use the D-pad and the bottom face button to navigate. **Start** saves and plays on the main page. **Escape** or the right face button goes back or closes Setup.
 
@@ -95,7 +95,7 @@ Open **OpenMKGold-Setup.exe** on Windows or **OpenMKGold-Setup** on Linux or mac
 
 - The [controls guide](controls.md) covers keyboard and gamepad settings. Use **F11** for full screen, **F12** to save a screenshot (`OpenMKGold-NNN.ppm`) and **Esc** to quit.
 - The [enhanced roster](screenshots/enhanced/roster.png) adds a fifth row to character select. See the [fighter guide](local-robots.md) for character options and ladder portraits. Select **Online** below **Tournament** to open [Online Kombat](online.md).
-- **[Prototype costumes](prototype-costumes.md)** are in development after v1.3.0. Flip twice on Cyrax or Kitana in an Enhanced build to try them. Your Gold disc supplies everything.
+- **[Prototype costumes](prototype-costumes.md)** are available in v1.4.0. Flip twice on Cyrax or Kitana in an Enhanced build to try them. Your Gold disc supplies everything.
 - **[Meat](meat.md)** is the last costume on each visible fighter in both Enhanced modes, locally or online. Flip the portrait with Start + Low Punch, release both and wait. Repeat until you see the red skull, then confirm with Low Punch alone. The original 20-win Group unlock also works.
 - Use **Options → Blood** to change [cyborg blood](local-robots.md#cyborg-blood). For online play, Player 1 sets this for both sides after connecting and before starting Arcade.
 - Enhanced play has the [arcade's effects](arcade-effects.md) on by default, such as the flash when a fighter explodes. It blinks quickly. **Options → Arcade Effects** turns them off. For online play, Player 1 sets this for both sides after connecting.

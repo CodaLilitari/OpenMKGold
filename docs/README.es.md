@@ -1,4 +1,4 @@
-# OpenMKGold en español · [v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1)
+# OpenMKGold en español · [v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0)
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](updates.md)
 
@@ -19,7 +19,7 @@ Para jugar necesitas tu propia imagen CHD o GDI de la edición estadounidense **
 4. Elige la resolución y pulsa **Play Native Enhanced Port** para guardar la configuración y jugar con las mejoras. **Play Native Classic Port** conserva los menús y personajes originales. Ninguna de estas opciones necesita un compilador.
 5. Deja la imagen en su ubicación. **OpenMKGold** inicia directamente el último modo elegido. Abre **OpenMKGold-Setup** para cambiarlo. Si hay un error, pulsa **Setup Log**.
 
-**Paquetes HD opcionales.** Selecciona tu disco y pulsa **Build HD Packs → Build Art and Sound**. Reserva 350 MB (v1.3.0: 210 MB). El programa comprueba los archivos originales y prepara en tu equipo 165 hojas de texturas a 2× o 4× en la versión en desarrollo (164 a 2× en la v1.3.0) y 812 grabaciones a 48 kHz. No necesitas conexión ni un compilador. Elige **Picture → HD Pack** y **HD Sound → Disc Pack** por separado. Pulsa **Play** para guardar. **Refined** mejora los vídeos durante la reproducción sin crear copias. [Guía ilustrada](hd-packs.md)
+**Paquetes HD opcionales.** Selecciona tu disco y pulsa **Build HD Packs → Build Art and Sound**. Reserva 350 MB. El programa comprueba tu disco y prepara 52 hojas de texturas a 4×, 113 a 2× y 812 grabaciones a 48 kHz. No necesitas conexión ni un compilador. Elige **Picture → HD Pack** y **HD Sound → Disc Pack** por separado. Pulsa **Play** para guardar. **Refined** mejora los vídeos durante la reproducción sin crear copias. [Guía ilustrada](hd-packs.md)
 
 **Vídeos HD opcionales.** En **Build HD Packs → HD Cinematics**, elige **Portable** y **Preview Intro**. Mantén pulsada la barra espaciadora o el botón inferior del mando para ver el original. Si necesitas FFmpeg, **Get FFmpeg** solicita permiso para descargarlo. Reserva 2 GB para **Build All 46**. Para volver a los vídeos originales, selecciona **Playback → Disc**. Pulsa **Play** para guardar. [Guía de vídeos en inglés](cinematics.md)
 
@@ -52,10 +52,16 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De arriba abajo: el arcade, Gold sin los efectos y Gold con ellos.
 
-## ¿Qué novedades trae la v1.3.1?
+## ¿Qué novedades trae la v1.4.0?
+
+- **[Dos escenarios conectados](arenas.md#from-drowned-line-to-cinder-row).** En Versus o Practice, elige Drowned Line. Acércate a tu rival y pulsa Abajo + High Punch. Si el golpe conecta y tu rival sigue con vida, atravesará el techo y el combate continuará en Cinder Row.
+- **[30 trajes nuevos](prototype-costumes.md#flip-counts).** Con tu disco de Gold basta. Mantén pulsado Start, toca Low Punch y suelta ambos botones. Repite una vez para elegir a Cyrax verde lima o a Kitana sin máscara. Confirma solo con Low Punch.
+- **Aceite de los cíborgs.** Al activar Cyborg Oil, la mancha que queda en el suelo tras una caída también es negra. Los humanos siguen sangrando en rojo.
+- **Para jugar en línea**, ambos necesitan la v1.4.0 y el mismo modo Enhanced. Pueden elegir ajustes de imagen y sonido distintos.
+
+### Corrección de la v1.3.1
 
 - **El modo 2 on 2 ya funciona** en **Play Native Enhanced Port** y **Play Native Classic Port**. Desde que existen estos modos (v1.2.0), el juego se detenía con un error en cuanto entraba el primer compañero. Los dos modos Recomp nunca tuvieron este problema.
-- **Para jugar en línea**, ambos necesitan la v1.3.1 y el mismo modo Enhanced. Pueden elegir ajustes de imagen y sonido distintos.
 
 ### Novedades de la v1.3.0
 
@@ -65,7 +71,7 @@ De arriba abajo: el arcade, Gold sin los efectos y Gold con ellos.
 - Los cuatro modos comparten los mismos vídeos. [Compara el original y las dos mejoras](screenshots/comparison/README.md#hd-cinematics).
 - **Al actualizar**, haz una copia de `game/saves`. Instala la nueva versión en otra carpeta. Las partidas de la VMU se conservan al usar el actualizador. Los estados rápidos requieren la versión y el modo originales.
 
-[![Configuración con los dos paquetes HD activos](screenshots/setup-ready.png)](hd-packs.md)
+[![Configuración con los dos paquetes HD activos](screenshots/setup-ready-v2.png)](hd-packs.md)
 
 ### Novedades de la v1.1.8
 
@@ -127,7 +133,7 @@ En los dos modos con mejoras, puedes elegir a **Meat** en cualquiera de los 25 r
 
 **Desde la v1.2.0**, los dos jugadores pueden girar el mismo retrato a la vez y elegir cualquiera de los [57 trajes originales](costumes.md#retail-fighters). Smoke pasa de gris oscuro a morado oscuro, plateado, violeta y, al cuarto giro, Meat. Si ambos eligen el mismo color, el jugador 2 recibe el otro tono de gris o de morado. Si eligen colores distintos, cada uno conserva el suyo. Para jugar en línea, usen la misma versión y el mismo modo Enhanced en ambos equipos.
 
-**En desarrollo después de la v1.3.0** · Los dos modos mejorados incluyen [30 trajes inspirados en los prototipos](prototype-costumes.md#flip-counts). Solo necesitas tu disco de Gold. Gira el retrato dos veces para elegir a Cyrax verde lima o a Kitana al estilo de MK4 y confirma con **Low Punch**. El tercer giro muestra a Meat en ambos casos.
+Los dos modos mejorados incluyen [30 trajes inspirados en los prototipos](prototype-costumes.md#flip-counts). Solo necesitas tu disco de Gold. Gira el retrato dos veces para elegir a Cyrax verde lima o a Kitana al estilo de MK4 y confirma con **Low Punch**. El tercer giro muestra a Meat en ambos casos.
 
 El retrato de selección, la torre arcade y la [pantalla de enfrentamiento](prototype-costumes.md#how-the-portraits-work) muestran el traje elegido. Si solo cambia el color, se conserva la pose original de Gold. [Ver a Quan Chi en rojo](screenshots/enhanced/retail-quan.png).
 

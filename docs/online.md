@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Install [OpenMKGold v1.3.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) and choose the same Enhanced mode. You can use different textures, sound options and [movie settings](cinematics.md). Neither player needs to build HD packs to join a match.
+Install [OpenMKGold v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) and choose the same Enhanced mode. You can use different textures, sound options and [movie settings](cinematics.md). Neither player needs to build HD packs to join a match.
 
 **Choose the same engine on both computers** in [Setup](play.md#choose-how-to-play). For the native C port, both choose **Play Native Enhanced Port**. For the separate statically recompiled version, both choose **Play Enhanced Recomp**. Native and Recomp cannot join each other. The Windows ZIP size, picture and sound settings can differ.
 
@@ -38,11 +38,11 @@ Use **Start + Left/Right** (keyboard **Enter + Left/Right**) on the grid after P
 
 If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-pc), the bar says **Auto - Skull Ready**. Hold Start and tap Left twice from Auto. With **Skull Off**, either player can still choose every Gold stage. No stage files are transferred.
 
-With **two matching development builds**, hold Start and tap Left twice from Auto to choose [Drowned Line](arenas.md#from-drowned-line-to-cinder-row) or three times to start on **Cinder Row**. Add one tap if the bar says **Skull Ready**. Both rooms work with just Gold. The rooftop transition and oil setting are shared. Texture and sound packs stay local to each player.
+With **two copies of v1.4.0**, hold Start and tap Left twice from Auto to choose [Drowned Line](arenas.md#from-drowned-line-to-cinder-row) or three times to start on **Cinder Row**. Add one tap if the bar says **Skull Ready**. Both rooms work with just Gold. The rooftop transition and oil setting are shared. Texture and sound packs stay local to each player.
 
 ## Extra fighters
 
-**Development builds after v1.3.0** also support [prototype costumes](prototype-costumes.md). Both players need the same build and Enhanced mode. Hold Start, tap Low Punch and release both. Wait for the turn, then repeat once on Cyrax or Kitana. Press Low Punch alone to confirm. No prototype disc or asset sharing is required.
+**Both Enhanced modes** support [prototype costumes](prototype-costumes.md). Both players need the same build and Enhanced mode. Hold Start, tap Low Punch and release both. Wait for the turn, then repeat once on Cyrax or Kitana. Press Low Punch alone to confirm. No prototype disc or asset sharing is required.
 
 **Smoke** and **Cyber Sub-Zero** are in the two outer cells of row five. Both are included with the Gold setup and work without an MK4 import. From the starting positions, tap Up twice to reach Smoke, then Left to wrap to Cyber Sub-Zero.
 
@@ -75,6 +75,20 @@ The shortcut works on all 25 online portraits. Both players keep their chosen fi
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
 
 ## Connection tests by version
+
+### Native v1.4.0 on Windows x64
+
+The locally packaged Windows x64 build at revision `7e3eb344b792f5a6` ran [Drowned Line to Cinder Row](arenas.md#implementation-and-verification) on 30 December 2026. Baraka uppercut Cyrax through the ceiling. Both players confirmed the same 6,000 states over a direct connection and again over a local relay. In the first two runs, only the relay guest had HD textures enabled. It loaded 33 replacements with zero unreadable files.
+
+| Local match | Host rollbacks | Guest rollbacks | Unmarked writes |
+| --- | ---: | ---: | ---: |
+| Direct | 10 | 18 | 0 |
+| Relay with HD guest | 10 | 19 | 0 |
+| Windows x64 HD host and Linux ARM64 guest | 10 | 0 | 0 |
+
+[The script](../tools/check_native_play.py) used delay 1, rollback 8 and `KR_NET_LAG=40:10`. A third run used the Windows player with the HD texture pack and a Linux ARM64 headless guest under QEMU. A local pipe forwarded UDP between Windows and WSL. The host replayed 80 ticks and the guest never had to rewind. Both recorded the oil mark. All six confirmed traces had SHA-256 `bd95ffe3ecf8c0dc92346ed4d1f8c83095eac6dd8a90dc5070532a9ac4fe5dd6` with lines joined by LF without a trailing newline. Rollback counts vary with timing. The test checks agreement on one PC under simulated lag.
+
+Joining the new host with the [public v1.3.1 Windows player](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.1) stopped at the handshake. The guest reported **the host plays another build**. Neither side recorded a gameplay state. If you see this message, update both installations and choose the same Enhanced mode.
 
 ### Native v1.3.0 on Windows and Linux
 
@@ -173,7 +187,7 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 The [arcade effects](arcade-effects.md) work online since v1.1.7. They are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
 
-The table below documents older versions. For v1.3.1, match the release and Enhanced mode on both machines. Picture, sound and movie settings can differ.
+The table below documents older versions. For v1.4.0, match the release and Enhanced mode on both machines. Picture, sound and movie settings can differ.
 
 ### Connection checks for v1.1.7
 

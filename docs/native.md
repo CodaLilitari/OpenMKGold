@@ -76,7 +76,7 @@ Use `--classic` at launch to turn off the enhancements, or `--classic-only` at b
 [package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The version below is a local preview label.
 
 ```sh
-python3 -B tools/package_native.py --version v1.3.1 --cc cc \
+python3 -B tools/package_native.py --version v1.4.0 --cc cc \
   --dest ../mkg-dist --work ../mkg-objects --sdl3 /path/to/sdl-prefix \
   --sdl-license /path/to/SDL3/LICENSE.txt --archive
 python3 -B tools/verify_native_package.py --run ../mkg-dist/*.tar.gz
@@ -88,16 +88,16 @@ Only use `--run` with your own trusted build. It unpacks through the actual upda
 
 ## Test setup and update migration
 
-The launcher and updater share `OpenMKGold --configure PATH [--classic | --recomp-enhanced | --recomp-original] [--hd-packs]`. On Windows the entry point is `OpenMKGold.exe`. It verifies the selected image through the staged native player before committing settings. The GUI also exposes verification alone. Reopening setup preserves extra options and control profiles.
+The launcher and updater share `OpenMKGold --configure PATH [--classic | --recomp-enhanced | --recomp-original] [--hd-packs-v2]`. On Windows the entry point is `OpenMKGold.exe`. The launcher still accepts `--hd-packs` from older updaters. During a fresh installation that flag keeps the `hd-v1` path for their saved options. Setup verifies the image through the staged native player before committing settings. The GUI also exposes verification alone. Reopening setup preserves extra options and control profiles.
 
 For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
 
 ```sh
-python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.3.1-linux-x64.tar.gz \
+python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.4.0-linux-x64.tar.gz \
   "/path/to/Mortal Kombat Gold (USA).chd" --work ../mkg-upgrade-test
 ```
 
-The fixture provides release metadata and bytes locally. It exercises the normal digest check, extraction, disc verification, player preparation and file migration. Use `--updater` with a trusted copy of a prior release's helper to exercise the compatibility path, `--classic` for Native Classic, or `--card` with a private VMU image to verify a byte-for-byte copy. With the current updater, pass `--recomp enhanced` or `--recomp original` to test a fresh build of just that mode. See [updates](updates.md) for the files copied and the limits of a side-by-side install.
+The fixture provides release metadata and bytes locally. It exercises the normal digest check, extraction, disc verification, player preparation and file migration. Use `--updater` with a trusted copy of a prior release's helper to exercise the compatibility path, `--classic` for Native Classic, or `--card` with a private VMU image to verify a byte-for-byte copy. Add `--hd-packs` to rebuild Art and Sound from the disc. The checker requires the HD 2 completion stamp, 165 textures and 812 sounds. A v1.3.x updater keeps the pack in `hd-v1`. The current updater writes `hd-v2` and updates both option paths. With the current updater, pass `--recomp enhanced` or `--recomp original` to test a fresh build of just that mode. See [updates](updates.md) for the files copied and the limits of a side-by-side install.
 
 ### Check HD Cinematics
 
@@ -129,16 +129,18 @@ python3 -B tools/compare_players.py ../gold-x64/OpenMKGold-native ../gold-arm64/
 
 For a quick check add `--case red-rain --ticks 9000`. With no case filter the [checker](../tools/compare_players.py) drives both controllers through the menus, plays all 25 Enhanced roster slots across 18 arena choices and runs a Classic match. Each script lasts 16,800 clock ticks. The checker confirms the fighters, stage and weather at tick 9,000, then verifies the longer run repeats the same opening. A match can be over by the last tick.
 
+**The v1.4.0 release candidate matched on all 292,220 recorded frames.** At revision `7e3eb344b792f5a6` we ran the full set on Linux x86-64 and Linux ARM64 under QEMU in two batches. The 17 returning scripts matched on 261,460 frames and the two new ones matched on 30,760. Each pair produced 15,380 records over 16,800 ticks. The opening movie accounts for the difference. The runs test simulation agreement across these builds. A Mac running the macOS download is a separate test.
+
 To isolate the [two new arenas](arenas.md#from-drowned-line-to-cinder-row) on development builds, add `--case crossing --case cinder-row`. The first match selects Drowned Line. Baraka uppercuts Cyrax through the ceiling. The second starts on the roof. These rooms and The Ladder all report stage 13. The checker also requires the correct sequence of music cues and a landing mark owned by Cyrax with oil enabled. A matching pair of wrong rooms would otherwise pass the hash check.
 
-On 30 December 2026 the two Linux builds at revision `bcc3404cb22d479e` agreed on all 30,760 frame pairs in these cases. Both used GCC 15.2.0, with ARM64 under QEMU 10.2.1. The track changed from 32 at tick 6801 to 31 at 7278 on the uppercut route. Direct entry played 31 at 6801. Both players recorded the landing oil mark. These are Linux headless checks. The table gives the SHA-256 of the trace lines joined by a single LF without a trailing newline.
+On 30 December 2026 both Linux builds agreed on all 30,760 frame pairs in these two cases at native revision `7e3eb344b792f5a6` for v1.4.0. Their traces also match the earlier run at `bcc3404cb22d479e` before the two-on-two merge. Both used GCC 15.2.0, with ARM64 under QEMU 10.2.1. The track changed from 32 at tick 6801 to 31 at 7278 on the uppercut route. Direct entry played 31 at 6801. Both players recorded the landing oil mark. These are Linux headless checks. The table gives the SHA-256 of the trace lines joined by a single LF without a trailing newline.
 
 | Script | Clock ticks | Matched frames | Trace SHA-256 |
 | --- | ---: | ---: | --- |
 | `crossing` | 16,800 | 15,380 | `12404a14f6b8c92eda767e5f479ce216d0d3526d221b0f15cc131184b3410fe6` |
 | `cinder-row` | 16,800 | 15,380 | `49ec96148eb31053372fd2b3633235498ae586dbd40ac1d39a3a67839263f080` |
 
-The players run in sequence in fresh directories. Each writes `MKG_HASHES` to `trace.txt`. Opening movies advance the clock without emitting a game state at each tick. The checker compares the tick numbers, checks the number of records against the player's submitted frame count and compares every fingerprint. A difference between two half-second checks still fails the test. Keep the private logs and `results.jsonl` outside Git. The [online test](online.md#native-v130-on-windows-and-linux) checks actual rollback and the build handshake separately.
+The players run in sequence in fresh directories. Each writes `MKG_HASHES` to `trace.txt`. The checker compares the tick numbers, checks the number of records against the player's submitted frame count and compares every fingerprint. A difference between two half-second checks still fails the test. Keep the private logs and `results.jsonl` outside Git. The [online test](online.md#native-v140-on-windows-x64) checks rollback and the build handshake separately.
 
 To compare both finishers for each of the 20 original fighters, use the [finisher test driver](../tests/native_finisher.c). The driver shortens each fight, waits for a knockout from a real strike and starts the selected finisher. This checks the resulting simulation, including the camera and debris. The input combinations need a separate test.
 

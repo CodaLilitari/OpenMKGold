@@ -125,6 +125,8 @@ Three files have different position sets.
 
 The [published report](https://www.sega-dreamcast-info.com/en/unreleased-mortal-kombat-4-dreamcast-reverse-engineering) was right about the general increase over PC. All 34 PC body files decode to **one** 256 × 256 page each. Each decoded page matches an RGB555 image in the PC pack. Of the same 34 files on Set 4, **31** have two pages. Both Scorpion costumes (`SC_GEO` and `SC_A_GEO`) and `KI_GEO` still have one. To check, read the little-endian size at GEO file offset `+0x04`, add four and read the page count there. Walk the records and decode each page before trusting that count.
 
+For the sound comparison, see [the arcade Elder Gods and Wind World cues](arcade-music.md).
+
 ## Stage texture detail
 
 The prototype’s GEO files contain both model data and RLE texture pages. I decoded 347 pages and checked all of them against the Dreamcast texture pack associated with the [original study](https://www.sega-dreamcast-info.com/en/unreleased-mortal-kombat-4-dreamcast-reverse-engineering). Retail Gold packs textures separately in IMG files. Comparing total GEO sizes would mix these effects together.
