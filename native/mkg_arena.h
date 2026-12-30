@@ -18,23 +18,26 @@
 #define ZONE_EXTRA    0x8c00eea0u
 #define ZONE_ACTIVE   0x8c00eea1u /* chosen zone + 1 during this match */
 
-enum { WIND = 4, LADDER = 13, RED_RAIN, NO_RAIN, SKULL, ZONE_COUNT };
+enum { WIND = 4, LADDER = 13, RED_RAIN, NO_RAIN, SKULL, DROWNED_LINE, CINDER_ROW, ZONE_COUNT };
 enum { WIND_DRY = 0x200, WIND_RED = 0x1000 };
 static const char *const zone_names[ZONE_COUNT] = {
     "Goro's Lair", "The Well", "Elder Gods", "The Tomb", "Wind World",
     "Reptile's Lair", "Shaolin Temple", "Living Forest", "The Prison",
     "Ice Pit", "The Church", "Netherrealm", "Soul Chamber", "The Ladder",
-    "Wind World - Red Rain", "Wind World - No Rain", "The Skull"
+    "Wind World - Red Rain", "Wind World - No Rain", "The Skull",
+    "Drowned Line", "Cinder Row"
 };
 
 /* 0 = no panel, 1 = normal rotation, other choices start at 2. */
 static const uint8_t versus_zones[] = {
-    WIND, RED_RAIN, NO_RAIN, 5, 6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, SKULL, LADDER
+    WIND, RED_RAIN, NO_RAIN, 5, 6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, CINDER_ROW, DROWNED_LINE, SKULL, LADDER
 };
 _Static_assert(sizeof versus_zones == ZONE_COUNT, "missing arena");
 
+#include "mkg_crossing.h"
+
 static unsigned arena_stage(unsigned zone) {
-    if (zone == SKULL) return LADDER;
+    if (zone == SKULL || crossing_zone(zone)) return LADDER;
     return zone == RED_RAIN || zone == NO_RAIN ? WIND : zone;
 }
 
@@ -76,8 +79,7 @@ void mkg_arena_match(kr_ctx *c) {
             unsigned zone = arena_vs_choice();
             if (zone < ZONE_COUNT && !kr_read32(c, ZONE_REQUEST)) {
                 kr_write32(c, ZONE_REQUEST, arena_stage(zone) + 1);
-                kr_write8(c, ZONE_ACTIVE, zone + 1);
-                skull_select(c, zone == SKULL);
+                arena_select(c, zone);
             }
             rs.zone = 0;
         }
@@ -98,7 +100,7 @@ void mkg_arena_wind(kr_ctx *c) {
 }
 
 static unsigned arena_alias(unsigned zone) {
-    return zone == LADDER || zone == SKULL ? 12 : arena_stage(zone);
+    return arena_stage(zone) == LADDER ? 12 : arena_stage(zone);
 }
 
 static unsigned arena_practice_choice(kr_ctx *c) {
@@ -111,7 +113,7 @@ static unsigned arena_practice_choice(kr_ctx *c) {
 
 static void arena_practice_step(kr_ctx *c, int delta) {
     static const uint8_t order[] = {
-        0, 1, 2, 3, WIND, RED_RAIN, NO_RAIN, 5, 6, 7, 8, 9, 10, 11, 12, LADDER, SKULL
+        0, 1, 2, 3, WIND, RED_RAIN, NO_RAIN, 5, 6, 7, 8, 9, 10, 11, 12, CINDER_ROW, DROWNED_LINE, LADDER, SKULL
     };
     unsigned zone = arena_practice_choice(c);
     unsigned i = 0;
@@ -157,8 +159,7 @@ void mkg_arena_preload(kr_ctx *c) {
     if (!kr_overlay_classic_mode() && !c->resume && c->pr == 0x8c15a9deu) {
         unsigned zone = arena_practice_choice(c);
         rs.zone = 0;
-        kr_write8(c, ZONE_ACTIVE, zone + 1);
-        skull_select(c, zone == SKULL);
+        arena_select(c, zone);
         if (arena_stage(zone) == LADDER) {
             kr_write32(c, ZONE_CURRENT, LADDER);
             kr_write32(c, ZONE_ARGUMENT, LADDER);

@@ -70,6 +70,10 @@ static bool select_path(const char *path) {
     return true;
 }
 
+#define HD_OLD_DIR "hd-v1"
+#define HD_OLD_ART HD_OLD_DIR "/textures"
+#define HD_OLD_SOUND HD_OLD_DIR "/sounds"
+
 static bool option_path(const char *arg, const char *path) {
     size_t n = strcspn(arg, " \t\r\n");
     if (n != strlen(path) || memcmp(arg, path, n)) return false;
@@ -97,9 +101,11 @@ static int display_option(const char *line, bool read) {
         if (read) st.refined = 1;
     } else if (len == 18 && !strncmp(line, "--original-picture", len)) {
         if (read) st.refined = 0;
-    } else if (len == 10 && !strncmp(line, "--textures", len) && option_path(arg, MKG_HD_ART)) {
+    } else if (len == 10 && !strncmp(line, "--textures", len) &&
+               (option_path(arg, MKG_HD_ART) || option_path(arg, HD_OLD_ART))) {
         if (read) st.hd_art = true;
-    } else if (len == 12 && !strncmp(line, "--sound-pack", len) && option_path(arg, MKG_HD_SOUND)) {
+    } else if (len == 12 && !strncmp(line, "--sound-pack", len) &&
+               (option_path(arg, MKG_HD_SOUND) || option_path(arg, HD_OLD_SOUND))) {
         if (read) st.hd_sound = SOUND_DISC;
     } else if (len == 10 && !strncmp(line, "--hd-sound", len)) {
         if (read) st.hd_sound = SOUND_AUTO;
@@ -163,17 +169,26 @@ static SDL_EnumerationResult SDLCALL count_outputs(void *user, const char *dir, 
     return SDL_ENUM_CONTINUE;
 }
 
-static bool have_disc_packs(void) {
-    char *stamp = game_text(MKG_HD_DIR "/complete.txt");
+static bool valid_disc_packs(bool legacy_dir) {
+    char *stamp = game_text(legacy_dir ? HD_OLD_DIR "/complete.txt" : MKG_HD_DIR "/complete.txt");
     bool ready = stamp && !strcmp(stamp, MKG_HD_STAMP);
     SDL_free(stamp);
     if (!ready) return false;
     char path[1280];
     pack_count art = {".png", 0}, sounds = {".wav", 0};
-    SDL_snprintf(path, sizeof path, "%s/" MKG_HD_ART, game_dir);
+    SDL_snprintf(path, sizeof path, "%s/%s", game_dir, legacy_dir ? HD_OLD_ART : MKG_HD_ART);
     if (!SDL_EnumerateDirectory(path, count_outputs, &art) || art.count != HD_IMAGE_COUNT) return false;
-    SDL_snprintf(path, sizeof path, "%s/" MKG_HD_SOUND, game_dir);
+    SDL_snprintf(path, sizeof path, "%s/%s", game_dir, legacy_dir ? HD_OLD_SOUND : MKG_HD_SOUND);
     return SDL_EnumerateDirectory(path, count_outputs, &sounds) && sounds.count == HD_SOUND_COUNT;
+}
+
+/* A legacy installer path can hold a current pack. Require the new
+ * completion stamp and both file counts in either location. */
+static bool have_disc_packs(void) {
+    if (valid_disc_packs(st.hd_legacy_dir)) return true;
+    if (!valid_disc_packs(!st.hd_legacy_dir)) return false;
+    st.hd_legacy_dir = !st.hd_legacy_dir;
+    return true;
 }
 
 static void enable_disc_packs(void) {
@@ -248,8 +263,10 @@ static bool options_text(char **out) {
     SDL_snprintf(result + used, size - used, "--scale %d\n--msaa %d\n%s%s%s%s%s",
                  st.scale, st.msaa, st.wide ? "--wide\n" : "", st.enhanced ? "" : "--classic\n",
                  st.refined ? "--refined\n" : "",
-                 st.hd_art ? "--textures " MKG_HD_ART "\n" : "",
-                 st.hd_sound == SOUND_DISC ? "--sound-pack " MKG_HD_SOUND "\n" :
+                 st.hd_art ? (st.hd_legacy_dir ? "--textures " HD_OLD_ART "\n" :
+                                                  "--textures " MKG_HD_ART "\n") : "",
+                 st.hd_sound == SOUND_DISC ? (st.hd_legacy_dir ? "--sound-pack " HD_OLD_SOUND "\n" :
+                                                                "--sound-pack " MKG_HD_SOUND "\n") :
                  st.hd_sound == SOUND_FILTER ? "--filter-sound\n" : st.hd_sound ? "--hd-sound\n" : "");
     SDL_free(prev);
     *out = result;
@@ -371,13 +388,14 @@ static const char *prepare_player(SDL_IOStream *log, bool check_only) {
     bool wants_hd = check_only ? st.hd_page && !st.movie_page : st.hd_art || st.hd_sound == SOUND_DISC;
     if (wants_hd && !have_disc_packs()) {
         char output[1280];
-        SDL_snprintf(output, sizeof output, "%s/" MKG_HD_DIR, game_dir);
+        SDL_snprintf(output, sizeof output, "%s/%s", game_dir, st.hd_legacy_dir ? HD_OLD_DIR : MKG_HD_DIR);
         const char *build[] = {player->temp, "--build-hd", disc, output, NULL};
         set_status(4, "CHECKING YOUR DISC FOR HD PACKS...");
         int rc = setup_run(build, log, pack_progress, NULL, 0, 600000);
         if (rc || !have_disc_packs()) {
             failure = rc == 3 ? "HD PACKS NEED AN UNMODIFIED US V1.006 DISC."
-                    : rc == 4 ? "INCOMPLETE PACK. MOVE GAME/" MKG_HD_DIR " ASIDE AND RETRY."
+                    : rc == 4 ? (st.hd_legacy_dir ? "INCOMPLETE PACK. MOVE GAME/" HD_OLD_DIR " ASIDE AND RETRY."
+                                                      : "INCOMPLETE PACK. MOVE GAME/" MKG_HD_DIR " ASIDE AND RETRY.")
                               : "CANNOT BUILD HD PACKS. CHECK FREE SPACE AND THE SETUP LOG.";
             goto cleanup;
         }

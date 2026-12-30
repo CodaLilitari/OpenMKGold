@@ -28,9 +28,9 @@ The native executable also verifies the disc for Setup. All four choices write `
 
 ## Offline disc packs
 
-[HD Packs in Setup](hd-packs.md) and `--configure DISC --hd-packs` call the same prebuilt player. For a standalone build run `OpenMKGold-native --build-hd DISC NEW_DIRECTORY`. The directory must be new. This operation is stricter than ordinary native play. It checks the complete US boot file and both asset groups before writing the first output. The portable package checks the [manifest](../recipes/hd-v1.json) against the compiled catalog at build time.
+[HD Packs in Setup](hd-packs.md) and `--configure DISC --hd-packs-v2` call the same prebuilt player. For a standalone build run `OpenMKGold-native --build-hd DISC NEW_DIRECTORY`. The directory must be new. This operation is stricter than ordinary native play. It checks the complete US boot file and both asset groups before writing the first output. The portable package checks the [manifest](../recipes/hd-v2.json) against the compiled catalog at build time.
 
-The renderer and sound mixer accept `--textures DIR` and `--sound-pack DIR` in both engines. Setup saves `--refined`, `--textures hd-v1/textures` and `--sound-pack hd-v1/sounds` under `game/options.txt`. Output is local to each machine. The original disc remains necessary at runtime.
+The renderer and sound mixer accept `--textures DIR` and `--sound-pack DIR` in both engines. Setup saves `--refined`, `--textures hd-v2/textures` and `--sound-pack hd-v2/sounds` under `game/options.txt`. Output is local to each machine. The original disc remains necessary at runtime.
 
 ## The two optional recomp modes
 
@@ -116,11 +116,49 @@ game/OpenMKGold-game --no-config --disc "/path/to/Mortal Kombat Gold (USA).chd" 
 
 ## Verify the player
 
+### Compare x86-64 and ARM64
+
+Both are 64-bit architectures. To compare their game states on one Linux PC, build two [headless players](../tools/native_game.py) from the same checkout. This example uses an AArch64 cross compiler and QEMU user mode. Replace `DISC` with the path to your own US V1.006 image. Use a writable directory outside any Git checkout for all three outputs.
+
+```sh
+python3 -B tools/native_game.py --headless --cc gcc --out ../gold-x64
+python3 -B tools/native_game.py --headless --cc aarch64-linux-gnu-gcc --out ../gold-arm64
+python3 -B tools/compare_players.py ../gold-x64/OpenMKGold-native ../gold-arm64/OpenMKGold-native DISC \
+    --qemu "$(command -v qemu-aarch64)" --sysroot /usr/aarch64-linux-gnu --work ../gold-checks
+```
+
+For a quick check add `--case red-rain --ticks 9000`. With no case filter the [checker](../tools/compare_players.py) drives both controllers through the menus, plays all 25 Enhanced roster slots across 18 arena choices and runs a Classic match. Each script lasts 16,800 clock ticks. The checker confirms the fighters, stage and weather at tick 9,000, then verifies the longer run repeats the same opening. A match can be over by the last tick.
+
+To isolate the [two new arenas](arenas.md#from-drowned-line-to-cinder-row) on development builds, add `--case crossing --case cinder-row`. The first match selects Drowned Line. Baraka uppercuts Cyrax through the ceiling. The second starts on the roof. These rooms and The Ladder all report stage 13. The checker also requires the correct sequence of music cues and a landing mark owned by Cyrax with oil enabled. A matching pair of wrong rooms would otherwise pass the hash check.
+
+On 30 December 2026 the two Linux builds at revision `bcc3404cb22d479e` agreed on all 30,760 frame pairs in these cases. Both used GCC 15.2.0, with ARM64 under QEMU 10.2.1. The track changed from 32 at tick 6801 to 31 at 7278 on the uppercut route. Direct entry played 31 at 6801. Both players recorded the landing oil mark. These are Linux headless checks. The table gives the SHA-256 of the trace lines joined by a single LF without a trailing newline.
+
+| Script | Clock ticks | Matched frames | Trace SHA-256 |
+| --- | ---: | ---: | --- |
+| `crossing` | 16,800 | 15,380 | `12404a14f6b8c92eda767e5f479ce216d0d3526d221b0f15cc131184b3410fe6` |
+| `cinder-row` | 16,800 | 15,380 | `49ec96148eb31053372fd2b3633235498ae586dbd40ac1d39a3a67839263f080` |
+
+The players run in sequence in fresh directories. Each writes `MKG_HASHES` to `trace.txt`. Opening movies advance the clock without emitting a game state at each tick. The checker compares the tick numbers, checks the number of records against the player's submitted frame count and compares every fingerprint. A difference between two half-second checks still fails the test. Keep the private logs and `results.jsonl` outside Git. The [online test](online.md#native-v130-on-windows-and-linux) checks actual rollback and the build handshake separately.
+
+To compare both finishers for each of the 20 original fighters, use the [finisher test driver](../tests/native_finisher.c). The driver shortens each fight, waits for a knockout from a real strike and starts the selected finisher. This checks the resulting simulation, including the camera and debris. The input combinations need a separate test.
+
+```sh
+python3 -B tools/check_native_fighters.py --build-only --cc gcc --work ../gold-x64
+python3 -B tools/check_native_fighters.py --build-only --cc aarch64-linux-gnu-gcc --work ../gold-arm64
+python3 -B tools/compare_players.py ../gold-x64/OpenMKGold-native-test ../gold-arm64/OpenMKGold-native-test DISC \
+    --qemu "$(command -v qemu-aarch64)" --sysroot /usr/aarch64-linux-gnu --work ../gold-checks --finishers all
+```
+
+For a shorter run replace `--finishers all` with `--finishers cyrax`. Both test executables can share the object files of the headless builds above. The [handoff](handoff.md#native-netplay-on-x86-64-and-arm64-29-december-2026) records the revisions and results.
+
+### Desktop and gameplay checks
+
 Run these commands in a recursive source checkout. Give the tests a writable temporary directory outside Git. Use an SDL3 desktop build for the first two tests. On Linux with Mesa you can set `SDL_VIDEODRIVER=offscreen` for unattended tests.
 
 ```sh
 python3 -B tools/check_native_play.py ../mkg-player/OpenMKGold-native DISC --case all
-python3 -B tools/check_costumes.py ../mkg-player/OpenMKGold-native DISC --fights
+python3 -B tools/check_costumes.py ../mkg-player/OpenMKGold-native DISC --fights --prototypes --teams
+python3 -B tools/check_native_play.py ../mkg-player/OpenMKGold-native DISC --case costumes
 python3 -B tools/check_native_fighters.py DISC --work ../mkg-rounds --cc cc --fighters all --arcade
 python3 -B tools/port native --boot BOOT
 ```

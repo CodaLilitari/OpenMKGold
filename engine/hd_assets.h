@@ -8,17 +8,17 @@
 
 /* The launcher can switch a pack off without removing a single local file.
  * Change the directory when the recipe or its required inputs change. */
-#define MKG_HD_DIR "hd-v1"
+#define MKG_HD_DIR "hd-v2"
 #define MKG_HD_ART MKG_HD_DIR "/textures"
 #define MKG_HD_SOUND MKG_HD_DIR "/sounds"
-#define MKG_HD_STAMP "OpenMKGold US V1.006 HD 1\n164 textures\n812 sounds\n"
+#define MKG_HD_STAMP "OpenMKGold US V1.006 HD 2\n165 textures\n812 sounds\n"
 
 /* --build-hd DISC NEW_FOLDER. The caller has already opened and checked the
  * native disc data. This additionally checks the original boot file and the
  * contents of every input. A nonzero return leaves NEW_FOLDER untouched. */
 int mkg_build_hd(const char *destination);
 
-enum { HD_SOUND_COUNT = 812, HD_IMAGE_COUNT = 164 };
+enum { HD_SOUND_COUNT = 812, HD_IMAGE_COUNT = 165 };
 
 #ifndef MKG_LAUNCHER_ONLY
 enum { HD_PATH = 4096 };

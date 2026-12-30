@@ -85,7 +85,7 @@ static int build(struct hd_job *job, struct hd_audio *audio) {
         !path_for(path, job, "sounds") || !SDL_CreateDirectory(path)) return 0;
     uint8_t hash[HASH_BYTES];
     for (unsigned i = 0; i < SDL_arraysize(images); ++i) {
-        if (i % 3 == 0) progress(10 + 61 * i / SDL_arraysize(images), "BUILDING 2X TEXTURES");
+        if (i % 3 == 0) progress(10 + 61 * i / SDL_arraysize(images), "BUILDING 2X AND 4X TEXTURES");
         unsigned size = read_input(job, images[i], hash);
         if (!size || memcmp(hash, job->image_hashes[i], HASH_BYTES) ||
             !hd_images(job, images[i], job->data, size)) {
@@ -145,7 +145,7 @@ int mkg_build_hd(const char *destination) {
     if (audio && build(job, audio) && !SDL_GetPathInfo(destination, &info) &&
         SDL_RenamePath(job->staging, destination)) {
         status = 0;
-        progress(100, "164 TEXTURES AND 812 SOUNDS READY");
+        progress(100, "165 TEXTURES AND 812 SOUNDS READY");
     } else {
         fprintf(stderr, "Cannot finish HD packs in %s. %s\n", destination, SDL_GetError());
         discard(job);

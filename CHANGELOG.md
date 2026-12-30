@@ -2,6 +2,18 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
+## Unreleased
+
+- Added [Drowned Line and Cinder Row](docs/arenas.md#from-drowned-line-to-cinder-row) to Enhanced Versus and Practice. Land an uppercut at the station to send your opponent through the ceiling, then follow them onto the roof. Both stages work online.
+- Fixed the red landing mark left by Cyrax and other cyborgs when oil is selected. Human fighters still bleed red and disabling blood removes the mark.
+- [Build Art and Sound](docs/hd-packs.md) now prepares 52 texture sheets at 4× and 113 at 2×, with all 812 recordings at 48 kHz. The installer uses your US V1.006 disc. Allow 350 MB for the new packs.
+
+- Both Enhanced modes have [30 extra costumes](docs/prototype-costumes.md), including lime Cyrax, MK4 Kitana and looks based on early PlayStation MK4 designs. Your Gold disc supplies all the models and textures. Pick them with Start + Low Punch after the retail outfits and before Meat.
+- The roster and arcade ladder now show all 34 retail alternates and 30 new outfits. In a shared tile, P1 and P2 can preview different looks. Online players need the same build. Classic keeps the original selections.
+- [Versus cards](docs/prototype-costumes.md#how-the-portraits-work) now recolor Gold’s original poses for palette swaps, including red Quan Chi, yellow Kung Lao and lime Cyrax. Goro and Noob Saibot have their own cards. The first Sonya and Liu Kang outfits now match their fight models.
+- Holding Low Punch to confirm a fifth-row fighter no longer enters an accidental Kombat Kode. Release and press again on the versus screen to enter a code.
+- Fixed a Native 2 on 2 crash when the next fighter entered after a knockout.
+
 ## v1.3.0
 
 29 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) · [See the intro comparison](docs/screenshots/comparison/README.md#hd-cinematics)

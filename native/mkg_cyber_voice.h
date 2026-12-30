@@ -210,6 +210,7 @@ void mkg_cyber_voice(kr_ctx *c) {
                 return;
         }
     }
+    if (!c->resume) c->r[4] = crossing_music(c, c->r[4]);
     f_8c060a60(c);
 }
 #endif

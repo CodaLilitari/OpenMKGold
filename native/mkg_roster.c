@@ -133,7 +133,9 @@ static unsigned row5_count(void) {
 /* Deterministic roster state (saved in kr_state_block for save states & online rollback). */
 static struct {
     uint32_t hidden_slot[2];   /* 0 = normal 4x5/bar, 1 = Goro, 2 = Noob Saibot, 3 = Sektor, 4 = Cyber, 5 = Smoke */
-    uint32_t locked_hidden[2]; /* remembered when player locks in a hidden fighter */
+    /* The old hidden slot occupied a 32-bit word. Its value fits in
+     * the low byte, leaving three zero bytes per side in older saves. */
+    struct { uint8_t hidden, preview, locked, partner; } pick[2];
     uint32_t visible_until;    /* virtual frame, never decremented from a draw callback */
     /* Preserve the v1.1.0 four-byte cursor records. On little-endian
      * hosts their low byte held the select state (0, 1 or 2). */
@@ -157,6 +159,7 @@ static int roster_initialized;
 static unsigned portrait_tex[HUMAN_ALT_PORTRAIT + 1];
 static unsigned flip_tex, meat_tex;
 static unsigned row5_stone_tex[2]; /* compact and full layouts */
+static uint8_t wardrobe_preview[2];
 static unsigned cursor_num_tex[2]; /* authentic "1" (red) and "2" (green) sprites from SELECT_G.IMG */
 static uint32_t roster_frame(void) {
     return (uint32_t)(kr_cycles / KR_FRAME_CYCLES);
@@ -180,8 +183,8 @@ void mkg_roster_agent_state(kr_ctx *c, char *out, unsigned capacity) {
     snprintf(out, capacity,
         "{\"arena\":{\"choice\":\"%s\",\"stage_id\":%u,\"weather\":\"%s\"},"
         "\"select_visible\":%s,\"cyborg_blood\":\"%s\","
-        "\"p1\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s,\"meat\":%s,\"costume\":%u},"
-        "\"p2\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s,\"meat\":%s,\"costume\":%u}}",
+        "\"p1\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s,\"meat\":%s,\"costume\":%u,\"prototype\":\"%s\",\"prototype_loaded\":%s},"
+        "\"p2\":{\"cursor\":%u,\"row5\":%u,\"fighter_id\":%u,\"robot\":%s,\"meat\":%s,\"costume\":%u,\"prototype\":\"%s\",\"prototype_loaded\":%s}}",
         rs.zone ? (arena_vs_choice() < ZONE_COUNT ? zone_names[arena_vs_choice()] : "Auto") : "",
         kr_read32(c, ZONE_CURRENT), kr_read32(c, ZONE_CURRENT) != WIND ? "" :
         (kr_read32(c, ZONE_FLAGS) & WIND_DRY) ? "dry" :
@@ -189,10 +192,10 @@ void mkg_roster_agent_state(kr_ctx *c, char *out, unsigned capacity) {
         left && left <= 6u ? "true" : "false", rs.red_blood ? "red" : "oil",
         kr_read32(c, RAM_P1_SLOT), rs.hidden_slot[0], kr_read32(c, RAM_P1_FIGHTER), robot[0],
         (rs.meat[0] || kr_read32(c, RAM_P1_MEAT)) ? "true" : "false",
-        kr_read32(c, RAM_P1_COSTUME),
+        kr_read32(c, RAM_P1_COSTUME), prototype_label(c, 0), prototype_loaded(c, prototype_active_seat(c, 0)) ? "true" : "false",
         kr_read32(c, RAM_P2_SLOT), rs.hidden_slot[1], kr_read32(c, RAM_P2_FIGHTER), robot[1],
         (rs.meat[1] || kr_read32(c, RAM_P1_MEAT + 4)) ? "true" : "false",
-        kr_read32(c, RAM_P1_COSTUME + 4));
+        kr_read32(c, RAM_P1_COSTUME + 4), prototype_label(c, 1), prototype_loaded(c, prototype_active_seat(c, 1)) ? "true" : "false");
 }
 
 void mkg_ensure_hidden_unlocked(kr_ctx *c) {
@@ -219,12 +222,12 @@ __attribute__((constructor)) static void register_player_roster(void) {
     if (kr_overlay_is_player()) {
         register_roster_state();
         /* Version the input rules independently of the optional room.
-         * The built-in roster shares costume turns and resolves mirrors.
+         * Costume turns, mirror rules and versus texture keys must agree.
          * Module builds omit both extra robots and the Meat shortcut. */
 #ifdef MKG_EXTRA_FIGHTER
-        const uint64_t rules = UINT64_C(0x4d4b474d4f440003);
+        const uint64_t rules = UINT64_C(0x4d4b474d4f440004);
 #else
-        const uint64_t rules = UINT64_C(0x4d4b475a4f4e4506);
+        const uint64_t rules = UINT64_C(0x4d4b475a4f4e4509);
 #endif
         /* A port that is not the same leaves other values in dead registers,
          * which the comparison of the two machines would take for a fault. */
@@ -581,6 +584,7 @@ static int handle_dir(kr_ctx *c, int player, int dir) {
     }
     if (rs.cursor[player].flip_slot & SHARED_TURN) rs.cursor[player].flip_slot = 0;
     if (!meat_locked(player)) rs.meat[player & 1] = 0;
+    prototype_hover(c, (unsigned)player, 0);
 
     uint32_t cur = kr_read32(c, player ? RAM_P2_SLOT : RAM_P1_SLOT);
     uint32_t hs = rs.hidden_slot[player];
@@ -654,18 +658,19 @@ void mkg_roster_enter(kr_ctx *c) {
             fprintf(stderr, "[cyber] selection %u ladder=%u players=%u,%u\n", roster_frame(), ladder, a, b);
         mkg_ensure_hidden_unlocked(c);
         rs.zone = 0;
-        kr_write8(c, ZONE_ACTIVE, 0);
-        skull_select(c, 0);
+        arena_select(c, ZONE_COUNT);
         rs.hidden_slot[0] = 0u;
         rs.hidden_slot[1] = 0u;
         for (unsigned p = 0; p < 2; ++p) {
-            if (bypass && (p ? b : a) == 1 && (cyber_player(c, p) || meat_locked(p))) continue;
+            if (bypass && (p ? b : a) == 1 &&
+                (cyber_player(c, p) || meat_locked(p) || prototype_requested(c, p))) continue;
             meat_release(c, p);
-            rs.locked_hidden[p] = 0;
+            memset(&rs.pick[p], 0, sizeof rs.pick[p]);
             rs.robot_color[p] = 0;
             rs.human[p] = 0;
         }
         rs.cursor[0].flip_slot = rs.cursor[1].flip_slot = 0;
+        wardrobe_preview[0] = wardrobe_preview[1] = 0;
         memset(rs.particle, 0, sizeof rs.particle);
         if (bypass || kr_overlay_is_online()) return;
         const char *test_slot = getenv("KR_TEST_HIDDEN_SLOT");
@@ -680,6 +685,41 @@ void mkg_roster_enter(kr_ctx *c) {
             rs.hidden_slot[1] = hs2;
             kr_write32(c, RAM_P2_SLOT, hidden_defs[hs2 - 1u].base_slot);
         }
+    }
+}
+
+/* Only the display needs these two indices. Like the overlay textures
+ * they are rebuilt from the cursor tick, outside the saved input state.
+ * Keep retail looks out of prototype_choice and the combat loader. */
+_Static_assert(CARD_COUNT <= PROTO_INDEX + 1u, "preview fits below shared bit");
+
+static void wardrobe_hover(kr_ctx *c) {
+    for (unsigned p = 0; p < 2; ++p) {
+        wardrobe_preview[p] = 0;
+        if (!meat_enabled() || rs.meat[p] || rs.pick[p].preview ||
+            !kr_read32(c, 0x8c33619cu + 4*p) || kr_read32(c, RAM_P1_HIDMODE + 4*p)) continue;
+        unsigned cell = meat_cell(c, p);
+        if (!cell || cell > 20 + HIDDEN_COUNT) continue;
+        unsigned id = cell > 20 ? hidden_defs[cell - 21].fighter_id : prototype_cell(c, cell);
+        unsigned raw = kr_read32(c, RAM_P1_COSTUME + 4*p);
+        if (id > 22 || raw > 3) continue;
+        unsigned other = 1 - p;
+        int shared = kr_read32(c, 0x8c33619cu + 4*other) && meat_cell(c, other) == cell;
+        uint32_t row = 0x8c32ce78u + 4*id;
+        unsigned slot = kr_read8(c, row + raw);
+        /* Mirror the stock tie-break for a direct matchup, including
+         * slot aliases. Never change either player's actual selection. */
+        if (p && shared && !rs.meat[0] && !rs.pick[0].preview &&
+            !kr_read32(c, RAM_P1_HIDMODE) && kr_read32(c, 0x8c21f044u) != 1) {
+            unsigned first = kr_read32(c, RAM_P1_COSTUME);
+            if (first <= 3 && kr_read8(c, row + first) == slot)
+                slot = kr_read8(c, row + (raw ^ 1u));
+        }
+        if (!slot) continue; /* retain the existing default portrait */
+        unsigned look = wardrobe_find(id, slot);
+        if (!look) continue;
+        if (shared) look |= PROTO_SHARED;
+        wardrobe_preview[p] = (uint8_t)look;
     }
 }
 
@@ -698,6 +738,7 @@ void mkg_roster_update_cursors(kr_ctx *c) {
         }
     }
     meat_shared(c);
+    wardrobe_hover(c);
     if (kr_overlay_classic_mode() || (rs.hidden_slot[0] == 0u && rs.hidden_slot[1] == 0u)) {
         f_8c152d40(c);
         return;
@@ -747,7 +788,7 @@ static unsigned robot_outfit(kr_ctx *c, unsigned p) {
  * to the other side's turn ID and A0 pointing at that task. Never start
  * a competing task on the same portrait object. */
 static void share_turn(kr_ctx *c, unsigned p) {
-    if (!meat_enabled() || rs.cursor[p].state || rs.locked_hidden[p] || meat_locked(p) ||
+    if (!meat_enabled() || rs.cursor[p].state || rs.pick[p].hidden || meat_locked(p) ||
         (kr_read32(c, RAM_P1_HIDMODE + 4 * p) && !hidden_smoke(c, p)) ||
         kr_read32(c, RAM_P1_SLOT) != kr_read32(c, RAM_P2_SLOT) ||
         kr_read32(c, 0x8c2f3100u) != (p ? 0x20u : 4u) || !(kr_read32(c, 0x8c2f3128u) & 1u) ||
@@ -768,13 +809,17 @@ static void finish_shared_turn(kr_ctx *c, unsigned p, int completed) {
     if (!(slot & SHARED_TURN)) return;
     rs.cursor[p].flip_slot = 0;
     if (!completed || (uint16_t)(roster_frame() - rs.cursor[p].flip_start) > 100 ||
-        slot != (SHARED_TURN | meat_cell(c, p)) || rs.locked_hidden[p] || meat_locked(p) ||
+        slot != (SHARED_TURN | meat_cell(c, p)) || rs.pick[p].hidden || meat_locked(p) ||
         kr_read32(c, RAM_P1_STATE + 4 * p) ||
         (kr_read32(c, RAM_P1_HIDMODE + 4 * p) && !hidden_smoke(c, p)))
         return;
     uint32_t addr = RAM_P1_COSTUME + 4 * p;
     unsigned before = kr_read32(c, addr);
     if (before > 3) return;
+    if (prototype_partner(c, p)) {
+        prototype_partner_flip(c, p);
+        return;
+    }
     kr_write32(c, addr, (before + 1) & 3u);
     meat_flip_done(c, p, before);
     rs.robot_color[p] = robot_outfit(c, p);
@@ -800,19 +845,24 @@ void mkg_roster_flip(kr_ctx *c) {
         uint32_t timer = kr_read32(c, 0x8c3361ecu);
         if (timer && timer < 5 && meat_cell(c, p)) kr_write32(c, 0x8c3361ecu, 5);
         rs.cursor[p].flip_slot = rs.hidden_slot[p];
-        /* Use the original spinning tile on the four stock rows when
-         * leaving Meat. Keep the parked row-four tile still for row five. */
-        if (!rs.hidden_slot[p] && rs.meat[p]) rs.cursor[p].flip_slot = SMOKE_SLOT + 1;
+        /* Hide our overlay for the spinning tile. Row five instead
+         * keeps the parked row-four tile still and spins its own. */
+        if (!rs.hidden_slot[p]) rs.cursor[p].flip_slot = SMOKE_SLOT + 1;
         rs.cursor[p].flip_start = (uint16_t)roster_frame();
     }
     unsigned before = kr_read32(c, RAM_P1_COSTUME + 4 * p);
     f_8c155b40(c);
-    if (phase == 3 || !kr_read32(c, task + 132))
-        finish_shared_turn(c, 1 - p, phase == 3 && before <= 3 &&
-                           kr_read32(c, RAM_P1_COSTUME + 4 * p) == ((before + 1) & 3u));
     if (phase == 3) {
-        meat_flip_done(c, p, before);
+        int partner = prototype_partner(c, p);
+        unsigned after = kr_read32(c, RAM_P1_COSTUME + 4 * p);
+        int completed = before <= 3 && after == (partner ? before : (before + 1) & 3u);
+        finish_shared_turn(c, 1 - p, completed);
+        if (completed && partner) prototype_partner_flip(c, p);
+        else meat_flip_done(c, p, before);
         meat_shared(c);
+        wardrobe_hover(c);
+    } else if (!kr_read32(c, task + 132)) {
+        finish_shared_turn(c, 1 - p, 0);
     }
     if (rs.cursor[p].flip_slot > SMOKE_SLOT) {
         if (phase == 3 || !kr_read32(c, task + 132)) rs.cursor[p].flip_slot = 0;
@@ -830,7 +880,7 @@ void mkg_roster_flip(kr_ctx *c) {
     if (phase >= 3 || !kr_read32(c, task + 132)) {
         /* 8C155D30 commits the counter at the end of the turn. The
          * general cursor tick can pause while the other player locks in. */
-        if (!rs.locked_hidden[p]) rs.robot_color[p] = robot_outfit(c, p);
+        if (!rs.pick[p].hidden) rs.robot_color[p] = robot_outfit(c, p);
         rs.cursor[p].flip_slot = 0;
     }
 }
@@ -839,7 +889,7 @@ static void lock_outfit(kr_ctx *c, unsigned p) {
     rs.human[p] = hidden_smoke(c, p) && select_block(c, p) && select_run(c, p);
     rs.robot_color[p] = robot_outfit(c, p);
     if (rs.human[p]) rs.robot_color[p] &= 1u;
-    rs.locked_hidden[p] = rs.hidden_slot[p];
+    rs.pick[p].hidden = rs.hidden_slot[p];
     if (getenv("MKG_CYBER_TRACE"))
         fprintf(stderr, "[cyber] lock P%u %u slot=%u color=%u human=%u\n",
                 p + 1, roster_frame(), rs.hidden_slot[p], rs.robot_color[p], rs.human[p]);
@@ -854,16 +904,19 @@ void mkg_roster_frame_tick(kr_ctx *c) {
         rs.cursor[1].state = kr_read32(c, RAM_P2_STATE);
         /* If player entered a submode (GROUP / HIDDEN / WEAPON), clear Row 5 hover cleanly. */
         for (unsigned p = 0; p < 2; ++p) {
+            if (rs.pick[p].preview && prototype_partner(c, p) && kr_read32(c, 0x8c33619cu + 4*p) == 1)
+                rs.pick[p].preview = 0;
             if (rs.cursor[p].state == 2u) {
                 rs.hidden_slot[p] = 0;
                 if (!meat_locked(p)) rs.meat[p] = 0;
+                prototype_hover(c, p, 0);
             }
         }
     }
     f_8c1528e0(c);
     if (row5_count() == SMOKE_SLOT) {
         for (unsigned p = 0; p < 2; ++p)
-            if (!rs.locked_hidden[p]) rs.robot_color[p] = robot_outfit(c, p);
+            if (!rs.pick[p].hidden) rs.robot_color[p] = robot_outfit(c, p);
     }
 }
 
@@ -895,6 +948,7 @@ void mkg_roster_p2_tick(kr_ctx *c) {
 void mkg_roster_p1_confirm(kr_ctx *c) {
     ensure_roster_init(c);
     if (rs.cursor[0].flip_slot & SHARED_TURN) rs.cursor[0].flip_slot = 0;
+    prototype_confirm(c, 0);
     meat_confirm(c, 0);
 #ifdef MKG_EXTRA_FIGHTER
     if (rs.hidden_slot[0] == EXTRA_SLOT && row5_count() == EXTRA_SLOT) {
@@ -914,7 +968,7 @@ void mkg_roster_p1_confirm(kr_ctx *c) {
         kr_write32(c, RAM_P1_HIDMODE, saved_hid);
         return;
     }
-    rs.locked_hidden[0] = rs.robot_color[0] = rs.human[0] = 0;
+    rs.pick[0].hidden = rs.robot_color[0] = rs.human[0] = 0;
     if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P1 %u\n", roster_frame());
     f_8c155120(c);
 }
@@ -922,6 +976,7 @@ void mkg_roster_p1_confirm(kr_ctx *c) {
 void mkg_roster_p2_confirm(kr_ctx *c) {
     ensure_roster_init(c);
     if (rs.cursor[1].flip_slot & SHARED_TURN) rs.cursor[1].flip_slot = 0;
+    prototype_confirm(c, 1);
     meat_confirm(c, 1);
 #ifdef MKG_EXTRA_FIGHTER
     if (rs.hidden_slot[1] == EXTRA_SLOT && row5_count() == EXTRA_SLOT) {
@@ -941,7 +996,7 @@ void mkg_roster_p2_confirm(kr_ctx *c) {
         kr_write32(c, RAM_P2_HIDMODE, saved_hid);
         return;
     }
-    rs.locked_hidden[1] = rs.robot_color[1] = rs.human[1] = 0;
+    rs.pick[1].hidden = rs.robot_color[1] = rs.human[1] = 0;
     if (getenv("MKG_CYBER_TRACE")) fprintf(stderr, "[cyber] normal P2 %u\n", roster_frame());
     f_8c155560(c);
 }
@@ -982,10 +1037,10 @@ static unsigned robot_preview(unsigned slot, unsigned p) {
 
 static unsigned robot_tile(unsigned slot) {
     for (unsigned p = 0; p < 2; ++p)
-        if (rs.hidden_slot[p] == slot && !rs.locked_hidden[p] && !rs.meat[p])
+        if (rs.hidden_slot[p] == slot && !rs.pick[p].hidden && !rs.meat[p])
             return robot_preview(slot, p);
     for (unsigned p = 0; p < 2; ++p) {
-        if (rs.locked_hidden[p] != slot || rs.meat[p]) continue;
+        if (rs.pick[p].hidden != slot || rs.meat[p]) continue;
         if (rs.human[p]) {
             unsigned i = robot_color(p) ? HUMAN_ALT_PORTRAIT : HUMAN_PORTRAIT;
             if (portrait_tex[i]) return portrait_tex[i];
@@ -1032,6 +1087,113 @@ static void meat_draw_grid(float offset) {
             else kr_overlay_blit(cursor_num_tex[0], x + 46, y + 7, 12, 21, 0xffffffffu);
         }
     }
+}
+
+/* Only after the disc portrait succeeds, allow a fourfold RGBA
+ * replacement for the overlay. Key by look and retail IMG descriptor.
+ * Independent renders of the same head can differ by a channel step.
+ * Never feed pack pixels to the game, its saves or rollback state. */
+static unsigned wardrobe_replacement(unsigned look) {
+    const char *dir = getenv("MKG_PORTRAITS");
+    const struct outfit_source *src = portrait_source(look);
+    if (!dir || !*dir || !src) return 0;
+    char path[1024];
+    int n = snprintf(path, sizeof path, "%s/%02u-%02u.rgba", dir, look, (unsigned)src->key);
+    if (n < 0 || (size_t)n >= sizeof path) return 0;
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    enum { SIDE = 58 * 4, BYTES = SIDE * SIDE * 4 };
+    uint32_t *rgba = malloc(BYTES);
+    unsigned tex = 0;
+    if (rgba && fread(rgba, 1, BYTES, f) == BYTES && fgetc(f) == EOF && !ferror(f)) {
+        tex = kr_overlay_create_texture(SIDE, SIDE, rgba);
+        if (tex && getenv("MKG_CYBER_TRACE"))
+            fprintf(stderr, "[portrait] select HD look %u\n", look);
+    }
+    fclose(f);
+    free(rgba);
+    return tex;
+}
+
+/* Use the ladder crop for all looks, including the ordinary face if
+ * it has to share a cell. Cache those faces separately from costumes.
+ * The render callback never has to read the guest's selection state. */
+static unsigned wardrobe_face(unsigned id, unsigned look) {
+    static unsigned tex[CARD_COUNT + 23];
+    if (id >= 23 || look >= CARD_COUNT || (look && portrait_fighter(look) != id)) return 0;
+    unsigned key = look ? look : CARD_COUNT + id;
+    if (!tex[key]) {
+        uint32_t base[58 * 58];
+        const uint32_t *rgba = look ? prototype_tile(look) :
+                               prototype_backdrop(base, id, 0) ? base : NULL;
+        if (rgba) {
+            tex[key] = wardrobe_replacement(look);
+            if (!tex[key]) tex[key] = kr_overlay_create_texture(58, 58, rgba);
+        }
+    }
+    return tex[key];
+}
+
+static unsigned wardrobe_pick(unsigned p) {
+    unsigned preview = rs.pick[p].preview;
+    if (!preview) return wardrobe_preview[p];
+    unsigned suit = preview & PROTO_INDEX;
+    if (p && (preview & PROTO_SHARED) && suit && suit < PROTO_COUNT &&
+        (rs.pick[0].preview & PROTO_INDEX) == suit) {
+        unsigned alt = prototype_mirror(suit);
+        return alt ? (alt | PROTO_SHARED) : 0;
+    }
+    return preview;
+}
+
+/* Split a shared tile into two full-height headshots. The red and
+ * green number sprites belong to the same halves as the faces. */
+static unsigned wardrobe_draw_grid(float offset) {
+    static const uint8_t cells[] = {15, 13, 6, 8, 10, 19, 18, 11, 20, 14, 17, 16, 12, 7, 9, 22, 3, 23,
+                                    5, 2, 1, 4, 24};
+    if (!meat_enabled()) return 0;
+    for (unsigned p = 0; p < 2; ++p) {
+        unsigned preview = wardrobe_pick(p);
+        unsigned look = preview & PROTO_INDEX;
+        if (!look || look >= CARD_COUNT || rs.cursor[p].flip_slot) continue;
+        unsigned id = portrait_fighter(look);
+        unsigned tex = wardrobe_face(id, look);
+        if (!tex) continue;
+        unsigned cell = cells[id]; /* physical column, including the extra fighter in row five */
+        float x = 39.0f + ((cell - 1) % 5) * 114.0f;
+        float y = 38.0f + ((cell - 1) / 5) * 80.0f - offset;
+        float h = 74.0f;
+        if (cell >= 22) {
+            x = ROW5_DST_X + hidden_defs[cell - 22].cell_sx * ROW5_DST_W / (float)ROW5_TEX_W;
+            y = ROW5_DST_Y - offset + 4.0f * ROW5_DST_H / (float)ROW5_TEX_H;
+            h = 72.0f;
+        }
+        int split = (preview & PROTO_SHARED) != 0;
+        if (split) {
+            unsigned other = 1 - p;
+            if (rs.cursor[other].flip_slot) continue;
+            unsigned index = cell >= 22 ? cell - 1 : cell;
+            unsigned peer = (rs.meat[other] & MEAT_SLOT) == index ? meat_tex :
+                            wardrobe_face(id, wardrobe_pick(other) & PROTO_INDEX);
+            if (!peer) continue;
+            for (unsigned i = 0; i < 2; ++i) {
+                float left = x + (i ? 52 : 0), width = i ? 53 : 52;
+                kr_overlay_blit_uv(i == p ? tex : peer, left, y, width, h,
+                                   .15f, 0, .85f, 1, 0xffffffffu);
+                kr_overlay_frame(left, y, width, h, 1.5f, i ? 0x00c600ffu : 0xd40000ffu);
+            }
+        } else {
+            kr_overlay_blit(tex, x, y, 105, h, 0xffffffffu);
+        }
+        if (cell <= 20) { /* row five draws its numbers in the next pass */
+            if ((split || !p) && cursor_num_tex[0])
+                kr_overlay_blit(cursor_num_tex[0], x + (split ? 4 : 46), y + 7, 12, 21, 0xffffffffu);
+            if ((split || p) && cursor_num_tex[1])
+                kr_overlay_blit(cursor_num_tex[1], x + (split ? 78 : 41), y + 48, 23, 19, 0xffffffffu);
+        }
+        if (split) return cell;
+    }
+    return 0;
 }
 
 void mkg_roster_draw(void) {
@@ -1096,7 +1258,7 @@ void mkg_roster_draw(void) {
                 float face = cosf(turn * 0.09817477f);
                 split = 0;
                 if (face < 0) tex = flip_tex;
-                else if (t >= 52 && slot >= EXTRA_SLOT && !rs.locked_hidden[p]) {
+                else if (t >= 52 && slot >= EXTRA_SLOT && !rs.pick[p].hidden) {
                     unsigned next = rs.meat[p] ? 0 : rs.robot_color[p] + 1u;
                     unsigned limit = slot == SMOKE_SLOT ? 4u : 2u;
                     tex = next == limit && meat_tex ? meat_tex : robot_texture(slot, next);
@@ -1121,6 +1283,8 @@ void mkg_roster_draw(void) {
         kr_overlay_rect(sx, sy, 1.2f, sh, 0x100C1A98u);
     }
 
+    unsigned shared = wardrobe_draw_grid(offset);
+
     /* 3. Draw authentic MK Gold P1 (red "1") & P2 (green "2") selection borders & number sprites
      *    over Row 5 in a second pass so borders cleanly overlap adjacent stone dividers. */
     for (unsigned i = 0; i < row5_count(); i++) {
@@ -1135,11 +1299,12 @@ void mkg_roster_draw(void) {
         float sh = 43.0f * scale_y;
         float cx = sx + sw * 0.5f;
         float side = robot_shared(slot_num) ? sw * 0.25f : 0;
+        int shared_face = shared == 21 + slot_num;
 
         if (p1_here) {
             uint32_t col = pulse_cursor_color(0, rs.cursor[0].state == 1u, anim_tick);
             kr_overlay_frame(sx - 6.5f, sy - 5.5f, sw + 13.0f, sh + 11.0f, 6.5f, col);
-            float nx = cx - side - 6.0f;
+            float nx = shared_face ? sx + 4 : cx - side - 6.0f;
             if (cursor_num_tex[0])
                 kr_overlay_blit(cursor_num_tex[0], nx, sy + 7.0f, 12.0f, 21.0f, 0xFFFFFFFFu);
         }
@@ -1148,7 +1313,7 @@ void mkg_roster_draw(void) {
             float pad = p1_here ? 3.5f : 6.5f;
             kr_overlay_frame(sx - pad, sy - (pad - 1.0f), sw + pad * 2.0f, sh + (pad - 1.0f) * 2.0f,
                              p1_here ? 3.5f : 6.5f, col);
-            float nx = cx + side - 11.5f;
+            float nx = shared_face ? sx + sw - 27 : cx + side - 11.5f;
             if (cursor_num_tex[1])
                 kr_overlay_blit(cursor_num_tex[1], nx, sy + sh - 25.0f, 23.0f, 19.0f, 0xFFFFFFFFu);
         }

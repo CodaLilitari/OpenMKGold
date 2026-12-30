@@ -6,7 +6,7 @@ In either Enhanced mode, choose Meat as a costume on any visible portrait. This 
 
 1. Highlight the fighter whose moves you want. Stay on their portrait.
 2. Hold **Start** and tap **Low Punch**. Release both buttons and let the portrait finish turning.
-3. Repeat the flip until you see Meat's red skull. From the default outfit, that takes **two flips on Cyrax**, **three on Scorpion** and **four on cyborg Smoke in v1.2.0 and later**. Smoke takes two flips in v1.1.5 through v1.1.8. See the [full outfit list and flip counts](costumes.md#retail-fighters).
+3. Repeat the flip until you see Meat's red skull. In [v1.3.0](costumes.md#retail-fighters), count **two flips on Cyrax**, **three on Scorpion** and **four on cyborg Smoke**. In the [development build](prototype-costumes.md#flip-counts), count **three on Cyrax**, **five on Scorpion** and **four on cyborg Smoke**. Smoke takes two flips in v1.1.5 through v1.1.8.
 4. Press **Low Punch** by itself to confirm. One more flip instead takes you back to the default outfit. Moving to another portrait cancels the preview.
 
 | Default controls | Flip once | Confirm |
@@ -15,7 +15,7 @@ In either Enhanced mode, choose Meat as a costume on any visible portrait. This 
 | Xbox-style pad | Hold Menu and tap A | A |
 | PlayStation-style pad | Hold Options and tap Cross | Cross |
 
-| Scorpion after three flips | Meat facing Baraka |
+| Scorpion after three flips in an earlier release | Meat facing Baraka |
 | --- | --- |
 | ![Meat on Scorpion's character select tile](screenshots/enhanced/meat-select.png) | ![Meat in a guard stance facing Baraka](screenshots/enhanced/meat-versus.png) |
 

@@ -265,6 +265,16 @@ def build_command(args, boot: Path, scratch: Path) -> list[str]:
     return cmd
 
 
+def prepare_build(args, boot, scratch):
+    cmd = build_command(args, boot, scratch)
+    if not getattr(args, "no_enhancements", False):
+        # Embedded Windows Python runs in isolated mode.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import zone_art
+        cmd.extend(["--native", str(zone_art.write_source(scratch))])
+    return cmd
+
+
 def write_player_files(out_dir: Path, disc: Path | None, scale: int, msaa: int = 0, wide: bool = False) -> None:
     shutil.copy2(CONTROLS_TXT, out_dir / "controls.txt")
     shutil.copy2(CONTROLS_2P_TXT, out_dir / "controls-2p.txt")
@@ -324,7 +334,7 @@ def package_recomp(args):
             if sha256_file(boot) != expected_us_v1006_sha256():
                 raise ValueError("Recomp requires the original US V1.006 program.")
             print(f"Building {name} from your verified disc. This can take several minutes.", flush=True)
-            cmd = build_command(args, boot, scratch)
+            cmd = prepare_build(args, boot, scratch)
             run = subprocess.run(cmd, cwd=scratch, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, errors="replace", timeout=1800)
             print(run.stdout, flush=True)
@@ -463,7 +473,7 @@ def main(argv=None) -> int:
     # recursively remove a pre-existing folder in the user's output tree.
     scratch = out_dir / "build" if args.keep_build else Path(tempfile.mkdtemp(prefix="mkg-", dir=out_dir))
     scratch.mkdir(parents=True, exist_ok=True)
-    cmd = build_command(args, boot, scratch)
+    cmd = prepare_build(args, boot, scratch)
     print("Running:", " ".join(cmd), flush=True)
     # Preserve the original order of Katana's status lines and compiler
     # diagnostics in setup.log, including the first error in a long build.

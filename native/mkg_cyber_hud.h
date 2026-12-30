@@ -83,6 +83,18 @@ void mkg_cyber_banner(kr_ctx *c) {
             kr_write32(c, 0x8c2f3108u, ptr >> 2);
         }
     }
+    /* Fit the full zone name in the 512px Practice selection bar.
+     * Only tighten the gap for this one centred line in font 4. */
+    if (!c->resume && kr_read8(c, ZONE_EXTRA) == DROWNED_LINE &&
+        kr_read32(c, ZONE_NAMES + 12*4) == ZONE_TEXT &&
+        crossing_ptr(kr_read32(c, 0x8c2f3108u)) == 0x8c3377d0u &&
+        kr_read32(c, 0x8c3377dcu) == 0x776f7244u) { /* "Drow" */
+        uint32_t gap = kr_read32(c, 0x8c321a4cu);
+        crossing_write(c, 0x8c321a4cu, -1.5f / 512.f);
+        f_8c0da140(c);
+        kr_write32(c, 0x8c321a4cu, gap);
+        return;
+    }
     f_8c0da140(c);
 }
 

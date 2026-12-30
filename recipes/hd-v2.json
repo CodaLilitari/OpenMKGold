@@ -1,0 +1,46 @@
+{
+  "id": "hd-v2",
+  "game": "Mortal Kombat Gold US V1.006",
+  "disc": {
+    "boot_sha256": "0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a",
+    "images": {
+      "extension": ".IMG",
+      "count": 149,
+      "sha256": "2d6860f53efefe4c2ee7afeb36a07839d6e5ab3df297f4b1c96823ea1db67ffc"
+    },
+    "banks": {
+      "extension": ".KAT",
+      "count": 25,
+      "sha256": "aa978fad16c7d9ed6cdaf7d93c79ced1a1e246c656aa293d5df3bcb50bd8e1e2"
+    }
+  },
+  "reference_pack_sha256": "58da2cdb2458328e8dd6c73ebc8d6560a1a80b3bbfff3896511dcaed5be97905",
+  "textures": {
+    "recipe": "ARGB1555 to RGBA8 with one-bit coverage. Bounded 2x cubic or edge-directed 4x with contrast-limited detail. Original crossing painting at source resolution.",
+    "scale": [
+      2,
+      4
+    ],
+    "count": 165,
+    "names_sha256": "02a619fb79ccc64115c94128a0bb5fd53198324f37a8d0fedf41f85ba7f06dd7",
+    "master": {
+      "key": "512x512-ec8396a3e8ee3249.png",
+      "sha256": "f07b65a0d45de2f09b4c52c723734e76d1978ce5d968bdb755ac69d432215580"
+    },
+    "fourfold": {
+      "count": 52,
+      "names_sha256": "11d127f6367603599e66c0854ffd792c8be0a236097aa3ce71cffd5964579bf8"
+    }
+  },
+  "sounds": {
+    "recipe": "ADPCM and 14 assembled speech cues to mono PCM16, 160-tap windowed sinc with peak protection",
+    "sample_rate": 48000,
+    "frames": 41782968,
+    "count": 812,
+    "names_sha256": "b1f110900326b5c4df592ea065f90727501fe3c5ec7e6eb285cc4dcaa12ea4a4"
+  },
+  "movies": {
+    "recipe": "Scale on playback with Refined picture, keep original frames and audio on disc",
+    "stored_files": 0
+  }
+}

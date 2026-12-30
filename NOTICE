@@ -8,8 +8,11 @@ OpenMKGold is developed by Andrei Kiralv with AI collaborators, credited by name
   offline slot, disc-driven robot variants, special moves, chest animation, audio,
   the local MCP interface, rollback startup fix, Python discovery and packaging, setup
   diagnostics, Windows compiler packaging, Meat costume selection and
-  disc-based portraits, mirror colors, the menu port, native game host,
-  C player packaging, HD Cinematics, updater migration and regression tests.
+  disc-based portraits, mirror colors, prototype costume recipes, the menu
+  port, native game host, C player packaging, HD Cinematics, updater
+  migration and regression tests. Coda also developed the second HD recipe
+  and the Drowned Line and Cinder Row arenas. The new environment art in
+  native/crossing.png was created with OpenAI ImageGen.
   Red (Claude, by Anthropic): game plan, prior-art survey, repository setup and
   documentation; arcade effects (native/mkg_arcade.h, docs/arcade-effects.md),
   found by reading the MK4 arcade program beside Gold's; the port of the

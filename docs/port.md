@@ -194,6 +194,14 @@ At the end, `check` reports how much of the original code ran in a comparison an
 
 During synthetic trials, leaving a signal handler by a nonlocal jump could reset the host’s floating-point rounding mode. [The checker](../tools/port/check.c) now saves it with the guest context and restores it after each trial.
 
+<a id="team-partner-entry"></a>
+
+### 29 December 2026 · Team partner entry
+
+In US V1.006 the write at `8C08957C` stores AR6 in the arriving partner’s process at offset `0x28` (AR5). `8C0F92E0` uses this value after a four-tick delay. A missing copy in [rounds.c](../port/rounds.c) could leave a stale actor reference and crash Native on the first knockout, even with stock outfits. The fix copies the register when scheduling the replacement partner.
+
+Reproduce with [check_costumes.py](../tools/check_costumes.py) and `--teams`. The test checks Cyrax and Kitana at the start, Sub-Zero taking over for Kitana, then Sonya and Sub-Zero leading the second round. It repeats the test with four different [prototype outfits](prototype-costumes.md). These are checks of the active fighters and loaded models. The control run reached round two at different ticks on Native and Recomp.
+
 ### 27 December 2026 · A control run for every scenario
 
 [The checker](../tools/port/check.py) first plays each script with comparison

@@ -145,6 +145,17 @@ def build(out, cc, headless=False, enhanced=True, flags=(), sdl=None, *, link_fl
     else:
         identity.extend((ROOT / "native").glob("mkg_*.h"))
         identity.append(ROOT / "native/enhancements-us-v1.006.csv")
+    # Both display builds offer the disc pack builder. Only Enhanced plays
+    # the new rooms. Its headless build needs the same simulation page.
+    if enhanced or not headless:
+        if __package__:
+            from . import zone_art
+        else:
+            sys.path.insert(0, str(ROOT / "tools"))
+            import zone_art
+        if enhanced:
+            identity.extend([ROOT / "tools/zone_art.py", zone_art.MASTER])
+        sources.append(zone_art.write_source(out, hd=not headless))
     update(out / "native_revision.h",
            f"#define MKG_NATIVE_REVISION UINT64_C(0x{revision(identity)})\n")
     if headless_driver is not None:

@@ -13,7 +13,7 @@ Use sua própria imagem CHD ou GDI da edição americana **US V1.006** (Rev 1, `
 
 ## Baixe o pacote para o seu sistema
 
-Na seção **Assets** da [versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest), escolha `windows-x64.zip`, `linux-x64.tar.gz` ou `macos-arm64.tar.gz` para Mac com chip Apple. O ZIP menor basta para os modos nativos. Escolha **Windows Full** para também compilar os modos Recomp sem instalar outras ferramentas.
+Na seção **Assets** da [versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest), escolha `windows-x64.zip`, `linux-x64.tar.gz` ou `macos-arm64.tar.gz` para Mac com chip Apple. Os quatro pacotes são de 64 bits. O ZIP menor basta para os modos nativos. Escolha **Windows Full** para também compilar os modos Recomp sem instalar outras ferramentas.
 
 ## Primeira vez
 
@@ -22,7 +22,7 @@ Na seção **Assets** da [versão mais recente](https://github.com/CodaLilitari/
 3. Ajuste as opções de vídeo e selecione **Play Native Enhanced Port** para salvar e jogar com as melhorias. **Play Native Classic Port** mantém os menus e lutadores originais. Os dois modos funcionam sem compilador.
 4. Mantenha a imagem no mesmo lugar. **OpenMKGold** inicia direto no último modo escolhido. Para trocar de modo, abra **OpenMKGold-Setup**. Em caso de erro, clique em **Setup Log**.
 
-**Pacotes HD opcionais.** Selecione o disco e escolha **Build HD Packs → Build Art and Sound**. Reserve 210 MB. O programa verifica os arquivos originais e cria no seu computador 164 folhas de texturas com o dobro da resolução e 812 gravações a 48 kHz. Não precisa de internet nem de compilador. Ajuste **Picture → HD Pack** e **HD Sound → Disc Pack** separadamente. Clique em **Play** para salvar. **Refined** melhora os vídeos durante a reprodução sem criar cópias. [Guia ilustrado](hd-packs.md)
+**Pacotes HD opcionais.** Selecione o disco e escolha **Build HD Packs → Build Art and Sound**. Reserve 350 MB (v1.3.0: 210 MB). O programa verifica os arquivos originais e cria no seu computador 165 folhas de texturas em 2× ou 4× na versão em desenvolvimento (164 em 2× na v1.3.0) e 812 gravações a 48 kHz. Não precisa de internet nem de compilador. Ajuste **Picture → HD Pack** e **HD Sound → Disc Pack** separadamente. Clique em **Play** para salvar. **Refined** melhora os vídeos durante a reprodução sem criar cópias. [Guia ilustrado](hd-packs.md)
 
 **Vídeos em HD opcionais.** Em **Build HD Packs → HD Cinematics**, escolha **Portable** e **Preview Intro**. Segure a barra de espaço ou o botão inferior do controle para ver o original. Se precisar do FFmpeg, **Get FFmpeg** pede autorização para baixar a ferramenta. Reserve 2 GB para **Build All 46**. Para voltar aos vídeos originais, selecione **Playback → Disc**. Clique em **Play** para salvar. [Guia de vídeos em inglês](cinematics.md)
 
@@ -125,6 +125,10 @@ Nos dois modos com melhorias, você pode escolher o **Meat** em qualquer um dos 
 3. Repita até aparecer **Meat** e confirme com **Low Punch**. O Smoke tem quatro cores, cinza-chumbo, roxo escuro, prata e violeta. Se os dois escolherem o mesmo tom, o segundo jogador recebe a variação correspondente.
 
 **Desde a v1.2.0**, os dois jogadores podem girar o mesmo retrato ao mesmo tempo e escolher qualquer um dos [57 trajes originais](costumes.md#retail-fighters). O Smoke passa de cinza-escuro para roxo-escuro, prata e violeta. O Meat aparece no quarto giro. Se os dois escolherem a mesma cor, o jogador 2 recebe o outro tom de cinza ou de roxo. Se escolherem cores diferentes, cada um mantém a sua. Para jogar online, use a mesma versão e o mesmo modo Enhanced nos dois computadores.
+
+**Em desenvolvimento após a v1.3.0** · Os dois modos com melhorias incluem [30 trajes inspirados nos protótipos](prototype-costumes.md#flip-counts). Basta ter o disco de Gold. Gire o retrato duas vezes para escolher o Cyrax verde-limão ou a Kitana no estilo de MK4 e confirme com **Low Punch**. Nos dois casos, o terceiro giro mostra o Meat.
+
+O retrato de seleção, a torre do modo Arcade e a [tela de confronto](prototype-costumes.md#how-the-portraits-work) mostram o traje escolhido. Se só a cor mudar, o lutador mantém a pose original de Gold. [Veja Quan Chi de vermelho](screenshots/enhanced/retail-quan.png).
 
 Para escolher azul-gelo, gire o retrato do Cyber Sub-Zero uma vez. Para usar as luvas e as perneiras prateadas do Human Smoke, siga o caminho de **Hidden** e gire o retrato do Smoke uma vez antes de apertar **Block + Run**.
 

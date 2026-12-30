@@ -66,16 +66,18 @@ def arcade(player, disc, folder):
     print(text.strip().splitlines()[-1], flush=True)
 
 
-def run(player, disc, folder, name, which):
+def run(player, disc, folder, name, which, *, runner=(), hashes=None, timeout=120):
     other, at, pads = selection(name)
     env = environment()
     card = folder / "cards"
     card.mkdir(exist_ok=True)
     env.update(MKG_P1=pads[0], MKG_P2=pads[1], MKG_NATIVE_TRACE="2", KR_CLASSIC_MODE="1",
                KR_MAPLE_MEMORY=str(card), MKG_TEST_FINISH=f"{at} {IDS[name]} {IDS[other]} {which}")
+    if hashes is not None:
+        env["MKG_HASHES"] = str(hashes)
     log = folder / f"{name}-{which}.log"
     with log.open("wb") as out:
-        result = subprocess.run([player, disc, str(at + 2240)], env=env, cwd=folder, timeout=120,
+        result = subprocess.run([*runner, player, disc, str(at + 2240)], env=env, cwd=folder, timeout=timeout,
                                 stdout=out, stderr=subprocess.STDOUT)
     text = log.read_text(encoding="utf-8", errors="replace")
     hits = {int(entry, 16) for entry in re.findall(r"^used ([0-9a-f]{8}) ", text, re.M)}
@@ -88,18 +90,24 @@ def run(player, disc, folder, name, which):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("disc", type=Path)
+    p.add_argument("disc", type=Path, nargs="?")
     p.add_argument("--work", type=Path, required=True)
     p.add_argument("--cc", default=os.environ.get("CC", "cc"))
     p.add_argument("--fighters", default="all", help="all or a comma-separated list")
-    p.add_argument("--arcade", action="store_true", help="also run the first Arcade tower, shortening the round clocks")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--arcade", action="store_true", help="also run the first Arcade tower, shortening the round clocks")
+    mode.add_argument("--build-only", action="store_true", help="build the driver for tools/compare_players.py")
     args = p.parse_args()
+    if not args.build_only and not args.disc:
+        p.error("pass the US disc path to play the test fights")
     names = finish.names_of(args.fighters)
     try:
-        disc = args.disc.resolve(strict=True)
+        disc = args.disc.resolve(strict=True) if not args.build_only else None
         work = args.work.resolve()
         player = native_game.build(work, args.cc, headless=True,
                                    headless_driver=native_game.ROOT / "tests/native_finisher.c")
+        if args.build_only:
+            return
         if args.arcade:
             arcade(player, disc, work)
         hits = set()

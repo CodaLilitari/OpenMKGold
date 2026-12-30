@@ -34,10 +34,10 @@ The four buttons in [One-Time Disc Setup](docs/play.md#choose-how-to-play) are a
 1. Choose a [v1.3.0 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0) below. The smaller Windows ZIP includes everything you need for native play. Choose Windows Full if you also want the bundled Recomp compiler.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
-4. **Optional HD packs.** Open **Build HD Packs**. Choose **Build Art and Sound** for [2× textures and 48 kHz sound](docs/hd-packs.md) (210 MB) or **HD Cinematics** to [preview the intro](docs/cinematics.md#try-one-movie). You can do either later.
+4. **Optional HD packs.** Open **Build HD Packs**. Choose **Build Art and Sound** for [textures and 48 kHz sound](docs/hd-packs.md) (210 MB in v1.3.0, 350 MB in development builds) or **HD Cinematics** to [preview the intro](docs/cinematics.md#try-one-movie). You can do either later.
 5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
-| System | v1.3.0 download |
+| 64-bit system | v1.3.0 download |
 | --- | --- |
 | Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
 | Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.3.0/openmkgold-v1.3.0-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
@@ -65,7 +65,7 @@ All four modes support [HD textures and sound](docs/hd-packs.md) and [HD Cinemat
 | Costumes and blood | Meat unlocks through Group mode | The [Meat costume](docs/meat.md) is also a portrait flip away. Choose cyborg oil, red blood or no blood in **Options → Blood**. |
 | Arenas | Standard stage rotation and Kombat Kodes | [Pick a Kombat Zone](docs/arenas.md) before a versus match or in Practice. **Auto** keeps the usual selection. |
 | Arcade effects | The arcade's explosion flash, organs, blood on the lens, thrown winner and more never appear | [Back in the game](#arcade-effects) and on by default, with a switch in **Options → Arcade Effects** |
-| Picture and sound | Original console output | [Build HD Packs](docs/hd-packs.md) for 2× textures and 812 sound recordings, or use [Refined picture and HD Sound](docs/play.md#picture-and-sound) during play. |
+| Picture and sound | Original console output | [Build HD Packs](docs/hd-packs.md) for higher resolution textures and 812 sound recordings, or use [Refined picture and HD Sound](docs/play.md#picture-and-sound) during play. |
 | Movies | 320×240 at 30 fps | [Optional 3× movies](docs/cinematics.md) at 960×720 with the original sound and timing, available in all four modes |
 | Display and input | Dreamcast video output and controller | Higher rendering resolutions, widescreen, anti-aliasing, [keyboard and modern gamepad controls](docs/controls.md) |
 
@@ -114,12 +114,22 @@ You can now build **all 46 movies at 960×720** from your own disc. The game kee
 ### Coming from v1.1.8?
 
 - **Returning players** can [bring their VMU saves and settings forward](docs/updates.md#moving-from-a-v11x-installation). Keep quick states with the original build. OpenMKGold remembers the last mode you launched successfully.
-- **Picture and sound** work independently in all four modes. [Build HD Packs](docs/hd-packs.md) makes 164 double-size texture sheets and 812 recordings at 48 kHz from your disc. **Refined** also smooths movies as they play. Both packs are optional.
+- **Picture and sound** work independently in all four modes. [Build HD Packs](docs/hd-packs.md) in v1.3.0 makes 164 double-size texture sheets and 812 recordings at 48 kHz from your disc. **Refined** also smooths movies as they play. Both packs are optional.
 - **Costumes** let both players turn the same portrait together. Choose any of the [57 original outfits](docs/costumes.md#retail-fighters) and try Smoke’s extra shades. If you choose different outfits, both choices stick.
 
 | Choose which packs to build | Pick the settings you want, then press Play |
 | --- | --- |
 | [![Build Art and Sound and HD Cinematics in Setup](docs/screenshots/setup-hd.png)](docs/hd-packs.md) | [![Setup after extraction with HD Pack picture and Disc Pack sound](docs/screenshots/setup-ready.png)](docs/play.md#picture-and-sound) |
+
+### In development after v1.3.0
+
+**Two new arenas connect mid-fight.** Choose [Drowned Line](docs/arenas.md#from-drowned-line-to-cinder-row) in Enhanced Versus or Practice. Land a nonlethal uppercut to break through to **Cinder Row**. The camera follows the opponent until they land, then your fighter jumps onto the roof. Both arenas work online with matching builds. All you need is your Gold disc.
+
+| Start at the station | Finish on the roof |
+| --- | --- |
+| ![Drowned Line beneath the broken station clock](docs/screenshots/enhanced/drowned-line.png) | ![Cinder Row under the eclipse](docs/screenshots/enhanced/cinder-row.png) |
+
+**Cyborg Oil** now colours the landing mark as well as the spray. The new [HD recipe](docs/hd-packs.md) sharpens arenas, portraits and versus screens at 4×, keeps small effects and fighter sheets at 2× and includes the new rooms’ full-resolution artwork.
 
 ### Fighters and stages in Enhanced
 
@@ -136,6 +146,10 @@ You can now build **all 46 movies at 960×720** from your own disc. The game kee
 ## Costumes
 
 Hold **Start**, tap **Low Punch**, then release both and wait for the portrait to turn. Repeat to browse [all costumes](docs/costumes.md). Press Low Punch by itself to confirm. Gray and purple cyborg Smoke each have a second shade. If both players pick the same shade, P1 keeps it and P2 gets its partner.
+
+**In development after v1.3.0** · Both Enhanced modes add [30 prototype costumes for 18 fighters](docs/prototype-costumes.md) using your retail Gold disc. Flip twice on Cyrax for the lime armor or twice on Kitana for the unmasked MK4 look. Press Low Punch alone to confirm.
+
+The [portraits](docs/prototype-costumes.md#how-the-portraits-work) follow your outfit from the grid to the ladder and versus screen. A palette swap keeps the original pose. [Red Quan Chi](docs/screenshots/enhanced/retail-quan.png) and [yellow Kung Lao](docs/screenshots/enhanced/retail-kunglao.png) show how that looks in a mirror match.
 
 | Both picked charcoal | Both picked dark purple |
 | --- | --- |
@@ -184,7 +198,7 @@ Ask the organizer for the server address or [run the included lobby server](docs
 | Hidden Human Smoke | Human Smoke vs. cyborg Smoke |
 | ![Human Smoke selected through Hidden](docs/screenshots/enhanced/human-select.png) | ![Gray Human Smoke fights the purple cyborg](docs/screenshots/enhanced/human-smoke.png) |
 | Meat on character select | Meat vs. Baraka |
-| ![Scorpion's tile showing Meat after three flips](docs/screenshots/enhanced/meat-select.png) | ![Meat in a guard stance facing Baraka](docs/screenshots/enhanced/meat-versus.png) |
+| ![Scorpion’s tile showing Meat in an earlier release](docs/screenshots/enhanced/meat-select.png) | ![Meat in a guard stance facing Baraka](docs/screenshots/enhanced/meat-versus.png) |
 | Find Lobby | Lobby Chat |
 | ![Six demo rooms with connection mode, code, delay, rollback and player count](docs/screenshots/enhanced/lobbies.png) | ![Demo lobby conversation with the Say field selected](docs/screenshots/enhanced/chat.png) |
 
@@ -253,7 +267,7 @@ No disc images, no extracted retail files, no generated C, no compiled game bina
 
 ## Credits
 
-- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection, disc-based portraits, mirror colors, the menu port, standalone engine, native packages, HD Cinematics, update migration and regression tests.
+- **Coda** (Codex, OpenAI) worked with Andrei on the Online Kombat menus, lobby chat, keyboard and gamepad profiles, roster navigation, optional offline slot, disc-driven robot variants, special moves and audio, the offline MCP interface, rollback startup fix, Windows compiler packaging, Meat costume selection, disc-based portraits, mirror colors, [prototype costume recipes](docs/prototype-costumes.md), the menu port, standalone engine, native packages, HD Cinematics, update migration and regression tests. Coda also built Drowned Line and Cinder Row, using original artwork made with OpenAI ImageGen, and developed the second HD recipe.
 - **Andrei Kiralv**: project lead
 - **Red** (Claude, by Anthropic): game plan, prior-art survey, repository setup and documentation; [arcade effects](docs/arcade-effects.md) ([`native/mkg_arcade.h`](native/mkg_arcade.h)), found by reading the MK4 arcade program beside Gold's; [the port](docs/port.md) of the game's code to C (`port/`, `tools/port/`), the map of its routines and deterministic [camera math](engine/rotation.c) for cross-platform matches
 - **Muse Code** (muse-wonder-full-1.0, by Meta): Phase 0 disc survey (`data/known-files.json`, `data/disc-files-us.tsv`, [disc notes](docs/disc-notes.md), `tools/mkg_disc.py`); Phases 1–2 baseline — headless boot, AUDIO64 v1.80c.2 driver model and menu-dispatch analysis in the shared runtime, scripted fights, `tools/check_startup.py` reference cases, window builds and baseline screenshots

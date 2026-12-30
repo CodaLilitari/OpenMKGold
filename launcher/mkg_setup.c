@@ -272,6 +272,7 @@ static struct {
     SDL_AtomicInt movie_done, stopping, playing_intro;
     bool hd_ready;
     bool hd_art;
+    bool hd_legacy_dir;
     SDL_AtomicInt hd_done;
     SDL_AtomicInt compiling;
     int enhanced;   /* 1 = online menu and extra fighters */
@@ -740,13 +741,13 @@ static const char *setup_hint(int focus) {
         }
     }
     if (st.hd_page) return focus == CINEMATICS ? "PREVIEW THE INTRO OR BUILD MOVIES. ART AND SOUND STAY AS THEY ARE."
-                             : "ALLOW 210 MB FOR ART AND SOUND. BOTH BUILD OFFLINE.";
+                             : "ALLOW 350 MB FOR ART AND SOUND. BOTH BUILD OFFLINE.";
     switch (focus) {
     case PACKS: return "BUILD TEXTURES, SOUND AND OPTIONAL HD MOVIES FROM YOUR OWN DISC.";
     case UPDATES: return "CHECK ONCE A DAY. YOU DECIDE WHETHER TO INSTALL AN UPDATE.";
     case AA: return "TRY 4X MSAA FOR SMOOTHER EDGES. LOWER IT IF PLAY SLOWS DOWN.";
     case WIDE: return "16:9 WIDENS THE ARENA AND KEEPS THE SHAPE OF THE HUD.";
-    case PICTURE: return st.hd_ready ? "HD PACK ADDS 2X TEXTURES TO REFINED GRAPHICS AND MOVIES."
+    case PICTURE: return st.hd_ready ? "HD PACK ADDS 2X AND 4X TEXTURES TO REFINED GRAPHICS."
                                    : "REFINED SMOOTHS TEXT, EFFECTS AND MOVIES. SEE HD PACKS FOR TEXTURES.";
     case HD_SOUND:
         if (st.hd_sound == SOUND_DISC) return "DISC PACK USES YOUR EXTRACTED RECORDINGS. ALL AUDIO PLAYS AT 48 KHZ.";
@@ -1043,9 +1044,9 @@ static void draw_packs(void) {
     draw_rect(743, 261, 130, 1, 0xB88A46FFu);
     draw_text_center(480, 254, FONT_LABEL, 0xFFDB76FFu,
                      st.hd_ready ? "ART AND SOUND READY" : "FROM YOUR ORIGINAL DISC");
-    static const char *const heading[] = {"2X TEXTURES", "48 KHZ SOUND", "MOVIES"};
+    static const char *const heading[] = {"2X / 4X ART", "48 KHZ SOUND", "MOVIES"};
     const char *const description[] = {
-        "164 SHEETS FOR FIGHTERS, ARENAS AND MENUS",
+        "4X ARENAS AND PORTRAITS   /   2X FIGHTERS",
         "812 RECORDINGS FOR VOICES AND EFFECTS",
         st.movie_mode == MOVIE_PORTABLE ? "PLAYBACK   /   PORTABLE HD" :
         st.movie_mode == MOVIE_HYBRID ? "PLAYBACK   /   RTX HYBRID" :
@@ -1137,8 +1138,12 @@ int main(int argc, char **argv) {
         bool mode_set = false, packs = false;
         select_mode(NATIVE_ENHANCED);
         for (int i = 3; i < argc; i++) {
-            if (!packs && !strcmp(argv[i], "--hd-packs")) {
+            if (!packs && (!strcmp(argv[i], "--hd-packs") || !strcmp(argv[i], "--hd-packs-v2"))) {
+                /* The 1.3.0 updater checks the old directory and copies
+                 * its settings verbatim. Give it v2 data at that location
+                 * on a fresh install, never overwrite an existing pack. */
                 packs = true;
+                st.hd_legacy_dir = !strcmp(argv[i], "--hd-packs") && !file_exists(marker_file);
                 enable_disc_packs();
             } else {
                 if (mode_set) return 2;

@@ -190,15 +190,18 @@ def exercise(package, disc, work, helper, classic=False, card=None, bridge=None,
     require((new / "last-update-check").exists(), "Missing check timestamp")
     require(not (new / "states/quick-native.state").exists(), "Copied an incompatible state")
     if hd_packs:
-        root = new / "hd-v1"
-        require((root / "complete.txt").is_file() and len(list((root / "textures").glob("*.png"))) == 164
+        root = new / "hd-v2"
+        require((root / "complete.txt").is_file() and len(list((root / "textures").glob("*.png"))) == 165
                 and len(list((root / "sounds").glob("*.wav"))) == 812,
                 "Missing disc packs in the upgraded installation")
     else:
-        require(not (new / "hd-v1").exists(), "Built HD packs without an opt-in")
+        require(not any(new.glob("hd-v*")), "Built HD packs without an opt-in")
     for f, expected in before.items():
         require(digest(f) == expected, "Old installation modified")
-        if f.name not in (update.PLAYER, "setup_complete.txt", "quick-native.state", "disc.txt"):
+        if f.name == "options.txt" and hd_packs:
+            wanted = f.read_bytes().replace(b"hd-v1/", b"hd-v2/")
+            require((new / f.name).read_bytes() == wanted, "Lost the disc pack choices")
+        elif f.name not in (update.PLAYER, "setup_complete.txt", "quick-native.state", "disc.txt"):
             require(digest(new / f.relative_to(old)) == expected, "Lost settings or saves")
     if portable_intro:
         video = new / "movies-v1/portable/MVINTRO.SFD.mkgv"

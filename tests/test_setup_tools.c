@@ -257,6 +257,10 @@ int main(int argc, char **argv) {
     assert(st.hd_sound == SOUND_AUTO);
     assert(!display_option("--textures my-folder", true));
     assert(!display_option("--textures hd-v1/textures-more", true));
+    assert(!display_option("--textures hd-v2/textures-more", true));
+    assert(display_option("--textures hd-v2/textures", true) && st.hd_art);
+    assert(display_option("--sound-pack hd-v2/sounds", true) && st.hd_sound == SOUND_DISC);
+    st.hd_art = false;
     assert(!display_option("--sound-pack another-folder", true));
     assert(display_option("--sound-pack\thd-v1/sounds \r\n--wide", true));
     assert(st.hd_sound == SOUND_DISC);
@@ -372,6 +376,19 @@ int main(int argc, char **argv) {
         char *text = game_text("options.txt");
         assert(text && !strcmp(text, custom));
         SDL_free(text);
+        /* Either updater can install this version. Keep the layout it
+         * selected when resaving options, without appending both paths. */
+        enable_disc_packs();
+        for (int old = 0; old < 2; ++old) {
+            st.hd_legacy_dir = old;
+            assert(options_text(&text));
+            assert(strstr(text, old ? "--textures hd-v1/textures" : "--textures hd-v2/textures"));
+            assert(strstr(text, old ? "--sound-pack hd-v1/sounds" : "--sound-pack hd-v2/sounds"));
+            assert(!strstr(text, old ? "hd-v2/" : "hd-v1/"));
+            SDL_free(text);
+        }
+        st.hd_legacy_dir = st.hd_art = false;
+        st.hd_sound = SOUND_OFF;
         st.hd_sound = st.refined = 1;
         st.wide = 0;
         st.enhanced = 1;

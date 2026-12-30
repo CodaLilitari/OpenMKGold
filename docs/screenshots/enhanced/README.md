@@ -2,7 +2,74 @@
 
 For v1.2.0, see [Classic and Enhanced side by side](../comparison/README.md) and [Original, Refined and HD Pack](../comparison/README.md#original-vs-refined-picture). The older frames below document when each feature was introduced.
 
-The 640 × 480 frames came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
+The frames below came from local OpenMKGold development builds using the US V1.006 disc. The original robot and lobby captures document [33444c8](https://github.com/CodaLilitari/OpenMKGold/commit/33444c816bc10bc68779c892a2829dc7fccab490). Each gameplay PNG shows the whole game frame. Click a frame to see it at its original size.
+
+## Drowned Line and Cinder Row
+
+These are Windows x64 development captures after v1.3.0. The local launcher label `v1.3.1-preview` identifies a test build. Both runs used Native Enhanced and an original US V1.006 CHD (`1ST_READ.BIN` SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`). There was no Skull import. The player ran at 2×, 4:3, Refined, MSAA off. Each image is a lossless PNG of a complete 1280×960 player capture. No compositing or retouching.
+
+| Draw | Standard textures | With [disc pack v2](../../hd-packs.md) |
+| --- | --- | --- |
+| 2880 | [Versus](versus-standard.png) | [Versus](versus-hd-v2.png) |
+| 3320 | [Drowned Line](drowned-line-standard.png) | [Drowned Line](drowned-line.png) |
+| 3565 | | [Cinder Row](cinder-row.png) |
+
+The following inputs are ticks and Dreamcast button masks, using the native test player. Player 1 holds Start and taps Left twice, then walks Cyrax toward Player 2. Baraka steps left and throws the uppercut at tick 4831. No follow-up jump is in the input stream.
+
+```text
+MKG_P1=2200:0008,2212:0000,2550:0004,2562:0000,3160:0004,3172:0000,3760:0048,3772:0000,3810:0048,3822:0000,4050:0004,4062:0000,4780:0080,4808:0000,4810:0000,4860:0000
+MKG_P2=3000:0008,3012:0000,4050:0004,4062:0000,4780:0040,4812:0000,4818:0020,4831:0420,4841:0020,4851:0000
+```
+
+Use `--disc PATH --no-config --enhanced --scale 2 --refined --msaa 0 --hidden --no-vsync --unthrottled --mute --frames 5080` and repeat `--shot DRAW=FILE.ppm` for each view. For the second pass add `--textures PACK/textures --wait-for-textures --sound-pack PACK/sounds`. Set `KR_STATE_HASHES` to a separate file each time. The two passes produced identical logs for 3,660 draws. This comparison used no VMU. To compare with a setup installation, supply an empty VMU directory with `--memory` on both sides.
+
+### Cyrax's landing mark
+
+The [Oil, Red and Disabled comparison](../../local-robots.md#cyborg-blood) uses the same x64 Native Enhanced player and US V1.006 disc as the room captures above. File names `landing-{oil,red,off}-menu.png` are draw 1990. The corresponding `landing-{oil,red,off}.png` images show draw 4955. Capture at 1× in 4:3, MSAA off, with no optional packs, a clean profile and `--frames 6395`. The first row shows the actual in-game setting. Cyrax lands on Cinder Row in the second.
+
+For P1, press Start at 2200, Up at 2500 and Low Punch at 2550 for 12 ticks each. Tap Up for seven ticks at 3050, 3103, 3156, 3209 and 3262. On the Blood row at 3340, leave the default unchanged for Oil, tap Right six ticks for Red or Left six ticks for Disabled. Press Low Kick at 3460 for 12 ticks to leave Options. Resume the two scripts above at the original P1 tick 2550 and P2 tick 3000, adding 1390 to every remaining tick. The Red and Oil frames differ in 583 pixels, all within the floor mark (X 25–143, Y 405–419). Disabled emitted no mark.
+
+## Prototype costumes
+
+[How to pick the new outfits](../../prototype-costumes.md) · [Verification commands](../../costumes.md#how-to-verify-the-count)
+
+These full game frames show Native Enhanced on Windows x64, built after v1.3.0 from the US V1.006 disc. The [offline controls](../../agent.md) replayed the inputs at scale 2 for the roster and versus pictures and scale 1 for the ladder. Game ticks below count from launch. The Native executable had SHA-256 `d93a6cd99d2ac23ce4195e49dfbfee2e7a4d32bd36c58dd729aeb80da2e24856`.
+
+| Select Your Fighter · 4,076 | Versus · 4,290 |
+| --- | --- |
+| ![P1 on lime Cyrax and P2 on unmasked Kitana](prototype-select.png) | ![Lime Cyrax faces MK4 Kitana](prototype-vs.png) |
+| **Novice ladder · 4,814** | **Fight · 4,988** |
+| ![MK4 Kitana climbing the ladder](prototype-ladder.png) | ![Tanya in leopard print and Kai in his Ink outfit](prototype-fight.png) |
+
+- In 1 on 1 Kombat, P2 joined at the Arcade menu. P1 stayed on Cyrax and P2 moved two cells left to Kitana. Both flipped twice with Start + Low Punch and confirmed with Low Punch.
+- For the ladder, P1 entered Arcade alone, moved two cells right, flipped Kitana twice and chose Novice.
+- The Tanya and Kai fight frame is from the earlier scale 1 build `ee1e673d8a00ee9ce3362f11e52a0cc3242adf4978a2ff84b6bc975c77fc1473`. Both players flipped three times and confirmed. With the stage on Auto, they held Right and Left respectively for 12 frames starting at tick 4,976.
+
+### Versus art comparison
+
+The [local HD preview](../../prototype-costumes.md#optional-versus-art-experiment) uses `--textures DIR --wait-for-textures` for the 46 new versus cards and 44 ladder pages. `MKG_PORTRAITS` points at the same local folder for the 44 roster faces. All 22 cards that use an original pose and palette recipe stay outside the optional pack. The screenshots below show the same inputs at the same ticks with and without the pack.
+
+| Match or view | Tick | Built in | Local HD preview |
+| --- | ---: | --- | --- |
+| Cyrax and Kitana on the grid | 4,076 | [Roster](prototype-select.png) | [Roster](prototype-roster-hd.png) |
+| Lime Cyrax and MK4 Kitana | 4,290 | [Versus](prototype-vs.png) | [Only Kitana changes](prototype-vs-illustrated.png) |
+| MK4 Kitana on Novice | 4,814 | [Ladder](prototype-ladder.png) | [Ladder](prototype-ladder-hd.png) |
+| Quan Chi in Ivory and Gold | 4,650 | [Posed models](prototype-quan.png) | [Studio renders](prototype-quan-studio.png) |
+| Quan Chi in teal and red | 4,430 | [Retail pose](retail-quan.png) | Same pixels |
+| Kung Lao in red and yellow | 4,230 | [Retail pose](retail-kunglao.png) | Same pixels |
+
+For the armored Quan Chi pair, P1 flipped twice and P2 flipped three times. For the last two rows, P1 kept the default and P2 flipped once. The engine reported one versus replacement for Cyrax against Kitana, two for the armored pair and none for either palette-only match.
+
+### Checks on Windows x64
+
+We replayed **46 matches in each Enhanced build** with the local art pack on and off. They cover the 30 prototype looks, all 34 retail alternates and four corrected starting outfits. The [picker test](../../costumes.md#how-to-verify-the-count) also passed in both builds.
+
+- In each build, 31 versus screens changed with the pack. The other 15 were pixel-identical. Each of those matches used only original poses.
+- All 92 fight frames and the recorded game states matched their counterparts with the pack off. We compared 155,517 recorded frames in Native and 215,731 in Recomp. Each build was compared with itself.
+- We checked 64 climbing portraits in each build on the Novice ladder.
+- In two [local two-player tests](../../online.md), the Native players picked lime Cyrax and MK4 Kitana. The host used the pack on a direct connection, then the guest used it through a local relay. Both peers agreed on all 6,000 confirmed states each time. These were loopback tests on one computer.
+
+The Enhanced Recomp executable had SHA-256 `ff7da781fa6b17cc8117354dd43a5b5ff54334be08dc7a4a41942cc16ce72716`. The confirmed-state trace for both online tests had SHA-256 `a50fc175a66714e5f1c5d816888c3b7bfe8ff7e1204ba50e66abf169573f7e5b`.
 
 ## Mirror matches
 

@@ -226,8 +226,8 @@ class Updates(unittest.TestCase):
         stale.mkdir(parents=True)
         (stale / "old.png").write_bytes(b"old")
         self.assert_installs(disc_packs=True)
-        self.assertTrue((self.dest / "game/hd-v1/complete.txt").is_file())
-        self.assertFalse((self.dest / "game/hd-v1/textures/old.png").exists())
+        self.assertTrue((self.dest / "game/hd-v2/complete.txt").is_file())
+        self.assertFalse((self.dest / "game/hd-v2/textures/old.png").exists())
         self.assertEqual((stale / "old.png").read_bytes(), b"old")
 
     def test_preserve_movies_without_rebuilding_or_copying_tools(self):
@@ -248,11 +248,25 @@ class Updates(unittest.TestCase):
         self.assertFalse((dest.parent / "unfinished.tmp").exists())
         self.assertFalse((new / "movie-tools-v1").exists())
 
+    def test_update_only_managed_pack_lines(self):
+        before = (b"  --textures\thd-v1/textures  \r\n# --sound-pack hd-v1/sounds\r\n"
+                  b"--sound-pack hd-v1/sounds-extra\n--textures user/hd-v1/textures\n"
+                  b"--sound-pack hd-v1/sounds")
+        expected = (b"  --textures\thd-v2/textures  \r\n# --sound-pack hd-v1/sounds\r\n"
+                    b"--sound-pack hd-v1/sounds-extra\n--textures user/hd-v1/textures\n"
+                    b"--sound-pack hd-v2/sounds")
+        self.assertEqual(u.updated_options(before), expected)
+        self.assertEqual(u.updated_options(expected), expected)
+
     def test_no_rebuild_for_disabled_or_custom_packs(self):
         options = self.game / "options.txt"
         for value, expected in (
             (b"  --textures\thd-v1/textures  \r\n", True),
             (b"--sound-pack hd-v1/sounds\n", True),
+            (b"--sound-pack hd-v2/sounds\n", True),
+            (b"--textures hd-v2/textures\n", True),
+            (b"--textures hd-v2/textures\n--textures user\n", False),
+            (b"--sound-pack hd-v2/sounds\n--filter-sound\n", False),
             (b"--sound-pack hd-v1/sounds\n--original-sound\n", False),
             (b"--textures hd-v1/textures\n--textures mine\n", False),
             (b"# --textures hd-v1/textures\n--sound-pack sounds-hd\n", False),
@@ -369,7 +383,7 @@ class Updates(unittest.TestCase):
             elif classic:
                 expected.append("--classic")
             if disc_packs:
-                expected.append("--hd-packs")
+                expected.append("--hd-packs-v2")
                 self.assertGreater(kwargs["timeout"], 600)
             self.assertEqual(argv, expected)
             self.assertEqual(kwargs["cwd"], self.dest)
@@ -377,8 +391,8 @@ class Updates(unittest.TestCase):
             game = self.dest / "game"
             (game / "saves").mkdir(parents=True)
             if disc_packs:
-                (game / "hd-v1").mkdir()
-                (game / "hd-v1/complete.txt").write_bytes(b"rebuilt")
+                (game / "hd-v2").mkdir()
+                (game / "hd-v2/complete.txt").write_bytes(b"OpenMKGold US V1.006 HD 2\n165 textures\n812 sounds\n")
             (game / u.PLAYER).write_bytes(b"new player")
             (game / "disc.txt").write_text(str(self.disc), encoding="utf-8")
             marker = b"version=v1.10.0\nnative=1\n"
@@ -396,4 +410,7 @@ class Updates(unittest.TestCase):
         self.assertEqual((self.game / u.PLAYER).read_bytes(), b"previous player")
         for item in ("saves/A1.bin", "controls.txt", "controls-2p.txt", "controls-2pads.txt",
                      "options.txt", "skull.bin"):
-            self.assertEqual((new / item).read_bytes(), (self.game / item).read_bytes())
+            expected = (self.game / item).read_bytes()
+            if item == "options.txt" and disc_packs:
+                expected = expected.replace(b"hd-v1/", b"hd-v2/")
+            self.assertEqual((new / item).read_bytes(), expected)

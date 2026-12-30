@@ -21,7 +21,8 @@ static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
 {
     unsigned player = kr_read32(c, 0x8c33619cu) == 1 ? 0 : 1;
     int meat = meat_locked(player);
-    if (!meat && !cyber_player(c, 0) && !cyber_player(c, 1)) return;
+    const uint32_t *outfit = prototype_tile(portrait_worn(c, player, 0));
+    if (!meat && !outfit && !cyber_player(c, 0) && !cyber_player(c, 1)) return;
     uint32_t geo = robot_ladder_geo(c);
     if (!geo || !kr_is_ram(pixels) || (pixels & 0xffffffu) < 64u ||
         (pixels & 0xffffffu) > 0xf80000u || kr_read32(c, pixels - 64) != 0x76312e30u ||
@@ -40,7 +41,8 @@ static void robot_ladder_upload(kr_ctx *c, uint32_t pixels)
         else if (mkg_robot_id(player) == 4 && robot_color(player)) portrait = ICE_PORTRAIT;
         if (i == 1 && human_smoke(c, player))
             portrait = robot_color(player) ? HUMAN_ALT_PORTRAIT : HUMAN_PORTRAIT;
-        if (!meat || i || !meat_tile(src)) read_portrait(kr_ram + (pixels & 0xffffffu), portrait, src);
+        if (outfit && !i) memcpy(src, outfit, sizeof src);
+        else if (!meat || i || !meat_tile(src)) read_portrait(kr_ram + (pixels & 0xffffffu), portrait, src);
         for (unsigned y = 0; y < 60; ++y) {
             unsigned sy = y == 0 ? 0 : y == 59 ? 57 : y - 1;
             for (unsigned x = 0; x < 60; ++x) {
@@ -83,13 +85,14 @@ static void robot_ladder_player(kr_ctx *c)
 {
     unsigned p = kr_read32(c, 0x8c33619cu) == 1 ? 0 : 1;
     int meat = meat_locked(p);
-    if (!meat && !cyber_player(c, p)) return;
+    int outfit = portrait_worn(c, p, 0) != 0;
+    if (!meat && !outfit && !cyber_player(c, p)) return;
     uint32_t geo = robot_ladder_geo(c);
-    unsigned smoke = !meat && mkg_robot_id(p) == 0;
+    unsigned smoke = !meat && !outfit && mkg_robot_id(p) == 0;
     unsigned i = smoke ? 1u + (human_smoke(c, p) ? 0u : robot_color(p) & 1u) : 0u;
     uint32_t g = geo + LADDER_GEO_BYTES + i * LADDER_STRIDE;
     uint32_t original = smoke ? 0x579adcu : 0x579b5cu;
-    if (meat) {
+    if (meat || outfit) {
         unsigned id = kr_read32(c, RAM_P1_FIGHTER + p * 8);
         if (id > 22) return;
         original = kr_read32(c, 0x8c324908u + 4 * id) << 2;

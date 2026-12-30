@@ -44,6 +44,11 @@ address,function
 8c08bec0,mkg_arena_match
 8c099320,mkg_arena_preload
 8c099600,mkg_arena_wind
+8c0fdec0,mkg_crossing_uppercut
+8c16b5c0,mkg_crossing_shadow
+8c066620,mkg_crossing_camera
+8c0e1020,mkg_crossing_tick
+8c1581a0,mkg_crossing_stance
 8c15a120,mkg_arena_prev
 8c15a140,mkg_arena_next
 8c0e3480,mkg_special_input

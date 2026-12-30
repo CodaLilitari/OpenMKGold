@@ -23,10 +23,11 @@ import time
 import zlib
 
 if __package__:
-    from . import check_saves, lobby_server
+    from . import check_saves, compare_players as fights, lobby_server
     from .check_play import ppm_size_and_pixels
 else:
     import check_saves
+    import compare_players as fights
     import lobby_server
     from check_play import ppm_size_and_pixels
 
@@ -136,7 +137,7 @@ def missing_pack(command, work):
         if (source.parent / lib).is_file():
             shutil.copy2(source.parent / lib, temp / lib)
     options = temp / "options.txt"
-    saved = b"--refined\n--textures hd-v1/textures\n--sound-pack hd-v1/sounds\n"
+    saved = b"--refined\n--textures hd-v2/textures\n--sound-pack hd-v2/sounds\n"
     options.write_bytes(saved)
     args = [player, *(a for a in command[1:] if a != "--no-config"), "--scale", "1", "--frames", "120"]
 
@@ -190,10 +191,18 @@ def presentation(command, work):
 
 
 # Each peer feeds the local controller. Online matches omit the opening movies.
-P1 = ("677:0008,689:0000,1027:0004,1039:0000,1477:0004,1489:0000,2277:0004,2289:0000,"
-      "2877:0004,2889:0000,3477:0004,3489:0000,4377:0004,4389:0000,"
-      "4877:0080,5027:0480,5047:0080,5097:0280,5117:0000")
-P2 = "3777:0008,3789:0000,4477:0004,4489:0000,4927:0040,5057:0042,5077:0040,5127:0440,5147:0000"
+MENU = ("677:0008,689:0000,1027:0004,1039:0000,1477:0004,1489:0000,2277:0004,2289:0000,"
+        "2877:0004,2889:0000,3477:0004,3489:0000,")
+JOIN = "3777:0008,3789:0000,"
+P1 = MENU + "4377:0004,4389:0000,4877:0080,5027:0480,5047:0080,5097:0280,5117:0000"
+P2 = JOIN + "4477:0004,4489:0000,4927:0040,5057:0042,5077:0040,5127:0440,5147:0000"
+
+# Cyrax versus Kitana. Move P2 two tiles left, then flip simultaneously
+# twice and confirm separately. Both controllers attack after the load.
+FLIPS = "4380:000c,4392:0000,4490:000c,4502:0000,"
+LIME = MENU + FLIPS + "4610:0004,4622:0000,5280:0080,5292:0000,5320:0400,5332:0000"
+KITANA = (JOIN + "4220:0040,4232:0000,4270:0040,4282:0000," + FLIPS +
+          "4620:0004,4632:0000,5340:0040,5352:0000,5380:0200,5392:0000")
 
 
 def cards(command, work):
@@ -242,16 +251,60 @@ def stop(process):
         process.wait(timeout=10)
 
 
-def online(command, work, relay=False):
+def net_lag(value):
+    # Keep this in step with kr_net.c. An invalid value silently disables lag there.
+    if not re.fullmatch(r"[0-9]{1,4}(:[0-9]{1,4})?", value) or any(int(x) > 2000 for x in value.split(":")):
+        raise argparse.ArgumentTypeError("expected MS or MS:JITTER, each from 0 to 2000")
+    return value
+
+
+def confirmed_trace(name, output, data, frames):
+    """A rollback log only counts settled frames. No gaps or duplicates are valid here."""
+    totals = re.findall(r"^OpenMKGold online: (\d+) confirmed, \d+ rollbacks, \d+ replayed, (\d+) unmarked$",
+                        output, re.MULTILINE)
+    require(totals == [(str(frames), "0")], f"{name} rollback accounting failed: {totals}")
+    require("delay 1 rollback 8," in output, f"{name} incorrect input delay or rollback depth")
+    rows = data.splitlines()
+    require(len(rows) == frames, f"{name} expected {frames} confirmed states, got {len(rows)}")
+    for frame, row in enumerate(rows, 1):
+        index, _, digest = row.partition(b" ")
+        require(index == str(frame).encode("ascii") and re.fullmatch(rb"[0-9a-f]{16}", digest),
+                f"{name} missing or malformed confirmed frame {frame}")
+    return rows
+
+
+def red_rain_inputs():
+    """Align the offline match with the established online Start press. Online skips movies."""
+    match = next(m for m in fights.MATCHES if m.name == "red-rain")
+    skip = fights.MENU_START - int(MENU.partition(":")[0])
+    pads = [fights.pad(match, side, fights.MATCH_TICKS, skip=skip) for side in (0, 1)]
+    return fights.MATCH_TICKS - skip, pads
+
+
+def online(command, work, relay=False, *, match="standard", lag=None, guest_textures=None):
     name = "relay" if relay else "direct"
-    frames = 6000
+    frames, one, two = 6000, P1, P2
+    if match == "costumes":
+        name += "-costumes"
+        one, two = LIME, KITANA
+    elif match == "red-rain":
+        name += "-red-rain"
+        frames, (one, two) = red_rain_inputs()
+    elif match == "crossing":
+        # No Skull import. Two Start+Left taps from the retail rotation
+        # choose Drowned Line. P2 knocks Cyrax through the ceiling.
+        name += "-crossing"
+        one = MENU + ("4220:0048,4232:0000,4300:0048,4312:0000,4500:0004,4512:0000,"
+                      "5300:0080,5328:0000")
+        two = JOIN + ("4520:0004,4532:0000,5300:0040,5332:0000,5338:0020,"
+                      "5351:0420,5361:0020,5371:0000")
     with ExitStack() as cleanup:
         server = None
         if relay:
             server = lobby_server.LobbyRelayServer("127.0.0.1", 0)
             cleanup.callback(server.close)
         logs, hashes, processes = [], [], []
-        deadline = time.monotonic() + 420
+        deadline = time.monotonic() + 420 * frames / 6000
 
         def start(role, buttons, *options):
             folder = work / (name + "-" + role)
@@ -261,6 +314,14 @@ def online(command, work, relay=False):
             logs.append(log)
             hashes.append(trace)
             env = environment(MKG_P1=buttons, KR_STATE_HASHES=str(trace), MKG_VERIFY_PAGES="1")
+            if lag:
+                env["KR_NET_LAG"] = lag
+            if match != "standard":
+                env["MKG_CYBER_TRACE"] = "1"
+            if match == "crossing":
+                env["MKG_NATIVE_SOUND"] = "1"
+            if role == "guest" and guest_textures:
+                options = (*options, "--textures", guest_textures, "--wait-for-textures")
             with log.open("wb") as output:
                 p = subprocess.Popen([*command, "--scale", "1", "--input-delay", "1", "--rollback", "8",
                                       "--frames", str(frames), *options], cwd=folder, env=env,
@@ -270,15 +331,15 @@ def online(command, work, relay=False):
 
         if relay:
             args = ["--relay", f"127.0.0.1:{server.port}", "--room", "29843"]
-            start("host", P1, *args, "--relay-host")
-            start("guest", P2, *args)
+            start("host", one, *args, "--relay-host")
+            start("guest", two, *args)
         else:
-            start("host", P1, "--host", "127.0.0.1:0")
+            start("host", one, "--host", "127.0.0.1:0")
             until = time.monotonic() + 45
             while time.monotonic() < until and processes[0].poll() is None:
                 port = re.search(rb"UDP port (\d+)", logs[0].read_bytes())
                 if port:
-                    start("guest", P2, "--join", "127.0.0.1:" + port[1].decode("ascii"))
+                    start("guest", two, "--join", "127.0.0.1:" + port[1].decode("ascii"))
                     break
                 time.sleep(0.05)
         while len(processes) == 2 and time.monotonic() < deadline:
@@ -293,10 +354,26 @@ def online(command, work, relay=False):
         for data in output:
             print(data[-600:], flush=True)
         require([p.poll() for p in processes] == [0, 0], f"{name} player failed or timed out")
-        require(all(f"{frames} confirmed" in data and "0 unmarked" in data for data in output),
-                f"{name} rollback accounting failed")
-        a, b = (trace.read_bytes().splitlines() for trace in hashes)
-        require(len(a) == frames and a == b, f"{name} simulation histories differ")
+        if match == "crossing":
+            for data in output:
+                fights.check_roof(data, from_station=True, name=name)
+            if guest_textures:
+                require(re.search(r"[1-9]\d* replacements, .*0 unreadable", output[1]),
+                        f"{name} guest did not use the texture pack")
+        if match == "costumes":
+            for marker in ("[outfit] seat 0 lime key 493b", "[outfit] seat 1 mk4 key 4a27"):
+                require(all(marker in data for data in output), f"{name} missing {marker}")
+        if match == "red-rain":
+            for data in output:
+                require(re.search(r"lock P1 \d+ slot=5 color=1 human=0", data), f"{name} missed purple Smoke")
+                lock = re.search(r"lock P2 \d+ slot=4 color=0 human=0", data)
+                require(lock, f"{name} missed Cyber Sub-Zero")
+                for marker in ("P1 chest spear object", "smoke slot=", "oil=1"):
+                    require(marker in data[lock.end():], f"{name} missing {marker}")
+        a, b = (confirmed_trace(path.parent.name, data, path.read_bytes(), frames)
+                for data, path in zip(output, hashes, strict=True))
+        for frame, (left, right) in enumerate(zip(a, b), 1):
+            require(left == right, f"{name} simulation histories differ at frame {frame}")
         require(not server or server.relayed_packets, "No packets passed through the test relay")
         print(f"Passed {name} two-player session, {frames} identical states", flush=True)
         print(f"{name.title()} trace SHA-256 {trace_digest(a)}", flush=True)
@@ -307,8 +384,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("player", type=Path, help="desktop OpenMKGold-native or game/OpenMKGold-game")
     parser.add_argument("disc", type=Path)
-    parser.add_argument("--case", choices=("offline", "presentation", "cards", "direct", "relay", "all"), default="offline")
+    parser.add_argument("--case", default="offline",
+                        choices=("offline", "presentation", "cards", "direct", "relay", "red-rain", "costumes", "crossing", "all"))
+    parser.add_argument("--lag", type=net_lag, metavar="MS[:JITTER]",
+                        help="simulate outgoing packet delay on both online peers, e.g. 40:10")
+    parser.add_argument("--guest-textures", type=Path,
+                        help="with --case crossing, load a local textures folder only on the relay guest")
     opts = parser.parse_args()
+    if opts.guest_textures and opts.case not in ("crossing", "all"):
+        parser.error("--guest-textures needs the crossing case")
+    if opts.lag and opts.case not in ("direct", "relay", "red-rain", "costumes", "crossing", "all"):
+        parser.error("--lag needs an online case")
     try:
         command = [opts.player.resolve(strict=True), "--disc", opts.disc.resolve(strict=True),
                    "--no-config", "--hidden", "--unthrottled", "--no-vsync", "--msaa", "0"]
@@ -323,9 +409,21 @@ def main():
                 presentation(command, tmp)
             if opts.case in ("cards", "all"):
                 cards(command, tmp)
-            direct = online(command, tmp) if opts.case in ("direct", "all") else None
+            if opts.case in ("red-rain", "all"):
+                online(command, tmp, match="red-rain", lag=opts.lag)
+            if opts.case in ("crossing", "all"):
+                guest = opts.guest_textures.resolve(strict=True) if opts.guest_textures else None
+                first = online([*command, "--mute"], tmp, match="crossing", lag=opts.lag)
+                second = online([*command, "--mute"], tmp, relay=True, match="crossing", lag=opts.lag,
+                                guest_textures=guest)
+                require(first == second, "Changing transport or textures changed crossing match states")
+            if opts.case in ("costumes", "all"):
+                direct_costumes = online([*command, "--mute"], tmp, match="costumes", lag=opts.lag)
+                relay_costumes = online([*command, "--mute"], tmp, relay=True, match="costumes", lag=opts.lag)
+                require(direct_costumes == relay_costumes, "Changing transport changed costume match states")
+            direct = online(command, tmp, lag=opts.lag) if opts.case in ("direct", "all") else None
             if opts.case in ("relay", "all"):
-                relayed = online(command, tmp, True)
+                relayed = online(command, tmp, relay=True, lag=opts.lag)
                 require(direct is None or direct == relayed, "Changing transport changed confirmed game states")
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")

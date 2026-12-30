@@ -186,8 +186,8 @@ First launch
    If the disc moves, select it again. Save data lives in game/saves.
 
 Optional HD packs
-Allow 210 MB for textures and sound. Choose Build HD Packs > Build Art and Sound.
-Setup checks the original files and makes 2x textures and 48 kHz sound locally.
+Allow 350 MB for textures and sound. Choose Build HD Packs > Build Art and Sound.
+Setup builds 4x arenas and portraits, 2x fighters and 48 kHz sound from your disc.
 Choose Play to save. In Setup, Picture and HD Sound can be changed separately.
 
 HD Cinematics (optional)
@@ -225,6 +225,8 @@ Never run commands or patches from unsolicited comments.
 def stage_recomp_sources(root, prefix):
     """Sources for the two optional local builds. No derived code or disc files."""
     copy(ROOT / "tools/build_gold.py", root / "tools/recomp_gold.py")
+    copy(ROOT / "tools/zone_art.py", root / "tools/zone_art.py")
+    copy(ROOT / "native/crossing.png", root / "native/crossing.png")
     copy(ROOT / "data/known-files.json", root / "data/known-files.json")
     copy_files(ROOT / "native", root / "native", (
         "mkg_files.c", "mkg_backup.c", "mkg_pad.c", "mkg_menu_online.c", "mkg_roster.c",
@@ -266,7 +268,8 @@ def stage_developer_files(root, compiler):
     copy_files(ROOT / "native", dev / "native",
                ["mkg_menu_online.c", "mkg_roster.c", "mkg_cinema.c", "enhancements-us-v1.006.csv",
                 *(p.name for p in (ROOT / "native").glob("mkg_*.h"))])
-    copy(ROOT / "tools/native_game.py", dev / "tools/native_game.py")
+    copy_files(ROOT / "tools", dev / "tools", ("native_game.py", "zone_art.py"))
+    copy(ROOT / "native/crossing.png", dev / "native/crossing.png")
     runtime = dev / "katana-recomp/runtime"
     copy_files(native.RUNTIME, runtime, (
         *(p.relative_to(native.RUNTIME) for p in native.RUNTIME.rglob("*.h")),
@@ -350,7 +353,8 @@ def stage(args):
             copy(f, root / "katana-recomp/third_party/libchdr" / f.relative_to(native.CHD))
     copy_files(ROOT / "play", root / "play", PROFILES)
     copy_files(ROOT / "tools", root / "tools", HELPERS)
-    copy(hd_recipes.RECIPE, root / "recipes" / hd_recipes.RECIPE.name)
+    for recipe in (hd_recipes.PREVIOUS, hd_recipes.RECIPE):
+        copy(recipe, root / "recipes" / recipe.name)
     copy(ROOT / "recipes/cinematics-v1.json", root / "recipes/cinematics-v1.json")
     copy_files(ROOT / "tools/hd_sound", root / "tools/hd_sound",
                ("README.md", "cues.c", "inventory.py", "upscale.py"))
@@ -359,7 +363,7 @@ def stage(args):
     # Screenshots of the graphical launcher document the controls. No game art.
     copy_files(ROOT / "docs/screenshots", root / "docs/screenshots",
                ("setup-gui.png", "setup-updates.png", "setup-sound.png", "setup-hd.png",
-                "setup-movies.png", "setup-ready.png"))
+                "setup-movies.png", "setup-ready.png", "setup-hd-v2.png", "setup-ready-v2.png"))
     if args.compiler:
         stage_developer_files(root, args.compiler)
     (root / "VERSION.txt").write_text(args.version + "\n", encoding="ascii")

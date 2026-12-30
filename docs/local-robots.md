@@ -34,7 +34,7 @@ Flip once on Cyber Sub-Zero at the far right of the fifth row for ice blue. The 
 
 In either Enhanced mode, open **Options**, highlight **Blood** and press **Left** or **Right**. Only the fighter taking the hit determines the blood color.
 
-- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, every color of cyborg Smoke and Cyber Sub-Zero bleed black oil. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
+- **Blood On  Cyborg Oil** is the default. Cyrax, Sektor, every color of cyborg Smoke and Cyber Sub-Zero bleed black oil. In the development build the mark on the floor after a knockdown uses the same setting as the spray. Landing dust keeps its original colour. Human Smoke bleeds red. [Meat](meat.md) also bleeds red, even when you choose him on a cyborg's portrait. All other fighters keep their normal effects.
 - **Blood On  Cyborg Red** restores red blood for the cyborgs.
 - **Blood Disabled** turns off blood for everyone.
 
@@ -42,9 +42,14 @@ In an [online match](online.md#meat-and-cyborg-blood), Player 1 chooses the sett
 
 The game keeps the oil or red choice for the current session. VMU saves keep the original blood on/off setting. Stage decorations and cinematics retain their original colors.
 
+In the development build, look under Cyrax’s feet after a knockdown. The same uppercut produces a pool of black oil, a red mark or a clean floor, depending on the setting.
+
 | Oil | Red | Disabled |
 | --- | --- | --- |
-| ![Cyborg oil highlighted](screenshots/enhanced/options-oil.png) | ![Cyborg red highlighted](screenshots/enhanced/options-red.png) | ![Blood disabled](screenshots/enhanced/options-off.png) |
+| ![Cyborg Oil in Options](screenshots/enhanced/landing-oil-menu.png) | ![Cyborg Red in Options](screenshots/enhanced/landing-red-menu.png) | ![Blood Disabled in Options](screenshots/enhanced/landing-off-menu.png) |
+| ![Black oil after Cyrax lands](screenshots/enhanced/landing-oil.png) | ![Red blood after the same landing](screenshots/enhanced/landing-red.png) | ![No mark under Cyrax](screenshots/enhanced/landing-off.png) |
+
+[How these frames were captured](screenshots/enhanced/README.md#cyraxs-landing-mark)
 
 ## Human Smoke
 
@@ -163,6 +168,7 @@ The target is the US V1.006 release with `1ST_READ.BIN` SHA-256 `0518524820d8a24
 * [Freeze bomb](../native/mkg_freeze_bomb.h) substitutes Cyrax’s short throw for the command at `0x8C32355C` in Cyber Sub-Zero’s private list. At the timed detonation (`0x8C14E5F8`), the owner’s bomb keeps its blast radius and uses the ice projectile’s reaction and damage for that hit check. The original records are restored before returning.
 * [Costume selection](../native/mkg_roster.c) follows the original flip task at `0x8C155B40` and each player's costume counter at `0x8C315474 + 4 * player` (P1 is zero). Cyborg Smoke uses the low bit for gray or purple and the next bit for shade. The selector records each request separately. When the handlers at `0x8C154A42` and `0x8C154CE2` find a turn in progress on the same tile, both players can share that animation. The back of the tile uses the disc's yin-yang image referenced by `SELECT_G.GEO+0x1B60`. The shared 58 by 58 portrait reader reverses the horizontal sample order for all four colors.
 * [Options](../native/mkg_roster.c) extends the existing Blood row via the input callback at `0x8C15CA00` and label refresh at `0x8C15CCA0`. The saved setting at `0x8C3369A5` stays binary. The [particle hook](../native/mkg_cyber_effects.h) checks the victim's fighter ID and the confirmed variant for that player. The [roster tests](../tests/test_roster.c) check each side independently.
+* For knockdowns, `0x8C122B00` passes the fallen fighter in AR6. The [mark hook](../native/mkg_cyber_effects.h) saves the owner at return address `0x8C093FF2` before object allocation replaces it. Only list `0x31B538`, type 604, gets the landing tint. The dust ring (610) is separate. The [two-player check](../tools/check_native_play.py) includes a clean uppercut by Baraka against Cyrax and checks that the mark belongs to Cyrax on both peers.
 * [Arcade ladder](../native/mkg_cyber_ladder.h) uses the same disc portraits as character select, including the purple Smoke alternate. On the US disc, the texture upload at `0x8C0618DC` supplies `LADDER_G.IMG` on page 12 with key `0x42`. The mod fills three unused areas and stores private sprites after `LADDER_G.GEO` in the same allocation. Only the climbing player at `0x8C0EAAC0` receives a replacement. Opponents at `0x8C0EB060` keep their original portraits. The [roster tests](../tests/test_roster.c) exercise both paths with synthetic data.
 * The US Sektor checks at `0x8C15512A` and `0x8C15556A` read each player's Hidden flag and the active-low Block and Run bits. The enhanced selector checks those inputs on Smoke before applying its temporary cursor flags.
 * [Model and palette handling](../native/mkg_cyber.h) uses Sektor for the robots and masked Sub-Zero for Human Smoke. The human’s tagged pages map blue cloth to gray and repair the scar using clean skin from the same image. The two masked suits in the appearance row at `0x8C32C7B8` keep separate model data. In a Human Smoke mirror the second versus portrait uses the spare appearance record at `0x8C58929C` so loading it preserves P1’s shade. [Fight labels](../native/mkg_cyber_hud.h) use the game font and a separate winner caption.

@@ -105,7 +105,6 @@ address,function
 8c066220,port_8c066220
 8c066440,port_8c066440
 8c0664a0,port_8c0664a0
-8c066620,port_8c066620
 8c066660,port_8c066660
 8c0666a0,port_8c0666a0
 8c0666c0,port_8c0666c0
@@ -2091,7 +2090,6 @@ address,function
 8c0e0ba0,port_8c0e0ba0
 8c0e0c20,port_8c0e0c20
 8c0e0c80,port_8c0e0c80
-8c0e1020,port_8c0e1020
 8c0e1140,port_8c0e1140
 8c0e12a0,port_8c0e12a0
 8c0e12e0,port_8c0e12e0
@@ -2702,7 +2700,6 @@ address,function
 8c0fdb40,port_8c0fdb40
 8c0fdca0,port_8c0fdca0
 8c0fdda0,port_8c0fdda0
-8c0fdec0,port_8c0fdec0
 8c0fe320,port_8c0fe320
 8c0fe400,port_8c0fe400
 8c0fe460,port_8c0fe460
@@ -4383,7 +4380,6 @@ address,function
 8c1580e0,port_8c1580e0
 8c158120,port_8c158120
 8c158160,port_8c158160
-8c1581a0,port_8c1581a0
 8c1581e0,port_8c1581e0
 8c158280,port_8c158280
 8c158320,port_8c158320
@@ -4617,7 +4613,6 @@ address,function
 8c16b2c0,port_8c16b2c0
 8c16b340,port_8c16b340
 8c16b3a0,port_8c16b3a0
-8c16b5c0,port_8c16b5c0
 8c16bac0,port_8c16bac0
 8c16bba0,port_8c16bba0
 8c16e540,port_8c16e540

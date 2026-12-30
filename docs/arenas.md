@@ -17,12 +17,30 @@ The **Kombat Zone** strip at the bottom shows the shared choice. You can change 
 | Right twice | Wind World with red rain |
 | Right three times | Wind World without rain |
 | Left twice with The Skull available | The Skull |
+| Left twice without The Skull, three times with it | Drowned Line (development build) |
+| Left three times without The Skull, four times with it | Cinder Row (development build) |
 
-In **Practice**, highlight **Kombat Zone** and use Left or Right without Start. **Red Rain** and **Wind Dry** follow **Wind**. **The Ladder** follows **Soul**. A local Skull import adds **The Skull** after The Ladder. Select **Begin Practice** as usual. Practice keeps a standard arena number on the VMU, so reselect special variants after restarting the game.
+In **Practice**, highlight **Kombat Zone** and use Left or Right without Start. **Red Rain** and **Wind Dry** follow **Wind**. Moving right from **Soul** on the development build cycles through **Cinder Row**, **Drowned Line**, **The Ladder** and, if imported, **The Skull**. Choose **Begin Practice**. The VMU saves a standard arena number, so reselect special variants after restarting the game.
 
 | The Ladder | Wind World with red rain | Wind World without rain |
 | --- | --- | --- |
 | ![Moonlit mountain arena](screenshots/enhanced/zones-ladder.png) | ![Red rain and splashes](screenshots/enhanced/zones-red.png) | ![Dry Wind World](screenshots/enhanced/zones-dry.png) |
+
+## From Drowned Line to Cinder Row
+
+**In development for both Enhanced modes.** These two original arenas use your Gold disc. You can play them locally, online or in Practice. Each player can choose whether to build the [HD pack](hd-packs.md). Neither arena needs The Skull, another game or a prototype.
+
+| Drowned Line | Cinder Row |
+| --- | --- |
+| ![Cyrax and Baraka at the flooded station clock](screenshots/enhanced/drowned-line.png) | ![Cyrax recovers on the roof under an eclipse](screenshots/enhanced/cinder-row.png) |
+
+1. Choose **Drowned Line**. From the default **Church** in Practice, move to **Kombat Zone** and tap Right four times.
+2. Get close, hold Down and press **High Punch**. Either fighter can open the way. A miss, a block or a finishing blow leaves the floor intact.
+3. Follow the opponent through the ceiling. Once they land, your fighter jumps through the other opening automatically. No second input is needed. The match continues on the roof, including the next round.
+
+Choose **Cinder Row** directly to start upstairs. There is only one level change per match. **Auto** and the original arena Kodes retain the usual rotation.
+
+The timing takes its cue from the [Subway uppercut in the MK series](https://www.youtube.com/watch?v=lb-c9O2TDDE&t=4s) and [Trilogy gameplay](https://www.youtube.com/watch?v=27dGfeGOOvg&t=81s). The station clock, passing train, flooded hall, eclipse and both decks are new work for OpenMKGold. The music plays from the local disc. Tracks 32 and 31 are outside Gold’s regular stage table. They may be used elsewhere in the game.
 
 ## Import The Skull from MK4 PC
 
@@ -47,7 +65,7 @@ The importer reads the two original games without changing them. It creates one 
 Direct and relay matches use the same check. When both cursors appear, look at the **Kombat Zone** bar.
 
 - **Auto - Skull Ready** means both players have the supported import. Hold Start and tap Left twice from Auto to choose **The Skull**.
-- **Auto - Skull Off** means at least one copy is missing or failed verification. Both players can keep playing. Left twice from Auto goes past The Ladder to The Tomb.
+- **Auto - Skull Off** means at least one copy is missing or failed verification. Both players can keep playing. Left twice from Auto selects **Drowned Line** on the development build. In v1.3.0 that input still selects The Tomb.
 
 | Both players have The Skull | Only the guest has The Skull |
 | --- | --- |
@@ -59,6 +77,11 @@ Each player checks the length and SHA-256 of their own file before the match. On
 
 All Dreamcast addresses refer to US V1.006 `1ST_READ.BIN`, SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`. The [disc inventory](../data/disc-files-us.tsv) records the original files.
 
+- [Drowned Line and Cinder Row](../native/mkg_crossing.h) use the page and ten mesh slots normally reserved for `NIGHTS_G` (key `0x92`) only while a custom zone is active. The upload checks for a 128 KiB window clear of the image. Nine zero-area triangles preserve the cloud object indices. The tenth mesh holds the rooms, train, spray, embers and falling masonry. Switching back to The Ladder invalidates the shared page. The [arena art builder](../tools/zone_art.py) packs [original artwork](../native/crossing.png) created with OpenAI ImageGen from text descriptions of the two scenes. It reads no game artwork. The standard page is 512×512 ARGB1555. The optional 2048×2048 PNG uses the same UVs.
+- [Hit and camera hooks](../native/enhancements-us-v1.006.csv) use `0x8C0FDEC0` for the confirmed uppercut (action 265, new blow count, reaction 2 and health remaining), `0x8C066620` for framing and `0x8C16B5C0` for the shadow. The stage moves 11 units past the camera. The victim's ordinary knockdown at `0x8C098520` gets lower gravity and less horizontal velocity, extending the airtime to about 80 ticks. `0x8C1581A0` gives the attacker a neutral jump at tick 85, after the input history has updated. Controls resume at 123. The phase and scenery clock at `0x8C00EEA3` and `0x8C00EEAC` advance from pad sampling at `0x8C0E1020` and travel with rollback. They stand still on pause.
+- The [match code](../port/match.c) reads the 14 stage cues from `0x8C316174`. The CD table at `0x8C2EBA2C` maps commands 78 and 75 to looping tracks 32 and 31. Both are outside the normal arena cue list. [The audio hook](../native/mkg_cyber_voice.h) redirects cue 97 only in these rooms. The track changes on the ceiling break and stays upstairs for later rounds. The audio comes from the player's own Gold disc. Reading the 14 cues in order gives track IDs `13, 16, 10, 4, 24, 7, 10, 22, 19, 22, 44, 47, 50, 50`. Command 75 has the pair `(31, 1)` at `0x8C2EBC84` and 78 has `(32, 1)` at `0x8C2EBC9C`. The second value selects looping.
+- We also checked two [earlier MK4 builds](prototype-costumes.md#where-the-looks-came-from) for music. The April PlayStation disc (BIN SHA-1 `6b6079cb115e80e047d60b9bf7f99526e0c68f79`) has one MODE2/2352 data track. All 9,952 sectors have matching XA subheader copies. None sets the audio bit. The [October Dreamcast archive](mk4-reference.md#which-build) lists 347 GFX files, 347 BMP files, 112 BIN files, 112 GEO files, four ANIMDAT files and an ELF. There is no separate soundtrack in that listing. These checks leave open the possibility of sound inside other data.
+- [The two-player check](../tools/check_native_play.py) accepts `PLAYER DISC --case crossing --lag 40:10 --guest-textures PATH_TO_HD_TEXTURES`. On Windows, the direct and relay runs agreed on all 6,000 confirmed states with delay 1 and rollback 8. The relay guest alone used HD textures. Each player logged both music cues and the oil mark on Cyrax's landing. See the [capture inputs](screenshots/enhanced/README.md#drowned-line-and-cinder-row).
 - [Arena hooks](../native/mkg_arena.h) use the stage table at `0x8C31B828`. The 14th record loads `NIGHTS_G`. The task at `0x8C08BEC0` consumes a one-based request at `0x8C3161F4`. We apply the shared choice once when no arena Kode was entered. Goro's forced Lair preload is handled at return address `0x8C08CEBA`. The original Kodes remain available, including `363-363` for The Ladder, `020-020` for red rain and `060-060` to suppress rain on Wind.
 - Wind init at `0x8C099600` uses bits `0x1000` and `0x0200` at `0x8C316268`, and the red latch at `0x8C31BBA8`. The Practice menu resets flags after preloading, so the hook sets weather at stage initialization. Left/right handlers at `0x8C15A120` and `0x8C15A140` keep the saved index at `0x8C3364B8` in 0–12. The menu draws through `0x8C15A1E0` with a temporary name pointer. The real index reaches the loader via `0x8C15A9DE`.
 - [Roster state](../native/mkg_roster.c) holds the VS selector in a previously unused byte in the existing 236-byte rollback block. Game-owned pad state drives changes. The display uses the disc menu font and the Options backdrop. [Tests](../tests/test_roster.c) cover rollback, guest input, classic behavior, menu bounds, weather masks, Kode precedence and Goro.

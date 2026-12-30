@@ -20,10 +20,10 @@ extern void f_8c13adc0(kr_ctx *);
 /* Scorpion's zero is a valid fighter ID. A module owns the optional cell
  * instead when the player builds with --fighter-module. */
 static uint32_t mkg_robot_id(unsigned p) {
-    if (p >= 2 || rs.locked_hidden[p] < EXTRA_SLOT || row5_count() != SMOKE_SLOT)
+    if (p >= 2 || rs.pick[p].hidden < EXTRA_SLOT || row5_count() != SMOKE_SLOT)
         return UINT32_MAX;
-    if (rs.locked_hidden[p] == EXTRA_SLOT) return 4;
-    if (rs.locked_hidden[p] == SMOKE_SLOT) return 0;
+    if (rs.pick[p].hidden == EXTRA_SLOT) return 4;
+    if (rs.pick[p].hidden == SMOKE_SLOT) return 0;
     return UINT32_MAX;
 }
 
@@ -32,7 +32,7 @@ static uint32_t mkg_robot_id(unsigned p) {
  * Cyber Sub-Zero has one pair of blues. */
 static int robot_pair(unsigned slot) {
     return slot >= EXTRA_SLOT && slot <= SMOKE_SLOT && row5_count() == SMOKE_SLOT &&
-           rs.locked_hidden[0] == slot && rs.locked_hidden[1] == slot &&
+           rs.pick[0].hidden == slot && rs.pick[1].hidden == slot &&
            !rs.human[0] && !rs.human[1] && !meat_locked(0) && !meat_locked(1);
 }
 
@@ -44,7 +44,7 @@ static unsigned matched_color(unsigned slot, unsigned p, int shared) {
 }
 
 static unsigned robot_color(unsigned p) {
-    unsigned slot = rs.locked_hidden[p];
+    unsigned slot = rs.pick[p].hidden;
     int shared = rs.human[p] ? rs.human[1 - p] : robot_pair(slot);
     return matched_color(slot, p, shared);
 }
@@ -222,9 +222,18 @@ static void cyber_load_tagged(kr_ctx *c, kr_fn fn, uint32_t descriptor, unsigned
     if (old == key) kr_write16(c, descriptor + 10, old);
 }
 
+enum cyber_call { CYBER_LOAD, CYBER_BODY, CYBER_PARTS };
+#include "mkg_prototype_paint.h"
+#include "mkg_prototype_art.h"
+#include "mkg_prototype_model.h"
+
 void mkg_cyber_upload(kr_ctx *c) {
     uint32_t page = c->r[4], buf = c->r[5];
-    if (page == 13 && c->pr == 0x8c0618e0u) skull_upload(c, buf);
+    prototype_upload(c, page, buf);
+    if (page == 13 && c->pr == 0x8c0618e0u) {
+        skull_upload(c, buf);
+        crossing_upload(c, buf);
+    }
     if (!page) mkg_cyber_hud_texture(c, page, buf);
     if (page == 12 && c->pr == 0x8c0618e0u) robot_ladder_upload(c, buf);
     if (page >= 6 && page <= 9 && c->pr == 0x8c0618e0u &&
@@ -236,7 +245,7 @@ void mkg_cyber_upload(kr_ctx *c) {
         unsigned key = kr_read32(c, 0x8c2f2154u + 4 * page);
         if (page >= 8 && meat_locked(p) &&
             (key == (MEAT_VS_KEY | MEAT_VS_SC) || key == (MEAT_VS_KEY | MEAT_VS_SE))) {
-            meat_vs_upload(c, buf);
+            portrait_vs_upload(c, buf, meat_art(1), 184);
         }
         int human = tag == HUMAN_KEY || tag == HUMAN_ALT_KEY;
         int body = page < 8 && (human ? (key == (tag | SZ_MAIN) || key == (tag | SZ_MASKED_ALT))
@@ -265,9 +274,9 @@ void mkg_cyber_upload(kr_ctx *c) {
 /* Swap the appearance and both part trees for the duration of each graphics
  * call. The base ID retains its move, weapon, finisher and effect dispatches.
  * Use the other costume against Sektor so their live GEO pointers differ. */
-enum cyber_call { CYBER_LOAD, CYBER_BODY, CYBER_PARTS };
 static void cyber_model(kr_ctx *c, kr_fn fn, enum cyber_call mode) {
     unsigned p = kr_read32(c, 0x8c2f3134u);
+    if (prototype_model(c, fn, mode, p)) return;
     if (mode == CYBER_PARTS) {
         uint32_t actor = kr_read32(c, 0x8c2f311cu);
         if (!mkg_cyber_actor(c, actor)) { fn(c); return; }
@@ -332,21 +341,7 @@ static int teams_distinct(kr_ctx *c, unsigned p, unsigned a, unsigned b) {
     if (p > 3 || ((a ^ b) & 1u)) return 0;
     unsigned active = RAM_P1_FIGHTER + 8 * (p & 1u) + 4 * (p >> 1);
     if (kr_read32(c, active) != kr_read32(c, 0x8c2f3130u)) return 0;
-    int overlap = 0;
-    for (unsigned i = 0; i < 2; ++i) {
-        unsigned id = kr_read32(c, RAM_P1_FIGHTER + 4 * i);
-        for (unsigned j = 0; j < 2; ++j) {
-            if (id != kr_read32(c, RAM_P2_FIGHTER + 4 * j)) continue;
-            if (id > 22) return 0;
-            overlap = 1;
-            /* The new fighters resolve their own shades. A partner can
-             * still be wearing the ordinary version of the same ID. */
-            if ((!i && cyber_player(c, 0)) || (!j && cyber_player(c, 1))) continue;
-            uint32_t row = 0x8c32ce78u + 4 * id;
-            if (kr_read8(c, row + a) == kr_read8(c, row + b)) return 0;
-        }
-    }
-    return overlap;
+    return wardrobe_pairs(c, a, b) == PAIR_SEPARATE;
 }
 
 /* 8C132956..29EA flips P2's low bit on equal parity. When the looks
@@ -369,10 +364,7 @@ static int distinct_outfits(kr_ctx *c, unsigned p) {
         return !((a ^ b) & 1u);
     }
     if ((a ^ b) & 1u) return 0;
-    if (meat_locked(0) != meat_locked(1) || mkg_robot_id(0) != mkg_robot_id(1) ||
-        human_smoke(c, 0) != human_smoke(c, 1)) return 1;
-    uint32_t row = 0x8c32ce78u + 4 * id;
-    return !cyber_player(c, 0) && kr_read8(c, row + a) != kr_read8(c, row + b);
+    return wardrobe_distinct(c, id, a, b);
 }
 
 void mkg_cyber_load(kr_ctx *c) {
@@ -406,8 +398,26 @@ static int human_vs_separate(kr_ctx *c, unsigned p) {
     return kr_read32(c, RAM_P1_FIGHTER + 8 * (1 - p)) == 4 && !cyber_player(c, 1 - p);
 }
 
+/* Row 5 has no parked border to flash, so versus can start while
+ * both players still hold confirm. Scene clear at 8C13BFE0 resets the
+ * edge history (8C0E13C0). Seed just the held Kode buttons in the
+ * previous sample used by 8C0E1020. A new press still turns a digit. */
+static void roster_vs_buttons(kr_ctx *c) {
+    if (kr_overlay_classic_mode()) return;
+    for (unsigned p = 0; p < 2; ++p) {
+        if (!rs.pick[p].hidden) continue;
+        unsigned block = 0x20u << (8*p), low = 3u << (4*p);
+        unsigned b = ~kr_read32(c, 0x8c2f3078u) & block;
+        unsigned l = ~kr_read32(c, 0x8c2f307cu) & low;
+        if (b) kr_write32(c, 0x8c323fe0u, kr_read32(c, 0x8c323fe0u) & ~b);
+        if (l) kr_write32(c, 0x8c323fe8u, kr_read32(c, 0x8c323fe8u) & ~l);
+    }
+}
+
 void mkg_cyber_vs_load(kr_ctx *c) {
+    if (c->pr == 0x8c13c058u) roster_vs_buttons(c);
     unsigned p = c->pr == 0x8c13c094u;
+    if ((p || c->pr == 0x8c13c058u) && prototype_vs_load(c, p)) return;
     if ((p || c->pr == 0x8c13c058u) && meat_locked(p) && meat_art(1)) {
         meat_vs_load(c, p, f_8c0ec620);
         return;
@@ -434,6 +444,7 @@ void mkg_cyber_vs_load(kr_ctx *c) {
 
 void mkg_cyber_vs_draw(kr_ctx *c) {
     unsigned p = c->pr == 0x8c13ad9eu;
+    if ((p || c->pr == 0x8c13ad60u) && prototype_vs_draw(c, p)) return;
     if ((p || c->pr == 0x8c13ad60u) && meat_locked(p) && meat_art(1)) {
         kr_write32(c, 0x8c2f3130u, meat_vs_id(c, p));
     } else if ((p || c->pr == 0x8c13ad60u) && cyber_player(c, p) &&

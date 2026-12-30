@@ -33,7 +33,7 @@ The launcher checks GitHub's [latest stable OpenMKGold release](https://github.c
 
 **Using HD Cinematics?** Allow space in the new installation for a second copy of the movies you built. Updates copy complete movies without running an encoder. A partial set works. Run **Resume Build** in the new folder when you want to finish it. Older updater versions predate this feature. If necessary, follow the [manual copy instructions](cinematics.md#if-something-goes-wrong).
 
-If **Picture → HD Pack** or **HD Sound → Disc Pack** was active, the new Setup verifies your original disc and rebuilds both [HD packs](hd-packs.md). It restores your picture and sound choices independently. Allow an extra **210 MB** in the new folder. With both disabled, you can rebuild later in Setup.
+If **Picture → HD Pack** or **HD Sound → Disc Pack** was active, the new Setup verifies your original disc and rebuilds both [HD packs](hd-packs.md). It restores your picture and sound choices independently. Allow **350 MB** in the new folder for the development build or **210 MB** for v1.3.0. When upgrading from v1.3.0, the new files can be in `game/hd-v1` for compatibility with its updater. Setup checks the completion marker and file counts in either layout. With both disabled, you can rebuild later in Setup.
 
 **Your last Play choice carries over.** Both versions remain available in **OpenMKGold-Setup**. The native C port ships ready to run. If your last choice was Recomp, the updater builds just that mode from your disc with the new tools. Allow a few minutes. If the build fails, your previous installation still works. To update without a compiler, switch to a native mode in Setup before starting the update.
 

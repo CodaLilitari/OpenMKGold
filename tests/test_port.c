@@ -742,6 +742,26 @@ static void hd_samples(void) {
     unsigned b = hd_sample(hd_ramp, 2, 1, 1, 0, -1, 1) & 255u;
     CHECK(32 < a && a < b && b < 224);
     CHECK(a + b == 256);
+    for (int j = 0; j < 4; ++j) {
+        unsigned prev = 0;
+        for (int i = 0; i < 12; ++i) {
+            CHECK(hd_sample4(hd_edge, 3, 1, i, j) == hd_edge[i / 4]);
+            if (i < 4) CHECK(hd_sample4(&hd_white, 1, 1, i, j) == hd_white);
+            if (i >= 8) continue;
+            unsigned left = hd_sample4(hd_ramp, 2, 1, i, j) & 255u;
+            unsigned right = hd_sample4(hd_ramp, 2, 1, 7 - i, j) & 255u;
+            CHECK(left >= prev && left >= 32 && left <= 224 && left + right == 256);
+            prev = left;
+        }
+    }
+    /* Never sharpen across the edge of a packed sprite. */
+    uint32_t cross[9] = {0, 0xff202020, 0, 0xff303030, 0xffb0b0b0, 0xffededed, 0, 0, 0};
+    CHECK(hd_detail(cross + 4, 3, 70) == cross[4]);
+    cross[7] = 0xff404040;
+    CHECK(hd_detail(cross + 4, 3, 70) == 0xffbfbfbfu);
+    cross[5] = cross[3];
+    cross[7] = cross[1];
+    CHECK(hd_detail(cross + 4, 3, 70) == cross[4]);
 }
 
 int main(void) {

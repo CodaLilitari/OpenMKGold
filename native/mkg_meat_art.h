@@ -1,4 +1,4 @@
-/* Render the player's own SHARE3_G meshes at portrait resolution.
+/* Render the player's own SHARE3_G and fighter meshes at portrait resolution.
  * MK Gold US V1.006, 1ST_READ.BIN SHA-256
  * 0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a
  * SPDX-License-Identifier: Apache-2.0 (with the project's AI Attribution Addendum)
@@ -25,6 +25,7 @@ typedef struct {
 } meat_vertex;
 typedef struct {
     const uint8_t *img;
+    unsigned geo_bytes, img_height; /* zero selects SHARE3_G */
     float depth[MEAT_SS * MEAT_SS];
     uint8_t rgb[MEAT_SS * MEAT_SS][3];
 } meat_canvas;
@@ -53,15 +54,16 @@ static meat_pose meat_turn(meat_vec origin, float angle, float roll, float tilt)
 
 static float meat_sat(float x) { return fminf(fmaxf(x, 0), 1); }
 
-/* Bilinear sample of the 512-square ARGB1555 sheet. */
-static meat_vec meat_sample(const uint8_t *img, float u, float v) {
-    float x = 511.999f * meat_sat(u), y = 511.999f * meat_sat(v);
+/* Bilinear sample of a 512-wide ARGB1555 sheet. */
+static meat_vec meat_sample(const meat_canvas *canvas, float u, float v) {
+    unsigned h = canvas->img_height ? canvas->img_height : 512;
+    float x = 511.999f * meat_sat(u), y = (h - .001f) * meat_sat(v);
     unsigned ix = (unsigned)x, iy = (unsigned)y;
     meat_vec color = {0};
     for (unsigned j = 0; j < 4; ++j) {
-        unsigned tx = ix + ((j & 1) && ix < 511), ty = iy + ((j & 2) && iy < 511);
+        unsigned tx = ix + ((j & 1) && ix < 511), ty = iy + ((j & 2) && iy + 1 < h);
         float w = (j & 1 ? x - ix : 1 - (x - ix)) * (j & 2 ? y - iy : 1 - (y - iy));
-        const uint8_t *addr = img + 2 * (512 * ty + tx);
+        const uint8_t *addr = canvas->img + 2 * (512 * ty + tx);
         unsigned px = addr[0] | (unsigned)addr[1] << 8;
         meat_vec tap = {(px >> 10) & 31, (px >> 5) & 31, px & 31};
         color = meat_add(color, meat_scale(tap, w / 31));
@@ -90,12 +92,19 @@ static void meat_triangle(meat_canvas *canvas, meat_vertex a, meat_vertex b, mea
             meat_vec n = meat_add(meat_scale(a.n, wa), meat_add(meat_scale(b.n, wb), meat_scale(c.n, wc)));
             n = meat_scale(n, 1 / sqrtf(0.00001f + n.x * n.x + n.y * n.y + n.z * n.z));
             meat_vec col =
-                meat_sample(canvas->img, wa * a.u + wb * b.u + wc * c.u, wa * a.v + wb * b.v + wc * c.v);
+                meat_sample(canvas, wa * a.u + wb * b.u + wc * c.u, wa * a.v + wb * b.v + wc * c.v);
             float key = meat_sat(.52f * n.z - .51f * n.x - .68f * n.y);
             float rim = meat_sat(.92f * n.x - .37f * n.y - .15f * n.z);
             float diffuse = .29f + .94f * key + .54f * rim;
             float shine =
                 .37f * powf(meat_sat(.86f * n.z - .32f * n.x - .395f * n.y), 28) + .19f * powf(rim, 9);
+            /* The Gold fighters have lighting baked into their pages.
+             * Let the shadow side of the face retain its original hue. */
+            if (canvas->img_height == 256) {
+                diffuse = .44f + .88f*key + .65f*rim + .20f*meat_sat(n.z);
+                shine += .14f * powf(meat_sat(.53f*n.x - .54f*n.y + .65f*n.z), 22);
+                shine *= .65f;
+            }
             canvas->rgb[k][0] = (uint8_t)(255 * meat_sat(col.x * diffuse + shine));
             canvas->rgb[k][1] = (uint8_t)(255 * meat_sat(col.y * diffuse + shine * .86f));
             canvas->rgb[k][2] = (uint8_t)(255 * meat_sat(col.z * diffuse + shine * .79f));
@@ -107,16 +116,18 @@ static void meat_triangle(meat_canvas *canvas, meat_vertex a, meat_vertex b, mea
  * Vertex records contain a normal, a local position and two texture coordinates. */
 static int meat_part(meat_canvas *canvas, const uint8_t *geo, unsigned id, meat_pose pose, float width,
                      float height) {
+    unsigned bytes = canvas->geo_bytes ? canvas->geo_bytes : MEAT_GEO_BYTES;
+    if (bytes < 64 || id > (bytes - 64) / 32) return 0;
     uint32_t entry = (id + 1) * 32;
     unsigned strips = meat_word(geo + entry) >> 16;
     uint32_t offset = meat_word(geo + entry + 4);
-    if (offset >= MEAT_GEO_BYTES || !strips || strips > 10) return 0;
+    if (offset >= bytes - entry - 4 || !strips || strips > 64) return 0;
     offset += entry + 4;
     for (unsigned s = 0; s < strips; s++) {
-        if (offset > MEAT_GEO_BYTES - 32) return 0;
+        if (offset > bytes - 32) return 0;
         unsigned count = meat_word(geo + offset + 4) >> 16;
         offset += 32;
-        if (count < 3 || count > 416 || count > (MEAT_GEO_BYTES - offset) / 32) return 0;
+        if (count < 3 || count > 1024 || count > (bytes - offset) / 32) return 0;
         meat_vertex tri[3];
         for (unsigned j = 0; j < count; ++j, offset += 32) {
             float f[8];
@@ -136,6 +147,24 @@ static int meat_part(meat_canvas *canvas, const uint8_t *geo, unsigned id, meat_
         }
     }
     return 1;
+}
+
+static void portrait_resolve(uint8_t *rgba, const meat_canvas *canvas) {
+    for (unsigned y = 0; y < MEAT_SIDE; ++y)
+        for (unsigned x = 0; x < MEAT_SIDE; ++x) {
+            unsigned sum[3] = {0}, n = 0;
+            for (unsigned t = 0; t < 4; ++t) {
+                unsigned k = (2 * y + t / 2) * MEAT_SS + 2 * x + t % 2;
+                if (!canvas->depth[k]) continue;
+                for (int i = 0; i < 3; ++i)
+                    sum[i] += canvas->rgb[k][i];
+                ++n;
+            }
+            for (int i = 0; i < 3; ++i)
+                rgba[i] = n ? sum[i] / n : 0;
+            rgba[3] = n * 255 / 4;
+            rgba += 4;
+        }
 }
 
 /* The part list at 8C58B3A4 points to SHARE3_G via 8C58A1D8.
@@ -176,23 +205,7 @@ static int meat_paint(uint8_t *rgba, const uint8_t *geo, const uint8_t *img, int
                       meat_part(canvas, geo, 38, rear, width, height) &&
                       meat_part(canvas, geo, 39, guard, width, height) &&
                       meat_part(canvas, geo, 40, hand, width, height)));
-    if (ok) {
-        for (unsigned y = 0; y < MEAT_SIDE; ++y)
-            for (unsigned x = 0; x < MEAT_SIDE; ++x) {
-                unsigned sum[3] = {0}, n = 0;
-                for (unsigned t = 0; t < 4; ++t) {
-                    unsigned k = (2 * y + t / 2) * MEAT_SS + 2 * x + t % 2;
-                    if (!canvas->depth[k]) continue;
-                    for (int i = 0; i < 3; ++i)
-                        sum[i] += canvas->rgb[k][i];
-                    ++n;
-                }
-                for (int i = 0; i < 3; ++i)
-                    rgba[i] = n ? sum[i] / n : 0;
-                rgba[3] = n * 255 / 4;
-                rgba += 4;
-            }
-    }
+    if (ok) portrait_resolve(rgba, canvas);
     free(canvas);
     return ok;
 }

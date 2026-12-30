@@ -202,12 +202,31 @@ def carry_sound_pack(old, new):
             f.write(data)
 
 
+DISC_PATHS = {b"--textures": b"textures", b"--sound-pack": b"sounds"}
+
+
+def managed_line(raw):
+    """Recognise complete path arguments only. Keep user paths and comments intact."""
+    values = raw.split()
+    if len(values) == 2 and values[0] in DISC_PATHS:
+        folder = DISC_PATHS[values[0]]
+        if values[1] in (b"hd-v1/" + folder, b"hd-v2/" + folder):
+            return values[0]
+    return None
+
+
+def updated_options(data):
+    lines = []
+    for raw in data.splitlines(keepends=True):
+        lines.append(raw.replace(b"hd-v1/", b"hd-v2/", 1) if managed_line(raw) else raw)
+    return b"".join(lines)
+
+
 def uses_disc_packs(game):
     """Rebuild managed packs from the disc only when an active option uses them."""
     options = game / "options.txt"
     if options.is_symlink() or not options.is_file():
         return False
-    paths = {b"--textures": b"hd-v1/textures", b"--sound-pack": b"hd-v1/sounds"}
     active = set()
     for raw in options.read_bytes().splitlines():
         fields = raw.split(maxsplit=1)
@@ -215,9 +234,9 @@ def uses_disc_packs(game):
             continue
         if fields[0] in (b"--original-sound", b"--filter-sound", b"--hd-sound"):
             active.discard(b"--sound-pack")
-        if len(fields) == 2 and fields[0] in paths:
+        if len(fields) == 2 and fields[0] in DISC_PATHS:
             active.discard(fields[0])
-            if fields[1].strip() == paths[fields[0]]:
+            if managed_line(raw):
                 active.add(fields[0])
     return bool(active)
 
@@ -253,12 +272,14 @@ def configure(root, dest, tag):
         cmd.append("--classic")
     disc_packs = uses_disc_packs(old)
     if disc_packs:
-        cmd.append("--hd-packs")
+        cmd.append("--hd-packs-v2")
     with (dest / "update-setup.log").open("xb") as log:
         subprocess.run(cmd, cwd=dest, stdout=log, stderr=subprocess.STDOUT, check=True,
                        timeout=(2200 if recomp else 165) + (630 if disc_packs else 0))
-    if disc_packs and not (new / "hd-v1/complete.txt").is_file():
-        raise ValueError("The enabled disc packs were not rebuilt")
+    if disc_packs:
+        stamp = new / "hd-v2/complete.txt"
+        if not stamp.is_file() or stamp.read_bytes() != b"OpenMKGold US V1.006 HD 2\n165 textures\n812 sounds\n":
+            raise ValueError("The enabled disc packs were not rebuilt")
     status = new / "setup_complete.txt"
     completed = status.read_bytes().splitlines() if status.is_file() else []
     if (not (new / PLAYER).is_file() or not (new / "saves").is_dir() or
@@ -270,7 +291,10 @@ def configure(root, dest, tag):
     for name in ("options.txt", "controls.txt", "controls-2p.txt", "controls-2pads.txt", "skull.bin"):
         source = old / name
         if source.is_file() and not source.is_symlink():
-            shutil.copyfile(source, new / name)
+            if name == "options.txt" and disc_packs:
+                (new / name).write_bytes(updated_options(source.read_bytes()))
+            else:
+                shutil.copyfile(source, new / name)
     carry_sound_pack(old, new)
     if (old / "movies-v1").is_dir() or (old / "movie-mode.txt").is_file():
         # The embedded Windows interpreter does not add this directory.

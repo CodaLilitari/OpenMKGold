@@ -38,7 +38,11 @@ Use **Start + Left/Right** (keyboard **Enter + Left/Right**) on the grid after P
 
 If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-pc), the bar says **Auto - Skull Ready**. Hold Start and tap Left twice from Auto. With **Skull Off**, either player can still choose every Gold stage. No stage files are transferred.
 
+With **two matching development builds**, hold Start and tap Left twice from Auto to choose [Drowned Line](arenas.md#from-drowned-line-to-cinder-row) or three times to start on **Cinder Row**. Add one tap if the bar says **Skull Ready**. Both rooms work with just Gold. The rooftop transition and oil setting are shared. Texture and sound packs stay local to each player.
+
 ## Extra fighters
+
+**Development builds after v1.3.0** also support [prototype costumes](prototype-costumes.md). Both players need the same build and Enhanced mode. Hold Start, tap Low Punch and release both. Wait for the turn, then repeat once on Cyrax or Kitana. Press Low Punch alone to confirm. No prototype disc or asset sharing is required.
 
 **Smoke** and **Cyber Sub-Zero** are in the two outer cells of row five. Both are included with the Gold setup and work without an MK4 import. From the starting positions, tap Up twice to reach Smoke, then Left to wrap to Cyber Sub-Zero.
 
@@ -69,6 +73,50 @@ The shortcut works on all 25 online portraits. Both players keep their chosen fi
 | Player 2 sees the shared setting | Both players have picked Meat |
 | --- | --- |
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
+
+## Connection tests by version
+
+### Native v1.3.0 on Windows and Linux
+
+**Windows x64 and Linux x64 agreed on all 6,000 confirmed frames** in a direct match. We repeated the match on each system separately. All six histories matched, including after predicted input had to be corrected.
+
+| Host and guest | Host rollbacks | Guest rollbacks | Unmarked writes |
+| --- | ---: | ---: | ---: |
+| Windows and Linux | 9 | 5 | 0 |
+| Windows and Windows | 9 | 18 | 0 |
+| Linux and Linux | 9 | 17 | 0 |
+
+These were the [v1.3.0 downloads](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.3.0), verified against the published SHA-256 values. Both Windows ZIPs contain the same Native game and SDL binaries. The Windows player used the NVIDIA driver. The Linux player used Mesa software rendering under WSL2. A local pipe forwarded UDP packets between the two loopback interfaces for the mixed pair. This tests deterministic play on one computer. Internet latency and matchmaking are separate questions.
+
+The [same inputs](../tools/check_native_play.py) ran with input delay 1, rollback 8 and `KR_NET_LAG=40:10` on both ends. Each outgoing packet was delayed by 40 ms plus up to 10 ms of jitter. The SHA-256 of each trace, joining the lines with LF and no trailing newline, was `e460ff2fb19db78a0c4b33bef299509816dee77e356116040f20035f4ca83a35`. The number of rollbacks can vary.
+
+A fourth run paired the **Windows x64 download** with the **ARM64 Linux headless player** built from the same v1.3.0 tag. At `40:10` the host rolled back 9 times. The guest never needed to rewind. At `160:10`, the host rolled back 9 times and the guest 5 times. Both runs matched the same 6,000 confirmed states with zero unmarked writes. The guest ran under QEMU. The [processor comparison](native.md#compare-x86-64-and-arm64) covers ARM64 Linux, and the Mac package still needs a test on Apple hardware.
+
+**The longer red rain match agreed on all 15,277 confirmed frames.** Purple Smoke fought Cyber Sub-Zero in Wind World. We used the Windows download as host with three different guests, one at a time. The Linux ARM64 player was built with Clang 21.1.8 and ran under QEMU. All six histories had SHA-256 `5cc8b53700295f94ce247e82df714e72fb9e1b313d3becc36452b8c072f8f869`, with the same line endings as above.
+
+| Red rain guest | Windows host rollbacks | Guest rollbacks | Unmarked writes |
+| --- | ---: | ---: | ---: |
+| Windows x64 | 486 | 457 | 0 |
+| Linux x64 | 554 | 13 | 0 |
+| Linux ARM64 | 554 | 0 | 0 |
+
+Run `python3 -B tools/check_native_play.py PLAYER DISC --case red-rain --lag 40:10` for the long match between two copies of one player. These reference hashes are for v1.3.0. Builds with newer game rules can have a different hash, so compare the two sides of the **same** build.
+
+Separately, the [offline processor tests](handoff.md#native-netplay-on-x86-64-and-arm64-29-december-2026) agreed on 261,460 frame pairs across 17 scripted fights and another 310,360 across all 40 Classic finishers. The latter exercise the camera and debris effects with different compilers on each processor.
+
+To repeat the same-platform test from this checkout, run `python3 -B tools/check_native_play.py PLAYER DISC --case direct --lag 40:10`. Use the path to the Native game executable for `PLAYER`. If the guest reports **the host plays another build**, update both players and select the same engine and rules. A Windows v1.2.1 guest connecting to a v1.3.0 host reported this before recording any game frames.
+
+### Prototype costume check, 29 December 2026
+
+**Match the build and engine before you connect.** In the development builds tested here, the [Enhanced rules identifier](../native/mkg_roster.c) ends in `08`. It ends in `06` in v1.3.0.
+
+The [optional art](prototype-costumes.md#optional-versus-art-experiment) is local. In a match between lime Cyrax and MK4 Kitana, both players see Gold’s original masked Cyrax in lime. The player with the HD preview sees a different rendering of Kitana. Each player can choose the art independently.
+
+We ran the [costume connection test](../tools/check_native_play.py) on Windows x64 with two Native Enhanced players on one PC. We tested direct play and a local relay with the built-in art, then repeated the two matches with the pack on just the host for direct play and just the guest for the relay. In all four matches the two players agreed on all **6,000 confirmed game states**. These four matches used loopback.
+
+We also paired the Windows Native development player with the ARM64 Linux player under QEMU, using `KR_NET_LAG=40:10` and rollback 8. The guest confirmed that both costumes had loaded. The host replayed 128 frames in 16 rollbacks. The same 6,000 confirmed states matched the Windows-only runs. The v1.3.0 host separately refused an ARM64 guest with the new rules before the match began.
+
+Run `python3 -B tools/check_native_play.py PLAYER DISC --case costumes` with a network-enabled Native player for the built-in checks. The confirmed-state trace for this build had SHA-256 `a50fc175a66714e5f1c5d816888c3b7bfe8ff7e1204ba50e66abf169573f7e5b`.
 
 ### Native finisher checks in v1.2.1
 

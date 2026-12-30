@@ -28,15 +28,17 @@ REQUIRED = ("LICENSE", "LICENSE-ADDENDUM.md", "NOTICE", "QUICKSTART.txt", "VERSI
             "katana-recomp/tools/chd.py", "katana-recomp/tools/gdrom.py",
             "tools/update_gold.py", "tools/build_gold.py", "tools/mkg_mcp.py", "tools/import_skull.py",
             "tools/skull_pc.py", "tools/lobby_server.py", "docs/play.md", "docs/updates.md", "docs/native.md",
-            "tools/check_sound_pack.py", "docs/sound.md", "docs/hd-packs.md", "recipes/hd-v1.json",
+            "tools/check_sound_pack.py", "docs/sound.md", "docs/hd-packs.md", "recipes/hd-v1.json", "recipes/hd-v2.json",
             "tools/hd_recipes.py", "tools/hd_sound/README.md", "tools/hd_sound/cues.c",
             "tools/hd_sound/inventory.py", "tools/hd_sound/upscale.py",
             "katana-recomp/runtime/play/kr_hifi.c", "katana-recomp/runtime/play/kr_hifi.h",
             "docs/screenshots/setup-gui.png", "docs/screenshots/setup-updates.png",
             "docs/screenshots/setup-sound.png", "docs/screenshots/setup-hd.png",
             "docs/screenshots/setup-ready.png", "docs/screenshots/setup-movies.png",
+            "docs/screenshots/setup-hd-v2.png", "docs/screenshots/setup-ready-v2.png",
             "tools/movie_pack.py", "tools/movie_tools.py", "tools/movie_store.py", "tools/movie_hybrid.py",
             "recipes/cinematics-v1.json", "docs/cinematics.md",
+            "native/crossing.png", "tools/zone_art.py", "native/mkg_crossing.h",
             "native/movies-us-v1.006.csv", "native/mkg_cinema.c", "native/mkg_cinema.h",
             "native/mkg_recomp_movie.c", "native/mkg_mpeg.h", "native/mkg_cinema_index.h",
             "play/controls.txt", "play/controls-2p.txt", "play/controls-2pads.txt", "sdl3/LICENSE.txt")
@@ -64,7 +66,8 @@ def inspect(root, version, target):
     for name in ("WINDOWS_FULL.txt", "toolchain", "source"):
         require((root / name).exists() == full, f"Wrong variant for {name} in {root.name}")
     if full:
-        required += ["source/native/mkg_cinema.c", "source/BUILD.txt", "source/tools/native_game.py", "source/engine/game.c",
+        required += ["source/native/crossing.png", "source/native/mkg_crossing.h", "source/tools/zone_art.py",
+                     "source/native/mkg_cinema.c", "source/BUILD.txt", "source/tools/native_game.py", "source/engine/game.c",
                      "source/port/process.c", "source/native/enhancements-us-v1.006.csv",
                      "source/katana-recomp/runtime/play/kr_hifi.c", "source/katana-recomp/runtime/play/kr_hifi.h",
                      "source/katana-recomp/runtime/play/kr_gl.c", "sdl3/include/SDL3/SDL.h",
@@ -84,8 +87,8 @@ def inspect(root, version, target):
             require(path.is_relative_to(root / "katana-recomp/recomp") and
                     (path.is_dir() or path.suffix == ".py"), f"Unexpected recompiler output in {path}")
         if path.suffix.lower() == ".png":
-            require(path.relative_to(root).as_posix() in REQUIRED, f"Unexpected image in {path}")
-        require(not parts.intersection(("game", "hd-v1", "sounds-hd", "generated", "__pycache__",
+            require(path.relative_to(root).as_posix() in required, f"Unexpected image in {path}")
+        require(not parts.intersection(("game", "hd-v1", "hd-v2", "sounds-hd", "generated", "__pycache__",
                                         "movies-v1", "movie-tools-v1", "movie-mode.txt", "ffmpeg", "ffmpeg.exe",
                                         ".git", "disc.txt", "setup.log", "pack.jsonl")),
                 f"Unexpected build or local data in {path}")
@@ -109,7 +112,7 @@ def exercise(root, target):
     require(result.returncode == 1 and log.is_file() and b"WRONG OR UNREADABLE DISC" in log.read_bytes(),
             "Failed the invalid-disc test")
     require(not settings.exists() and not (game / update_gold.PLAYER).exists(), "Invalid disc was installed")
-    result = subprocess.run([launcher, "--configure", test, "--hd-packs"], cwd=root,
+    result = subprocess.run([launcher, "--configure", test, "--hd-packs-v2"], cwd=root,
                             timeout=45, capture_output=True)
     require(result.returncode == 1 and log.is_file() and b"UNMODIFIED US V1.006 DISC" in log.read_bytes()
             and not settings.exists() and not any(game.glob("hd-v*")), "HD pack accepted a bad disc")

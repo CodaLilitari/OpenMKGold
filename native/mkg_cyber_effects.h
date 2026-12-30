@@ -82,6 +82,12 @@ void mkg_cyber_particle_spawn(kr_ctx *c) {
             cloak = 1;
         }
         break;
+    case 0x8c093ff2u:
+        /* 8C122B00 passes the fallen fighter in AR6 to the floor-mark
+         * script. Save it before allocation replaces AR6 with the mark.
+         * The adjacent 8C09375E impact ring has no blood. */
+        if (frames == 0x31b538u) owner = kr_read32(c, 0x8c2f311cu);
+        break;
     case 0x8c093ca6u: /* vapor from an attached joint */
         if (frames == 0x31b4d8u) owner = kr_read32(c, 0x8c2f3114u);
         break;
@@ -302,9 +308,10 @@ void mkg_cyber_vapor(kr_ctx *c) {
 void mkg_cyber_particle_draw(kr_ctx *c) {
     skull_animate(c);
     /* 8C167A40 visits each object through 8C167DA0. Limit this custom
-     * oil tint to tagged bursts and droplets. 8C1688A0 builds the grayscale
+     * oil tint to tagged bursts, drops and floor marks. 8C1688A0 builds the grayscale
      * vertex modifier from the 0..256 scene intensity. Preserve fades. */
     uint32_t handle = kr_read32(c, 0x8c2f3104u);
+    if (crossing_lower(c, handle)) return;
     unsigned slot = robot_particle_slot(handle);
     uint32_t type = slot < 200u ? kr_read32(c, 0x8c2f7208u + 132u * slot + 48u) : 0;
     if (type == 67 && (rs.particle[slot] == ROBOT_HARPOON || rs.particle[slot] == ROBOT_HARPOON + 1) &&
@@ -320,7 +327,8 @@ void mkg_cyber_particle_draw(kr_ctx *c) {
     if (type == 0x258u && rs.particle[slot] == ROBOT_SMOKE) {
         robot_vapor(c, slot);
     }
-    if (slot >= 200u || rs.particle[slot] != ROBOT_OIL || (type != 0xc2u && type != 0x72u)) {
+    if (slot >= 200u || rs.particle[slot] != ROBOT_OIL ||
+        (type != 0xc2u && type != 0x72u && type != 604)) {
         f_8c167da0(c);
         return;
     }

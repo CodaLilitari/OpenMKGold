@@ -29,10 +29,24 @@ static unsigned meat_cell(kr_ctx *c, unsigned p) {
     return slot <= 20 ? slot : 0;
 }
 
+#include "mkg_prototype.h"
+
 /* If both cursors share a tile but only one wants Meat, the base
  * portrait must stay visible for the other player. Record this during
  * the input tick so the draw callback never has to consult guest RAM. */
 static void meat_shared(kr_ctx *c) {
+    for (unsigned p = 0; p < 2; ++p) {
+        unsigned suit = rs.pick[p].preview & PROTO_INDEX;
+        if (!suit) continue;
+        unsigned other = 1 - p;
+        if (!prototype_choice(c, p)) {
+            prototype_hover(c, p, 0);
+            continue;
+        }
+        int shared = kr_read32(c, 0x8c33619cu + 4 * other) &&
+                     meat_cell(c, other) == meat_cell(c, p);
+        rs.pick[p].preview = (uint8_t)(suit | (shared ? PROTO_SHARED : 0));
+    }
     if (!rs.meat[0] && !rs.meat[1]) return;
     for (unsigned p = 0; p < 2; ++p) {
         unsigned cell = rs.meat[p] & MEAT_SLOT;
@@ -78,8 +92,16 @@ static void meat_flip_done(kr_ctx *c, unsigned p, unsigned before) {
     if (rs.meat[p]) {
         rs.meat[p] = 0;
         next = 0;
-    } else if (!next) {
-        rs.meat[p] = (uint8_t)cell;
+    } else {
+        unsigned current = prototype_choice(c, p);
+        if (current || !next) {
+            /* Show the next distinct prototype after the retail entries,
+             * then Meat. The engine keeps a valid ordinary counter. */
+            unsigned suit = prototype_next(prototype_cell(c, cell), current);
+            prototype_hover(c, p, suit);
+            if (!suit) rs.meat[p] = (uint8_t)cell;
+            next = 0;
+        }
     }
     kr_write32(c, addr, next);
 }
@@ -127,20 +149,21 @@ static const uint8_t *meat_art(int vs) {
     return ready > 0 ? art[vs] : NULL;
 }
 
-static int meat_tile(uint32_t *dst) {
-    const uint8_t *art = meat_art(0);
+static int portrait_tile(uint32_t *dst, const uint8_t *art, const uint32_t *scenery) {
     if (!art) return 0;
     for (unsigned y = 0; y < 58; ++y) {
         for (unsigned x = 0; x < 58; ++x) {
             unsigned r = 0, g = 0, b = 0;
             /* Cool stone behind the silhouette, fading into shadow. */
             unsigned light = (58 - y) * (x + 30) / 64;
+            uint32_t back = scenery ? scenery[58*y+x] :
+                ((26 + light*3/2) << 16) | ((19 + light) << 8) | (16 + light);
             for (unsigned k = 0; k < 16; ++k) {
                 unsigned u = 12 + x * 4 + k % 4, v = y * 4 + k / 4;
                 const uint8_t *q = art + 4 * (v * 256 + u);
-                r += q[3] ? q[0] : 16 + light;
-                g += q[3] ? q[1] : 19 + light;
-                b += q[3] ? q[2] : 26 + light * 3 / 2;
+                r += q[3] ? q[0] : back & 255;
+                g += q[3] ? q[1] : (back >> 8) & 255;
+                b += q[3] ? q[2] : (back >> 16) & 255;
             }
             dst[y * 58 + x] = 0xff000000u | ((b / 16) << 16) | ((g / 16) << 8) | (r / 16);
         }
@@ -148,13 +171,15 @@ static int meat_tile(uint32_t *dst) {
     return 1;
 }
 
+static int meat_tile(uint32_t *dst) { return portrait_tile(dst, meat_art(0), NULL); }
+
 /* Use the matching first quads of VS_SC_GE and VS_SE_GE. Keep their
  * live GEO pointers separate from each other and the opponent. */
 enum { MEAT_VS_KEY = 0x4400, MEAT_VS_SC = 69, MEAT_VS_SE = 90 };
 
 static unsigned meat_vs_id(kr_ctx *c, unsigned p) {
     if (meat_locked(1 - p)) return p ? 22 : 0;
-    return !rs.locked_hidden[1 - p] && !kr_read32(c, RAM_P1_FIGHTER + 8 * (1 - p)) ? 22 : 0;
+    return !rs.pick[1 - p].hidden && !kr_read32(c, RAM_P1_FIGHTER + 8 * (1 - p)) ? 22 : 0;
 }
 
 static void meat_vs_load(kr_ctx *c, unsigned p, kr_fn load) {
@@ -168,13 +193,12 @@ static void meat_vs_load(kr_ctx *c, unsigned p, kr_fn load) {
     kr_write16(c, key, original);
 }
 
-static void meat_vs_upload(kr_ctx *c, uint32_t buf) {
-    const uint8_t *art = meat_art(1);
+static void portrait_vs_upload(kr_ctx *c, uint32_t buf, const uint8_t *art, unsigned height) {
     if (!art) return;
     /* Both source quads face left. Gold flips the left player's sprite. */
-    for (unsigned y = 0; y < 184; ++y) {
+    for (unsigned y = 0; y < height; ++y) {
         for (unsigned x = 0; x < 234; ++x) {
-            unsigned u = 255 - x * 256 / 234, v = y * 256 / 184;
+            unsigned u = 255 - x * 256 / 234, v = y * 256 / height;
             const uint8_t *q = art + 4 * (v * 256 + u);
             uint16_t pixel =
                 q[3] >= 127 ? 0x8000u | ((q[0] >> 3) << 10) | ((q[1] >> 3) << 5) | (q[2] >> 3) : 0;
