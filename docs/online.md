@@ -2,7 +2,7 @@
 
 **[Play with a friend](../README.md#play-online)** · [Español](README.es.md) · [Português do Brasil](README.pt-BR.md) · [Français](README.fr.md)
 
-Install [OpenMKGold v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) and choose the same Enhanced mode. You can use different textures, sound options and [movie settings](cinematics.md). Neither player needs to build HD packs to join a match.
+Install [OpenMKGold v1.4.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1) on both computers. Each player needs their own US V1.006 disc image. [Update both copies](updates.md) and choose the same Enhanced mode. You can use different textures, sound options and [movie settings](cinematics.md). Neither player needs to build HD packs to join a match.
 
 **Choose the same engine on both computers** in [Setup](play.md#choose-how-to-play). For the native C port, both choose **Play Native Enhanced Port**. For the separate statically recompiled version, both choose **Play Enhanced Recomp**. Native and Recomp cannot join each other. The Windows ZIP size, picture and sound settings can differ.
 
@@ -38,7 +38,7 @@ Use **Start + Left/Right** (keyboard **Enter + Left/Right**) on the grid after P
 
 If you both [import The Skull from MK4 PC](arenas.md#import-the-skull-from-mk4-pc), the bar says **Auto - Skull Ready**. Hold Start and tap Left twice from Auto. With **Skull Off**, either player can still choose every Gold stage. No stage files are transferred.
 
-With **two copies of v1.4.0**, hold Start and tap Left twice from Auto to choose [Drowned Line](arenas.md#from-drowned-line-to-cinder-row) or three times to start on **Cinder Row**. Add one tap if the bar says **Skull Ready**. Both rooms work with just Gold. The rooftop transition and oil setting are shared. Texture and sound packs stay local to each player.
+With **two copies of v1.4.1**, hold Start and tap Left twice from Auto to choose [Drowned Line](arenas.md#from-drowned-line-to-cinder-row) or three times to start on **Cinder Row**. Add one tap if the bar says **Skull Ready**. Both rooms work with just Gold. The rooftop transition and oil setting are shared. Texture and sound packs stay local to each player.
 
 ## Extra fighters
 
@@ -75,6 +75,12 @@ The shortcut works on all 25 online portraits. Both players keep their chosen fi
 | ![Cyborg Red in the connected Options menu](screenshots/enhanced/net-blood-options.png) | ![Both players on the online roster with Meat selected](screenshots/enhanced/net-meat-select.png) |
 
 ## Connection tests by version
+
+### Native v1.4.1 on Windows x64
+
+With revision `88ab4565b4e3205a`, the [station uppercut](handoff.md#v141-uppercut-sound) kept all 6,000 confirmed frames in sync in each of two matches on one PC. The [test](../tools/check_native_play.py) used input delay 1, rollback 8 and `KR_NET_LAG=40:10`. Both hosts had sound muted. The direct guest used original sound and the relay guest used HD sound and textures. Both matches logged the six new effects and Cyrax’s oil mark, with zero unmarked writes. All four confirmed traces had SHA-256 `dab0ba8341893fe68b1455c92ad0f92e3c6b54572525a7119af8a6d70ca21812` with lines joined by LF and no trailing newline.
+
+Joining a v1.4.0 host stopped before frame 1 with **the host plays another build**. Update both installations even if you play with the sound off. The game tracks which audio channel to use next as part of the shared match state.
 
 ### Native v1.4.0 on Windows x64
 
@@ -187,7 +193,7 @@ We ran two Windows x64 players on one computer, with **Input Delay** 2, **Rollba
 
 The [arcade effects](arcade-effects.md) work online since v1.1.7. They are on by default when both players have them. Player 1 can turn them off for both in **Options → Arcade Effects**, after connecting and before starting Arcade.
 
-The table below documents older versions. For v1.4.0, match the release and Enhanced mode on both machines. Picture, sound and movie settings can differ.
+The table below documents older versions. For v1.4.1, match the release and Enhanced mode on both machines. Picture, sound and movie settings can differ.
 
 ### Connection checks for v1.1.7
 

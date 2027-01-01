@@ -71,8 +71,38 @@ void f_8c154b60(kr_ctx *c) { (void)c; ++stock; }
 void f_8c05f2c0(kr_ctx *c) { (void)c; }
 /* The gate tests run against blank RAM and one synthetic page. */
 const unsigned char mkg_crossing_page[CROSS_TEX] = {0xac, 0x55};
-static unsigned tower_hit, tower_cue;
-void f_8c060a60(kr_ctx *c) { tower_cue = c->r[4]; ++stock; }
+static unsigned tower_hit, tower_cues[7], tower_send, tower_sends;
+static unsigned tower_trim[KR_MIXER_VOICES], tower_pan[KR_MIXER_VOICES];
+static unsigned tower_speed[KR_MIXER_VOICES];
+void kr_mixer_cd_send(unsigned left, unsigned right) {
+    assert(left == right && left <= 15);
+    tower_send = left;
+    ++tower_sends;
+}
+void kr_mixer_level(unsigned voice, unsigned level) {
+    assert(voice < KR_MIXER_VOICES);
+    tower_trim[voice] = level;
+}
+void kr_mixer_pan(unsigned voice, unsigned pan) {
+    assert(voice < KR_MIXER_VOICES);
+    tower_pan[voice] = pan;
+}
+void kr_mixer_pitch(unsigned voice, unsigned octave, unsigned fraction) {
+    assert(voice < KR_MIXER_VOICES && octave >= 13 && octave <= 14 && fraction < 1024);
+    tower_speed[voice] = (1024 + fraction) >> (14 - octave);
+}
+void f_8c060a60(kr_ctx *c) {
+    if (tower_hit == 2) {
+        assert(!c->resume && stock < 7 && kr_next_event == UINT64_MAX);
+        tower_cues[stock] = c->r[4];
+        if (c->r[4] >= 100) {  /* CD commands don't consume an effects voice. */
+            unsigned v = (kr_read32(c, 0x8c2e783c) + 1) % KR_MIXER_VOICES;
+            kr_write32(c, 0x8c2e783c, v);
+            kr_write32(c, 0x8c2e8840 + 4*v, c->r[4]/5);
+        }
+    }
+    ++stock;
+}
 void f_8c0e1020(kr_ctx *c) { (void)c; }
 void f_8c1581a0(kr_ctx *c) { (void)c; }
 void f_8c16b5c0(kr_ctx *c) { (void)c; }
@@ -1647,6 +1677,47 @@ void f_8c15a1e0(kr_ctx *c) {
     assert(!strcmp((char *)kr_ram + (ZONE_TEXT & 0xffffffu), "The Ladder"));
 }
 
+static void check_crossing_mix(kr_ctx *c) {
+    /* On wraparound voice 0 holds the hit and voice 63 holds the shout.
+     * Ignore shared samples and unrelated commands on the same voices. */
+    kr_write32(c, 0x8c2e783c, 0);
+    kr_write32(c, 0x8c2e8840, 180/5);
+    kr_write32(c, 0x8c2e8840 + 63*4, 7375/5);
+    kr_write32(c, 0x8c2ebd50 + (7375/5)*16, 0);
+    memset(tower_trim, 0, sizeof tower_trim);
+    crossing_sound(c, 14);
+    assert(tower_trim[0] == 6 && !tower_trim[63]);
+    kr_write32(c, 0x8c2ebd50 + (7375/5)*16, 2);
+    crossing_sound(c, 18);
+    assert(tower_trim[0] == 30 && tower_trim[63] == 30);
+    kr_write32(c, 0x8c2e8840, 175/5);
+    crossing_sound(c, 15);
+    crossing_sound(c, 32);
+    assert(tower_trim[0] == 30 && tower_trim[63] == 30);
+    kr_write32(c, 0x8c2e8840, 3265/5);
+    crossing_sound(c, 32);
+    assert(tower_trim[0] == 12);
+
+    /* Preserve stereo balance, ordinary levels and every other room. */
+    int32_t frames[] = {1024, -24576, 50000, -25000, 60000, INT32_MIN};
+    kr_write8(c, CROSS_AGE, 0);
+    crossing_peaks(frames, 3);
+    assert(frames[2] == 50000);
+    kr_write8(c, CROSS_AGE, 20);
+    classic = 1;
+    crossing_peaks(frames, 3);
+    classic = 0;
+    assert(frames[2] == 50000);
+    kr_write8(c, ZONE_ACTIVE, CINDER_ROW + 1);
+    crossing_peaks(frames, 3);
+    assert(frames[2] == 50000);
+    kr_write8(c, ZONE_ACTIVE, DROWNED_LINE + 1);
+    crossing_peaks(frames, 3);
+    assert(frames[0] == 1024 && frames[1] == -24576);
+    assert(frames[2] > 24576 && frames[2] < 32000 && frames[3] == -frames[2]/2);
+    assert(frames[5] > -32000 && frames[5] < -24576);
+}
+
 static void check_crossing(void) {
     kr_ctx c = {0};
     const uint32_t geo = 0x8c9d8860u, pixels = 0x8ca838a0u;
@@ -1691,7 +1762,14 @@ static void check_crossing(void) {
         uint32_t knockdown = crossing_ptr(process[victim]);
         kr_write32(&c, 0x8c2f3120, process[side]);
         arena_select(&c, DROWNED_LINE);
-        tower_hit = 0;
+        unsigned full = side ? 7 : 15;
+        kr_write8(&c, 0x8c3369a8, side ? 5 : 10);
+        kr_write32(&c, 0x8c2e783c, 0);
+        memset(tower_trim, 0, sizeof tower_trim);
+        memset(tower_pan, 0, sizeof tower_pan);
+        memset(tower_speed, 0, sizeof tower_speed);
+        tower_send = full;
+        tower_sends = stock = tower_hit = 0;
         mkg_crossing_uppercut(&c);
         assert(!kr_read8(&c, CROSS_AGE));
         tower_hit = 1;
@@ -1713,13 +1791,15 @@ static void check_crossing(void) {
         mkg_crossing_uppercut(&c);
         assert(kr_read8(&c, CROSS_AGE) == 1);
         assert(kr_read32(&c, geo + CROSS_ATTACKER) == model[side]);
-        stock = tower_cue = 0;
+        assert(!stock && !tower_sends);
         c.resume = 1;
         mkg_crossing_tick(&c);
         assert(kr_read8(&c, CROSS_AGE) == 1 && !kr_read32(&c, CROSS_CLOCK));
+        assert(!stock && !tower_sends);
         c.resume = 0;
         kr_write32(&c, knockdown + 8, 0);
         crossing_write(&c, target + 0x4c, 0);
+        kr_next_event = kr_cycles + 1;
         for (unsigned age = 2; age <= CROSS_DONE; ++age) {
             if (age == 2+side) {
                 kr_write32(&c, knockdown + 8, 0x8c098520u);
@@ -1730,10 +1810,19 @@ static void check_crossing(void) {
             kr_write32(&c, 0x8c2f307c, 0);
             mkg_crossing_tick(&c);
             assert(kr_read8(&c, CROSS_AGE) == age);
+            assert(kr_next_event == kr_cycles + 1);
             assert(kr_read32(&c, CROSS_CLOCK) == age-1);
             assert(kr_read16(&c, geo + CROSS_MESH + 2) < CROSS_MAX);
             assert(crossing_music(&c, 97) == (age < CROSS_CEILING ? 78u : 75u));
-            assert(stock == (unsigned)(age >= CROSS_CEILING));
+            unsigned drop = age < CROSS_CEILING ? age - 1 : 0;
+            assert(tower_send == (full > drop ? full - drop : 0));
+            assert(stock == (unsigned)(2*(age >= 19) + (age >= 20) + (age >= 24) +
+                                       (age >= 49) + (age >= 90) + (age >= 98)));
+            unsigned calls_before = stock, sends_before = tower_sends;
+            c.resume = 1;
+            mkg_crossing_tick(&c);
+            c.resume = 0;
+            assert(stock == calls_before && tower_sends == sends_before);
             if (age >= 3) {
                 assert(crossing_float(&c, target + 0x4c) == .0048f);
                 assert(crossing_float(&c, target + 0x6c) == .6f);
@@ -1744,13 +1833,45 @@ static void check_crossing(void) {
             assert(kr_read32(&c, 0x8c2f3078) == (age <= CROSS_CONTROL ? 0xff7f - jump : 0x8000));
             assert(kr_read32(&c, 0x8c2f307c) == (age <= CROSS_CONTROL ? 0x77u : 0));
         }
-        assert(tower_cue == 75);
+        const unsigned expected[] = {75, 545, 770, 785, 775, 530, 420};
+        const unsigned trim[] = {0, 6, 3, 6, 6, 12, 20};
+        const unsigned speed[] = {0, 896, 896, 1280, 1152, 0, 0};
+        const unsigned pan[] = {0, 0, 0, 1, 17, 0, 0};
+        assert(!memcmp(tower_cues, expected, sizeof expected));
+        assert(!memcmp(tower_trim, trim, sizeof trim));
+        assert(!memcmp(tower_speed, speed, sizeof speed));
+        assert(!memcmp(tower_pan, pan, sizeof pan));
+        assert(kr_read8(&c, 0x8c3369a8) == (side ? 5 : 10));
         mkg_crossing_uppercut(&c);
         assert(kr_read8(&c, CROSS_AGE) == CROSS_DONE);
         assert(kr_read32(&c, geo + CROSS_CAP) == 0xbadc0de);
         assert(kr_read32(&c, pixels + CROSS_TEX) == 0xabc);
     }
+    check_crossing_mix(&c);
+    /* Rewind first into the fade, then to before the hit. No new audio
+     * commands, and the mixer goes back to the player's own setting. */
+    stock = 0;
+    arena_select(&c, DROWNED_LINE);
+    kr_write8(&c, CROSS_AGE, 6);
+    mkg_crossing_tick(&c);
+    assert(tower_send == 1);
+    kr_write8(&c, CROSS_AGE, 2);
+    mkg_crossing_tick(&c);
+    assert(tower_send == 5);
+    kr_write8(&c, CROSS_AGE, 0);
+    mkg_crossing_tick(&c);
+    assert(tower_send == 7 && !stock);
+    kr_write8(&c, CROSS_AGE, 3);
+    mkg_crossing_tick(&c);
+    kr_write32(&c, 0x8c31622c, 1);
+    mkg_crossing_tick(&c);
+    assert(tower_send == 7 && !stock && kr_read8(&c, CROSS_AGE) == CROSS_DONE);
+    kr_write32(&c, 0x8c31622c, 0);
+    kr_write8(&c, 0x8c3369a8, 0);
+    kr_write8(&c, CROSS_AGE, 3);
+    mkg_crossing_tick(&c);
     arena_select(&c, CINDER_ROW);
+    assert(!tower_send && !stock);
     assert(crossing_music(&c, 97) == 75);
     assert(kr_read8(&c, CROSS_AGE) == CROSS_DONE && !kr_read32(&c, CROSS_CLOCK));
     arena_select(&c, LADDER);

@@ -25,24 +25,24 @@ The four buttons in [One-Time Disc Setup](docs/play.md#choose-how-to-play) are a
 - **Native** runs OpenMKGold’s C code directly. The game reads your disc for data. It never executes or recompiles the Dreamcast program. Both modes are ready to play without installing Python, a compiler or a BIOS.
 - **Recomp** translates the SH-4 program on your disc into C and compiles the selected mode on your computer the first time you play it. Windows Full includes the compiler. See [Recomp requirements](docs/play.md#choose-how-to-play) for the smaller ZIP, Linux and macOS.
 
-**Upgrading from v1.1.8?** [Keep your saves and switch to v1.4.0](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
+**Upgrading from v1.1.8?** [Keep your saves and switch to v1.4.1](docs/updates.md#moving-from-a-v11x-installation). If your launcher says **Check Tools** or **Extract Assets**, you are using the [earlier setup](https://github.com/CodaLilitari/OpenMKGold/blob/v1.1.8/docs/play.md).
 
 [What’s been enhanced vs retail?](#whats-been-enhanced-vs-retail) · [What’s new in this release?](#whats-new-in-this-release) · [Arcade effects](#arcade-effects) · [Kombat Zones](docs/arenas.md) · [Move list](docs/local-robots.md#special-moves) · [Changelog](CHANGELOG.md)
 
 ## First launch
 
-1. Choose a [v1.4.0 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0) below. The smaller Windows ZIP includes everything you need for native play. Choose Windows Full if you also want the bundled Recomp compiler.
+1. Choose a [v1.4.1 download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1) below. The smaller Windows ZIP includes everything you need for native play. Choose Windows Full if you also want the bundled Recomp compiler.
 2. Extract the **whole archive** to a new folder you can write to. Open **OpenMKGold.exe** on Windows or **OpenMKGold** on Linux and macOS.
 3. In **One-Time Disc Setup**, click **Browse Disc Image** or drop your `.chd` or `.gdi` on the window. For a GDI, keep every referenced track beside the descriptor. **Verify Disc** checks the image without changing your settings.
 4. **Optional HD packs.** Open **Build HD Packs**. Choose **Build Art and Sound** for [textures and 48 kHz sound](docs/hd-packs.md) (350 MB) or **HD Cinematics** to [preview the intro](docs/cinematics.md#try-one-movie). You can do either later.
 5. Choose your display settings and click **Play Native Enhanced Port**. That button verifies the image, saves your choices and starts the game. The four [Play buttons](docs/play.md#choose-how-to-play) let you choose the engine and rules together.
 
-| 64-bit system | v1.4.0 download |
+| 64-bit system | v1.4.1 download |
 | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.0/openmkgold-v1.4.0-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
-| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.0/openmkgold-v1.4.0-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
-| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.0/openmkgold-v1.4.0-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
-| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.0/openmkgold-v1.4.0-macos-arm64.tar.gz) |
+| Windows x64 | [Windows ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.1/openmkgold-v1.4.1-windows-x64.zip) · Native is ready to play. For Recomp, install x64 MinGW-w64 GCC. |
+| Windows x64 Full | [Windows Full ZIP](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.1/openmkgold-v1.4.1-windows-x64-full.zip) · Also includes the compiler for Recomp and the native C source |
+| Linux x64 | [Linux archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.1/openmkgold-v1.4.1-linux-x64.tar.gz) · Ubuntu 22.04 or newer |
+| Apple silicon Mac | [macOS arm64 archive](https://github.com/CodaLilitari/OpenMKGold/releases/download/v1.4.1/openmkgold-v1.4.1-macos-arm64.tar.gz) |
 
 [![One-time setup with four Play buttons](docs/screenshots/setup-gui.png)](docs/play.md#one-time-setup)
 
@@ -95,27 +95,31 @@ From top to bottom: the arcade game, Gold without the effects, and Gold with the
 
 ## What's new in this release?
 
-### [OpenMKGold v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0) · From the station to the roof
+### [OpenMKGold v1.4.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1) · Breaking through the ceiling
 
-**Two new arenas connect mid-fight.** Choose [Drowned Line](docs/arenas.md#from-drowned-line-to-cinder-row) in Enhanced Versus or Practice. Land a nonlethal uppercut to break through to **Cinder Row**. The camera follows the opponent until they land, then your fighter jumps onto the roof. Both arenas work online with matching builds. All you need is your Gold disc.
+**Listen for two impacts.** At [Drowned Line](docs/arenas.md#from-drowned-line-to-cinder-row), the station music fades as your uppercut connects. A second, heavier crash marks the moment your opponent breaks through the ceiling. Rubble clatters onto the roof before they land. Then your fighter jumps through the hatch as the **Cinder Row** theme comes in. Both Enhanced modes use sounds from your Gold disc, with or without the HD pack.
+
+**Try it in Practice.** From Church, move to **Kombat Zone** and tap Right four times to select **Drowned Line**. Get close, hold **Down** and press **High Punch**. If the hit connects and your opponent survives, the fight moves upstairs automatically. A block, miss or knockout keeps you downstairs.
+
+**Playing online?** [Update both copies](docs/updates.md) to v1.4.1 and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Each player can choose their own picture, sound and movie settings. [Host or join a match](#play-online).
 
 | Start at the station | Finish on the roof |
 | --- | --- |
 | ![Drowned Line beneath the broken station clock](docs/screenshots/enhanced/drowned-line.png) | ![Cinder Row under the eclipse](docs/screenshots/enhanced/cinder-row.png) |
 
-**30 new costumes for 18 fighters.** Hold **Start**, tap **Low Punch**, then release both and wait for the portrait to turn. Do it twice on Cyrax for lime armor or Kitana for her unmasked MK4 look. Press **Low Punch** alone to confirm. [See all the new looks](docs/prototype-costumes.md#flip-counts) and their updated roster, ladder and versus portraits.
+### Also included from v1.4.0
 
-**Oil on impact.** [Cyborg Oil](docs/local-robots.md#cyborg-blood) now colors the pool on the floor as well as the spray. Human fighters still bleed red.
+**30 costumes for 18 fighters.** Hold **Start**, tap **Low Punch**, then release both and wait for the portrait to turn. Do it twice on Cyrax for lime armor or Kitana for her unmasked MK4 look. Press **Low Punch** alone to confirm. [See all the new looks](docs/prototype-costumes.md#flip-counts) and their updated roster, ladder and versus portraits.
+
+**Oil on impact.** [Cyborg Oil](docs/local-robots.md#cyborg-blood) colors the pool on the floor as well as the spray. Human fighters still bleed red.
 
 **Sharper arenas and portraits.** Choose **Build HD Packs → Build Art and Sound** in Setup. The [updated recipe](docs/hd-packs.md) builds 52 texture sheets at 4×, 113 at 2× and 812 recordings at 48 kHz. The new stages, outfits and packs need only your Gold disc. No prototype or arcade files are required.
-
-**Playing online?** [Update both copies](docs/updates.md) to v1.4.0 and pick the same Enhanced button. Native plays with Native and Recomp plays with Recomp. Each player can choose their own picture, sound and movie settings. [Host or join a match](#play-online).
 
 | Choose which packs to build | Pick the settings you want, then press Play |
 | --- | --- |
 | [![Build Art and Sound and HD Cinematics in Setup](docs/screenshots/setup-hd-v2.png)](docs/hd-packs.md) | [![Setup after extraction with HD Pack picture and Disc Pack sound](docs/screenshots/setup-ready-v2.png)](docs/play.md#picture-and-sound) |
 
-### Also included
+### Team matches and cinematics
 
 Native Enhanced and Native Classic include [the v1.3.1 two-on-two fix](docs/port.md#team-partner-entry). Your partner can enter after the first knockout.
 
@@ -247,7 +251,7 @@ The [Recomp builder](tools/build_gold.py) translates the original program locall
 
 ## Roadmap
 
-| Area | Status in v1.4.0 |
+| Area | Status in v1.4.1 |
 | --- | --- |
 | Game and platform code | The release builder links the [standalone C player](docs/native.md). The native runtime can run with the verified game data and no generated SH-4 routines. |
 | Original program map | [4,884 entries](docs/port.md#the-map). The [inventory](tools/port/native_report.py) distinguishes 4,723 dispatchable C entries from table initializers, fragments and original platform internals. |

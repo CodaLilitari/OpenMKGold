@@ -1,4 +1,4 @@
-# OpenMKGold en español · [v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0)
+# OpenMKGold en español · [v1.4.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1)
 
 **[Juego en línea](#cómo-jugar-en-línea-entre-dos-personas)** · [English](../README.md) · [Última versión](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Instalación](play.md) · [Controles](controls.md) · [Actualizaciones](updates.md)
 
@@ -52,12 +52,17 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De arriba abajo: el arcade, Gold sin los efectos y Gold con ellos.
 
-## ¿Qué novedades trae la v1.4.0?
+## ¿Qué novedades trae la v1.4.1?
+
+**El techo de [Drowned Line](arenas.md#from-drowned-line-to-cinder-row) se rompe con un estruendo.** La música de la estación se apaga al conectar el gancho. Se oye el impacto contra el techo y luego los escombros caen sobre la azotea antes que el rival. La música de Cinder Row empieza a sonar mientras tu luchador salta por la trampilla. Funciona en ambos modos Enhanced con el sonido original o en HD. Solo necesitas tu disco de Gold.
+
+**Para jugar en línea**, ambos necesitan la v1.4.1 y el mismo modo Enhanced. Pueden elegir ajustes de imagen y sonido distintos.
+
+### También se incluyen las novedades de la v1.4.0
 
 - **[Dos escenarios conectados](arenas.md#from-drowned-line-to-cinder-row).** En Versus o Practice, elige Drowned Line. Acércate a tu rival y pulsa Abajo + High Punch. Si el golpe conecta y tu rival sigue con vida, atravesará el techo y el combate continuará en Cinder Row.
 - **[30 trajes nuevos](prototype-costumes.md#flip-counts).** Con tu disco de Gold basta. Mantén pulsado Start, toca Low Punch y suelta ambos botones. Repite una vez para elegir a Cyrax verde lima o a Kitana sin máscara. Confirma solo con Low Punch.
 - **Aceite de los cíborgs.** Al activar Cyborg Oil, la mancha que queda en el suelo tras una caída también es negra. Los humanos siguen sangrando en rojo.
-- **Para jugar en línea**, ambos necesitan la v1.4.0 y el mismo modo Enhanced. Pueden elegir ajustes de imagen y sonido distintos.
 
 ### Corrección de la v1.3.1
 

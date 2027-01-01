@@ -73,10 +73,10 @@ Use `--classic` at launch to turn off the enhancements, or `--classic-only` at b
 
 ## Assemble a portable folder
 
-[package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The version below is a local preview label.
+[package_native.py](../tools/package_native.py) builds the player and the launcher in a separate work directory. Run it on the target OS. `--archive` also makes a ZIP on Windows or a tar.gz on Linux and macOS. The example uses the v1.4.1 release label. For a private preview, append `-preview`.
 
 ```sh
-python3 -B tools/package_native.py --version v1.4.0 --cc cc \
+python3 -B tools/package_native.py --version v1.4.1 --cc cc \
   --dest ../mkg-dist --work ../mkg-objects --sdl3 /path/to/sdl-prefix \
   --sdl-license /path/to/SDL3/LICENSE.txt --archive
 python3 -B tools/verify_native_package.py --run ../mkg-dist/*.tar.gz
@@ -93,7 +93,7 @@ The launcher and updater share `OpenMKGold --configure PATH [--classic | --recom
 For a complete local update test use a trusted archive with a stable **test** version newer than v1.1.8, and a new scratch folder outside a checkout. No GitHub release is needed.
 
 ```sh
-python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.4.0-linux-x64.tar.gz \
+python3 -B tools/check_native_update.py ../mkg-dist/openmkgold-v1.4.1-linux-x64.tar.gz \
   "/path/to/Mortal Kombat Gold (USA).chd" --work ../mkg-upgrade-test
 ```
 
@@ -131,7 +131,7 @@ For a quick check add `--case red-rain --ticks 9000`. With no case filter the [c
 
 **The v1.4.0 release candidate matched on all 292,220 recorded frames.** At revision `7e3eb344b792f5a6` we ran the full set on Linux x86-64 and Linux ARM64 under QEMU in two batches. The 17 returning scripts matched on 261,460 frames and the two new ones matched on 30,760. Each pair produced 15,380 records over 16,800 ticks. The opening movie accounts for the difference. The runs test simulation agreement across these builds. A Mac running the macOS download is a separate test.
 
-To isolate the [two new arenas](arenas.md#from-drowned-line-to-cinder-row) on development builds, add `--case crossing --case cinder-row`. The first match selects Drowned Line. Baraka uppercuts Cyrax through the ceiling. The second starts on the roof. These rooms and The Ladder all report stage 13. The checker also requires the correct sequence of music cues and a landing mark owned by Cyrax with oil enabled. A matching pair of wrong rooms would otherwise pass the hash check.
+To isolate the [two new arenas](arenas.md#from-drowned-line-to-cinder-row) on development builds, add `--case crossing --case cinder-row`. The first match selects Drowned Line. Baraka uppercuts Cyrax through the ceiling. The second starts on the roof. These rooms and The Ladder all report stage 13. The current checker requires the music change, six timed [ceiling and hatch effects](handoff.md#v141-uppercut-sound) on the uppercut route and a landing mark owned by Cyrax with oil enabled. Use the matching checker from the v1.4.0 tag for the older traces below. A matching pair of wrong rooms would otherwise pass the hash check.
 
 On 30 December 2026 both Linux builds agreed on all 30,760 frame pairs in these two cases at native revision `7e3eb344b792f5a6` for v1.4.0. Their traces also match the earlier run at `bcc3404cb22d479e` before the two-on-two merge. Both used GCC 15.2.0, with ARM64 under QEMU 10.2.1. The track changed from 32 at tick 6801 to 31 at 7278 on the uppercut route. Direct entry played 31 at 6801. Both players recorded the landing oil mark. These are Linux headless checks. The table gives the SHA-256 of the trace lines joined by a single LF without a trailing newline.
 

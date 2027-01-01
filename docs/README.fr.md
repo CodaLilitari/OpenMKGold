@@ -1,4 +1,4 @@
-# OpenMKGold — Guide de jeu · [v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0)
+# OpenMKGold — Guide de jeu · [v1.4.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1)
 
 **[Jeu en ligne](#jouer-à-deux-en-ligne)** · [English](../README.md) · [Dernière version](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Installation](play.md) · [Commandes](controls.md) · [Mises à jour](updates.md)
 
@@ -52,12 +52,17 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De haut en bas : la borne d’arcade, Gold sans les effets, puis Gold avec les effets.
 
-## Quoi de neuf dans la v1.4.0 ?
+## Quoi de neuf dans la v1.4.1 ?
+
+**À [Drowned Line](arenas.md#from-drowned-line-to-cinder-row), le plafond cède dans un grand fracas.** La musique de la station s’estompe dès que l’uppercut touche sa cible. On entend le choc contre le plafond, puis les débris retombent sur le toit avant l’adversaire. Le thème de Cinder Row prend le relais et votre combattant saute par la trappe. Ces effets proviennent de votre disque de Gold et fonctionnent dans les deux modes Enhanced, avec le son d’origine ou HD.
+
+**En ligne**, les deux joueurs doivent utiliser la v1.4.1 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
+
+### Nouveautés de la v1.4.0 également incluses
 
 - **[Deux arènes reliées](arenas.md#from-drowned-line-to-cinder-row).** En Versus ou en Practice, choisissez Drowned Line. À courte distance, appuyez sur Bas + High Punch. Si votre uppercut touche l’adversaire sans le mettre K.-O., il traverse le plafond et le combat se poursuit sur le toit de Cinder Row.
 - **[30 nouvelles tenues](prototype-costumes.md#flip-counts).** Votre disque de Gold suffit. Maintenez Start, appuyez brièvement sur Low Punch puis relâchez les deux boutons. Répétez une fois pour choisir Cyrax vert citron ou Kitana sans masque. Confirmez avec Low Punch seul.
 - **Huile des cyborgs.** Avec Cyborg Oil, la flaque au sol après une chute est noire elle aussi. Le sang des humains reste rouge.
-- **En ligne**, les deux joueurs doivent utiliser la v1.4.0 et le même mode Enhanced. Chacun peut choisir ses propres réglages d’image et de son.
 
 ### Correctif de la v1.3.1
 

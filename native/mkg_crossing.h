@@ -5,6 +5,8 @@
 #ifndef MKG_CROSSING_H
 #define MKG_CROSSING_H
 
+#include "kr/kr_mixer.h"
+
 extern const unsigned char mkg_crossing_page[];
 extern void f_8c0fdec0(kr_ctx *);
 extern void f_8c060a60(kr_ctx *);
@@ -15,7 +17,8 @@ extern void f_8c060a60(kr_ctx *);
 #define CROSS_AGE    0x8c00eea3u
 #define CROSS_CLOCK  0x8c00eeacu
 enum {
-    CROSS_CEILING = 19, CROSS_DECK = 37, CROSS_FALL = 80,
+    CROSS_CHIPS = 14, CROSS_CEILING = 19, CROSS_SHORTEST_FLIGHT = 35,
+    CROSS_DECK = 37, CROSS_FALL = 80,
     CROSS_JUMP = 85, CROSS_CONTROL = 123, CROSS_DONE = 149,
     CROSS_CAP = 128 * 1024, CROSS_TEX = 512 * 512 * 2,
     CROSS_MESH = 32 + 9 * 32, CROSS_START = 32 + 10 * 32 + 9 * 128,
@@ -27,7 +30,114 @@ static int crossing_zone(unsigned zone) {
     return zone == DROWNED_LINE || zone == CINDER_ROW;
 }
 
+/* Gold's music slider (0..10) feeds sixteen 3 dB CD send levels. Duck
+ * only the disc, leaving the hit, voices and landing on the effects bus.
+ * The mixer send is host state outside rollback. Derive it from the
+ * restored age, and also release it if a correction takes the hit away. */
+static int crossing_dimmed;
+
+static void crossing_volume(kr_ctx *c, unsigned age) {
+    unsigned drop = age && age < CROSS_CEILING ? age - 1 : 0;
+    if (!drop && !crossing_dimmed) return;
+    unsigned volume = kr_read8(c, 0x8c3369a8u);
+    unsigned send = volume <= 10 ? (volume * 127 / 10) >> 3 : 15;
+    send = send > drop ? send - drop : 0;
+    kr_mixer_cd_send(send, send);
+    crossing_dimmed = drop != 0;
+}
+
+/* The stock command advances Gold's shared voice cursor even on muted peers.
+ * Only change the mix of the new voice. The send still follows Effects. */
+static void crossing_cue(kr_ctx *c, unsigned command, unsigned trim,
+                         unsigned eighths, unsigned pan) {
+    const uint32_t cursor = 0x8c2e783cu;
+    unsigned prev = kr_read32(c, cursor);
+    kr_ctx cue = *c;
+    cue.resume = 0;
+    cue.r[4] = command;
+    /* This scratch context cannot resume. Recomp can interrupt a sound at
+     * 8C177D92, after the cursor moved but before key-on. Defer the poll
+     * just for this command and retain any earlier deadline. */
+    uint64_t next = kr_next_event;
+    kr_next_event = UINT64_MAX;
+    f_8c060a60(&cue);
+    if (next < kr_next_event) kr_next_event = next;
+    unsigned voice = kr_read32(c, cursor);
+    if (voice == prev || command < 100) return;
+    if (trim) kr_mixer_level(voice, trim);  /* 0.375 dB per step */
+    if (pan) kr_mixer_pan(voice, pan);
+    /* FX.KAT uses 11025 Hz here, two octaves below the 44100 Hz mixer.
+     * In pitch units, 7/8 speed is (1 + 768/1024) one octave lower. */
+    if (eighths == 7) kr_mixer_pitch(voice, 13, 768);
+    else if (eighths > 8) kr_mixer_pitch(voice, 14, (eighths-8)*128);
+}
+
+/* The loud hit and shout start together. Give their attack room, then
+ * fade just their tails into the ceiling strike. Gold keeps command / 5
+ * per voice at 8C2E8840. The sound table in engine/audio.c identifies
+ * banks 1 and 2 as the fighters. The announcer follows on tick 31 or
+ * 32 depending on which fighter hit. Check IDs before trimming voices. */
+static void crossing_sound(kr_ctx *c, unsigned age) {
+    int strike = age >= CROSS_CHIPS && age < CROSS_CEILING;
+    int praise = age >= 31 && age <= 34;
+    if (strike || praise) {
+        unsigned voice = kr_read32(c, 0x8c2e783cu) % KR_MIXER_VOICES;
+        unsigned id = kr_read32(c, 0x8c2e8840u + 4*voice);
+        if (strike && id == 180/5) {
+            unsigned trim = 6 * (age - CROSS_CHIPS + 1);
+            kr_mixer_level(voice, trim);
+            unsigned actor = (voice + KR_MIXER_VOICES - 1) % KR_MIXER_VOICES;
+            unsigned sound = kr_read32(c, 0x8c2e8840u + 4*actor);
+            if (sound < 1639) {
+                unsigned bank = kr_read32(c, 0x8c2ebd50u + 16*sound);
+                if (bank == 1 || bank == 2) kr_mixer_level(actor, trim);
+            }
+        } else if (praise && id >= 3265/5 && id <= 3310/5) {
+            kr_mixer_level(voice, 12);  /* praise over the falling debris */
+        }
+    }
+    /* The large pieces start hitting the roof after 35 ticks of flight.
+     * Keep the initial fracture centered and scatter the returns 3 dB
+     * either side. All four recordings stay in the shared bank. */
+    switch (age) {
+    case CROSS_CEILING:
+        crossing_cue(c, 75, 0, 8, 0);    /* Cinder Row's quiet lead-in */
+        crossing_cue(c, 545, 6, 7, 0);   /* heavy contact */
+        break;
+    case CROSS_CEILING + 1: crossing_cue(c, 770, 3, 7, 0); break;  /* split */
+    case CROSS_CEILING + 5: crossing_cue(c, 785, 6, 10, 1); break; /* rolling stone */
+    case CROSS_CHIPS + CROSS_SHORTEST_FLIGHT:
+        crossing_cue(c, 775, 6, 9, 17);  /* first pieces hit the roof */
+        break;
+    case CROSS_JUMP + 5: crossing_cue(c, 530, 12, 8, 0); break;    /* striker jumps */
+    case CROSS_JUMP + 13: crossing_cue(c, 420, 20, 8, 0); break;   /* hatch settles */
+    }
+}
+
+/* A shout, praise and the ceiling can all peak together. The original
+ * sound path narrows the stereo sum straight to int16. Only during the
+ * crossing, bend peaks above 24576 toward 32000 with one gain for both
+ * channels. No envelope state to leak across a pause or rollback. */
+static void crossing_peaks(int32_t *sum, unsigned count) {
+    if (!kr_ram || kr_read8(NULL, ZONE_ACTIVE) != DROWNED_LINE + 1 ||
+        kr_read32(NULL, ZONE_CURRENT) != LADDER) return;
+    unsigned age = kr_read8(NULL, CROSS_AGE);
+    if (!age || age >= CROSS_CONTROL || kr_overlay_classic_mode()) return;
+    const int64_t knee = 24576, room = 32000 - knee;
+    for (unsigned i = 0; i < count; ++i, sum += 2) {
+        int64_t l = sum[0], r = sum[1];
+        int64_t peak = l < 0 ? -l : l, other = r < 0 ? -r : r;
+        if (other > peak) peak = other;
+        if (peak <= knee) continue;
+        int64_t over = peak - knee;
+        int64_t top = knee + over * room / (room + over);
+        sum[0] = (int32_t)(l * top / peak);
+        sum[1] = (int32_t)(r * top / peak);
+    }
+}
+
 static void arena_select(kr_ctx *c, unsigned zone) {
+    crossing_volume(c, 0);
     int was = crossing_zone(kr_read8(c, ZONE_ACTIVE) - 1u);
     if (was != crossing_zone(zone) && kr_read32(c, NIGHTS_KEY) == 0x92)
         kr_write32(c, NIGHTS_KEY, 0);
@@ -328,16 +438,16 @@ static void crossing_hatch(cross_builder *b, int age) {
 }
 
 static void crossing_burst(cross_builder *b, int age) {
-    if (age < 14 || age >= CROSS_DONE) return;
+    if (age < CROSS_CHIPS || age >= CROSS_DONE) return;
     float x0 = crossing_coord(b->data, CROSS_FOCUS_X);
     float z0 = crossing_coord(b->data, CROSS_FOCUS_Z);
     /* The first wave is dislodged by the victim. Smaller chips lift
      * as the attacker comes through and scatter across the rooftop. */
     for (int j = 0; j < 72; ++j) {
         int jump = j >= 46;
-        int f = age - (jump ? CROSS_JUMP+2 : 14) - j%(jump ? 5 : 9);
+        int f = age - (jump ? CROSS_JUMP+2 : CROSS_CHIPS) - j%(jump ? 5 : 9);
         if (f < 0) continue;
-        int flight = jump ? 19 + j*11%23 : 35 + j*17%52;
+        int flight = jump ? 19 + j*11%23 : CROSS_SHORTEST_FLIGHT + j*17%52;
         int bounce = 9 + j%9;
         if (f >= flight + bounce + 9) continue;
         float t = (float)f / flight;
@@ -621,13 +731,13 @@ void mkg_crossing_stance(kr_ctx *c) {
  * Pause skips this call entirely. Never advance on an object draw. */
 extern void f_8c0e1020(kr_ctx *);
 void mkg_crossing_tick(kr_ctx *c) {
-    if (!c->resume && crossing_zone(kr_read8(c, ZONE_ACTIVE)-1u) &&
-        kr_read32(c, ZONE_CURRENT) == LADDER) {
-        uint32_t geo = crossing_geo(c);
+    if (!c->resume) {
+        uint32_t geo = kr_read32(c, ZONE_CURRENT) == LADDER ? crossing_geo(c) : 0;
+        unsigned age = 0;
         if (geo) {
             unsigned clock = kr_read32(c, CROSS_CLOCK) + 1;
             kr_write32(c, CROSS_CLOCK, clock);
-            unsigned age = kr_read8(c, CROSS_AGE);
+            age = kr_read8(c, CROSS_AGE);
             if (age && age < CROSS_DONE) {
                 if (kr_read32(c, 0x8c31631cu) != 4 || kr_read32(c, 0x8c31622cu))
                     age = CROSS_DONE;
@@ -636,15 +746,11 @@ void mkg_crossing_tick(kr_ctx *c) {
                     crossing_flight(c, geo, age);
                 }
                 kr_write8(c, CROSS_AGE, age);
-                if (age == CROSS_CEILING) {
-                    kr_ctx cue = *c;
-                    cue.resume = 0;
-                    cue.r[4] = 75;
-                    f_8c060a60(&cue);
-                }
+                crossing_sound(c, age);
             }
             crossing_scene(c, geo, age, clock, 0, clock == 1 || age == CROSS_DECK);
         }
+        crossing_volume(c, age);
     }
     f_8c0e1020(c);
 }

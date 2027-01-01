@@ -227,16 +227,17 @@ jobs:
 
           ### What's new in this release?
 
-          - **[Two connected arenas](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/arenas.md#from-drowned-line-to-cinder-row).** Start at Drowned Line in Enhanced Versus or Practice. Land an uppercut that leaves your opponent alive to send them through the ceiling. Follow them up to Cinder Row and finish the fight on the roof.
-          - **[30 new costumes for 18 fighters](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/prototype-costumes.md#flip-counts)** and updated roster, ladder and versus portraits. Hold Start and tap Low Punch, then release both. Wait for the portrait to turn and repeat once on Cyrax for lime armor or on Kitana for the unmasked MK4 look. Confirm with Low Punch alone.
-          - **[Cyborg Oil](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md#cyborg-blood)** now colors the landing mark too. Human fighters keep red blood.
-          - **[Updated HD recipe](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/hd-packs.md).** Rebuild Art and Sound for sharper arenas and portraits. Your Gold disc is all you need for these additions. No prototype or arcade files are required.
+          **The ceiling breaks on impact.** At [Drowned Line](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/arenas.md#from-drowned-line-to-cinder-row), the station music fades with the uppercut. The ceiling cracks when your opponent hits it. Rubble falls onto the roof before they land, then your fighter follows through the hatch as the Cinder Row theme comes up.
+
+          **Try it in Practice.** In either Enhanced mode, go to **Kombat Zone** and tap Right four times from Church. At close range, hold **Down** and press **High Punch**. The opponent must survive the hit. All six effects come from your Gold disc and work with original or HD sound.
+
+          **Playing online?** [Update both copies](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) to RELEASE_TAG and use the same Enhanced mode. The new audio cues change the shared match state, so v1.4.0 cannot join this version.
 
           | Drowned Line | Cinder Row |
           | --- | --- |
           | ![Station](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/enhanced/drowned-line.png) | ![Rooftop](https://raw.githubusercontent.com/CodaLilitari/OpenMKGold/RELEASE_TAG/docs/screenshots/enhanced/cinder-row.png) |
 
-          This release includes the v1.3.1 fix for native two-on-two matches. [HD Cinematics](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/cinematics.md) remain optional. Preview the intro or build all 46 movies at 3× from your disc.
+          Also included from v1.4.0 are the [30 additional costumes](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/prototype-costumes.md#flip-counts), [cyborg oil on landing](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/local-robots.md#cyborg-blood) and [HD art and sound packs](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/hd-packs.md). You can still build [all 46 cinematics at 3×](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/cinematics.md) from your disc.
 
           ### Downloads and setup
 
@@ -264,7 +265,7 @@ jobs:
 
           ### Upgrading
 
-          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Open **OpenMKGold-Setup → Check for Updates** from v1.2.x or v1.3.x, or extract the new download to a separate folder. Automatic checks start off and installation requires your approval.
+          Back up `game/saves` first. [The updater](https://github.com/CodaLilitari/OpenMKGold/blob/RELEASE_TAG/docs/updates.md) carries VMU saves forward and installs alongside your previous copy. A v1.1.8 installation migrates to the corresponding native mode. Quick states stay with their original version and mode. Open **OpenMKGold-Setup → Check for Updates** from v1.2.x, v1.3.x or v1.4.0, or extract the new download to a separate folder. Automatic checks start off and installation requires your approval.
 
           Use the four packages above for play. The source archives are for developers. No retail files or extracted packs are included. Never run commands or patches from unsolicited replies.
 

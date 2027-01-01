@@ -27,7 +27,10 @@ STAGES = ((4, "rain"), (4, "red"), (4, "dry"), *((i, "") for i in range(5, 13)),
 MENU_START = 2200
 MATCH_TICKS = 16800
 START, UP, DOWN, LEFT, RIGHT = 8, 16, 32, 64, 128
-LP, LK, HP, HK, BLOCK, RUN = 4, 2, 0x400, 0x200, 0x10000, 0x20000
+LP, LK, HP, HK = 4, 2, 0x400, 0x200
+# Right trigger runs, left blocks (port/controllers.c, cabinet). Keep the
+# masks in the long fights unchanged so published traces stay replayable.
+RUN, BLOCK = 0x10000, 0x20000
 
 
 @dataclass(frozen=True)
@@ -70,8 +73,8 @@ def moves(cell, forward):
         1: ((back, back, LK), (back, back, HK), (forward, forward, HK)),
         10: ((DOWN, forward, LP), (DOWN, back, LP)),
         15: ((back, back, LP), (DOWN, back, HP)),
-        17: ((BLOCK | HK,), (DOWN, forward, LP)),
-        21: ((back, back, LP), (BLOCK | HK,), (forward, forward, LK)),
+        17: ((RUN | HK,), (DOWN, forward, LP)),
+        21: ((back, back, LP), (RUN | HK,), (forward, forward, LK)),
         24: ((forward, forward, LP), (forward, DOWN, back, HP), (back, back, forward, LP)),
         25: ((DOWN, back, LP), (DOWN, forward, LP), (forward, forward, LK)),
     }
@@ -120,10 +123,10 @@ def pad(match, side, ticks, *, skip=0):
     for n, tick in enumerate(range(7500 + side * 46, ticks, 240)):
         for j, button in enumerate(specials[n % len(specials)]):
             tap(tick + 10 * j, button, 5)
-        tap(tick + 64, forward | (UP if n % 3 == side else RUN), 30)
+        tap(tick + 64, forward | (UP if n % 3 == side else BLOCK), 30)
         tap(tick + 96, (HK, LP, HP, LK)[(n + side) % 4], 8)
-        tap(tick + 138, (DOWN | HP, forward | LK, BLOCK, back | HK)[(n + 2 * side) % 4])
-        tap(tick + 184, (back, forward, DOWN | BLOCK)[(n + side) % 3], 22)
+        tap(tick + 138, (DOWN | HP, forward | LK, RUN, back | HK)[(n + 2 * side) % 4])
+        tap(tick + 184, (back, forward, DOWN | RUN)[(n + side) % 3], 22)
     return ",".join(f"{t - skip}:{b:x}" for t, b in keys if skip <= t < ticks)
 
 
@@ -189,6 +192,18 @@ def check_roof(log, *, from_station, name):
         raise ValueError(f"{name} missed the expected route to Cinder Row")
     if not from_station and 0 <= station < roof:
         raise ValueError(f"{name} started in Drowned Line instead of Cinder Row")
+    if from_station:
+        # Rollback can log one tick more than once. Use game time, with the
+        # roof music command at age 19 as the anchor for both debris bursts.
+        breaks = re.findall(r"music (\d+) track 31 loop 1", log)
+        effects = {(int(t), int(sample)) for t, sample in
+                   re.findall(r"sfx (\d+) bank 0 sample (\d+) ", log)}
+        # Contact and fracture, rolling stone, the first landed pieces,
+        # then the second fighter's jump and the hatch settling.
+        cues = ((0, 73), (1, 110), (5, 113), (30, 111), (71, 70), (79, 52))
+        if not any(all((int(t) + dt, sample) in effects for dt, sample in cues)
+                   for t in breaks):
+            raise ValueError(f"{name} missed the ceiling break or hatch sounds")
     if not re.search(r"blood spawn pr=8c093ff2 list=31b538 victim=([0-9a-f]+) p1=\1 .* oil=1", log[roof:]):
         raise ValueError(f"{name} missed Cyrax's oil landing mark")
 

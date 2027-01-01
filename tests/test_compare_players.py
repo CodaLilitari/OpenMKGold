@@ -29,16 +29,38 @@ class NativeComparisons(unittest.TestCase):
                     self.assertGreater(ticks[-1], 16400)
                     self.assertTrue(all(0 <= int(e.split(":")[1], 16) <= 0x3ffff for e in events))
 
+    def test_trigger_masks_match_gold(self):
+        self.assertEqual(cp.BLOCK, 0x20000)  # Left trigger. Right would take the hit.
+        self.assertEqual(cp.RUN, 0x10000)
+        match = next(m for m in cp.MATCHES if m.name == "crossing")
+        # Preserve both analog inputs in the reference fight.
+        buttons = cp.pad(match, 0, 8150).split(",")
+        self.assertIn("7804:20080", buttons)
+        self.assertIn("8118:10000", buttons)
+
     def test_roof_checks_the_route_and_owner(self):
         station = "music 6801 track 32 loop 1\n"
         roof = "music 7278 track 31 loop 1\n"
         mark = "[cyber] blood spawn pr=8c093ff2 list=31b538 victim=001acc p1=001acc p2=001d85 slot=14 oil=1\n"
-        cp.check_roof(station + roof + mark, from_station=True, name="uppercut")
+        impact = "sfx 7278 bank 0 sample 73 voice 6\n"
+        crack = "sfx 7279 bank 0 sample 110 voice 7\n"
+        tumble = "sfx 7283 bank 0 sample 113 voice 8\n"
+        debris = "sfx 7308 bank 0 sample 111 voice 10\n"
+        jump = "sfx 7349 bank 0 sample 70 voice 14\n"
+        metal = "sfx 7357 bank 0 sample 52 voice 15\n"
+        climb = station + roof + impact + crack + tumble + debris + mark + jump + metal
+        cp.check_roof(climb, from_station=True, name="uppercut")
+        cp.check_roof(climb.replace(roof, roof * 2), from_station=True, name="rollback")
         cp.check_roof(roof + mark, from_station=False, name="direct")
-        for wrong in (roof + mark, station + mark + roof, roof + station + mark,
-                      station + roof + mark.replace("p1=001acc", "p1=001d85"),
-                      station + roof + mark.replace("oil=1", "oil=0"),
-                      station + roof + mark.replace("31b538", "31b4d8")):
+        for wrong in (climb.replace(station, ""), mark + climb.replace(mark, ""),
+                      climb.replace(roof, "").replace(station, roof + station),
+                      climb.replace("p1=001acc", "p1=001d85"),
+                      climb.replace("oil=1", "oil=0"), climb.replace("31b538", "31b4d8"),
+                      climb.replace(impact, ""), climb.replace(crack, ""),
+                      climb.replace(tumble, ""), climb.replace(debris, ""),
+                      climb.replace("7308", "7307"), climb.replace("7283", "7284"),
+                      climb.replace(jump, ""), climb.replace(metal, ""),
+                      climb.replace("7357", "7358")):
             with self.assertRaises(ValueError):
                 cp.check_roof(wrong, from_station=True, name="uppercut")
         with self.assertRaises(ValueError):

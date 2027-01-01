@@ -221,13 +221,14 @@ static uint8_t roster_net_offer(void) {
 __attribute__((constructor)) static void register_player_roster(void) {
     if (kr_overlay_is_player()) {
         register_roster_state();
-        /* Version the input rules independently of the optional room.
+        /* Version the rules independently of the optional room.
+         * Stage sound commands also advance Gold's shared voice cursor.
          * Costume turns, mirror rules and versus texture keys must agree.
          * Module builds omit both extra robots and the Meat shortcut. */
 #ifdef MKG_EXTRA_FIGHTER
-        const uint64_t rules = UINT64_C(0x4d4b474d4f440004);
+        const uint64_t rules = UINT64_C(0x4d4b474d4f440006);
 #else
-        const uint64_t rules = UINT64_C(0x4d4b475a4f4e4509);
+        const uint64_t rules = UINT64_C(0x4d4b475a4f4e450b);
 #endif
         /* A port that is not the same leaves other values in dead registers,
          * which the comparison of the two machines would take for a fault. */
@@ -235,11 +236,16 @@ __attribute__((constructor)) static void register_player_roster(void) {
     }
 }
 
+static void roster_mix(int32_t *sum, unsigned count, void *user) {
+    mkg_robot_mix(sum, count, user);
+    crossing_peaks(sum, count);
+}
+
 static void ensure_roster_init(kr_ctx *c) {
     mkg_enhancements_ensure_registered();
     if (!roster_initialized) {
         if (!kr_overlay_is_player()) register_roster_state();
-        kr_mixer_set_preclip(mkg_robot_mix, NULL);
+        kr_mixer_set_preclip(roster_mix, NULL);
         roster_initialized = 1;
     }
     mkg_ensure_hidden_unlocked(c);

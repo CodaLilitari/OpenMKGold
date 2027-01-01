@@ -1,4 +1,4 @@
-# OpenMKGold em português do Brasil · [v1.4.0](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0)
+# OpenMKGold em português do Brasil · [v1.4.1](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1)
 
 **[Jogo online](#como-jogar-online-com-um-amigo)** · [README em inglês](../README.md) · [Versão mais recente](https://github.com/CodaLilitari/OpenMKGold/releases/latest) · [Guia de instalação](play.md)
 
@@ -55,12 +55,17 @@ https://github.com/user-attachments/assets/9621a128-35a0-4ddc-ba06-ee6400353bcc
 
 De cima para baixo: o arcade, o Gold sem os efeitos e o Gold com eles.
 
-## Quais são as novidades da v1.4.0?
+## Quais são as novidades da v1.4.1?
+
+**Em [Drowned Line](arenas.md#from-drowned-line-to-cinder-row), o teto desaba com um estrondo.** A música da estação vai sumindo assim que o gancho acerta o adversário. Dá para ouvir o impacto no teto e os escombros caindo no telhado antes do lutador. A música de Cinder Row começa a tocar e seu personagem salta pelo alçapão. Os efeitos vêm do seu disco de Gold e funcionam nos dois modos Enhanced, com som original ou HD.
+
+**Para jogar online**, os dois jogadores precisam da v1.4.1 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
+
+### Também nesta versão, as novidades da v1.4.0
 
 - **[Duas arenas interligadas](arenas.md#from-drowned-line-to-cinder-row).** Escolha Drowned Line em Versus ou Practice. Chegue perto do adversário e aperte Baixo + High Punch. Se o gancho acertar sem nocautear o oponente, ele atravessa o teto e a luta continua no telhado de Cinder Row.
 - **[30 trajes novos](prototype-costumes.md#flip-counts).** Basta ter o disco de Gold. Segure Start, toque em Low Punch e solte os dois botões. Repita uma vez para escolher Cyrax verde-limão ou Kitana sem máscara. Confirme só com Low Punch.
 - **Óleo dos ciborgues.** Com Cyborg Oil, a mancha no chão após a queda também fica preta. O sangue dos humanos continua vermelho.
-- **Para jogar online**, os dois jogadores precisam da v1.4.0 e do mesmo modo Enhanced. Cada um pode escolher suas configurações de imagem e som.
 
 ### Correção da v1.3.1
 

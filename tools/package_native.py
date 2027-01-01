@@ -210,6 +210,13 @@ created them. For manual VMU transfers, see docs/updates.md.
 Automatic checks start off. Turn them on in Setup or use Check for Updates.
 {note}
 
+Try the ceiling break
+In either Enhanced mode, choose Practice. From Church, tap Right four times on
+Kombat Zone to select Drowned Line. Get close, hold Down and press High Punch.
+If the hit lands without a knockout, the fight moves to the roof. Listen for the
+ceiling cracking and rubble landing before the fighter. Original and HD sound
+both work. See docs/arenas.md for details.
+
 Playing online
 To play together, use the same release and choose Play Native Enhanced Port
 on both computers. In Online, Player 1 chooses Create Lobby and Player 2

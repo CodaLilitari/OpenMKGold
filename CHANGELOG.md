@@ -2,6 +2,13 @@
 
 What changed for players, newest first. Downloads and full notes are on the [releases page](https://github.com/CodaLilitari/OpenMKGold/releases).
 
+## v1.4.1
+
+1 January 2027 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.1)
+
+- Uppercuts from Drowned Line to Cinder Row now have a distinct ceiling crash. The station music fades on the punch, the deck breaks on contact and you hear rubble land before the fighter does. The other fighter follows through the hatch as the rooftop theme starts. Both Enhanced modes use sounds from your Gold disc, with or without the HD pack.
+- For [online play](docs/online.md), update both copies to v1.4.1. The new sounds change the order in which the game uses its audio channels, so older builds cannot join.
+
 ## v1.4.0
 
 30 December 2026 · [Download](https://github.com/CodaLilitari/OpenMKGold/releases/tag/v1.4.0)

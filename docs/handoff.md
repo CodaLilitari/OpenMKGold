@@ -1,6 +1,18 @@
-# OpenMKGold handoff, December 2026
+# OpenMKGold handoff, January 2027
 
 Andrei started OpenMKGold on 16 December 2026. Read [AGENTS.md](../AGENTS.md) before contributing, and [Direction](../AGENTS.md#direction-a-port-not-an-emulation) before anything else. The plan is in [game-plan.md](game-plan.md).
+
+## v1.4.1 uppercut sound
+
+Tested on 30 December 2026. See the [online results](online.md#native-v141-on-windows-x64) for compatibility with the previous release.
+
+Use the [Drowned Line inputs](screenshots/enhanced/README.md#drowned-line-and-cinder-row) and the [US V1.006 disc](arenas.md#from-drowned-line-to-cinder-row). Addresses here refer to that disc's `1ST_READ.BIN` (SHA-256 `0518524820d8a24d6978b494cf71a319635bbe6f8ad2c8941cf85bfa41d1e37a`). In v1.4.0 the music changed abruptly. In the first sound pass the crack preceded contact and the voices masked the debris.
+
+- **Windows x64 Native Enhanced.** In Practice the hit registers on tick 4840. Track 32 reaches silence by 4855. At 4858 the ceiling breaks and track 31 begins its quiet lead-in. The [shared bank](../native/mkg_crossing.h) supplies the impact, split, rolling stone and falling pieces on 4858, 4859, 4863 and 4888. The first fragments fall for 35 ticks. The victim lands on 4925, the jump and hatch play on 4929 and 4937, and the attacker lands on 4961. The [roster test](../tests/test_roster.c) checks both sides, stereo peaks, voice reuse, pitch, volume restoration and resuming an interrupted tick.
+- **Enhanced Recomp.** Gold's command at `0x8C060A60` advances the voice cursor at `0x8C2E783C`. In the earlier unprotected build an interrupt hit command 775 at `0x8C177D92` before key-on. No more voices started through the landing. The temporary call context has nowhere to resume. The [fix](../native/mkg_crossing.h) defers polling just for the call and keeps the earlier deadline. With real-time Windows playback, the mixer started all six effects at crossing ages 19, 20, 24, 49, 90 and 98. Recomp disables the device with `--unthrottled`.
+- **Online.** The voice index is shared game state, so the Recomp rules changed along with the native revision. With Windows x64 native revision `88ab4565b4e3205a`, both [direct and relay](../tools/check_native_play.py) runs used delay 1, rollback 8 and `KR_NET_LAG=40:10`. A muted host matched an original-sound guest on the direct path and an HD sound and texture guest over relay. All four sets of 6,000 confirmed states gave SHA-256 `dab0ba8341893fe68b1455c92ad0f92e3c6b54572525a7119af8a6d70ca21812`. A v1.4.0 host and a new guest stopped before frame 1 with “the host plays another build”.
+- **Blocked hit and direct start.** In the [comparison script](../tools/compare_players.py), insert `7231:20000,7330:0` after P1's approach in `crossing`. P1 blocks on tick 7261. Track 32 keeps playing and there are no ceiling cues. The script had Run and Block labels reversed. Correcting them kept all 38 recorded input sequences byte-for-byte identical. Starting directly on Cinder Row still gives the [v1.4.0 trace](native.md#compare-x86-64-and-arm64). The new 15,380-frame station fight trace gives SHA-256 `9d0cfa9f4aab75e62803332608e3888f5203b48018b90ff5e05bd234aa4e74c0`.
+- **Upgrade, 1 January 2027 UTC.** The [local update check](../tools/check_native_update.py) used a Windows standard ZIP built for v1.4.1, the v1.4.0 updater and a v1.4.0 test profile in place of the default v1.1.8 fixture. Both Native Enhanced and Native Classic opened in the selected mode. The test checked the VMU, controls, update preference, original files and quick state exclusion. It used local responses for the release and download requests.
 
 ## v1.4.0 release checks, 30 December 2026
 
